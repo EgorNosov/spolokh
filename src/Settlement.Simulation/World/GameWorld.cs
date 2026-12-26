@@ -150,6 +150,8 @@ public sealed class GameWorld
     public long LastSkillDay { get; internal set; } = -1;
     /// <summary>The player has been told that the forest is running out (until it is enough again).</summary>
     public bool ForestWarned { get; internal set; }
+    /// <summary>The same of the stone (С4).</summary>
+    public bool StoneWarned { get; internal set; }
     public long LastForestDay { get; internal set; } = -1;
     /// <summary>Families that have a name, by the settler their line begins with.</summary>
     public SortedDictionary<int, Clan> Clans { get; } = [];
@@ -914,7 +916,7 @@ public sealed class GameWorld
         if (GetBuilding(id) is not { } b || GetState(id) is not { AutoLimit: true } || Defs.Building(b.DefId).AutoDays is not (> 0 and var days)) return null;
         var need = Defs.NeedSettings.FoodNeed;
         if (!Defs.Resource(resource).Needs.TryGetValue(need, out var worth)) return null;
-        var use = Settlers.Sum(s => NeedFactor(s, need)) * Defs.Needs[Defs.NeedIndex(need)].DecayPerDay;
+        var use = Settlers.Sum(s => NeedFactor(s, need)) * Defs.NeedPerDay(need);
         return Math.Max(2 * Defs.Population.CarryCapacity, (int)Math.Ceiling(use * days / Math.Clamp(Season.Spoil, 0.4, 1) / worth));
     }
 

@@ -14,7 +14,7 @@ public static class StockWatch
     /// </summary>
     public static double DaysLeft(GameWorld w, string need, double factor = 1)
     {
-        var decay = w.Defs.Needs[w.Defs.NeedIndex(need)].DecayPerDay * factor;
+        var decay = w.Defs.NeedPerDay(need) * factor;
         var perDay = w.Settlers.Sum(s => w.NeedFactor(s, need)) * decay;
         return perDay > 0 ? w.StockValueFor(need) / perDay : double.PositiveInfinity;
     }

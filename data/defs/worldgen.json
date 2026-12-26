@@ -28,6 +28,7 @@
   // The player is warned when the trees within the woodcutters' reach last fewer days than this at the pace of the last days
   // (a planted forest needs 24 days to grow).
   "forestWarningDays": 30, "forestPaceDays": 6,
+  "stoneWarningDays": 24, // the same for the stone around the quarries
   "deposits": [
     { "resource": "wood",    "terrain": "forest", "chance": 1.0,  "amount": 20, "depletedTerrain": "grass",
       "regrowDays": 24, "plantTime": 4 }, // half a year from planting to a grown forest

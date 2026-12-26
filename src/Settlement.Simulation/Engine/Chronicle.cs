@@ -55,7 +55,7 @@ public sealed class Chronicle
         events.Subscribe<SettlerBuried>(e => Good("buried", $"Поховано: {e.Name}", At(e.Cemetery)));
         events.Subscribe<BodyDecayed>(e => Bad("unburied", $"Тіло зотліло без поховання: {e.Name}", new EventPlace(e.Position)));
         events.Subscribe<FamineChanged>(e => { if (e.Famine) Bad("famine", "Голод! Їжі не вистачає", null); });
-        events.Subscribe<DayEnded>(e => { WarnOfHunger(); WarnOfNoRoom(); WarnOfSeed(); TellSpoiled(e.Record); WarnOfNoGraves(); TellMemorial(); WarnOfAgeing(); });
+        events.Subscribe<DayEnded>(e => { WarnOfHunger(); WarnOfNoRoom(); WarnOfSeed(); TellSpoiled(e.Record); WarnOfNoGraves(); TellMemorial(); WarnOfAgeing(); WarnOfSleepless(); });
         events.Subscribe<BuildingPlaced>(e => WarnOfLastWood(e.Building));
         events.Subscribe<SettlerArrived>(e => Good("arrived", $"Новий мешканець: {e.Settler.Name}", At(e.Settler)));
         events.Subscribe<CouplePromised>(e =>
@@ -138,6 +138,7 @@ public sealed class Chronicle
             if (_w.GetSettler(e.Id) is { } s && NicknameRules.Of(_w, s) is { } def) _w.Log("nickname", $"Прізвисько від сусідів: {ClanRules.FullName(_w, s)} — {NicknameRules.Text(_w, s)}, {def.For}", At(s));
         });
         events.Subscribe<ForestRunsOut>(e => _w.Log(ForestEnds, $"Ліс довкола лісорубів закінчується: дерева лишилось на {e.Days} дн. Позначте «Гай» або ввімкніть лісорубам «Садити ліс»", null, bad: true));
+        events.Subscribe<StoneRunsOut>(e => _w.Log(StoneEnds, (e.Days > 0 ? $"Камінь довкола каменоломень закінчується: лишилось на {e.Days} дн." : "Камінь довкола каменоломень скінчився.") + " Поставте нову каменоломню біля скель: без каменю не полагодити будівель", null, bad: true, major: true));
         events.Subscribe<MasterGone>(e =>
         {
             if (_w.Defs.Skill(e.Master.Skill) is not { } skill) return;
@@ -250,6 +251,24 @@ public sealed class Chronicle
         Bad(Ageing, $"Село старіє: старих {_w.Settlers.Count(s => AgeRules.IsOld(_w, s))} із {_w.SettlerCount}, дітей {_w.Settlers.Count(s => FamilyRules.IsChild(_w, s))}. {why}", null);
     }
 
+    /// <summary>EventId of the warning that the quarries will soon have nothing to break.</summary>
+    public const string StoneEnds = "stone";
+
+    /// <summary>EventId of the warning that many sleep badly.</summary>
+    public const string Sleepless = "sleepless";
+
+    /// <summary>Many begin the day unrested, and what keeps them from sleep: no beds, cold houses or bad dreams.</summary>
+    private void WarnOfSleepless()
+    {
+        var rules = SleepRules.Settings(_w);
+        var tired = SleepRules.Sleepless(_w);
+        if (_w.Creative.Enabled || tired.Count < 2 || tired.Count < rules.WarnShare * _w.SettlerCount || _w.EventLog.Any(e => e.EventId == Sleepless && _w.Day - e.Day < rules.WarnDays)) return;
+        var rough = tired.Count(s => !SleepRules.HasBed(_w, s));
+        var cold = tired.Count(s => SleepRules.IsCold(_w, s));
+        var why = rough * 2 >= tired.Count ? $"без ліжка {rough}, збудуйте хати" : cold * 2 >= tired.Count ? "у хатах холодно, потрібні дрова" : "людей мучать кошмари й тривога";
+        Bad(Sleepless, $"Село не висипається: {tired.Count} із {_w.SettlerCount}. Причина: {why}", null);
+    }
+
     /// <summary>EventId of the dead with nowhere to bury them.</summary>
     public const string NoGraves = "no_graves";
 
@@ -258,7 +277,7 @@ public sealed class Chronicle
     {
         var defs = _w.Defs;
         var need = defs.NeedSettings.FoodNeed;
-        var eaten = _w.Settlers.Sum(s => _w.NeedFactor(s, need)) * defs.Needs[defs.NeedIndex(need)].DecayPerDay;
+        var eaten = _w.Settlers.Sum(s => _w.NeedFactor(s, need)) * defs.NeedPerDay(need);
         if (day.Spoiled.Sum(kv => kv.Value * defs.FoodWorth(kv.Key)) is not (> 0 and var lost) || lost < eaten * defs.Storing.TellShare) return;
         var goods = string.Join(", ", day.Spoiled.Where(kv => kv.Value > 0).OrderByDescending(kv => kv.Value).ThenBy(kv => kv.Key, StringComparer.Ordinal)
             .Select(kv => $"{defs.Resource(kv.Key).Name.ToLowerInvariant()} {kv.Value}"));

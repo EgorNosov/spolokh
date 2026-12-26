@@ -128,8 +128,8 @@ public class DayAndNightTests
                 cold.World.GetState(b.Id)!.HearthUntil = 0;
         }
         Assert.NotEmpty(everLit);
-        // Only homes burn fuel, and only for the resource's burn time.
-        var burn = (long)Math.Ceiling(D.Resources.First(r => r.Id == "firewood").BurnDays * D.Calendar.SecondsPerDay * lit.Clock.TicksPerSecond);
+        // Only homes burn fuel, and only for the burn time of what was brought: two logs at most, as each warms by a half.
+        var burn = (long)Math.Ceiling(2 * D.Resources.First(r => r.Id == "firewood").BurnDays * D.Calendar.SecondsPerDay * lit.Clock.TicksPerSecond);
         foreach (var id in everLit)
         {
             var state = lit.World.GetState(new(id))!;

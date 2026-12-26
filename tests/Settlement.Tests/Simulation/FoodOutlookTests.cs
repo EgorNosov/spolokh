@@ -58,10 +58,11 @@ public class FoodOutlookTests
         Assert.Equal(24, o.HarvestIn);
         Assert.Equal(0, o.SowDaysLeft);
         Assert.Null(o.SownIn);
-        Assert.Equal(4 * 0.5 * 24, o.Missing, 6);
+        var need = 4 * f.World.Defs.NeedPerDay("food") * 24; // less than a waking day's, as people sleep at night
+        Assert.Equal(need, o.Missing, 6);
         Assert.Equal(1, o.RunsOutIn);
 
-        f.World.AddToStorages("grain", 47, EconomyFixture.StorePos);
+        f.World.AddToStorages("grain", (int)Math.Ceiling(need) - 1, EconomyFixture.StorePos);
         o = FoodOutlookRules.Of(f.World);
         Assert.Equal(1, o.MissingGrain);
         Assert.Equal(24, o.RunsOutIn);

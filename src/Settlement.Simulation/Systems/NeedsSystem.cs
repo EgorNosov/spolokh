@@ -57,7 +57,7 @@ public sealed class NeedsSystem : ISimulationSystem
                 {
                     NeedKind.Home => s.Needs[i] + (HasHome(w, s) ? delta : -delta),
                     NeedKind.Coverage => s.Needs[i] + (IsCovered(w, s, need.Id, coverage) ? delta : -delta),
-                    _ => s.Needs[i] - delta * w.NeedDecayFactor(need.Id) * (w.NeedFactor(s, need.Id) + (need.Id == settings.FoodNeed ? nurses.GetValueOrDefault(s.Id.Value) : 0)),
+                    _ => s.Needs[i] - delta * SleepRules.NeedDecay(w, s, need.Id) * w.NeedDecayFactor(need.Id) * (w.NeedFactor(s, need.Id) + (need.Id == settings.FoodNeed ? nurses.GetValueOrDefault(s.Id.Value) : 0)),
                 };
                 s.Needs[i] = Math.Clamp(s.Needs[i], 0, 1);
             }
@@ -69,9 +69,9 @@ public sealed class NeedsSystem : ISimulationSystem
             if (s.Home is { } home) s.Mood = Math.Min(1, s.Mood + w.Combos.BonusOf(home).Mood);
             if (s.Spouse is not null && DealRules.HomeTogether(w, s)) s.Mood = Math.Min(1, s.Mood + defs.Diplomacy.Deals.CoupleMood);
             s.Mood = Math.Min(1, s.Mood + feast + MemorialRules.Mood(w, s, now) + FamilyRules.Mood(w, s, now) + council);
-            s.Mood = Math.Max(0, s.Mood - unburied - (s.Grief > 0 ? burial.GriefMood : 0));
+            s.Mood = Math.Max(0, s.Mood - unburied - (s.Grief > 0 ? burial.GriefMood : 0) - SleepRules.MoodLoss(w, s));
             s.Efficiency = minEfficiency + (1 - minEfficiency) * s.Mood;
-            s.Efficiency *= AgeRules.WorkSpeed(w, s, s.Workplace);
+            s.Efficiency *= AgeRules.WorkSpeed(w, s, s.Workplace) * SleepRules.WorkSpeed(w, s);
             if (s.Disease is { } disease) s.Efficiency *= defs.Disease(disease).WorkSpeed;
 
             string? lacking = null;

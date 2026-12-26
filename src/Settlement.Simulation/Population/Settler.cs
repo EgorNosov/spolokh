@@ -62,9 +62,12 @@ public enum SettlerActivity
     CarryingWater,
     Fading,
     SayingGoodbye,
+    // Day and night (С4).
+    Sleeping,
+    SleepingRough,
 }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -231,6 +234,11 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     public double Temper { get; set; } = 0.65;
     /// <summary>The last day it was a guest at a wedding.</summary>
     public long? CelebratedDay { get; set; }
+    // ----- Day and night (С4) -----
+    /// <summary>How rested it is, 0..1.</summary>
+    public double Rest { get; set; } = 1;
+    /// <summary>Sleeps badly after a fright until then (game days).</summary>
+    public double BadDreamsUntil { get; set; }
     /// <summary>Enemies cannot reach the settler (hiding, in the cradle or inside a tower).</summary>
     public bool Sheltered => Hiding || Nursed || Soldier?.GarrisonedIn is not null;
 }

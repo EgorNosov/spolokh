@@ -405,6 +405,7 @@ public partial class WorldView : Node2D
         if (glow)
             foreach (var fire in _wedding.Where(v => v.Piece == WeddingPiece.Bonfire)) _lightPools.Add(_visuals.Light.Pool(LightKind.Fire, fire.Ground, 0.5, 4242));
         _warningsAt.Clear();
+        CrowAtDawn(world);
         foreach (var b in world.Buildings)
         {
             if (!_buildings.TryGetValue(b.Id, out var view) || world.GetState(b.Id) is not { } state) continue;
@@ -1195,8 +1196,8 @@ public partial class WorldView : Node2D
             var facing = PersonAnimator.FacingOf(dir, view.Facing);
 
             // Going in: fade out at the door; coming out: fade in there and walk off. Rest at home
-            // names no building in its step; it leaves the windows dark unless the hearth burns.
-            var asleep = action.Inside && step?.Building is null;
+            // names no building in its step; sleepers leave the windows dark unless the hearth burns.
+            var asleep = SleepRules.IsAsleep(s) || SleepRules.LiesDown(s) && step?.Building is null;
             view.Door = view.Door.Next(!action.Inside ? null : step?.Building ?? s.Home, moving, dt);
             // Not yet through the door of an opened room.
             if (_leaving.Contains(s.Id.Value)) view.Door = view.Door with { Presence = 0 };
@@ -1206,7 +1207,7 @@ public partial class WorldView : Node2D
             var ease = Math.Min(1, dt * 3);
             view.Offset += (view.TargetOffset - view.Offset) * ease;
             view.Position = Units.ToScreen(p + view.Offset);
-            view.Lying = s.Activity is SettlerActivity.AwaitingHelp or SettlerActivity.BeingCarried;
+            view.Lying = s.Activity is SettlerActivity.AwaitingHelp or SettlerActivity.BeingCarried || s.Activity == SettlerActivity.SleepingRough && SleepRules.IsAsleep(s);
             // Just in front of its bearer, so it is drawn over the arms.
             view.InArms = s.Carrier is { } bearerId && _settlers.TryGetValue(bearerId, out _);
             if (view.InArms) view.Position = _settlers[s.Carrier!.Value].Position + new Vector2(0, 0.1f);
@@ -1228,7 +1229,7 @@ public partial class WorldView : Node2D
             if (view.Door.Building is { } roomId && _buildings.TryGetValue(roomId, out var roomView) && roomView.Open > 0 && world.GetState(roomId) is { } home)
             {
                 if (action.Inside || view.RoomAction is null || view.RoomAction.Value.Building != roomId)
-                    view.RoomAction = (roomId, action, asleep && SunHeight < 0);
+                    view.RoomAction = (roomId, action, asleep);
                 var (_, act, sleeps) = view.RoomAction.Value;
                 var person = view.Person;
                 if (!_roomGuests.TryGetValue(roomId, out var list)) _roomGuests[roomId] = list = [];
@@ -1264,9 +1265,29 @@ public partial class WorldView : Node2D
     /// <summary>A menu covers the game: time stands though the clock is not paused.</summary>
     public bool Halted { get; set; }
 
+    /// <summary>
+    /// The cock crows when the village gets up (С4), by the house of the oldest family; nobody keeps it yet:
+    /// poultry comes with livestock (С5). At once after a load nothing is heard, whatever the hour.
+    /// </summary>
+    private void CrowAtDawn(GameWorld world)
+    {
+        var (before, now) = (_lastHour, world.DayPosition(GameTime));
+        _lastHour = now;
+        if (Sounds is null || before is not { } was || !SleepRules.Settings(world).Enabled) return;
+        var wake = SleepRules.Hours(world, GameTime).Wake;
+        if (was >= wake || now < wake || now > wake + 0.1) return;
+        foreach (var b in world.Buildings)
+            if (world.IsComplete(b.Id) && world.GetState(b.Id) is { Residents.Count: > 0 })
+            {
+                Sounds.Frame.Cues.Add(new SoundCue("rooster", b.Position, b.Id.Value));
+                return;
+            }
+    }
+    private double? _lastHour;
+
     /// <summary>Awake and out of doors, or a guest of a loud house: part of the hum of the village.</summary>
     private static bool Hums(Settler s, Building? building, SoundLook look) =>
-        !s.Sheltered && s.Activity is not (SettlerActivity.Resting or SettlerActivity.Recovering or SettlerActivity.Fading or SettlerActivity.BeingCarried or SettlerActivity.AwaitingHelp)
+        !s.Sheltered && s.Activity is not (SettlerActivity.Resting or SettlerActivity.Sleeping or SettlerActivity.SleepingRough or SettlerActivity.Recovering or SettlerActivity.Fading or SettlerActivity.BeingCarried or SettlerActivity.AwaitingHelp)
         && (s.CurrentStep?.Kind != StepKind.Produce || building is not null && look.LoudHouses.Contains(building.DefId));
 
     /// <summary>From this cold on (0..1, <see cref="SeasonView.Cold"/>) people who come in warm themselves first.</summary>

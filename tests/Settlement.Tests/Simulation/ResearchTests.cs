@@ -41,8 +41,8 @@ public class ResearchTests
         f.Sim.Enqueue(new SetResearchCommand("masonry"));
         var cost = f.World.Defs.Tech("masonry").Cost;
         // Two workers, 1 point per 10 s each: about cost × 5 s plus walking.
-        var seconds = f.RunUntil(() => f.World.Research.IsDone("masonry"), cost * 5 * 1.5 + 120);
-        Assert.True(seconds >= cost * 5 * 0.9, $"too fast: {seconds}s");
+        var seconds = f.RunUntil(() => f.World.Research.IsDone("masonry"), cost * 5 * 1.5 + 120 + f.World.Defs.Calendar.SecondsPerDay / 2); // a night falls in between
+        Assert.True(seconds >= cost * 5 * 0.9 / f.World.Defs.Population.Sleep.DayPace, $"too fast: {seconds}s");
         Assert.Equal(["masonry"], done.Select(d => d.Tech));
         Assert.Null(f.World.Research.Current);
     }

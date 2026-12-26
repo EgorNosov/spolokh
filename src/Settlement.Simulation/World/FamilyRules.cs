@@ -108,7 +108,7 @@ public static class FamilyRules
     private static double FoodDays(GameWorld w)
     {
         var need = w.Defs.NeedSettings.FoodNeed;
-        var use = w.Settlers.Sum(s => w.NeedFactor(s, need)) * w.Defs.Needs[w.Defs.NeedIndex(need)].DecayPerDay;
+        var use = w.Settlers.Sum(s => w.NeedFactor(s, need)) * w.Defs.NeedPerDay(need);
         return use <= 0 ? 0 : w.StockValueFor(need) / use;
     }
 

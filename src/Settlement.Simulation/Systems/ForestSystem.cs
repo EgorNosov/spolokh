@@ -2,7 +2,7 @@ using Settlement.Simulation.World;
 
 namespace Settlement.Simulation.Systems;
 
-/// <summary>Planted cells grow into forest again when their time has come (factions stage Ф4); tells once when the woodcutters' forest is running out (С3).</summary>
+/// <summary>Planted cells grow into forest again when their time has come (factions stage Ф4); tells once when the woodcutters' forest is running out (С3), or the stone around the quarries (С4).</summary>
 public sealed class ForestSystem : ISimulationSystem
 {
     public int Interval => 50;
@@ -22,5 +22,8 @@ public sealed class ForestSystem : ISimulationSystem
         if (left is { } days && !w.ForestWarned) c.Events.Publish(new ForestRunsOut((int)days));
         // The pace of felling goes up and down: only a good deal more forest lets it be told again.
         w.ForestWarned = left is not null || w.ForestWarned && ForestRules.Of(w)?.Days < 2 * w.Defs.WorldGen.ForestWarningDays;
+        var stone = ForestRules.StoneRunsOutIn(w);
+        if (stone is { } last && !w.StoneWarned) c.Events.Publish(new StoneRunsOut((int)last));
+        w.StoneWarned = stone is not null || w.StoneWarned && ForestRules.StoneOf(w)?.Days < 2 * w.Defs.WorldGen.StoneWarningDays;
     }
 }

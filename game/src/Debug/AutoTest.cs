@@ -2218,6 +2218,7 @@ public partial class AutoTest : Node
             await Shot("32d_house_inside");
             // Stage R11d: by night they sleep in their beds, and the fire is that of the simulation.
             var stood = _main.Sim.Clock.IsPaused;
+            foreach (var s in world.Settlers.Where(s => s.Home == home.Id)) s.Rest = Math.Min(s.Rest, 0.5); // whoever has slept does not lie down again in a night held still
             _main.Sim.Clock.Resume();
             // Stage R12f: they walk to their beds from the door first.
             var asleep = await WaitFor(() => house.Figures.Any(f => f.Place.Use == RoomUseKind.Sleep) && !house.Arrivals.Any(), 60);
@@ -4066,6 +4067,7 @@ public partial class AutoTest : Node
         await Shot("33j_play");
         await CheckTrades(world, groom, child);
         await CheckOldAge(world, groom, child);
+        await CheckSleep(world);
         cam.Zoom = zoomBefore;
         await CancelTool();
     }
@@ -4113,14 +4115,15 @@ public partial class AutoTest : Node
         {
             // A village with no firewood in winter falls ill, and the sick neither teach nor learn: not what is tested.
             (child.Grief, child.Disease, father.Disease, father.Wound) = (0, null, null, null);
-            return child.CurrentStep?.Kind == StepKind.Learn && child.StepStarted;
+            // A lesson may just have begun: the pupil is still on the doorstep in the picture.
+            return child.CurrentStep is { Kind: StepKind.Learn } step && child.StepStarted && _main.Tools.InsideOf(child.Id) == step.Building;
         }, ticksPerDay * 6, 5);
         var place = child.CurrentStep?.Building;
         cam.CenterOn(Units.ToScreen(child.Position));
         await Frames(15);
         Check("a pupil has its lesson indoors, at the master's", learns && place is { } at && _main.Tools.InsideOf(child.Id) == at, $"{child.Activity} {place}, day {world.Day}, next lesson {child.NextLessonAt:0.00}, father {father.Activity} {father.Workplace} {father.Home}, {world.Weather.Id}, enemies {world.EnemyCount}, {SkillText.Lines(world, child)}");
         await Shot("33k_lesson");
-        await StepUntil(() => small.Visible && _main.Tools.InsideOf(child.Id) is null && !child.Sheltered
+        await StepUntil(() => child.Skills.Count > 0 && small.Visible && _main.Tools.InsideOf(child.Id) is null && !child.Sheltered // the lesson is over
             && world.Settlers.All(o => o.Id == child.Id || o.Position.DistanceTo(child.Position) > 2), ticksPerDay * 3, 5);
         cam.CenterOn(Units.ToScreen(child.Position));
         await Frames(5);
@@ -4139,6 +4142,54 @@ public partial class AutoTest : Node
         Check("a great deed renames the family", after != before && hud.InfoTitle.Text.Contains(ClanRules.FullName(world, child)) && small.PersonName == ClanRules.FullName(world, child) && hud.InfoText.Contains("Прізвище за укладений мир")
             && world.EventLog.Any(e => e.EventId == "clan" && e.Text.Contains($"Рід {before} тепер звуть {after}")), $"{before} {after} | {hud.InfoTitle.Text} | {hud.InfoText}");
         await Shot("33m_deed");
+    }
+
+    /// <summary>People asleep in their beds at night, a sleepless one, the cock at dawn (realism stage С4).</summary>
+    private async Task CheckSleep(GameWorld world)
+    {
+        var (view, hud, cam) = (_main.WorldView, _main.Hud, _main.Camera);
+        var ticksPerDay = (int)(world.Defs.Calendar.SecondsPerDay * _main.Sim.Clock.TicksPerSecond);
+        await CancelTool();
+        if (!hud.CreativePanel.Visible) await ClickButton("creative");
+        for (var i = 0; i < 6 && world.Creative.TimeOfDay is not null; i++)
+        {
+            await ClickButton("cr:time");
+            await Step();
+        }
+        await ClickButton("creative");
+        double Hour() => world.DayPosition(_main.Sim.GameSeconds);
+        await StepUntil(() => Hour() is > 0.04 and < 0.06 && world.EnemyCount == 0, ticksPerDay * 3, 20);
+        await Frames(15);
+        // The healer, the sick and whoever is thirsty may be up.
+        var people = world.Settlers.Where(s => !s.Nursed && s.Embassy is null && s.Soldier is not { OnDuty: true }).ToList();
+        var asleep = people.Where(SleepRules.IsAsleep).ToList();
+        Check("by night most people sleep", asleep.Count * 2 > people.Count, string.Join(", ", people.Select(s => s.Activity)));
+        if (asleep.FirstOrDefault(s => s.Activity == SettlerActivity.Sleeping && view.GetSettlerView(s.Id) is { Visible: false }) is { Home: { } bed } sleeper)
+        {
+            sleeper.BadDreamsUntil = world.Day + 3;
+            sleeper.Rest = 0.1;
+            _main.Tools.SelectSettler(sleeper.Id);
+            cam.CenterOn(Units.ToScreen(world.GetBuilding(bed)!.Position));
+            view.OpenEverything = true;
+            await WaitFor(() => hud.InfoText.Contains("спить") && view.GetBuildingView(bed) is { Open: >= 1 } h && h.Figures.Any(f => f.Guest.Asleep), 8);
+            Check("the panel tells who sleeps, how badly and why", hud.InfoText.Contains("Зараз: спить") && hud.InfoText.Contains("Не висипається") && hud.InfoText.Contains("кошмари"), hud.InfoText);
+            Check("and it lies in a bed", view.GetBuildingView(bed)!.Figures.Any(f => f.Guest.Asleep && f.Guest.Id == sleeper.Id.Value && f.Place.Use == RoomUseKind.Sleep), string.Join(", ", view.GetBuildingView(bed)!.Figures.Select(f => f.Place.Use)));
+            await Shot("33r_sleep");
+            view.OpenEverything = false;
+            await CancelTool();
+            (sleeper.BadDreamsUntil, sleeper.Rest) = (0, 0.9);
+        }
+        else Fail("the panel tells who sleeps", "nobody sleeps at home");
+        // The cock, once the day breaks.
+        await StepUntil(() => SleepRules.Hours(world, _main.Sim.GameSeconds).Wake - Hour() is > 0 and < 0.006, ticksPerDay * 2, 1);
+        var crowed = _main.Sound.Started.GetValueOrDefault("rooster");
+        await Frames(3);
+        _main.Sim.Clock.Resume();
+        var heard = await RealTime(() => _main.Sound.Started.GetValueOrDefault("rooster") > crowed, 12);
+        _main.Sim.Clock.Pause();
+        Check("the cock crows at dawn", heard, $"hour {Hour():0.000}, wake {SleepRules.Hours(world, _main.Sim.GameSeconds).Wake:0.000}");
+        await StepUntil(() => Hour() is > 0.4 and < 0.45, ticksPerDay, 20);
+        Check("by day they are up", people.Count(SleepRules.IsAsleep) * 3 < people.Count, string.Join(", ", people.Select(s => s.Activity)));
     }
 
     /// <summary>A grandfather's last days in bed and his place in the family tree, a nickname (realism stage С3). The test gives him the years and the grandchild, the game does the rest.</summary>

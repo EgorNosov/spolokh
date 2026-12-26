@@ -257,6 +257,15 @@ public sealed partial class DefDatabase
         return d / Calendar.DaysPerYear % 1.0;
     }
 
+    /// <summary>How much of a need a grown person uses up in a whole day: less than while awake, as it falls slower in one's sleep. For reckoning ahead.</summary>
+    public double NeedPerDay(string needId)
+    {
+        var (perDay, sleep) = (Needs[NeedIndex(needId)].DecayPerDay, Population.Sleep);
+        if (!sleep.Enabled) return perDay;
+        var night = 1 - sleep.Bed.Average() + sleep.Wake.Average();
+        return perDay * (1 - night * (1 - sleep.NeedDecay.GetValueOrDefault(needId, 1)));
+    }
+
     /// <summary>
     /// Time of day, 0..1 (0 = midnight, 0.5 = noon), of a game time in seconds: the calendar's
     /// day starts at <see cref="CalendarSettings.DayStart"/>. A creative phase stands still at its
@@ -516,6 +525,14 @@ public sealed partial class DefDatabase
         if (old.Lifespan is not [var soonest, var latest] || soonest < old.From || latest < soonest) errors.Add("population: oldAge.lifespan must be [from, to], not before oldAge.from");
         if (new[] { old.WalkSpeed, old.HeavyWork, old.LightWork }.Any(x => x is <= 0 or > 1) || old.Teaching < 1 || old.FadingDays <= 0 || old.Grief is < 0 or > 1
             || old.FarewellTime <= 0 || old.FarewellGrief is < 0 or > 1 || old.CouncilSize < 0 || old.CouncilMood < 0 || old.AgeingShare is <= 0 or > 1 || old.AgeingWarnDays <= 0) errors.Add("population: an oldAge number is out of range");
+        var sleep = p.Sleep;
+        if (sleep.Bed is not [var soon, var late] || sleep.Wake is not [var early, var lazy] || early < 0 || lazy < early || soon <= lazy || late < soon || late >= 1 || sleep.Spread < 0 || sleep.Spread > early || late + sleep.Spread >= 1)
+            errors.Add("population: sleep.bed and sleep.wake must be [from, to] within the evening and the morning");
+        if (sleep.TirePerDay <= 0 || sleep.SleepPerDay <= 0 || sleep.Nap <= 0 || sleep.DayPace <= 0 || sleep.NightmareDays < 0 || sleep.WarnDays <= 0
+            || new[] { sleep.Rough, sleep.Cold, sleep.Nightmare, sleep.TiredWork, sleep.TiredBelow, sleep.GetsUp }.Any(x => x is <= 0 or > 1)
+            || new[] { sleep.Collapse, sleep.TiredMood, sleep.WakesBelow, sleep.NightmareChance, sleep.GoodMorning, sleep.WarnShare }.Any(x => x is < 0 or > 1)
+            || sleep.Collapse >= sleep.GetsUp) errors.Add("population: a sleep number is out of range");
+        CheckNeedFactors("population: sleep", sleep.NeedDecay, s.Needs.Needs.Select(n => n.Id).ToHashSet(), errors);
         if (p.TemperPace is < 0 or > 1) errors.Add("population: temperPace must be within 0..1");
         foreach (var n in p.Nicknames)
         {

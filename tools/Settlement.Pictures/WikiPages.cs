@@ -29,7 +29,7 @@ public sealed partial class Wiki
     // ----- What follows from the data -----
 
     private NeedDef Need(string id) => _d.Needs.First(n => n.Id == id);
-    private double EatenPerDay(string food) => Need(_d.NeedSettings.FoodNeed).DecayPerDay / Goods(food).Needs[_d.NeedSettings.FoodNeed];
+    private double EatenPerDay(string food) => _d.NeedPerDay(_d.NeedSettings.FoodNeed) / Goods(food).Needs[_d.NeedSettings.FoodNeed];
     private RecipeDef RecipeFor(string product) => _d.Recipes.First(r => r.Outputs.ContainsKey(product));
     private CropDef Grain => _d.Crops.First(c => c.Id == "grain");
     private double FieldArea => Building("field").Width * Building("field").Depth / 100;
@@ -163,6 +163,7 @@ public sealed partial class Wiki
     {
         var w = _d.Threats.Wounds;
         var b = _d.Threats.Burial;
+        var sleep = _d.Population.Sleep;
         var fever = _d.Threats.Diseases[0];
         var races = _d.Races.Select(r => Entry("people", r.Id, r.Name, Picture($"people/race_{r.Id}", "folk-pic"),
             $"<p>{T(r.Description)} {Told(AboutRaces, r.Id)}</p>" + Rows(
@@ -177,6 +178,10 @@ public sealed partial class Wiki
             {Table("Потреби", ["", "Як задовольнити", "Чого варта для настрою"], _d.Needs.Select(n => (IReadOnlyList<string>)
                 [T(n.Name) + (n.Vital ? " <small>без цього гинуть</small>" : ""), Told(AboutNeeds, n.Id), P(Math.Round(n.Weight / _d.Needs.Sum(x => x.Weight), 2))]))}
             <p>З потреб складається настрій. Щасливі працюють на повну, а зовсім нещасні лише на {P(_d.NeedSettings.Mood.MinEfficiency)}. Інструмент у руках додає ще {P(_d.Population.ToolBonus)} швидкості.</p>
+
+            <h2 id="sleep">Сон</h2>
+            <p>Після заходу сонця люди йдуть спати, а на світанку, коли проспіває півень, встають. Уночі ніхто не працює: добудова чекає ранку. Хто не має дому, лягає просто неба біля складу, і такий сон дає лише {P(sleep.Rough)} від сну в теплому ліжку. У холодній хаті сон дає {P(sleep.Cold)}, а в жалобі чи з кошмарами {P(sleep.Nightmare)}.</p>
+            <p>Зовсім невиспана людина працює на {P(sleep.TiredWork)} звичайної швидкості, а її настрій гірший на {P(sleep.TiredMood)}. Коли сил не лишається, вона засинає й посеред дня. Після дня в укритті від ворогів кошмари мучать приблизно {P(sleep.NightmareChance)} людей ще {Days(sleep.NightmareDays)}.</p>
 
             <h2 id="races">Хто живе у вашому світі</h2>
             {string.Concat(races)}

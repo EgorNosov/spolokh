@@ -253,6 +253,7 @@ public sealed partial class TopBar : HudPanel
         var unburied = BurialRules.Unburied(w);
         if (unburied > 0) parts.Add($"Не поховано: {unburied}" + (BurialRules.HasRoom(w) ? "" : " (потрібен цвинтар)"));
         if (!w.Creative.Enabled && ForestRules.RunsOutIn(w) is { } days) parts.Add($"Ліс закінчується: ≈{days:0} дн.");
+        if (!w.Creative.Enabled && ForestRules.StoneRunsOutIn(w) is { } last) parts.Add(last < 1 ? "Камінь поруч скінчився" : $"Камінь поруч закінчується: ≈{last:0} дн.");
         _alert.Text = string.Join("   ", parts);
     }
 

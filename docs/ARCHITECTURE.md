@@ -496,6 +496,8 @@ Persistence: Snapshot, SaveFile, SaveStore
   `Party` виду `Guest` з фазою `Staying`; його користь — множники `WorkFactor`, `ConstructionFactor`, `SoldierAttack`.
 * **Молодий ліс** (Ф4): саджанці — у `DepositLayer`, садить лісоруб (`StepKind.Plant`, `BuildingState.Replant`), ростить
   `Systems/ForestSystem`. Гай (Ф5) — позначені клітинки `DepositLayer.Grove` (команда `MarkGroveCommand`), план садіння — `SettlerSystem.PlanPlanting`.
+* **Сон** (С4): `SleepSystem` (раз на 5 тіків, перед `NeedsSystem`) рахує бадьорість `Settler.Rest`; коли лягати й вставати вирішує
+  `SettlerSystem.Sleep` за чистими правилами `World/SleepRules`. `Settler.Efficiency` — стан людини (0..1), а швидкість праці бере `SleepRules.Pace`. Збереження — формат 30.
 * **Вдача нових фракцій** (Ф5) — прапорці в даних: `merciful` (лікар, біженці), `horde` (щорічний відкуп), `brigands`
   (крадіжки; подія з `"brigands": true` у `threats.json` належить їм), `trades: false`. Щоденне — `DealSystem` з окремим потоком RNG,
   загін орди — `Journey` виду `Band` (набіг без війни). Рівень, до якого тяжіє ставлення, — `DiplomacyRules.Temper` (вдача + родич).

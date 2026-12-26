@@ -47,7 +47,7 @@ public static class FoodOutlookRules
     {
         var defs = w.Defs;
         var need = defs.NeedSettings.FoodNeed;
-        var decay = defs.Needs[defs.NeedIndex(need)].DecayPerDay;
+        var decay = defs.NeedPerDay(need);
         var people = w.Settlers.Sum(s => w.NeedFactor(s, need)) + extraPeople;
         if (fillBeds) people += Math.Max(0, w.Buildings.Where(b => w.IsComplete(b.Id)).Sum(b => w.BedsOf(b.Id)) - w.SettlerCount);
         var use = people * decay;
@@ -191,7 +191,7 @@ public static class FoodOutlookRules
             room += Math.Max(0, w.RoomFor(storage, main.Resource));
         }
         var need = w.Defs.NeedSettings.FoodNeed;
-        var eaten = w.Settlers.Sum(s => w.NeedFactor(s, need)) * w.Defs.Needs[w.Defs.NeedIndex(need)].DecayPerDay * days / w.Defs.FoodWorth(main.Resource);
+        var eaten = w.Settlers.Sum(s => w.NeedFactor(s, need)) * w.Defs.NeedPerDay(need) * days / w.Defs.FoodWorth(main.Resource);
         return Math.Max(0, due - room - (int)eaten);
     }
 

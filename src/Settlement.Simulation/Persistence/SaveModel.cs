@@ -56,6 +56,8 @@ public sealed class WorldData
     public long LastAgeDay { get; set; } = -1;
     // Format 29 (council of elders).
     public bool HasCouncil { get; set; }
+    // Format 30 (day and night).
+    public bool StoneWarned { get; set; }
     public WeddingDay? Wedding { get; set; }
     public long LastWeddingFeast { get; set; } = -1000;
     public bool Famine { get; set; }
@@ -312,6 +314,9 @@ public sealed class SettlerData
     // Format 29 (farewells and what the old leave).
     public List<int>? Farewells { get; set; }
     public Heirloom? Heirloom { get; set; }
+    // Format 30 (sleep).
+    public double Rest { get; set; } = 1;
+    public double BadDreamsUntil { get; set; }
     public Nickname? Nickname { get; set; }
     public double Temper { get; set; } = 0.65;
 }

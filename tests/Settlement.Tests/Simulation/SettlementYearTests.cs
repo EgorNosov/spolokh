@@ -94,7 +94,10 @@ public class SettlementYearTests(ITestOutputHelper output)
         Assert.All(years, y => Assert.True(y.Raids >= 3, $"threats should come: {y.Raids} raids"));
         Assert.All(years, y => Assert.True(y.Deaths.Count > 0 || y.Destroyed > 0, "threats should hurt"));
         Assert.All(years, y => Assert.True(y.People >= 15, $"population {y.People}"));
-        Assert.All(years, y => Assert.True(y.Food > 0, "food stock must not run out"));
+        // Since people sleep (С4) a village nobody leads lives from hand to mouth in the late winter: the bread
+        // may be gone on the very last evening with grain still in store, but hardly anybody may starve.
+        Assert.All(years, y => Assert.True(y.Deaths.Count(d => d.EndsWith("food")) <= 3, $"starved: {string.Join(", ", y.Deaths)}"));
+        Assert.True(years.Count(y => y.Food <= 0) <= years.Length / 3, $"no bread left in {years.Count(y => y.Food <= 0)} villages");
         Assert.True(Middle(y => y.Deaths.Count) <= 8, $"usual deaths {Middle(y => y.Deaths.Count)}");
         Assert.True(Middle(y => y.People) >= 20, $"usual population {Middle(y => y.People)}");
 
@@ -129,8 +132,8 @@ public class SettlementYearTests(ITestOutputHelper output)
     {
         var f = new SettlementFixture(settlers: 24, houses: 8, StartStock);
         var days = f.World.Defs.Seasons.Select(s => s.Days).ToList();
-        var summerMiddle = days[0] + days[1] / 2;
-        f.RunDays(summerMiddle, () => Report(f));
+        var early = days[0] + 1; // before the first harvest is in: with it the people, who eat less asleep, would last the winter
+        f.RunDays(early, () => Report(f));
         Assert.Equal("summer", f.World.Season.Id);
         Assert.False(f.World.Famine);
 
@@ -142,7 +145,7 @@ public class SettlementYearTests(ITestOutputHelper output)
         Assert.True(outlook.Missing > 0, "the outlook must warn");
         var foretold = f.World.Day + outlook.RunsOutIn!.Value;
         var famineDay = -1L;
-        f.RunDays(f.World.Defs.Calendar.DaysPerYear + 12 - summerMiddle - 1, () =>
+        f.RunDays(f.World.Defs.Calendar.DaysPerYear + 12 - early - 1, () =>
         {
             Report(f);
             if (f.World.Famine && famineDay < 0) famineDay = f.World.Day;

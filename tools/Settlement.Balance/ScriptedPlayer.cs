@@ -148,7 +148,7 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
         // Watching the food line in the top bar: when it is low, no new homes (no newcomers) and
         // more land under the plough.
         var need = _w.Defs.NeedSettings.FoodNeed;
-        var foodDays = _w.StockValueFor(need) / Math.Max(1, _w.SettlerCount * _w.Defs.Needs[_w.Defs.NeedIndex(need)].DecayPerDay);
+        var foodDays = _w.StockValueFor(need) / Math.Max(1, _w.SettlerCount * _w.Defs.NeedPerDay(need));
         // The line also tells how much is missing until next year's harvest, a reserve for hard times included.
         var outlook = style.WatchFood ? FoodOutlookRules.Of(_w) : null;
         var missing = outlook is null ? 0 : FoodOutlookRules.ShortOfReserve(_w, outlook);
@@ -195,6 +195,8 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
         if (Count("storehouse") < 2 && day >= 1) Place("storehouse", _start + new Vec2(0, -14), 4);
         if (Count("woodshed") == 0 && day >= 1) Place("woodshed", _start + new Vec2(14, 12));
         if (Count("quarry") == 0 && day >= 1) PlaceAtDeposit("quarry", "stone");
+        // "Камінь поруч закінчується" in the top bar: one more quarry, by other rocks.
+        if (style.WatchFood && Count("quarry") is > 0 and < 4 && ForestRules.StoneRunsOutIn(_w) is not null && _w.ConstructionSites().All(x => x.Building.DefId != "quarry")) PlaceAtDeposit("quarry", "stone");
         if (Count("mill") == 0 && day >= 2) Place("mill", _start + new Vec2(16, -10));
         if (Count("bakery") == 0 && day >= 2) Place("bakery", _start + new Vec2(-16, -12));
         // Homes ahead of the population, so newcomers come.

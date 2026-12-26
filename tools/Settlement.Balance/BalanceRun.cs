@@ -59,7 +59,7 @@ public static class BalanceRun
             player.Plan();
             for (var t = 0; t < ticksPerDay; t++) sim.StepOnce();
             log.Add(new BalanceDay(w.Day, w.Season.Id, w.SettlerCount, w.Settlers.Count(s => FamilyRules.IsChild(w, s)), w.Stats.TotalBirths, w.Settlers.Count(s => s.Needs[food] <= 0),
-                w.StockValueFor(need) / Math.Max(1, w.SettlerCount * defs.Needs[food].DecayPerDay),
+                w.StockValueFor(need) / Math.Max(1, w.SettlerCount * defs.NeedPerDay(need)),
                 w.StockTotal("grain"), w.StockTotal("flour"), w.StockTotal("bread"), w.StockTotal("berries"), w.StockTotal("firewood"), w.StockTotal("wood"), w.StockTotal("stone"),
                 w.Buildings.Count(b => b.DefId == "field"),
                 w.Buildings.Where(b => b.DefId is "farm" or "mill" or "bakery" or "gatherer").Sum(b => w.GetState(b.Id)!.Workers.Count),

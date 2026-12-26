@@ -1,5 +1,5 @@
 {
-  "walkSpeed": 1.6,          // metres per game second on plain ground
+  "walkSpeed": 2.0,          // metres per game second on plain ground
   "carryCapacity": 10,       // units per trip
   "minBuilders": 2,          // while sites exist, keep this many settlers free for construction
   "maxBuildersPerSite": 3,
@@ -26,6 +26,23 @@
     "adultAge": 14,            // younger ones are children: they do no work and do not fight
     "nursedAge": 3,            // still younger ones stay at home or in their mother's arms and live as she does
     "newbornFood": 0.3         // share of a grown-up's food; grows evenly to the whole at adultAge
+  },
+  // Sleep (stage С4). "rest" goes from 0 to 1. Hours are shares of the day (0 = midnight): people go to bed at sunset and
+  // get up at sunrise, but within these bounds, each up to "spread" sooner or later than the rest.
+  "sleep": {
+    "bed": [0.89, 0.92], "wake": [0.17, 0.21], "spread": 0.015,
+    "tirePerDay": 0.8,         // rest lost in a day awake
+    "sleepPerDay": 3.2,        // rest won in a day asleep, in a warm bed with an easy mind
+    "rough": 0.4, "cold": 0.7, "nightmare": 0.65, // what sleep is worth with no bed, in a cold house, with nightmares or in mourning
+    "getsUp": 0.6,             // nobody gets up in the morning with less rest
+    "collapse": 0.12,          // falls asleep at any hour
+    "tiredBelow": 0.35, "tiredWork": 0.6, "tiredMood": 0.15, // work speed and mood lost, evenly down to these at no rest at all
+    "dayPace": 1.8,            // work speed of the waking hours: those who sleep do by day what was done around the clock before
+    "wakesBelow": 0.2,         // want of food, water or warmth that wakes one up; before bed people see to it that it lasts the night
+    "needDecay": { "food": 0.4, "water": 0.4, "leisure": 0.0 }, // these fall so much slower in one's sleep
+    "nap": 5,                  // seconds between two looks at whether to get up
+    "nightmareChance": 0.35, "nightmareDays": 3, // after a day in hiding from enemies
+    "goodMorning": 0.5, "warnShare": 0.3, "warnDays": 8 // it is told when so many start the day with less rest
   },
   // Old age (stage С3). From "from" on people walk and work slower, evenly down to these speeds at "full" years.
   // Trades marked "light" in skills.json suit them; the old are given such work first and take no arms.

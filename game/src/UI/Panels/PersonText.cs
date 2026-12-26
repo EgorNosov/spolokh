@@ -22,6 +22,7 @@ public static class PersonText
         head.AppendLine($"Зараз: {Units.Describe(s.Activity)}");
         if (Names.Building(w, inside) is { } within) head.AppendLine($"Усередині: {within}");
         if (s.HasCargo) head.AppendLine($"Несе: {defs.Resource(s.CargoResource!).Name} × {s.CargoAmount}");
+        if (SleepText.Of(w, s, w.Day) is { Length: > 0 } sleep) head.AppendLine(sleep);
         if (KinText.OldAge(w, s) is { Length: > 0 } old) head.AppendLine(old);
         if (s.Disease is { } disease) head.AppendLine($"Хворіє: {defs.Disease(disease).Name} (ще ≈{s.DiseaseLeft:0.#} дн.)");
         if (WoundText.Of(w, s) is { Length: > 0 } wound) head.AppendLine(wound);
@@ -48,6 +49,7 @@ public static class PersonText
         [
             InfoBar.Level("Здоров'я", s.Health, $"{s.Health * w.MaxHpOf(s):0}/{w.MaxHpOf(s):0}"),
             InfoBar.Level("Настрій", s.Mood),
+            .. SleepRules.Settings(w).Enabled && !s.Nursed ? new[] { InfoBar.Level("Бадьорість", s.Rest) } : [],
             .. FamilyRules.IsChild(w, s) ? [] : new[] { InfoBar.Level("Працездатність", s.Efficiency) },
         ], sections);
     }

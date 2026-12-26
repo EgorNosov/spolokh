@@ -42,6 +42,7 @@ public static class Snapshot
             Ancestors = [.. w.Ancestors.Values],
             LastAgeDay = w.LastAgeDay,
             HasCouncil = w.HasCouncil,
+            StoneWarned = w.StoneWarned,
             Wedding = w.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null,
             LastWeddingFeast = w.LastWeddingFeast,
             Famine = w.Famine,
@@ -316,6 +317,8 @@ public static class Snapshot
         FadesUntil = s.FadesUntil,
         Farewells = s.Farewells.Count > 0 ? [.. s.Farewells] : null,
         Heirloom = s.Heirloom,
+        Rest = s.Rest,
+        BadDreamsUntil = s.BadDreamsUntil,
         Nickname = s.Nickname,
         Temper = s.Temper,
     };
@@ -352,6 +355,7 @@ public static class Snapshot
         foreach (var dead in d.Ancestors ?? []) w.Ancestors[dead.Id] = dead;
         w.LastAgeDay = d.LastAgeDay;
         w.HasCouncil = d.HasCouncil;
+        w.StoneWarned = d.StoneWarned;
         w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;
         w.Famine = d.Famine;
         w.EatSeed = d.EatSeed;
@@ -516,6 +520,8 @@ public static class Snapshot
                 FadesUntil = x.FadesUntil,
                 Farewells = [.. x.Farewells ?? []],
                 Heirloom = x.Heirloom,
+                Rest = x.Rest,
+                BadDreamsUntil = x.BadDreamsUntil,
                 Nickname = x.Nickname,
                 Temper = x.Temper,
             };

@@ -2,13 +2,13 @@ namespace Settlement.Presentation.Sound;
 
 /// <summary>
 /// The sounds the game makes itself (stage Z1): wind and rain from filtered noise, a bell from the
-/// partials a cast bell has, a quiet pluck for news. Always the same samples: the
+/// partials a cast bell has, a quiet pluck for news, a cock from a rough voice through a beak. Always the same samples: the
 /// dice start from a fixed number. Lasting sounds end where they begin, so they loop without a click.
 /// </summary>
 public static class SoundSynth
 {
     public const int Rate = 22050;
-    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime"];
+    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster"];
 
     /// <summary>Mono samples −1..1.</summary>
     public static float[] Make(string name) => name switch
@@ -17,6 +17,7 @@ public static class SoundSynth
         "rain" => Rain(),
         "bell" => Bell(),
         "chime" => Chime(),
+        "rooster" => Rooster(),
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "no such synth"),
     };
 
@@ -125,6 +126,36 @@ public static class SoundSynth
             }
         }
         for (var i = 0; i < Rate / 5; i++) x[^(i + 1)] *= i / (Rate / 5.0);
+        return Finish(x, 0.7);
+    }
+
+    /// <summary>«Ку-ка-рі-ку»: four calls of a hoarse voice, the last one long and falling.</summary>
+    private static float[] Rooster()
+    {
+        // From, seconds, tone at the beginning, middle and end, loudness.
+        (double At, double Long, double From, double Middle, double To, double Loud)[] calls =
+            [(0.02, 0.17, 430, 560, 540, 0.6), (0.23, 0.15, 620, 700, 660, 0.75), (0.41, 0.24, 700, 860, 820, 0.95), (0.67, 0.85, 800, 900, 520, 1)];
+        var x = new double[(int)(Rate * 1.7)];
+        var dice = new Dice(31);
+        var (throat, beak) = (new Resonator(), new Resonator());
+        var (phase, rough) = (0.0, 0.0);
+        foreach (var (at, length, from, middle, to, loud) in calls)
+        {
+            var n = (int)(length * Rate);
+            for (var i = 0; i < n; i++)
+            {
+                var u = (double)i / n;
+                rough += 0.05 * (dice.Next() - rough); // the hoarseness wanders
+                var tone = u < 0.35 ? from + (middle - from) * Math.Sin(u / 0.35 * Math.PI / 2) : middle + (to - middle) * Math.Pow((u - 0.35) / 0.65, 2);
+                phase += tone * (1 + 0.05 * rough) / Rate;
+                double voice = 0;
+                for (var h = 1; h <= 9 && h * tone < Rate * 0.45; h++) voice += Math.Sin(Math.Tau * h * phase) / Math.Pow(h, 0.7);
+                voice *= 1 + 0.35 * Math.Sin(Math.Tau * 62 * i / Rate) + 1.5 * rough;
+                voice += 0.12 * dice.Next();
+                var swell = Math.Min(1, u / 0.12) * Math.Min(1, (1 - u) / 0.3);
+                x[(int)(at * Rate) + i] += loud * swell * (0.35 * voice + 0.5 * throat.Pass(voice, 1500, 4) + 0.35 * beak.Pass(voice, 2700, 5));
+            }
+        }
         return Finish(x, 0.7);
     }
 

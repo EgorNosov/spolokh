@@ -342,7 +342,7 @@ public class SkillTests
 
         // More firewood from the same wood.
         var (wood, fire) = (f.World.Stats.TotalConsumed("wood"), f.World.Stats.TotalProduced("firewood"));
-        f.Run(Day(f) * 2);
+        f.Run(Day(f) * 4); // long enough for a night and for the log being split when it began
         var recipe = f.World.Defs.RecipeFor("woodshed")!;
         var made = f.World.Stats.TotalProduced("firewood") - fire;
         var plain = (f.World.Stats.TotalConsumed("wood") - wood) / recipe.Inputs["wood"] * recipe.Outputs["firewood"];

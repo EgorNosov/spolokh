@@ -70,6 +70,8 @@ public static class Units
         SettlerActivity.GoingHome => "йде додому",
         SettlerActivity.Departing => "вирушає з посольством",
         SettlerActivity.Resting => "відпочиває",
+        SettlerActivity.Sleeping => "спить",
+        SettlerActivity.SleepingRough => "спить просто неба",
         SettlerActivity.GoingToWork => "йде на роботу",
         SettlerActivity.Harvesting => "видобуває",
         SettlerActivity.CarryingToStorage => "несе на склад",

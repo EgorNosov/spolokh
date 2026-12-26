@@ -18,6 +18,7 @@ namespace Settlement.Simulation.Systems;
 ///   2. satisfy an urgent need (eat, drink, warm up at home, get clothes, have fun);
 ///      the wounded lie at home; the badly wounded are carried to the healer, the dead to a cemetery (stage С2);
 ///      on the day of memory everybody visits the graves;
+///      at night everybody sleeps, at home or by the wall of a store (stage С4);
 ///   3. a worker works for its workplace (harvest or recipe), fetching tools first if needed;
 ///   4. a free settler hauls materials to, or works on, a construction site;
 ///   5. otherwise rest at home (or wait).
@@ -85,7 +86,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             if (!NeedsFreeHands(c.World, s))
             {
                 // It drinks and eats with the load on its back, and waits for a place in the stores between.
-                if (!PlanUrgentNeed(c, s)) Wait(c, s, SettlerActivity.Waiting);
+                if (!PlanUrgentNeed(c, s) && !PlanSleep(c, s)) Wait(c, s, SettlerActivity.Waiting);
                 return;
             }
             DropCargo(s, s.CargoAmount); // nowhere to put it, and life is dearer: the load is lost
@@ -107,6 +108,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (WoundRules.IsBedridden(s)) { PlanIdle(c, s, SettlerActivity.Recovering); return; }
         if (AgeRules.IsFading(s)) { PlanIdle(c, s, SettlerActivity.Fading); return; }
         if (FamilyRules.LiesIn(c.World, s)) { PlanIdle(c, s, SettlerActivity.LyingIn); return; }
+        if (PlanSleep(c, s)) return;
         if (PlanFarewell(c, s)) return;
         if (PlanWedding(c, s)) return;
         if (PlanMemorial(c, s)) return;
@@ -162,11 +164,15 @@ public sealed partial class SettlerSystem : ISimulationSystem
     // ---------- Needs ----------
 
     /// <summary>Acts on the lowest active need that is below its threshold and can be satisfied now.</summary>
+    /// <summary>What a person goes to eat, drink, burn or enjoy now. By night only what would wake them before the morning counts.</summary>
     private static bool PlanUrgentNeed(SimContext c, Settler s)
     {
         var needs = c.World.Defs.Needs;
+        var inBed = WoundRules.IsBedridden(s) || AgeRules.IsFading(s) || FamilyRules.LiesIn(c.World, s); // gets up for what it must, not for the tavern
+        var night = !inBed && SleepRules.WantsSleep(c.World, s, c.Tick * c.Dt); // the weak set out in good time at any hour
         var order = Enumerable.Range(0, needs.Count)
-            .Where(i => needs[i].Kind is NeedKind.Consume or NeedKind.Visit && s.Needs[i] < needs[i].SeekBelow
+            .Where(i => needs[i].Kind is NeedKind.Consume or NeedKind.Visit && s.Needs[i] < (night ? SleepRules.LastsTheNight(c.World, needs[i]) : needs[i].SeekBelow)
+                && !(inBed && needs[i].Kind == NeedKind.Visit && !needs[i].Vital)
                 && !(s.HasCargo && needs[i].AtHome)) // hands are full: nothing can be carried home
             .OrderBy(i => s.Needs[i]).ThenBy(i => i);
         foreach (var i in order)
@@ -729,7 +735,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var id = step.Building!.Value;
         if (w.GetBody(new SettlerId(step.Amount)) is not { } body || body.Bearer != s.Id || w.GetState(id) is not { } state) return Fail(c, s);
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
-        s.Timer -= c.Dt * s.Efficiency;
+        s.Timer -= c.Dt * SleepRules.Pace(w, s);
         if (s.Timer > 1e-9) return false;
         state.Graves.Add(new Grave(body.Id.Value, body.Name, w.Day, body.Cause, body.Age));
         w.RemoveBody(body.Id);
@@ -1166,6 +1172,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Celebrate => ExecuteCelebrate(c, s, step),
             StepKind.SayGoodbye => AtBuilding(c, s, step) && ExecuteSayGoodbye(c, s, step),
             StepKind.Play => ExecutePlay(c, s, step),
+            StepKind.Sleep => ExecuteSleep(c, s, step),
             StepKind.BringWater => AtBuilding(c, s, step) && ExecuteBringWater(c.World, s, step),
             StepKind.Tend => AtBuilding(c, s, step) && ExecuteTend(c, s, step),
             StepKind.Learn => AtBuilding(c, s, step) && ExecuteLearn(c, s, step),
@@ -1239,7 +1246,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
     private static double WorkProgress(SimContext c, Settler s, BuildingId? workplace)
     {
         var w = c.World;
-        var speed = s.Efficiency * (workplace is { } wp ? w.WorkSpeedOf(wp) : 1) * w.RaceWorkFactor(s.RaceId, workplace) * DealRules.WorkFactor(w, workplace) * DealRules.CraftFactor(w, s, workplace) * SkillRules.SpeedFactor(w, s, workplace);
+        var speed = SleepRules.Pace(w, s) * (workplace is { } wp ? w.WorkSpeedOf(wp) : 1) * w.RaceWorkFactor(s.RaceId, workplace) * DealRules.WorkFactor(w, workplace) * DealRules.CraftFactor(w, s, workplace) * SkillRules.SpeedFactor(w, s, workplace);
         Practise(c, s, workplace);
         if (s.HasTools)
         {
@@ -1366,9 +1373,11 @@ public sealed partial class SettlerSystem : ISimulationSystem
             return Advance(s);
         }
         if (!site.AllDelivered) return Fail(c, s);
+        // Nobody swings a hammer through the night: the site waits for the morning.
+        if (SleepRules.WantsSleep(w, s, c.Tick * c.Dt)) return Fail(c, s);
 
         Practise(c, s, null);
-        if (site.AddWork(c.Dt * s.Efficiency * DealRules.ConstructionFactor(w) * DealRules.CraftFactor(w, s, null) * SkillRules.SpeedFactor(w, s, null)))
+        if (site.AddWork(c.Dt * SleepRules.Pace(w, s) * DealRules.ConstructionFactor(w) * DealRules.CraftFactor(w, s, null) * SkillRules.SpeedFactor(w, s, null)))
         {
             if (state.Site is not null)
             {
@@ -1400,7 +1409,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             Consume(w, s, ReservationKind.SiteBuilder, id, null);
             return Advance(s);
         }
-        if (!site.AddWork(c.Dt * s.Efficiency)) return false;
+        if (!site.AddWork(c.Dt * SleepRules.Pace(w, s))) return false;
         w.CompleteClearing(id, s.Id);
         c.Events.Publish(new RuinCleared(id));
         c.Events.Publish(new RuinRemoved(id));

@@ -349,6 +349,7 @@ public sealed record PopulationSettings
     public FamilySettings Family { get; init; } = new() { Enabled = false };
     public ChildhoodSettings Childhood { get; init; } = new() { Enabled = false };
     public OldAgeSettings OldAge { get; init; } = new() { Enabled = false };
+    public SleepSettings Sleep { get; init; } = new() { Enabled = false };
     public List<NicknameDef> Nicknames { get; init; } = [];
     /// <summary>How much of the difference between today's mood and somebody's temper stays in the temper each day.</summary>
     public double TemperPace { get; init; } = 0.1;
@@ -386,6 +387,46 @@ public sealed record OldAgeSettings
     public double AgeingShare { get; init; } = 0.25;
     public double ChildrenShare { get; init; } = 0.1;
     public int AgeingWarnDays { get; init; } = 12;
+}
+
+/// <summary>Sleep and tiredness (population.json, realism stage С4). Rest goes from 0 to 1.</summary>
+public sealed record SleepSettings
+{
+    public bool Enabled { get; init; } = true;
+    /// <summary>Hours of the day (0..1) between which the village goes to bed and gets up; within them it follows the sun.</summary>
+    public List<double> Bed { get; init; } = [0.87, 0.9];
+    public List<double> Wake { get; init; } = [0.19, 0.25];
+    /// <summary>How much sooner or later than the others somebody may keep these hours.</summary>
+    public double Spread { get; init; }
+    /// <summary>Rest lost in a day awake and won in a day asleep in a good bed.</summary>
+    public double TirePerDay { get; init; } = 0.8;
+    public double SleepPerDay { get; init; } = 2;
+    /// <summary>What sleep is worth without a bed, in a cold house and with nightmares.</summary>
+    public double Rough { get; init; } = 1;
+    public double Cold { get; init; } = 1;
+    public double Nightmare { get; init; } = 1;
+    /// <summary>Rest at which one gets up in the morning, and at which one falls asleep whatever the hour.</summary>
+    public double GetsUp { get; init; } = 0.6;
+    public double Collapse { get; init; } = 0.03;
+    /// <summary>Below it the want of sleep is felt; work speed and mood lost when none is left.</summary>
+    public double TiredBelow { get; init; } = 0.35;
+    public double TiredWork { get; init; } = 1;
+    public double TiredMood { get; init; }
+    /// <summary>Work speed of the waking hours: people who sleep do in the day what they used to do around the clock.</summary>
+    public double DayPace { get; init; } = 1;
+    /// <summary>Food, water or warmth below it wakes one up; before bed people see to it that it lasts the night.</summary>
+    public double WakesBelow { get; init; } = 0.1;
+    /// <summary>How much slower needs fall in one's sleep (1 when not listed).</summary>
+    public Dictionary<string, double> NeedDecay { get; init; } = new();
+    /// <summary>Seconds between two looks at whether to get up.</summary>
+    public double Nap { get; init; } = 5;
+    /// <summary>Chance that a day in hiding gives nightmares, and for how many days.</summary>
+    public double NightmareChance { get; init; }
+    public double NightmareDays { get; init; }
+    /// <summary>Whoever starts the day with less has slept badly; when so many do it is told, again after so many days.</summary>
+    public double GoodMorning { get; init; } = 0.7;
+    public double WarnShare { get; init; } = 0.3;
+    public int WarnDays { get; init; } = 8;
 }
 
 /// <summary>A nickname people may get (population.json); what earns it is told by the id.</summary>
@@ -595,6 +636,8 @@ public sealed record WorldGenSettings
     /// <summary>The trees in reach lasting fewer days than this are worth a warning (0 = none), reckoned at the pace of the last days.</summary>
     public double ForestWarningDays { get; init; }
     public int ForestPaceDays { get; init; } = 6;
+    /// <summary>The same warning for the stone around the quarries.</summary>
+    public double StoneWarningDays { get; init; }
     /// <summary>Side of the square area (metres) that must be fully buildable at the start position.</summary>
     public double StartAreaSize { get; init; }
     public List<DepositRule> Deposits { get; init; } = [];
