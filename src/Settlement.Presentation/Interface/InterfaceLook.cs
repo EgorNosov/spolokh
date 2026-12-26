@@ -122,7 +122,8 @@ public sealed record InterfaceLook(InterfaceColours Colours, double Night, int R
         var (md, none) = (file.Menu ?? new MenuData(), MenuLook.None);
         var menu = new MenuLook([.. (md.Seasons ?? []).Select(x => new MenuSeason(x.Months ?? [], x.Pictures ?? []))], md.Hold ?? none.Hold, md.Turn ?? none.Turn, md.Sway ?? none.Sway, md.SwaySeconds ?? none.SwaySeconds,
             md.Focus is [var fx, _] ? fx : none.FocusX, md.Focus is [_, var fy] ? fy : none.FocusY, md.Shade ?? none.Shade, md.SmokeHeight ?? none.SmokeHeight,
-            [.. (md.Smoke ?? []).Where(p => p.Length == 2).Select(p => new PicturePoint(p[0], p[1]))]);
+            [.. (md.Smoke ?? []).Where(p => p.Length == 2).Select(p => new PicturePoint(p[0], p[1]))]) { Help = md.Help ?? "" };
+        if (menu.Help != "" && !menu.Help.StartsWith("https://", StringComparison.Ordinal)) errors.Add($"{FileName}: menu help needs an https address");
         if (menu.Hold < 0 || menu.Turn <= 0 || menu.SwaySeconds <= 0 || menu.Sway is < 0 or > 0.5 || menu.Shade is < 0 or > 1 || menu.SmokeHeight is <= 0 or > 1)
             errors.Add($"{FileName}: menu needs hold >= 0, turn and swaySeconds > 0, sway 0..0.5, shade 0..1, smokeHeight up to 1");
         if (menu.Seasons.Count > 0 && !menu.Seasons.SelectMany(x => x.Months).Order().SequenceEqual(Enumerable.Range(1, 12)) || menu.Seasons.Any(x => x.Pictures.Count == 0))
@@ -173,6 +174,7 @@ public sealed record InterfaceLook(InterfaceColours Colours, double Night, int R
         public double? Shade { get; set; }
         public double? SmokeHeight { get; set; }
         public double[][]? Smoke { get; set; }
+        public string? Help { get; set; }
     }
 
     private sealed class YearsData

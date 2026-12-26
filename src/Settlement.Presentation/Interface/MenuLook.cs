@@ -15,6 +15,9 @@ public sealed record MenuSeason(IReadOnlyList<int> Months, IReadOnlyList<string>
 public sealed record MenuLook(IReadOnlyList<MenuSeason> Seasons, double Hold, double Turn, double Sway, double SwaySeconds, double FocusX, double FocusY,
     double Shade, double SmokeHeight, IReadOnlyList<PicturePoint> Smoke)
 {
+    /// <summary>The page of help on the game's site; empty = no button for it.</summary>
+    public string Help { get; init; } = "";
+
     public static readonly MenuLook None = new([], 10, 5, 0, 60, 0.5, 0.5, 0.82, 0.05, []);
 
     /// <summary>The pictures of a month, 1..12.</summary>

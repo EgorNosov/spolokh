@@ -27,7 +27,16 @@ public partial class GameMenus : CanvasLayer
     public event Action? LogRequested;
     /// <summary>The player wants the facts for a message about a problem in the clipboard.</summary>
     public event Action? ReportRequested;
+    /// <summary>The player wants the page of help on the game's site.</summary>
+    public event Action? HelpRequested;
     private string? _latest;
+    /// <summary>The address is told under the pointer, for those whose browser does not open.</summary>
+    public void SetHelp(string address)
+    {
+        Buttons["menu:help"].Visible = address != "";
+        Buttons["menu:help"].TooltipText = $"Відкриє в браузері {address}";
+    }
+
     private ColorRect _shade = null!;
     private VBoxContainer _crash = null!;
     private Control _crashed = null!;
@@ -135,8 +144,9 @@ public partial class GameMenus : CanvasLayer
         var last = new HBoxContainer();
         main.AddChild(last);
         AddButton(last, "menu:settings", "Налаштування", () => Show(Screen.Settings));
+        AddButton(last, "menu:help", "Допомога", () => HelpRequested?.Invoke());
         AddButton(last, "menu:quit", "Вихід", () => GetTree().Quit());
-        foreach (var key in new[] { "menu:settings", "menu:quit" }) Buttons[key].SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        foreach (var key in new[] { "menu:settings", "menu:help", "menu:quit" }) Buttons[key].SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Version = new Label { Name = "Version", Text = $"Версія {ProjectSettings.GetSetting("application/config/version")}", HorizontalAlignment = HorizontalAlignment.Center };
         Version.AddThemeFontSizeOverride("font_size", 13);
         main.AddChild(Version);

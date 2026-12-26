@@ -26,6 +26,7 @@
   // The village behind the main menu: pictures from game/menu (taken by the game: --film --scenes=menu_winter),
   // one after another. Which season it is there follows the calendar of the computer.
   "menu": {
+    "help": "https://egornosov.github.io/spolokh/help.html", // opened in the browser by the button "Допомога"
     "seasons": [
       { "months": [12, 1, 2], "pictures": ["winter_16", "winter_17", "winter_18", "winter_21", "winter_02", "winter_03", "winter_04", "winter_06"] },
       { "months": [3, 4, 5], "pictures": ["spring_16", "spring_17", "spring_18", "spring_19", "spring_21", "spring_02", "spring_04", "spring_06"] },

@@ -138,6 +138,9 @@ public partial class AutoTest : Node
             DisplayServer.ClipboardGet().Replace("\n", " | "));
         await ClickButton("crash:close");
         Check("the notice leads on to the main menu", _main.Menus.Current == GameMenus.Screen.Main);
+        await ClickButton("menu:help");
+        Check("the menu leads to the page of help", look.Help != "" && _main.HelpOpened == look.Help && _main.Menus.Buttons["menu:help"].TooltipText.Contains(look.Help), $"{_main.HelpOpened}");
+        await Shot("00d_menu_help");
         backdrop.ShowMonth(today);
         var raceTexts = new HashSet<string>();
         for (var i = 0; i < _main.Defs.Races.Count; i++)

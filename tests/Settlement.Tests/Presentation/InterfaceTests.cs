@@ -69,6 +69,7 @@ public class InterfaceTests
     [InlineData("\"shade\": 2")]
     [InlineData("\"focus\": [0.5]")]
     [InlineData("\"smoke\": [[0.5, 1.5]]")]
+    [InlineData("\"help\": \"calc.exe\"")]
     public void WrongMenuIsRefused(string part) =>
         Assert.Contains("menu", Assert.Throws<InvalidDataException>(() => InterfaceLook.Parse($$"""{ "menu": { {{part}} } }""", TestData.Defs)).Message);
 

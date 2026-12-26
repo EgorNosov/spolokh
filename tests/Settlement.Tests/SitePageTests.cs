@@ -74,6 +74,14 @@ public class SitePageTests
     }
 
     [Fact]
+    public void The_game_leads_to_the_help_of_this_site()
+    {
+        var home = Regex.Match(Page, "og:image\" content=\"(https://.+?/)img/").Groups[1].Value;
+        var data = File.ReadAllText(Path.Combine(TestData.RepoRoot, "data", "visuals", "interface.json"));
+        Assert.Contains($"\"help\": \"{home}help.html\"", data);
+    }
+
+    [Fact]
     public void Newest_post_tells_of_the_version_offered()
     {
         var project = File.ReadAllText(Path.Combine(TestData.RepoRoot, "game", "project.godot"));

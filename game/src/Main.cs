@@ -145,6 +145,12 @@ public partial class Main : Node2D
 
         if (seed is { } fixedSeed) Menus.SeedField.Text = fixedSeed.ToString();
         Menus.LogRequested += ShowLastLog;
+        Menus.SetHelp(Visuals.Interface.Menu.Help);
+        Menus.HelpRequested += () =>
+        {
+            HelpOpened = Visuals.Interface.Menu.Help;
+            if (!autotest) OS.ShellOpen(HelpOpened);
+        };
         Menus.ReportRequested += () => DisplayServer.ClipboardSet(Report().Text());
         Menus.Show(GameMenus.Screen.Main);
         // Tools of the developers are stopped anyhow, and that is no crash.
@@ -179,6 +185,9 @@ public partial class Main : Node2D
             return false;
         }
     }
+
+    /// <summary>The page of help asked for last (for the autotest, which opens no browser).</summary>
+    public string? HelpOpened { get; private set; }
 
     /// <summary>Opens the folder of logs at the log of the session before this one.</summary>
     private void ShowLastLog()
