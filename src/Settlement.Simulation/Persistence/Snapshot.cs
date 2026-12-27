@@ -44,6 +44,7 @@ public static class Snapshot
             HasCouncil = w.HasCouncil,
             StoneWarned = w.StoneWarned,
             EveningFire = w.EveningFire,
+            Night = w.Night, NightEvent = w.NightEvent, NightEventAt = w.NightEventAt,
             Wedding = w.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null,
             LastWeddingFeast = w.LastWeddingFeast,
             Famine = w.Famine,
@@ -146,7 +147,7 @@ public static class Snapshot
             {
                 Id = r.Id, EventId = r.EventId, Enemy = r.Enemy, Exit = r.Exit, StartSeconds = r.StartSeconds,
                 Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount,
-                Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction,
+                Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction, Unseen = r.Unseen,
             }).ToList(),
             Squads = w.Squads.Values.Select(q => new SquadData
             {
@@ -218,7 +219,7 @@ public static class Snapshot
         Fire = s.Fire,
         HearthUntil = s.HearthUntil,
         Wear = s.Wear,
-        Scorch = s.Scorch,
+        Scorch = s.Scorch, FireUnseen = s.FireUnseen,
         DefenseCooldown = s.DefenseCooldown,
         Priority = s.Priority,
         WorkerLimit = s.WorkerLimit,
@@ -274,7 +275,7 @@ public static class Snapshot
         ToolLife = s.ToolLife,
         Soldier = s.Soldier is { } q ? new SoldierData
         {
-            Unit = q.Unit, Squad = q.Squad, OnDuty = q.OnDuty, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
+            Unit = q.Unit, Squad = q.Squad, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
             Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
         } : null,
         Disease = s.Disease,
@@ -361,6 +362,7 @@ public static class Snapshot
         w.HasCouncil = d.HasCouncil;
         w.StoneWarned = d.StoneWarned;
         w.EveningFire = d.EveningFire;
+        (w.Night, w.NightEvent, w.NightEventAt) = (d.Night, d.NightEvent, d.NightEventAt);
         w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;
         w.Famine = d.Famine;
         w.EatSeed = d.EatSeed;
@@ -410,6 +412,7 @@ public static class Snapshot
                 Fire = b.Fire,
                 HearthUntil = b.HearthUntil < 0 ? throw new InvalidDataException("Hearth time out of range.") : b.HearthUntil,
                 Wear = b.Wear is >= 0 and <= 1 ? b.Wear : throw new InvalidDataException("Wear out of range."),
+                FireUnseen = b.FireUnseen,
                 Scorch = b.Scorch is >= 0 and <= 1 ? b.Scorch : throw new InvalidDataException("Soot out of range."),
                 DefenseCooldown = b.DefenseCooldown,
                 Priority = b.Priority,
@@ -479,7 +482,7 @@ public static class Snapshot
                 ToolLife = x.ToolLife,
                 Soldier = x.Soldier is { } q ? new SoldierInfo(q.Unit, q.Squad)
                 {
-                    OnDuty = q.OnDuty, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
+                    OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
                     Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
                 } : null,
                 Disease = x.Disease,
@@ -631,7 +634,7 @@ public static class Snapshot
         }
         foreach (var r in d.Raids)
         {
-            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, Faction = r.Faction };
+            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, Faction = r.Faction, Unseen = r.Unseen };
             raid.Members.AddRange(r.Members);
             foreach (var (k, v) in r.Stolen) raid.Stolen[k] = v;
             w.Raids.Add(raid);

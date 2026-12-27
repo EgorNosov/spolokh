@@ -1169,6 +1169,7 @@ public partial class AutoTest : Node
         await Shot("20_squad");
 
         // ---- A wolf raid (debug panel, F9) ----
+        await Daylight(world);
         await TapKey(Key.F9);
         Check("F9 opens the debug panel", hud.DebugPanel.Visible);
         await ClickButton("event:wolves");
@@ -1272,6 +1273,7 @@ public partial class AutoTest : Node
         Check("the camera may turn to alarms", hud.FollowAlarms && _main.Settings.FollowAlarms);
         cam.CenterOn(Bridge.Units.ToScreen(new Vec2(world.Map.WorldWidth / 2, 10)));
         await Frames(2);
+        await Daylight(world);
         await TapKey(Key.F9);
         await ClickButton("event:lightning");
         await Step(12);
@@ -1710,6 +1712,7 @@ public partial class AutoTest : Node
         using var raidArrived = sim.Events.Subscribe<RaidArrived>(e => raidTrace.Add($"arrived {e.EventId} x{e.Count} at {sim.GameSeconds:0.0} s"));
         using var raidEnded = sim.Events.Subscribe<RaidEnded>(e => raidTrace.Add($"ended {e.Raid} killed {e.Killed} escaped {e.Escaped} at {sim.GameSeconds:0.0} s"));
         using var impossible = sim.Events.Subscribe<Settlement.Simulation.Threats.ThreatImpossible>(e => raidTrace.Add($"impossible {e.EventId}"));
+        await Daylight(world);
         await TapKey(Key.F9);
         await ClickButton("event:bandits");
         await TapKey(Key.F9);
@@ -3315,6 +3318,12 @@ public partial class AutoTest : Node
     private static string Activities(GameWorld world) =>
         string.Join(", ", world.Settlers.GroupBy(s => s.Activity).OrderBy(g => g.Key).Select(g => $"{g.Key}×{g.Count()}"));
 
+    /// <summary>Waits for the morning if it is night: in the dark enemies and fires are a secret until somebody notices them (С4).</summary>
+    private async Task Daylight(GameWorld world)
+    {
+        if (!await StepUntil(() => !world.Night, 2500)) Fail("the day comes", $"hour {world.DayPosition(_main.Sim.GameSeconds):0.00}");
+    }
+
     /// <summary>Fast-forwards the paused simulation (a few hundred ticks per frame) until the condition holds.</summary>
     private async Task<bool> StepUntil(Func<bool> condition, int maxTicks, int every = 200)
     {
@@ -3985,7 +3994,7 @@ public partial class AutoTest : Node
         bride.WeddingDay = groom.WeddingDay = world.Day + 1;
         Check("the panel tells of the promise", FamilyText.Lines(world, bride).Contains($"Заручини: {groom.Name}, весілля завтра"), FamilyText.Lines(world, bride));
         var ticksPerDay = (int)(world.Defs.Calendar.SecondsPerDay * _main.Sim.Clock.TicksPerSecond);
-        var wed = await StepUntil(() => bride.Spouse == groom.Id.Value, ticksPerDay * 3);
+        var wed = await StepUntil(() => bride.Spouse == groom.Id.Value, ticksPerDay * 3, 5); // the feast begins with the day: not a moment of it may be missed
         Check("the promised marry", wed && groom.Spouse == bride.Id.Value, $"day {world.Day}, enemies {world.EnemyCount}");
         var danced = await StepTill(() => bride.Activity == SettlerActivity.Celebrating && bride.CurrentStep?.Kind == StepKind.Celebrate, ticksPerDay);
         await Step(20); // she has come to a stop
@@ -4070,8 +4079,13 @@ public partial class AutoTest : Node
         await Shot("33j_play");
         await CheckTrades(world, groom, child);
         await CheckOldAge(world, groom, child);
+        // Whoever has to hide has no evening and no sleep: no chance attack may come between.
+        var dangers = world.ThreatsEnabled;
+        world.ThreatsEnabled = false;
         await CheckEvening(world);
         await CheckSleep(world);
+        world.ThreatsEnabled = dangers;
+        await CheckWatch(world);
         cam.Zoom = zoomBefore;
         await CancelTool();
     }
@@ -4204,31 +4218,50 @@ public partial class AutoTest : Node
         await Frames(5);
         Check("by night the fire is out", world.EveningFire is null && view.Bonfire is null, $"{world.EveningFire}");
         var company = world.Settlers.Count(s => s.Evening is not null && Now() - s.EveningAt < 0.5);
-        Check("many spend the evening with others", company * 3 > world.Settlers.Count(s => !s.Nursed), EveningText.Count(world, Now()));
+        Check("many spend the evening with others", company * 3 > world.Settlers.Count(s => !s.Nursed), $"{EveningText.Count(world, Now())}; enemies {string.Join(", ", world.Enemies.Select(e => e.DefId))}; {string.Join(" | ", world.EventLog.TakeLast(4).Select(e => e.Text))}");
 
-        // Tales at home: one of them is old for this evening.
+        // Tales at home: for these evenings one of them is lent old age, and the child years that do not end meanwhile (a year of life is only some days).
         var child = world.Settlers.FirstOrDefault(s => FamilyRules.IsChild(world, s) && !s.Nursed);
-        var teller = world.Settlers.Where(s => s is { Soldier: null, Embassy: null, FadesUntil: null } && s.Home is not null && !FamilyRules.IsChild(world, s))
-            .OrderBy(s => child is null ? 0 : s.Home == child.Home ? 0 : 1).ThenBy(s => s.Id.Value).FirstOrDefault();
-        if (child is null || teller is null) { Fail("the old tell tales to children", $"child {child?.Name}, teller {teller?.Name}"); return; }
-        var born = teller.Born;
+        var grown = world.Settlers.Where(s => s is { Soldier: null, Embassy: null, FadesUntil: null } && s.Home is not null && !FamilyRules.IsChild(world, s)).OrderBy(s => s.Id.Value).ToList();
+        if (child is null || grown.Count == 0) { Fail("the old tell tales to children", $"child {child?.Name}, tellers {grown.Count}"); return; }
+        var childBorn = child.Born;
+        var years = world.Defs.Population.Life.DaysPerYear;
         var told = false;
+        List<string> evenings = [];
         for (var day = 0; day < 6 && !told; day++)
         {
             await StepUntil(() => Hour() is > 0.7 and < 0.73 && world.EnemyCount == 0, ticksPerDay * 3, 10);
-            teller.Born = world.Day - 60 * world.Defs.Population.Life.DaysPerYear;
-            (teller.FadesUntil, teller.Grief, teller.Disease, teller.Wound, child.Disease, child.Wound) = (null, 0, null, null, null, null);
-            // Work may be far off, so as the evening begins both are at the old one's door.
-            await StepUntil(() => EveningRules.IsEvening(world, teller, _main.Sim.GameSeconds) && EveningRules.IsEvening(world, child, _main.Sim.GameSeconds), (int)(ticksPerDay * 0.2), 1);
-            foreach (var i in Enumerable.Range(0, child.Needs.Length)) child.Needs[i] = 1;
-            foreach (var s in new[] { teller, child }) s.Position = s.PreviousPosition = world.AccessPoint(teller.Home!.Value) ?? s.Position;
-            told = await StepUntil(() => EveningRules.IsAt(child, SettlerActivity.ListeningToTales) && child.Evening == EveningKind.Tale && Now() - child.EveningAt < 0.2, (int)(ticksPerDay * 0.2), 2);
+            child.Born = world.Day - 8 * years;
+            (child.Disease, child.Wound) = (null, null);
+            foreach (var s in grown.Append(child)) Array.Fill(s.Needs, 1);
+            // Whoever has nothing in hand as the evening begins: an errand begun before would take up the short evening.
+            static bool IsFree(Settler s) => !s.HasCargo && s.Reservations.Count == 0;
+            Settler? teller = null;
+            await StepUntil(() => EveningRules.IsEvening(world, child, _main.Sim.GameSeconds) && IsFree(child)
+                && (teller = grown.Find(s => world.GetSettler(s.Id) is not null && s.Home is not null && IsFree(s) && EveningRules.IsEvening(world, s, _main.Sim.GameSeconds))) is not null, (int)(ticksPerDay * 0.2), 1);
+            if (teller is null) { evenings.Add($"day {world.Day}: nobody free, enemies {world.EnemyCount}"); continue; }
+            var born = teller.Born;
+            teller.Born = world.Day - 60 * years;
+            (teller.FadesUntil, teller.Grief, teller.Disease, teller.Wound) = (null, 0, null, null);
+            foreach (var s in new[] { teller, child })
+            {
+                s.Plan.Clear();
+                (s.StepIndex, s.Path, s.StepStarted, s.Timer) = (0, null, false, 0);
+                s.Position = s.PreviousPosition = world.AccessPoint(teller.Home!.Value) ?? s.Position;
+            }
+            told = await StepUntil(() =>
+            {
+                var now = $"{teller.Name} {teller.Activity}, {child.Activity}";
+                if (evenings.LastOrDefault() != now) evenings.Add(now);
+                return EveningRules.IsAt(child, SettlerActivity.ListeningToTales) && child.Evening == EveningKind.Tale && Now() - child.EveningAt < 0.2;
+            }, (int)(ticksPerDay * 0.2), 2);
+            teller.Born = born;
         }
         _main.Tools.SelectSettler(child.Id);
         await WaitFor(() => hud.InfoText.Contains("казка"), 3);
-        Check("the old tell tales to children", told && hud.InfoText.Contains("слухає казку") && hud.InfoText.Contains("уроки +"), $"{told}: {hud.InfoText}; {teller.Activity}, {child.Activity}");
+        Check("the old tell tales to children", told && hud.InfoText.Contains("слухає казку") && hud.InfoText.Contains("уроки +"), $"{told}: {string.Join(" | ", evenings.TakeLast(60))}; {hud.InfoText}");
         await CancelTool();
-        teller.Born = born;
+        child.Born = childBorn;
         _main.Sim.Enqueue(new SetWeatherCommand(weatherBefore));
         await Step();
     }
@@ -4250,7 +4283,7 @@ public partial class AutoTest : Node
         await StepUntil(() => Hour() is > 0.04 and < 0.06 && world.EnemyCount == 0, ticksPerDay * 3, 20);
         await Frames(15);
         // The healer, the sick and whoever is thirsty may be up.
-        var people = world.Settlers.Where(s => !s.Nursed && s.Embassy is null && s.Soldier is not { OnDuty: true }).ToList();
+        var people = world.Settlers.Where(s => !s.Nursed && s.Embassy is null && s.Soldier is not { OnDuty: true } && !WatchRules.Keeps(world, s)).ToList();
         var asleep = people.Where(SleepRules.IsAsleep).ToList();
         Check("by night most people sleep", asleep.Count * 2 > people.Count, string.Join(", ", people.Select(s => s.Activity)));
         if (asleep.FirstOrDefault(s => s.Activity == SettlerActivity.Sleeping && view.GetSettlerView(s.Id) is { Visible: false }) is { Home: { } bed } sleeper)
@@ -4279,6 +4312,53 @@ public partial class AutoTest : Node
         Check("the cock crows at dawn", heard, $"hour {Hour():0.000}, wake {SleepRules.Hours(world, _main.Sim.GameSeconds).Wake:0.000}");
         await StepUntil(() => Hour() is > 0.4 and < 0.45, ticksPerDay, 20);
         Check("by day they are up", people.Count(SleepRules.IsAsleep) * 3 < people.Count, string.Join(", ", people.Select(s => s.Activity)));
+    }
+
+    /// <summary>The night watch (С4): by the bell and on the round with a torch; it notices a thief, and nothing tells the player of the thief before that.</summary>
+    private async Task CheckWatch(GameWorld world)
+    {
+        var (view, hud, cam) = (_main.WorldView, _main.Hud, _main.Camera);
+        var ticksPerDay = (int)(world.Defs.Calendar.SecondsPerDay * _main.Sim.Clock.TicksPerSecond);
+        double Hour() => world.DayPosition(_main.Sim.GameSeconds);
+        if (world.Buildings.FirstOrDefault(b => b.DefId == "belfry" && world.IsComplete(b.Id)) is not { } belfry) { Fail("the night watch", "no belfry"); return; }
+        var state = world.GetState(belfry.Id)!;
+        state.Priority = BuildingState.MaxPriority;
+        List<Settler> Watch() => [.. state.Workers.Select(world.GetSettler).OfType<Settler>()];
+        var out_ = false;
+        for (var night = 0; night < 3 && !out_; night++)
+        {
+            await StepUntil(() => Hour() is > 0.86 and < 0.9 && world.EnemyCount == 0, ticksPerDay * 2, 10);
+            foreach (var s in Watch()) (s.Rest, s.Disease, s.Wound) = (1, null, null);
+            out_ = await StepUntil(() => WatchRules.IsManned(world, belfry.Id) && Watch().Any(s => WatchRules.HasTorch(world, s) && s.CurrentStep?.Kind == StepKind.Wait), (int)(ticksPerDay * 0.25), 2); // from a far home it is a long way to the bell
+        }
+        Check("by night one keeps watch by the bell and one goes round", out_, string.Join(", ", Watch().Select(s => $"{s.Name} {s.Activity} {s.Rest:0.00} {s.CurrentStep?.Kind} {s.Position.DistanceTo(belfry.Position):0} m from the bell")) + $" hour {Hour():0.000}, manned {WatchRules.IsManned(world, belfry.Id)}");
+        if (!out_) return;
+        var walker = Watch().First(s => WatchRules.HasTorch(world, s));
+        await Frames(15);
+        Check("the watchman stands with a torch", view.GetSettlerView(walker.Id) is { Torch: true, Visible: true }, $"{walker.Activity}");
+        cam.CenterOn(Units.ToScreen(walker.Position));
+        hud.Visible = false;
+        await Shot("33t_watch");
+        hud.Visible = true;
+        _main.Tools.SelectSettler(walker.Id);
+        await WaitFor(() => hud.InfoText.Contains("Нічна сторожа"), 3);
+        Check("the panel tells of the night watch", hud.InfoText.Contains("Нічна сторожа") && hud.InfoText.Contains("обходить село з вогнем"), hud.InfoText);
+        await CancelTool();
+
+        // A thief: a secret until the watch sees it, then it runs.
+        var threats = world.ThreatsEnabled;
+        world.ThreatsEnabled = true;
+        var brigands = world.Diplomacy.Factions.First(f => DiplomacyRules.Def(world, f).Brigands);
+        (brigands.TruceUntil, brigands.TheftDay) = (-1, Math.Max(1, world.Day));
+        Raid? Theft() => world.Raids.FirstOrDefault(r => r.Enemy == world.Defs.Diplomacy.Deals.Thief);
+        var came = await StepUntil(() => Theft() is not null, ticksPerDay * 2, 1);
+        await Frames(20);
+        var secret = Theft() is { Unseen: true };
+        Check("nothing tells of a thief nobody has seen", came && (!secret || !hud.AlertLabel.Text.Contains("Злодій")), hud.AlertLabel.Text);
+        var seen = await StepUntil(() => world.EventLog.Any(e => e.Text.Contains("Помітила сторожа")), (int)(ticksPerDay * 0.3), 2);
+        Check("the watch notices the thief", seen, string.Join(" | ", world.EventLog.TakeLast(4).Select(e => e.Text)));
+        await StepUntil(() => Theft() is null, ticksPerDay, 5);
+        world.ThreatsEnabled = threats;
     }
 
     /// <summary>A grandfather's last days in bed and his place in the family tree, a nickname (realism stage С3). The test gives him the years and the grandchild, the game does the rest.</summary>
@@ -4434,12 +4514,19 @@ public partial class AutoTest : Node
         await Frames(3);
         var bell = view.GetBuildingView(belfry.Id)!.Bell;
         Check("its bell hangs still", bell is { Tolling: false, Angle: 0, Visible: true });
+        await Daylight(world);
         await ClickButton("creative");
         await TapKey(Key.F9);
         await ClickButton("event:wolves");
         await TapKey(Key.F9);
         await ClickButton("creative");
-        var tolls = await StepUntil(() => AlarmRules.Tolls(world, belfry.Id), 3000);
+        var tolls = await StepUntil(() => AlarmRules.Tolls(world, belfry.Id), 1500);
+        if (!tolls && FindFreeSpot(world, "house", belfry.Position + new Vec2(45, 0)) is { } near)
+        {
+            // Wolves shun three people together: a village that keeps close is only prowled around from afar, so they are brought into sight.
+            foreach (var e in world.Enemies) (e.Position, e.PreviousPosition, e.Path) = (near, near, null);
+            tolls = await StepUntil(() => AlarmRules.Tolls(world, belfry.Id), 50);
+        }
         await Step(4);
         await Frames(15);
         Check("the bell tolls and swings", tolls && bell is { Tolling: true }, $"enemies at {string.Join(", ", world.Enemies.Select(e => $"{e.Position.DistanceTo(belfry.Position):0} m"))}");

@@ -61,6 +61,9 @@ public sealed class WorldData
     public bool StoneWarned { get; set; }
     // Format 31 (evenings).
     public EveningFire? EveningFire { get; set; }
+    public bool Night { get; set; }
+    public string? NightEvent { get; set; }
+    public double NightEventAt { get; set; }
     public WeddingDay? Wedding { get; set; }
     public long LastWeddingFeast { get; set; } = -1000;
     public bool Famine { get; set; }
@@ -195,6 +198,7 @@ public sealed class BuildingData
     public long HearthUntil { get; set; }
     public double Wear { get; set; }
     public double Scorch { get; set; }
+    public bool FireUnseen { get; set; }
     public double DefenseCooldown { get; set; }
     public int Priority { get; set; }
     public int WorkerLimit { get; set; }
@@ -232,6 +236,7 @@ public sealed class SoldierData
     public string Unit { get; set; } = "";
     public int Squad { get; set; }
     public bool OnDuty { get; set; }
+    public bool Resting { get; set; }
     public int? GarrisonedIn { get; set; }
     public double Cooldown { get; set; }
     public int? Target { get; set; }
@@ -501,6 +506,7 @@ public sealed class RaidData
     public int InitialCount { get; set; }
     public SortedDictionary<string, int> Stolen { get; set; } = new(StringComparer.Ordinal);
     public string? Faction { get; set; }
+    public bool Unseen { get; set; }
 }
 
 public sealed class SquadData

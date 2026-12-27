@@ -69,6 +69,8 @@ public sealed class BuildingState
     public double Wear { get; set; }
     /// <summary>Soot left by fire 0..1 (stage R9): the strongest fire it has seen since its last repair.</summary>
     public double Scorch { get; set; }
+    /// <summary>It burns by night and nobody has noticed yet (С4).</summary>
+    public bool FireUnseen { get; set; }
     /// <summary>Tick until which the hearth burns (fuel used at home, stage R8: smoke and glow only); 0 = cold.</summary>
     public long HearthUntil { get; set; }
     /// <summary>Soldiers inside a tower.</summary>

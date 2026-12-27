@@ -68,7 +68,7 @@ public partial class WorldView : Node2D
     /// <summary>Buildings with someone inside this frame (their windows are lit).</summary>
     private readonly HashSet<BuildingId> _occupied = [];
     /// <summary>Torches carried this frame (ground point, settler id), for their pools of light.</summary>
-    private readonly List<(Settlement.Core.Geometry.Vec2 At, ulong Id)> _torches = [];
+    private readonly List<(Settlement.Core.Geometry.Vec2 At, ulong Id, LightKind Kind)> _torches = [];
     /// <summary>How dark it must be for torches to be lit (share of the night's glow).</summary>
     private const double TorchGlow = 0.5;
     private GameSimulation _sim = null!;
@@ -480,7 +480,7 @@ public partial class WorldView : Node2D
             if (_buildings.TryGetValue(r.Id, out var ruinView))
                 ruinView.RepairProgress = r.Clearing is { } clearing ? (float)Math.Min(1, clearing.WorkDone / Math.Max(1e-9, clearing.WorkRequired)) : null;
 
-        if (glow) foreach (var (at, id) in _torches) _lightPools.Add(_visuals.Light.Pool(LightKind.Torch, at, 1, id));
+        if (glow) foreach (var (at, id, kind) in _torches) _lightPools.Add(_visuals.Light.Pool(kind, at, 1, id));
         _lightPools.End();
         _smoke.End();
         UpdateDecor();
@@ -1262,8 +1262,10 @@ public partial class WorldView : Node2D
             // Settlers hiding in buildings and soldiers in towers are not on the map.
             view.Visible = !s.Sheltered && view.Presence > 0;
             // By night people walking outdoors carry a torch (stage R8); soldiers on watch too.
-            view.Torch = view.Visible && torches && !simplified && moving && view.Presence > 0.99 && _visuals.Light.Carries(LightKind.Torch, (ulong)s.Id.Value);
-            if (view.Torch) _torches.Add((p, (ulong)s.Id.Value));
+            // The night watch always has one, standing too (С4).
+            var watch = s.Activity is SettlerActivity.Patrolling or SettlerActivity.KeepingWatch;
+            view.Torch = view.Visible && torches && !simplified && view.Presence > 0.99 && (watch || moving && _visuals.Light.Carries(LightKind.Torch, (ulong)s.Id.Value));
+            if (view.Torch || watch && view.Visible && torches) _torches.Add((p, (ulong)s.Id.Value, watch ? LightKind.Watch : LightKind.Torch));
             if (view.Visible) visible++;
             view.Soldier = s.Soldier is { } soldier ? world.Defs.Unit(soldier.Unit) is { Label.Length: > 0 } unit ? unit.Label : soldier.Unit[..1] : null;
             view.Sick = s.Disease is not null || s.Wound is not null;

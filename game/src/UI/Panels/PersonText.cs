@@ -24,6 +24,7 @@ public static class PersonText
         if (Names.Building(w, inside) is { } within) head.AppendLine($"Усередині: {within}");
         if (s.HasCargo) head.AppendLine($"Несе: {defs.Resource(s.CargoResource!).Name} × {s.CargoAmount}");
         if (SleepText.Of(w, s, w.Day) is { Length: > 0 } sleep) head.AppendLine(sleep);
+        if (WatchText.Of(w, s) is { Length: > 0 } watch) head.AppendLine(watch);
         if (EveningText.Of(w, s, now) is { Length: > 0 } evening) head.AppendLine(evening);
         if (KinText.OldAge(w, s) is { Length: > 0 } old) head.AppendLine(old);
         if (s.Disease is { } disease) head.AppendLine($"Хворіє: {defs.Disease(disease).Name} (ще ≈{s.DiseaseLeft:0.#} дн.)");

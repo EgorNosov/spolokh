@@ -45,6 +45,17 @@
   // Predators do not dare to attack "safe" people within "radius" metres of each other, and each companion makes a person
   // look "shy" times farther. In the seasons when beasts come those who work in the wild wait up to "wait" seconds to go together.
   "company": { "radius": 8, "safe": 3, "shy": 0.6, "wait": 12 },
+  // The night watch (stage С4): while the village sleeps, an enemy or a fire is a secret until somebody notices it. Metres:
+  // "awake" out of doors without a light, "asleep" (woken by the noise; a thief makes none), "torch" on the round,
+  // "bell" from the belfry, "post" a soldier awake under orders. By night the bell tolls only with a watchman by it.
+  "watch": {
+    "enabled": true, "awake": 15, "asleep": 7, "torch": 45, "bell": 60, "post": 40,
+    "fire": 70, "fireRoars": 0.4,      // how far a fire is seen; a stronger one wakes everybody
+    "beat": 45, "stop": 3,             // the rounds: metres from the bell, seconds at each house
+    "chase": 70, "scares": 6,          // a watchman goes for a thief and frightens it off
+    "torchCompany": 2,                 // beasts fear a torch as much as so many companions
+    "from": 90, "prowl": 12            // where those who come by night step out of the dark; beasts prowl by the houses
+  },
   // The day of memory: on this day of the season (1 = the first) everybody goes to the graves for "time" seconds;
   // it lifts the mood of those who came for "days".
   "memorial": { "season": "autumn", "day": 9, "time": 15, "mood": 0.06, "days": 4 },
@@ -63,22 +74,23 @@
     "windChance": 0.8, "windReach": 0.6, "windBias": 0.8,
     "alarmRadius": 100, "firefighters": 6, "waterRadius": 80, "fetchTime": 3, "extinguishPerTrip": 0.12
   },
+  // nightChance: how often it comes by night rather than at dawn; what no longer can happen by then does not.
   // kind: raid (enemy, count + 1 per countPerSettlers), disease, fire (lightning), hail (crop damage), migrants.
   "events": [
     { "id": "migrants", "name": "Переселенці", "kind": "migrants", "weight": 2, "minDay": 6, "cooldownDays": 10, "count": 3,
       "message": "До поселення прийшли переселенці." },
     { "id": "wolves", "name": "Вовча зграя", "kind": "raid", "enemy": "wolf", "count": 3, "countPerSettlers": 15,
-      "weight": 3, "minDay": 10, "cooldownDays": 8, "seasons": [ "autumn", "winter" ],
+      "weight": 3, "minDay": 10, "cooldownDays": 8, "nightChance": 0.6, "seasons": [ "autumn", "winter" ],
       "message": "З лісу вийшла вовча зграя!" },
     { "id": "bandits", "name": "Набіг бандитів", "kind": "raid", "enemy": "bandit", "brigands": true, "count": 3, "countPerSettlers": 8,
-      "weight": 3, "minDay": 14, "cooldownDays": 10, "minPopulation": 10, "seasons": [ "spring", "summer", "autumn" ],
+      "weight": 3, "minDay": 14, "cooldownDays": 10, "nightChance": 0.4, "minPopulation": 10, "seasons": [ "spring", "summer", "autumn" ],
       "message": "Бандити йдуть грабувати склади!" },
-    { "id": "troll", "name": "Троль", "kind": "raid", "enemy": "troll", "count": 1, "weight": 1, "minDay": 30,
+    { "id": "troll", "name": "Троль", "kind": "raid", "enemy": "troll", "count": 1, "weight": 1, "minDay": 30, "nightChance": 0.3,
       "cooldownDays": 20, "minPopulation": 20, "message": "З гір спустився троль!" },
     { "id": "fever", "name": "Пошесть", "kind": "disease", "disease": "fever", "count": 2, "weight": 2, "minDay": 8,
       "cooldownDays": 14, "minPopulation": 6, "seasons": [ "autumn", "winter", "spring" ],
       "message": "У поселенні лихоманка." },
-    { "id": "lightning", "name": "Блискавка", "kind": "fire", "weight": 4, "minDay": 4, "cooldownDays": 6,
+    { "id": "lightning", "name": "Блискавка", "kind": "fire", "weight": 4, "minDay": 4, "cooldownDays": 6, "nightChance": 0.3,
       "weather": [ "thunder" ], "message": "Блискавка влучила в будівлю — пожежа!" },
     { "id": "hail", "name": "Градобій", "kind": "hail", "amount": 0.4, "weight": 2, "minDay": 4, "cooldownDays": 10,
       "seasons": [ "spring", "summer" ], "weather": [ "thunder", "storm", "rain" ], "message": "Град побив посіви." }

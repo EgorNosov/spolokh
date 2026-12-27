@@ -26,7 +26,7 @@ public static class EveningRules
     /// <summary>This one's work is over and it is not bedtime yet. In danger and in famine nobody sits about; an hour a creative player holds still is no evening.</summary>
     public static bool IsEvening(GameWorld w, Settler s, double seconds) =>
         Settings(w).Enabled && SleepRules.Settings(w).Enabled && w.Creative.TimeOfDay is null && !w.Famine && w.EnemyCount == 0
-        && w.DayPosition(seconds) >= Begins(w, seconds) + SleepRules.Habit(w, s) && !SleepRules.IsBedtime(w, s, seconds);
+        && w.DayPosition(seconds) >= Begins(w, seconds) + SleepRules.Habit(w, s) && !SleepRules.IsBedtime(w, s, seconds) && !(w.Night && WatchRules.Keeps(w, s));
 
     /// <summary>How far somebody goes this evening, metres: no farther than leaves half of what is left of it to sit there.</summary>
     public static double Reach(GameWorld w, Settler s, double seconds)

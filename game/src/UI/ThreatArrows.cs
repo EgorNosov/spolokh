@@ -30,11 +30,11 @@ public partial class ThreatArrows : Control
     public void Refresh(GameWorld w, IEnumerable<Control> panels)
     {
         Shown = [];
-        if (w.EnemyCount > 0)
+        if (WatchRules.EnemiesSeen(w) > 0)
         {
             var screen = GetViewport().GetVisibleRect();
             var camera = GetViewport().GetCanvasTransform();
-            var spots = w.Enemies.Select(e =>
+            var spots = w.Enemies.Where(e => !WatchRules.IsUnseen(w, e)).Select(e =>
             {
                 var at = camera * Units.ToScreen(e.Position);
                 return new ThreatSpot(e.Raid, e.Id, new Vec2(at.X, at.Y));

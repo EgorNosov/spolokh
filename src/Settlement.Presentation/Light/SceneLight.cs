@@ -44,6 +44,8 @@ public enum LightKind
     Fire,
     /// <summary>A torch carried at night.</summary>
     Torch,
+    /// <summary>The torch of the night watch, bigger (С4).</summary>
+    Watch,
 }
 
 /// <summary>

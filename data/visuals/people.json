@@ -272,6 +272,8 @@
     { "activity": "resting", "moving": false, "anim": "idle", "inside": true, "room": "rest" },
     { "activity": "sleeping", "moving": false, "anim": "idle", "inside": true, "room": "rest" },
     { "activity": "sleepingRough", "moving": false, "anim": "idle" },
+    { "activity": "keepingWatch", "moving": false, "anim": "idle" },
+    { "activity": "patrolling", "moving": false, "anim": "idle" },
     { "activity": "recovering", "moving": false, "anim": "idle", "inside": true, "room": "lie" },
     { "activity": "fading", "moving": false, "anim": "idle", "inside": true, "room": "lie" },
     { "activity": "lyingIn", "moving": false, "anim": "idle", "inside": true, "room": "lie" },

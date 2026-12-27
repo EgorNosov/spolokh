@@ -12,14 +12,14 @@ public static class AlarmRules
     /// <summary>Nobody goes out again until the enemy is this much farther than what drove them in.</summary>
     public const double AllClear = 1.2;
 
-    /// <summary>A thief sneaks by unnoticed by ordinary people.</summary>
-    public static bool Frightens(GameWorld w, Enemy e) => w.Defs.Enemy(e.DefId).Behavior != EnemyBehavior.Thief;
+    /// <summary>A thief sneaks by unnoticed by ordinary people; nobody fears whom nobody has seen in the dark.</summary>
+    public static bool Frightens(GameWorld w, Enemy e) => w.Defs.Enemy(e.DefId).Behavior != EnemyBehavior.Thief && !WatchRules.IsUnseen(w, e);
 
-    /// <summary>The bell tolls: a finished one with an enemy in sight.</summary>
+    /// <summary>The bell tolls: a finished one with an enemy in sight, by night only with a watchman by it.</summary>
     /// <param name="factor">How much farther than usual the enemy may be.</param>
     public static bool Tolls(GameWorld w, BuildingId id, double factor = 1)
     {
-        if (w.EnemyCount == 0 || w.GetBuilding(id) is not { } b || w.Defs.Building(b.DefId).Alarm is not { } alarm || !w.IsComplete(id)) return false;
+        if (w.EnemyCount == 0 || w.GetBuilding(id) is not { } b || w.Defs.Building(b.DefId).Alarm is not { } alarm || !w.IsComplete(id) || w.Night && !WatchRules.IsManned(w, id)) return false;
         var notice = w.InSight(alarm.Notice) * factor;
         return w.Enemies.Any(e => Frightens(w, e) && e.Position.DistanceTo(b.Position) <= notice);
     }
@@ -62,7 +62,7 @@ public static class AlarmRules
         {
             var distance = s.Position.DistanceTo(from);
             if (distance >= least) break; // company only makes it look farther
-            var others = Companions(w, s);
+            var others = Companions(w, s) + (WatchRules.HasTorch(w, s) ? WatchRules.Settings(w).TorchCompany : 0);
             if (rules.Safe > 0 && others + 1 >= rules.Safe) continue;
             var seems = distance * (1 + rules.Shy * others);
             if (seems < least) (best, least) = (s, seems);

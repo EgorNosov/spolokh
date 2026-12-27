@@ -57,7 +57,7 @@ public sealed class FireSystem : ISimulationSystem
                 if (near.Count > 0)
                 {
                     var target = Pick(near, o => 1 + fire.WindBias * Downwind(b, o, windVector), rng);
-                    if (w.Ignite(target.Id)) c.Events.Publish(new FireStarted(target.Id));
+                    if (w.Ignite(target.Id) && w.GetState(target.Id) is not { FireUnseen: true }) c.Events.Publish(new FireStarted(target.Id));
                 }
             }
         }

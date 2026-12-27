@@ -25,6 +25,7 @@ public static class SleepRules
         var (bed, wake) = Hours(w, seconds);
         var habit = Habit(w, s);
         var now = w.DayPosition(seconds);
+        if (WatchRules.Keeps(w, s)) return now >= wake + habit && now < wake + habit + (1 - bed + wake); // the watch sleeps by day
         return now >= bed + habit || now < wake + habit;
     }
 
@@ -47,7 +48,7 @@ public static class SleepRules
     public static double LastsTheNight(GameWorld w, NeedDef need) =>
         need.Vital || need.AtHome ? Settings(w).WakesBelow + need.DecayPerDay * Settings(w).NeedDecay.GetValueOrDefault(need.Id, 1) * (1 - Settings(w).Bed[0] + Settings(w).Wake[1]) : 0;
 
-    public static bool IsAsleep(Settler s) => s is { CurrentStep.Kind: StepKind.Sleep, StepStarted: true };
+    public static bool IsAsleep(Settler s) => s is { CurrentStep.Kind: StepKind.Sleep, StepStarted: true } or { Soldier: { OnDuty: true, Resting: true } };
 
     /// <summary>How fast a need falls in somebody asleep or lying ill (1 = on their feet).</summary>
     public static double NeedDecay(GameWorld w, Settler s, string need) =>
@@ -64,7 +65,7 @@ public static class SleepRules
     public static double Quality(GameWorld w, Settler s, double now)
     {
         var rules = Settings(w);
-        var quality = HasBed(w, s) ? 1 : rules.Rough;
+        var quality = s.Soldier is { OnDuty: true } ? rules.Post : HasBed(w, s) ? 1 : rules.Rough;
         if (IsCold(w, s)) quality *= rules.Cold;
         if (HasNightmares(w, s, now)) quality *= rules.Nightmare;
         return quality;
@@ -83,6 +84,9 @@ public static class SleepRules
 
     public static double WorkSpeed(GameWorld w, Settler s) => 1 - (1 - Settings(w).TiredWork) * Burden(w, s);
 
+    /// <summary>The sleepless strike weaker.</summary>
+    public static double Attack(GameWorld w, Settler s) => 1 - (1 - Settings(w).TiredFight) * Burden(w, s);
+
     /// <summary>How fast somebody works now: how well they are, times the pace of the waking hours.</summary>
     public static double Pace(GameWorld w, Settler s) => s.Efficiency * (Settings(w).Enabled ? Settings(w).DayPace : 1);
 
@@ -94,5 +98,5 @@ public static class SleepRules
 
     /// <summary>Those who began this day without having slept enough.</summary>
     public static List<Settler> Sleepless(GameWorld w) =>
-        Settings(w).Enabled ? [.. w.Settlers.Where(s => !s.Nursed && !LiesDown(s) && s.Rest < Settings(w).GoodMorning)] : [];
+        Settings(w).Enabled ? [.. w.Settlers.Where(s => !s.Nursed && !LiesDown(s) && !WatchRules.Keeps(w, s) && s is not { Soldier.OnDuty: true } && s.Rest < Settings(w).GoodMorning)] : [];
 }

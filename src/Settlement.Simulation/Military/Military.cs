@@ -65,6 +65,8 @@ public sealed class Raid(int id, string eventId, string enemy, Vec2 exit, double
     public SortedDictionary<string, int> Stolen { get; } = new(StringComparer.Ordinal);
     /// <summary>The faction that sent this war band (null for bandits, beasts and monsters).</summary>
     public string? Faction { get; set; }
+    /// <summary>They came by night and nobody has noticed them yet (С4).</summary>
+    public bool Unseen { get; set; }
 }
 
 public sealed class Enemy(int id, string defId, int raid, Vec2 position, double hp)

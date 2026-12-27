@@ -57,6 +57,8 @@ public sealed class MilitarySystem : ISimulationSystem
         var unit = w.Defs.Unit(soldier.Unit);
         var order = squad.Order;
         soldier.Cooldown = Math.Max(0, soldier.Cooldown - c.Dt);
+        var rested = soldier.Resting;
+        soldier.Resting = false;
 
         if (soldier.GarrisonedIn is { } tower)
         {
@@ -65,6 +67,7 @@ public sealed class MilitarySystem : ISimulationSystem
             {
                 soldier.OnDuty = true;
                 s.Activity = SettlerActivity.Garrisoned;
+                soldier.Resting = TakesTurn(w, s, squad, rested);
                 return;
             }
             LeaveTower(w, s);
@@ -98,7 +101,8 @@ public sealed class MilitarySystem : ISimulationSystem
         switch (order.Kind)
         {
             case OrderKind.Hold:
-                s.Activity = SettlerActivity.Waiting;
+                soldier.Resting = TakesTurn(w, s, squad, rested);
+                s.Activity = soldier.Resting ? SettlerActivity.SleepingRough : SettlerActivity.Waiting;
                 break;
             case OrderKind.Move:
             case OrderKind.Guard:
@@ -109,7 +113,11 @@ public sealed class MilitarySystem : ISimulationSystem
                     s.Activity = SettlerActivity.Marching;
                     MoveTo(c, s, unit, spot);
                 }
-                else s.Activity = SettlerActivity.Waiting;
+                else
+                {
+                    soldier.Resting = order.Kind == OrderKind.Guard && TakesTurn(w, s, squad, rested);
+                    s.Activity = soldier.Resting ? SettlerActivity.SleepingRough : SettlerActivity.Waiting;
+                }
                 if (order.Kind == OrderKind.Move && Arrived(w, squad)) squad.Order = order with { Kind = OrderKind.Guard };
                 break;
             }
@@ -152,6 +160,19 @@ public sealed class MilitarySystem : ISimulationSystem
         }
     }
 
+    /// <summary>
+    /// At the post they sleep by turns, no more than half of a squad at once and mostly by day. An enemy in sight wakes
+    /// them all; somebody who is alone sleeps too, and then nobody keeps the post.
+    /// </summary>
+    private static bool TakesTurn(GameWorld w, Settler s, Squad squad, bool resting)
+    {
+        var rules = SleepRules.Settings(w);
+        if (!rules.Enabled || w.EnemyCount > 0 && w.Enemies.Any(e => !WatchRules.IsUnseen(w, e) && e.Position.DistanceTo(s.Position) <= WatchRules.Settings(w).Bell)) return false;
+        if (resting) return s.Rest < 0.98;
+        if (s.Rest >= (w.Night ? rules.PostTiredNight : rules.PostTired)) return false;
+        return squad.Members.Count(id => w.GetSettler(id) is { Soldier.Resting: true }) < Math.Max(1, squad.Members.Count / 2);
+    }
+
     /// <summary>All members (still alive and not in a tower) stand near their places.</summary>
     private static bool Arrived(GameWorld w, Squad squad)
     {
@@ -186,6 +207,7 @@ public sealed class MilitarySystem : ISimulationSystem
         var reach = w.InSight(order.Kind == OrderKind.Hold ? unit.Range : w.Defs.Military.AggroRadius);
         var region = w.Nav.RegionOf(s.Position);
         return w.Enemies
+            .Where(e => !WatchRules.IsUnseen(w, e))
             .Where(e => e.Position.DistanceTo(s.Position) is var d && (d <= reach || order.Kind != OrderKind.Hold && d <= w.Defs.Enemy(e.DefId).NoticedFrom))
             .Where(e => order.Kind != OrderKind.Guard || e.Position.DistanceTo(order.Point) <= Math.Max(w.Defs.Military.GuardRadius, w.Defs.Enemy(e.DefId).NoticedFrom))
             // Archers shoot over obstacles; others must be able to walk there.
@@ -217,7 +239,7 @@ public sealed class MilitarySystem : ISimulationSystem
             state.DefenseCooldown = Math.Max(0, state.DefenseCooldown - c.Dt);
             if (state.Garrison.Count == 0 || state.DefenseCooldown > 0 || !w.IsComplete(b.Id)) continue;
             var target = w.Enemies
-                .Where(e => e.Position.DistanceTo(b.Position) <= defense.Range * visibility)
+                .Where(e => !WatchRules.IsUnseen(w, e) && e.Position.DistanceTo(b.Position) <= defense.Range * visibility)
                 .OrderBy(e => e.Position.DistanceTo(b.Position)).ThenBy(e => e.Id)
                 .FirstOrDefault();
             if (target is null) continue;

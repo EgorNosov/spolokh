@@ -1,6 +1,7 @@
 using System.Text;
 using Godot;
 using Settlement.Game.Bridge;
+using Settlement.Presentation.Interface;
 using Settlement.Simulation.Commands;
 using Settlement.Simulation.Military;
 using Settlement.Simulation.Population;
@@ -72,7 +73,7 @@ public sealed partial class MilitaryPanel : SidePanel
             var members = squad.Members.Select(w.GetSettler).OfType<Settler>().ToList();
             var units = string.Join(", ", members.GroupBy(m => m.Soldier!.Unit).Select(g => $"{w.Defs.Unit(g.Key).Name} ×{g.Count()}"));
             var hp = members.Count == 0 ? 0 : members.Average(m => m.Health);
-            text.AppendLine($"{(i == _squadIndex ? ">" : "  ")} {squad.Name}: {units}; здоров'я {hp * 100:0}%; наказ: {Units.Describe(squad.Order.Kind)}");
+            text.AppendLine($"{(i == _squadIndex ? ">" : "  ")} {squad.Name}: {units}; здоров'я {hp * 100:0}%; наказ: {Units.Describe(squad.Order.Kind)}{WatchText.Of(w, squad)}");
             i++;
         }
         if (Selected is { } selected)

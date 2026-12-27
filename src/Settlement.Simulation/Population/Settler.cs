@@ -72,6 +72,8 @@ public enum SettlerActivity
     Kindling,
     TellingTales,
     ListeningToTales,
+    KeepingWatch,
+    Patrolling,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>
@@ -254,8 +256,8 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     public double EveningAt { get; set; }
     /// <summary>The last game day it had its ale at the tavern.</summary>
     public long? TavernDay { get; set; }
-    /// <summary>Enemies cannot reach the settler (hiding, in the cradle or inside a tower).</summary>
-    public bool Sheltered => Hiding || Nursed || Soldier?.GarrisonedIn is not null;
+    /// <summary>Enemies cannot reach the settler (hiding, in the cradle or inside a tower, asleep behind its own door).</summary>
+    public bool Sheltered => Hiding || Nursed || this is { Activity: SettlerActivity.Sleeping, CurrentStep.Kind: StepKind.Sleep, StepStarted: true } || Soldier?.GarrisonedIn is not null;
 }
 
 /// <param name="Age">Years it lived, if known.</param>

@@ -26,7 +26,7 @@ public static class AgeRules
     public static double WalkSpeed(GameWorld w, Settler s) => 1 - (1 - Settings(w).WalkSpeed) * Burden(w, s);
 
     /// <summary>Work that asks for skilled hands more than for strength; building is heavy.</summary>
-    public static bool IsLight(GameWorld w, BuildingId? at) => SkillRules.Of(w, at) is { Light: true };
+    public static bool IsLight(GameWorld w, BuildingId? at) => SkillRules.Of(w, at) is { Light: true } || at is { } id && w.GetBuilding(id) is { } b && w.Defs.Building(b.DefId).Alarm is not null;
 
     /// <summary>Work speed at a workplace (null = a building site).</summary>
     public static double WorkSpeed(GameWorld w, Settler s, BuildingId? at) =>

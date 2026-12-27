@@ -10,6 +10,8 @@ public sealed class SoldierInfo(string unit, int squad)
     public int Squad { get; set; } = squad;
     /// <summary>Controlled by the military system this tick (fighting or following an order).</summary>
     public bool OnDuty { get; set; }
+    /// <summary>Its turn to sleep at the post.</summary>
+    public bool Resting { get; set; }
     /// <summary>Tower the soldier sits in, if garrisoned.</summary>
     public BuildingId? GarrisonedIn { get; set; }
     public double Cooldown { get; set; }

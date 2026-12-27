@@ -34,6 +34,8 @@
     "tirePerDay": 0.8,         // rest lost in a day awake
     "sleepPerDay": 3.2,        // rest won in a day asleep, in a warm bed with an easy mind
     "rough": 0.4, "cold": 0.7, "nightmare": 0.65, // what sleep is worth with no bed, in a cold house, with nightmares or in mourning
+    "post": 0.7,               // sleep of soldiers at their post, by turns; "tiredFight": how hard the sleepless strike
+    "tiredFight": 0.8, "postTired": 0.75, "postTiredNight": 0.35, // with less rest than this they take turns to lie down
     "getsUp": 0.6,             // nobody gets up in the morning with less rest
     "collapse": 0.12,          // falls asleep at any hour
     "tiredBelow": 0.35, "tiredWork": 0.6, "tiredMood": 0.15, // work speed and mood lost, evenly down to these at no rest at all

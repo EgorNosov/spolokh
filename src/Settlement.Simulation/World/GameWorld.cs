@@ -167,6 +167,11 @@ public sealed class GameWorld
     public WeddingDay? Wedding { get; internal set; }
     /// <summary>The bonfire people gather by this evening (С4).</summary>
     public EveningFire? EveningFire { get; internal set; }
+    /// <summary>The hours the village sleeps and only the watch sees what comes (<see cref="Systems.WatchSystem"/>).</summary>
+    public bool Night { get; internal set; }
+    /// <summary>An event of today that will come by night, and the hour it waits for.</summary>
+    public string? NightEvent { get; internal set; }
+    public double NightEventAt { get; internal set; }
     /// <summary>Day of the last wedding everybody celebrated.</summary>
     public long LastWeddingFeast { get; internal set; } = -1000;
     /// <summary>Someone is starving and there is no food in storage.</summary>
@@ -1174,7 +1179,7 @@ public sealed class GameWorld
 
     /// <summary>Attack of a settler: the unit's for soldiers, the civilian one otherwise, times the race's.</summary>
     public double AttackOf(Settler s) =>
-        (s.Soldier is { } soldier ? Defs.Unit(soldier.Unit).Attack * DealRules.SoldierAttack(this) * DealRules.CraftAttack(this, s) : Defs.Military.CivilianAttack) * Defs.Race(s.RaceId).AttackMultiplier * WoundRules.Attack(this, s);
+        (s.Soldier is { } soldier ? Defs.Unit(soldier.Unit).Attack * DealRules.SoldierAttack(this) * DealRules.CraftAttack(this, s) : Defs.Military.CivilianAttack) * SleepRules.Attack(this, s) * Defs.Race(s.RaceId).AttackMultiplier * WoundRules.Attack(this, s);
 
     /// <summary>
     /// The race's work speed at a building: by building id, else by its category; on a building site,
@@ -1368,6 +1373,7 @@ public sealed class GameWorld
         var def = Defs.Building(b.DefId);
         if (!def.Flammable || def.Walkable || state.Burning) return false;
         state.Fire = Defs.Threats.Fire.StartIntensity;
+        state.FireUnseen = Night;
         return true;
     }
 
@@ -1398,9 +1404,9 @@ public sealed class GameWorld
     /// Puts a band of <paramref name="count"/> enemies in a small cluster at <paramref name="entry"/>.
     /// The caller publishes <c>EnemySpawned</c> for its members and <c>RaidArrived</c>.
     /// </summary>
-    internal Raid StartRaid(string eventId, string enemy, Vec2 entry, int count, double startSeconds, string? faction = null)
+    internal Raid StartRaid(string eventId, string enemy, Vec2 entry, int count, double startSeconds, string? faction = null, bool quiet = false)
     {
-        var raid = new Raid(NextRaidId++, eventId, enemy, entry, startSeconds) { Faction = faction, InitialCount = count };
+        var raid = new Raid(NextRaidId++, eventId, enemy, entry, startSeconds) { Faction = faction, InitialCount = count, Unseen = quiet && Night };
         Raids.Add(raid);
         for (var i = 0; i < count; i++)
         {

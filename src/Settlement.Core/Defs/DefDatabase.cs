@@ -539,8 +539,8 @@ public sealed partial class DefDatabase
         if (sleep.Bed is not [var soon, var late] || sleep.Wake is not [var early, var lazy] || early < 0 || lazy < early || soon <= lazy || late < soon || late >= 1 || sleep.Spread < 0 || sleep.Spread > early || late + sleep.Spread >= 1)
             errors.Add("population: sleep.bed and sleep.wake must be [from, to] within the evening and the morning");
         if (sleep.TirePerDay <= 0 || sleep.SleepPerDay <= 0 || sleep.Nap <= 0 || sleep.DayPace <= 0 || sleep.NightmareDays < 0 || sleep.WarnDays <= 0
-            || new[] { sleep.Rough, sleep.Cold, sleep.Nightmare, sleep.TiredWork, sleep.TiredBelow, sleep.GetsUp }.Any(x => x is <= 0 or > 1)
-            || new[] { sleep.Collapse, sleep.TiredMood, sleep.WakesBelow, sleep.NightmareChance, sleep.GoodMorning, sleep.WarnShare }.Any(x => x is < 0 or > 1)
+            || new[] { sleep.Rough, sleep.Cold, sleep.Nightmare, sleep.TiredWork, sleep.TiredBelow, sleep.GetsUp, sleep.Post, sleep.TiredFight }.Any(x => x is <= 0 or > 1)
+            || new[] { sleep.Collapse, sleep.TiredMood, sleep.PostTired, sleep.PostTiredNight, sleep.WakesBelow, sleep.NightmareChance, sleep.GoodMorning, sleep.WarnShare }.Any(x => x is < 0 or > 1)
             || sleep.Collapse >= sleep.GetsUp) errors.Add("population: a sleep number is out of range");
         CheckNeedFactors("population: sleep", sleep.NeedDecay, s.Needs.Needs.Select(n => n.Id).ToHashSet(), errors);
         if (p.TemperPace is < 0 or > 1) errors.Add("population: temperPace must be within 0..1");
@@ -1079,11 +1079,16 @@ public sealed partial class DefDatabase
         if (t5.MinDaysBetween < 0 || t5.AlarmRadius <= 0 || t5.MaxStaySeconds <= 0 || t5.StealTime < 0 || t5.LogSize <= 0)
             errors.Add("threats: minDaysBetween, alarmRadius, maxStaySeconds, stealTime or logSize out of range");
 
+        var watch = t5.Watch;
+        if (watch.Enabled && (new[] { watch.Awake, watch.Asleep, watch.Beat, watch.Stop, watch.Chase, watch.Scares, watch.From, watch.Prowl, watch.Fire }.Any(x => x <= 0)
+                || watch.Awake <= watch.Asleep || watch.Torch <= watch.Awake || watch.Post <= watch.Awake || watch.Bell <= watch.Awake || watch.FireRoars is <= 0 or > 1 || watch.TorchCompany < 0))
+            errors.Add("threats: a watch number is out of range (asleep < awake < torch, post, bell)");
         CheckUniqueIds(t5.Events.Select(e => e.Id), "event", errors);
         foreach (var e in t5.Events)
         {
             var owner = $"event '{e.Id}'";
             if (e.Weight <= 0) errors.Add($"{owner}: weight must be positive");
+            if (e.NightChance is < 0 or > 1) errors.Add($"{owner}: nightChance must be within 0..1");
             if (e.MinDay < 0 || e.CooldownDays < 0 || e.MinPopulation < 0 || e.CountPerSettlers < 0) errors.Add($"{owner}: negative value");
             foreach (var x in e.Seasons) if (!seasonIds.Contains(x)) errors.Add($"{owner}: unknown season '{x}'");
             foreach (var x in e.Weather) if (!weatherIds.Contains(x)) errors.Add($"{owner}: unknown weather '{x}'");

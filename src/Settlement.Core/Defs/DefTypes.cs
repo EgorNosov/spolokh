@@ -440,6 +440,12 @@ public sealed record SleepSettings
     public double Cold { get; init; } = 1;
     public double Nightmare { get; init; } = 1;
     /// <summary>Rest at which one gets up in the morning, and at which one falls asleep whatever the hour.</summary>
+    /// <summary>What sleep is worth to a soldier at the post, and the rest below which they lie down by turns, by day and by night.</summary>
+    public double Post { get; init; } = 0.7;
+    public double PostTired { get; init; }
+    public double PostTiredNight { get; init; }
+    /// <summary>How hard somebody with no rest at all strikes.</summary>
+    public double TiredFight { get; init; } = 1;
     public double GetsUp { get; init; } = 0.6;
     public double Collapse { get; init; } = 0.03;
     /// <summary>Below it the want of sleep is felt; work speed and mood lost when none is left.</summary>
@@ -1470,6 +1476,40 @@ public sealed record EventDef
     /// <summary>Hail: crop health lost.</summary>
     public double Amount { get; init; }
     public string Message { get; init; } = "";
+    /// <summary>Chance that it comes by night instead of at dawn (С4).</summary>
+    public double NightChance { get; init; }
+}
+
+/// <summary>The night watch (realism stage С4): how far an enemy or a fire is noticed in the dark, and by whom. Metres.</summary>
+public sealed record WatchSettings
+{
+    /// <summary>Off: everything is noticed at once at any hour, as by day.</summary>
+    public bool Enabled { get; init; }
+    /// <summary>Somebody awake and out of doors without a light.</summary>
+    public double Awake { get; init; }
+    /// <summary>Somebody asleep or hiding is woken by the noise; a thief makes none.</summary>
+    public double Asleep { get; init; }
+    /// <summary>A watchman on the round with a torch.</summary>
+    public double Torch { get; init; }
+    /// <summary>The watchman by the bell, from above.</summary>
+    public double Bell { get; init; }
+    /// <summary>A soldier awake at the post.</summary>
+    public double Post { get; init; }
+    /// <summary>A fire is seen from this far; one stronger than <see cref="FireRoars"/> wakes everybody.</summary>
+    public double Fire { get; init; }
+    public double FireRoars { get; init; }
+    /// <summary>The rounds go as far as this from the bell, with a stop of <see cref="Stop"/> seconds at each house.</summary>
+    public double Beat { get; init; }
+    public double Stop { get; init; }
+    /// <summary>A watchman goes for a thief this far away; one this close to it scares it off and it drops the loot.</summary>
+    public double Chase { get; init; }
+    public double Scares { get; init; }
+    /// <summary>For beasts a torch is worth so many companions.</summary>
+    public int TorchCompany { get; init; }
+    /// <summary>Those who come by night are met this far (along the way) from the heart of the settlement.</summary>
+    public double From { get; init; }
+    /// <summary>Beasts prowl this far from the houses while nobody is out.</summary>
+    public double Prowl { get; init; }
 }
 
 public sealed record ThreatSettings
@@ -1494,6 +1534,7 @@ public sealed record ThreatSettings
     public WoundSettings Wounds { get; init; } = new();
     public BurialSettings Burial { get; init; } = new();
     public CompanySettings Company { get; init; } = new();
+    public WatchSettings Watch { get; init; } = new();
     public MemorialSettings Memorial { get; init; } = new();
     public FireSettings Fire { get; init; } = new();
     public List<EventDef> Events { get; init; } = [];

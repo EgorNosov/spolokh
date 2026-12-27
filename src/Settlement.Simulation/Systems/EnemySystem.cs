@@ -41,6 +41,7 @@ public sealed class EnemySystem : ISimulationSystem
                 w.Raids.Remove(raid);
                 var escaped = raid.InitialCount - raid.Killed;
                 if (w.Defs.Enemy(raid.Enemy).Behavior == EnemyBehavior.Thief) { TheftOver(c, raid); continue; }
+                if (raid.Unseen) { NightOver(c, raid, escaped); continue; }
                 var stolen = raid.Stolen.Count == 0 ? "нічого" : string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"));
                 w.Log(raid.EventId, $"Напад відбито: вбито {raid.Killed}, втекло {escaped}, вкрадено: {stolen}.");
                 c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen));
@@ -62,6 +63,20 @@ public sealed class EnemySystem : ISimulationSystem
         foreach (var e in w.Enemies.ToList()) Act(c, e);
     }
 
+    private const string Advice = " Уночі ніхто не вартує: призначте сторожу в дзвіниці.";
+    private static bool Guarded(GameWorld w) => w.Settlers.Any(s => WatchRules.Keeps(w, s));
+
+    /// <summary>They came and went by night and nobody saw them: only what is missing tells of it.</summary>
+    private static void NightOver(SimContext c, Raid raid, int escaped)
+    {
+        var w = c.World;
+        w.Log(raid.EventId, raid.Stolen.Count > 0
+            ? $"Уночі непомічені вороги винесли зі складу: {string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"))}."
+            + (Guarded(w) ? "" : Advice)
+            : $"Уранці біля хат знайшли сліди: {w.Defs.Enemy(raid.Enemy).Name} ×{raid.InitialCount}.", new EventPlace(raid.Exit), bad: true, major: raid.Stolen.Count > 0);
+        c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen));
+    }
+
     /// <summary>The last thief of a night is caught (what they had went back to the stores) or away.</summary>
     private static void TheftOver(SimContext c, Raid raid)
     {
@@ -70,12 +85,13 @@ public sealed class EnemySystem : ISimulationSystem
         if (raid.Stolen.Count > 0 && raid.Faction is { } robbed && w.Diplomacy.Get(robbed) is { } rich)
             rich.Wealth += raid.Stolen.Sum(kv => kv.Value * (kv.Key == w.Defs.Trade.Currency ? 1 : w.Defs.Resource(kv.Key).Price));
         if (raid.Stolen.Count > 0)
-            w.Log(LogEntry.Theft, $"Злодій утік. Обікрали склад: {string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"))} ({gang}).", new EventPlace(raid.Exit), bad: true, major: true);
+            w.Log(LogEntry.Theft, $"{(raid.Unseen ? "Уночі злодій побував у селі, ніхто його не бачив" : "Злодій утік")}. Обікрали склад: {string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"))} ({gang}).{(raid.Unseen && !Guarded(w) ? Advice : "")}", new EventPlace(raid.Exit), bad: true, major: true);
         else if (raid.Killed > 0)
         {
             if (raid.Faction is { } f && w.Diplomacy.Get(f) is { } faction) FactionLore.Remember(w, faction, Diplomacy.DeedKind.ThievesCaught, 0);
             w.Log(LogEntry.Theft, $"Злодія спіймано, крадене повернуто ({gang}).", major: true);
         }
+        else if (raid.Unseen) w.Log(LogEntry.Theft, $"Уранці біля складу знайшли чужі сліди ({gang}).");
         else w.Log(LogEntry.Theft, $"Злодій пішов ні з чим ({gang}).");
         c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, raid.InitialCount - raid.Killed, raid.Stolen));
     }
@@ -147,6 +163,12 @@ public sealed class EnemySystem : ISimulationSystem
         };
         if (goal is null)
         {
+            // Beasts prowl about the sleeping houses till dawn.
+            if (hunts && w.Night && raid.Unseen && w.Buildings.Where(b => w.GetState(b.Id)!.Residents.Count > 0).OrderBy(b => b.Position.DistanceTo(e.Position)).ThenBy(b => b.Id.Value).FirstOrDefault() is { } house)
+            {
+                if (house.Position.DistanceTo(e.Position) > WatchRules.Settings(w).Prowl && w.EnemyApproach(house.Id, e.Position) is { } near) MoveTo(c, e, def, near);
+                return;
+            }
             // Nothing to do here (predator with nobody to hunt, raider with nothing to steal).
             e.Leaving = true;
             return;
@@ -189,6 +211,7 @@ public sealed class EnemySystem : ISimulationSystem
         if (e.Cooldown > 0) return;
         var w = c.World;
         e.Cooldown = def.Cooldown;
+        Noise(w, e);
         var defense = w.StatsOf(victim)?.Defense ?? 0;
         if (w.HurtSettler(victim, Combat.Damage(w.EnemyAttack(e), defense, w.CoverAt(victim.Position), w.Defs.Military.MinDamage), def.Id))
             c.Events.Publish(new SettlerWounded(victim.Id, def.Id));
@@ -206,11 +229,18 @@ public sealed class EnemySystem : ISimulationSystem
         }
     }
 
+    /// <summary>A fight or the crash of a wall gives them away.</summary>
+    private static void Noise(GameWorld w, Enemy e)
+    {
+        if (w.Raids.FirstOrDefault(r => r.Id == e.Raid) is { Unseen: true } raid) Sightings.See(w, raid, null);
+    }
+
     private static void HitBuilding(SimContext c, Enemy e, EnemyDef def, Building b)
     {
         if (e.Cooldown > 0) return;
         var w = c.World;
         e.Cooldown = def.Cooldown;
+        Noise(w, e);
         var damage = Combat.Damage(w.EnemyAttack(e) * def.BuildingDamage, 0, 1, w.Defs.Military.MinDamage);
         if (!w.DamageBuilding(b.Id, damage)) return;
         var ruin = w.WreckBuilding(b.Id, def.Id);

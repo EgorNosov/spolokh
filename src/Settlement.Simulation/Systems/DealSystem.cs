@@ -258,35 +258,21 @@ public sealed class DealSystem : ISimulationSystem
         return false; // the night of the theft: see Night
     }
 
-    /// <summary>The point of the way from the map's edge to the stores that lies so far before them.</summary>
-    private static Core.Geometry.Vec2 OutOfTheDark(GameWorld w, Core.Geometry.Vec2 edge, double from)
-    {
-        if (Navigation.Pathfinder.FindPath(w.EnemyNav, edge, w.SettlementHeart()) is not { Count: > 0 } way) return edge;
-        way.Insert(0, edge);
-        for (var i = way.Count - 1; i > 0; i--)
-        {
-            var step = way[i].DistanceTo(way[i - 1]);
-            if (step >= from) return way[i] + (way[i - 1] - way[i]) * (from / step) is var p && w.EnemyNav.IsGround(p) ? p : way[i - 1];
-            from -= step;
-        }
-        return edge;
-    }
-
     /// <summary>In the dark of the planned day the thief steps onto the map: slow, alone and no fighter, but somebody has to go and catch it.</summary>
     private static bool Night(SimContext c, Faction f)
     {
         var w = c.World;
-        if (f.TheftDay == 0 || w.Day < f.TheftDay || w.DayPosition(c.Tick * c.Dt) is > 0.1 and < 0.9) return false;
+        if (f.TheftDay == 0 || w.Day < f.TheftDay || (WatchRules.Settings(w).Enabled && SleepRules.Settings(w).Enabled ? !w.Night : w.DayPosition(c.Tick * c.Dt) is > 0.1 and < 0.9)) return false;
         f.TheftDay = 0;
         if (!w.ThreatsEnabled || !DealRules.Prowls(w, f) || w.EdgeEntry(w.SettlementHeart()) is not { } edge) return false;
         f.LastTheftDay = w.Day;
         var s = w.Defs.Diplomacy.Deals;
-        var entry = OutOfTheDark(w, edge, s.ThiefFrom);
-        var raid = w.StartRaid(LogEntry.Theft, s.Thief, entry, s.Thieves, c.Tick * c.Dt, f.Id);
+        var entry = WatchRules.OutOfTheDark(w, edge, s.ThiefFrom);
+        var raid = w.StartRaid(LogEntry.Theft, s.Thief, entry, s.Thieves, c.Tick * c.Dt, f.Id, quiet: true);
         raid.Exit = edge;
         foreach (var id in raid.Members) c.Events.Publish(new EnemySpawned(w.GetEnemy(id)!));
         c.Events.Publish(new RaidArrived(raid.Id, raid.EventId, s.Thief, raid.Members.Count));
-        w.Log(LogEntry.Theft, $"Злодій крадеться до складу ({DiplomacyRules.Name(w, f.Id)})! Він повільний: пошліть солдатів або озбройте людей.", new EventPlace(entry, Raid: raid.Id), bad: true, major: true);
+        if (!raid.Unseen) w.Log(LogEntry.Theft, $"Злодій крадеться до складу ({DiplomacyRules.Name(w, f.Id)})! Він повільний: пошліть солдатів або озбройте людей.", new EventPlace(entry, Raid: raid.Id), bad: true, major: true);
         return true;
     }
 

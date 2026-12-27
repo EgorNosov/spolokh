@@ -165,6 +165,7 @@ public sealed partial class Wiki
         var b = _d.Threats.Burial;
         var sleep = _d.Population.Sleep;
         var evening = _d.Population.Evening;
+        var watch = _d.Threats.Watch;
         var fever = _d.Threats.Diseases[0];
         var races = _d.Races.Select(r => Entry("people", r.Id, r.Name, Picture($"people/race_{r.Id}", "folk-pic"),
             $"<p>{T(r.Description)} {Told(AboutRaces, r.Id)}</p>" + Rows(
@@ -188,6 +189,11 @@ public sealed partial class Wiki
             <p>На заході сонця роботу кидають. Хто має дім, бере зі складу щось поїсти й вечеряє з рідними. Хто занудьгував, іде до <a href="buildings.html#tavern">таверни</a> або до вогнища біля складу. Вогнище бере {evening.FireWood} дрова, і палять його лише тоді, коли дров удосталь (по {evening.FuelKept} на людину в запасі), а надворі не дощить і не мете.</p>
             <p>Старі розповідають дітям казки: біля вогнища або в себе вдома. Після такого вечора наступний урок дитини вартий на {P(evening.TaleLearning - 1)} більше. Вечір у товаристві поліпшує настрій ще на день: казки на {P(evening.Mood["tale"])}, решта на {P(evening.Mood["supper"])}.</p>
             <p>Поки достигле поле чекає серпа, хлібороби вечір пропускають. Коли ворог близько або люди голодують, не сидить ніхто.</p>
+
+            <h2 id="watch">Нічна сторожа</h2>
+            <p>Поки село спить, ворога чи пожежу хтось має помітити. Працівники <a href="buildings.html#belfry">дзвіниці</a> і є нічна сторожа: удень сплять, уночі вартують. Найстарший сидить біля дзвона й бачить на {N(watch.Bell)} м, другий обходить хати з вогнем і бачить на {N(watch.Torch)} м. Людина без вогню помітить когось лише за {N(watch.Awake)} м.</p>
+            <p>Без сторожі дзвін уночі мовчить. Злодій спокійно набере мішок, а про пожежу дізнаються, коли вона вже розгориться. Вартовий із вогнем наздоганяє злодія, і той кидає крадене. Вовки вогню бояться.</p>
+            <p>Солдати на посту бачать уночі на {N(watch.Post)} м і сплять по черзі, щонайбільше половина загону одразу. Самотній солдат теж мусить колись спати, і тоді пост порожній. Невиспані б'ють слабше.</p>
 
             <h2 id="races">Хто живе у вашому світі</h2>
             {string.Concat(races)}
@@ -347,7 +353,7 @@ public sealed partial class Wiki
     {
         string When(EventDef e) => string.Join("; ", new[]
         {
-            $"з {e.MinDay}-го дня", e.MinPopulation > 0 ? $"у селі від {e.MinPopulation} людей" : "", e.Seasons.Count > 0 ? Seasons(e.Seasons) : "",
+            $"з {e.MinDay}-го дня", e.MinPopulation > 0 ? $"у селі від {e.MinPopulation} людей" : "", e.NightChance > 0 ? "буває й уночі" : "", e.Seasons.Count > 0 ? Seasons(e.Seasons) : "",
             e.Weather.Count > 0 ? "погода: " + string.Join(", ", e.Weather.Select(x => T(_d.Weather.First(y => y.Id == x).Name.ToLower(Uk)))) : "",
         }.Where(x => x != ""));
         string HowMany(EventDef e) => e.Kind != ThreatKind.Raid ? "" : $"{e.Count}" + (e.CountPerSettlers > 0 ? $" і ще по одному на кожні {e.CountPerSettlers} людей" : "");
@@ -367,6 +373,7 @@ public sealed partial class Wiki
             <h2 id="defence">Як не втратити людей</h2>
             {List([
                 $"{LinkBuilding("belfry")} посеред села. Поки люди помітять ворога самі, він уже за {N(_d.Threats.AlarmRadius)} м від них.",
+                "<a href=\"people.html#watch\">Нічна сторожа</a> в дзвіниці. Без неї вночі ворога, злодія чи пожежу помічають пізно.",
                 $"{LinkBuilding("watchtower")} біля складу, бо туди йдуть грабіжники. Порожня лише заспокоює хати, стріляють солдати на ній.",
                 $"Списи на складі. «До зброї!» перетворює здорових мешканців на ополчення, «Відбій» повертає їх до роботи.",
                 "Мур із воротами навколо складу зупиняє злодія. Але незамкнене коло не зупинить нікого.",

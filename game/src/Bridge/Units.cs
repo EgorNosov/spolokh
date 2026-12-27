@@ -79,6 +79,8 @@ public static class Units
         SettlerActivity.Kindling => "розпалює вогнище",
         SettlerActivity.TellingTales => "розповідає казки",
         SettlerActivity.ListeningToTales => "слухає казку",
+        SettlerActivity.KeepingWatch => "вартує біля дзвона",
+        SettlerActivity.Patrolling => "обходить село з вогнем",
         SettlerActivity.GoingToWork => "йде на роботу",
         SettlerActivity.Harvesting => "видобуває",
         SettlerActivity.CarryingToStorage => "несе на склад",

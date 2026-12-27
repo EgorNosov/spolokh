@@ -30,6 +30,12 @@ public sealed class EventSystem : ISimulationSystem
                     c.Events.Publish(new ThreatImpossible(id));
             w.ForcedEvents.Clear();
         }
+        if (w.NightEvent is { } planned && w.Night && w.DayPosition(c.Tick * c.Dt) is var hour && (hour >= w.NightEventAt || hour < 0.5))
+        {
+            w.NightEvent = null;
+            if (w.ThreatsEnabled && w.Defs.Threats.Events.FirstOrDefault(e => e.Id == planned) is { } due && CanHappen(w, due))
+                Trigger(c, due, new DeterministicRng(w.Seed ^ (0x9FB21C651E98DF25UL * (ulong)(w.Day + 1)) ^ 0x4167UL), quiet: true);
+        }
         if (w.LastEventRollDay == w.Day) return;
         w.LastEventRollDay = w.Day;
         if (!w.ThreatsEnabled || w.Day == 0) return;
@@ -46,6 +52,13 @@ public sealed class EventSystem : ISimulationSystem
         {
             roll -= e.Weight;
             if (roll < 0) { chosen = e; break; }
+        }
+        // Some come by night (С4), at any time in its first half; if it can no longer happen then, nothing does.
+        if (WatchRules.Settings(w).Enabled && SleepRules.Settings(w).Enabled && BirthRoll.Unit(w.Seed, (int)w.Day, 0x5_1EE_0010UL) < chosen.NightChance)
+        {
+            w.NightEvent = chosen.Id;
+            w.NightEventAt = 0.92 + 0.07 * BirthRoll.Unit(w.Seed, (int)w.Day, 0x5_1EE_0011UL);
+            return;
         }
         Trigger(c, chosen, rng);
     }
@@ -70,14 +83,14 @@ public sealed class EventSystem : ISimulationSystem
     }
 
     /// <summary>Makes the event happen now. Returns false if nothing could be done.</summary>
-    internal static bool Trigger(SimContext c, EventDef e, DeterministicRng rng)
+    internal static bool Trigger(SimContext c, EventDef e, DeterministicRng rng, bool quiet = false)
     {
         var w = c.World;
         var text = e.Message;
         EventPlace? place = null;
         var done = e.Kind switch
         {
-            ThreatKind.Raid => SpawnRaid(c, e, out place),
+            ThreatKind.Raid => SpawnRaid(c, e, quiet, out place),
             ThreatKind.Disease => Infect(c, e, rng),
             ThreatKind.Fire => Lightning(c, rng, out place),
             ThreatKind.Hail => Hail(w, e),
@@ -87,6 +100,8 @@ public sealed class EventSystem : ISimulationSystem
         if (!done) return false;
         w.EventLastDay[e.Id] = w.Day;
         w.LastThreatDay = w.Day;
+        // What nobody has noticed yet is told when somebody does (WatchSystem).
+        if (place is { Raid: { } came } && w.Raids.Any(r => r.Id == came && r.Unseen) || place is { Building: { } lit } && w.GetState(lit) is { FireUnseen: true }) return true;
         if (place?.Building is { } struck && w.GetBuilding(struck) is { } b) text += $" ({w.Defs.Building(b.DefId).Name})";
         w.Log(e.Id, text, place, bad: e.Kind != ThreatKind.Migrants);
         c.Events.Publish(new ThreatStarted(e.Id, e.Message));
@@ -104,14 +119,16 @@ public sealed class EventSystem : ISimulationSystem
     private static int FreeBeds(GameWorld w) =>
         w.Buildings.Where(b => w.IsComplete(b.Id)).Sum(b => Math.Max(0, w.BedsOf(b.Id) - w.GetState(b.Id)!.Residents.Count));
 
-    private static bool SpawnRaid(SimContext c, EventDef e, out EventPlace? place)
+    private static bool SpawnRaid(SimContext c, EventDef e, bool quiet, out EventPlace? place)
     {
         var w = c.World;
         place = null;
         if (w.EdgeEntry(Heart(w)) is not { } entry) return false;
         var count = e.Count + (e.CountPerSettlers > 0 ? w.SettlerCount / e.CountPerSettlers : 0);
         count = Math.Max(1, (int)Math.Round(count * w.Difficulty.RaidSize, MidpointRounding.AwayFromZero));
-        var raid = w.StartRaid(e.Id, e.Enemy!, entry, count, c.Tick * c.Dt, e.Brigands ? w.Diplomacy.Factions.FirstOrDefault(f => DiplomacyRules.Def(w, f).Brigands)?.Id : null);
+        var from = quiet && w.Night ? WatchRules.OutOfTheDark(w, entry, WatchRules.Settings(w).From) : entry;
+        var raid = w.StartRaid(e.Id, e.Enemy!, from, count, c.Tick * c.Dt, e.Brigands ? w.Diplomacy.Factions.FirstOrDefault(f => DiplomacyRules.Def(w, f).Brigands)?.Id : null, quiet);
+        raid.Exit = entry;
         place = new EventPlace(entry, Raid: raid.Id);
         foreach (var id in raid.Members) c.Events.Publish(new EnemySpawned(w.GetEnemy(id)!));
         c.Events.Publish(new RaidArrived(raid.Id, e.Id, e.Enemy!, count));
@@ -146,7 +163,7 @@ public sealed class EventSystem : ISimulationSystem
         if (!w.Ignite(b.Id)) return false;
         place = new EventPlace(b.Position, b.Id);
         c.Events.Publish(new LightningStruck(b.Id));
-        c.Events.Publish(new FireStarted(b.Id));
+        if (w.GetState(b.Id) is not { FireUnseen: true }) c.Events.Publish(new FireStarted(b.Id));
         return true;
     }
 

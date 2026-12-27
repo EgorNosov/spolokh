@@ -500,6 +500,8 @@ Persistence: Snapshot, SaveFile, SaveStore
   `SettlerSystem.Sleep` за чистими правилами `World/SleepRules`. `Settler.Efficiency` — стан людини (0..1), а швидкість праці бере `SleepRules.Pace`. Збереження — формат 30.
 * **Вечір** (С4): години між роботою і сном. Куди йти, вирішує `SettlerSystem.Evening` за чистими правилами `World/EveningRules`; усе сидіння — один крок `StepKind.SpendEvening`,
   а вид вечора — його `Activity`. Вогнище — `GameWorld.EveningFire`, гасить його `EveningSystem`. Збереження — формат 31.
+* **Нічна сторожа** (С4): `GameWorld.Night` (години сну) і таємниці `Raid.Unseen`, `BuildingState.FireUnseen` веде `WatchSystem`, він іде перед `EventSystem`. Хто як далеко бачить — чисті правила `World/WatchRules`.
+  Усе, що реагує на ворога (дзвін, схованки, солдати, вежі, пожежники, рядок тривоги), питає спершу, чи його помітили; рендер показує ворога завжди. Що сталося непоміченим, пишуть у літопис лише тоді, коли його помітили.
 * **Вдача нових фракцій** (Ф5) — прапорці в даних: `merciful` (лікар, біженці), `horde` (щорічний відкуп), `brigands`
   (крадіжки; подія з `"brigands": true` у `threats.json` належить їм), `trades: false`. Щоденне — `DealSystem` з окремим потоком RNG,
   загін орди — `Journey` виду `Band` (набіг без війни). Рівень, до якого тяжіє ставлення, — `DiplomacyRules.Temper` (вдача + родич).

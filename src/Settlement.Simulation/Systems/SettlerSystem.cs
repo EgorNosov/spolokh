@@ -266,6 +266,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var state = w.GetState(workplaceId)!;
         if (state.Paused || w.IsStockLimitReached(workplaceId)) { Wait(c, s, SettlerActivity.Waiting); return; }
 
+        if (def.Alarm is not null) { PlanWatch(c, s, building); return; }
+
         // Tools: required ones are a must; elsewhere a worker takes one if any are spare.
         if (!s.HasTools && (def.Harvest is not null || def.Farming is not null || w.Defs.RecipeFor(def.Id) is not null))
         {
@@ -790,7 +792,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
     {
         var settings = w.Defs.Threats.Fire;
         foreach (var b in w.Buildings
-                     .Where(b => w.GetState(b.Id)!.Burning && b.Position.DistanceTo(s.Position) <= settings.AlarmRadius)
+                     .Where(b => w.GetState(b.Id) is { Burning: true, FireUnseen: false } && b.Position.DistanceTo(s.Position) <= settings.AlarmRadius)
                      .OrderBy(b => b.Position.DistanceTo(s.Position)).ThenBy(b => b.Id.Value))
         {
             var helpers = w.Settlers.Count(o => o.Reservations.Any(r => r.Kind == ReservationKind.Firefighting && r.Building == b.Id));
@@ -847,7 +849,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             .Where(b => ReachableAccess(w, s, b.Id) is not null)
             .OrderBy(b => b.Id == s.Home ? 0 : 1).ThenBy(b => b.Position.DistanceTo(s.Position)).ThenBy(b => b.Id.Value)
             .ToList();
-        var shelter = CarersShelter(w, s) ?? shelters.FirstOrDefault(Safe) ?? shelters.OrderBy(b => b.Position.DistanceTo(s.Position)).FirstOrDefault();
+        var shelter = CarersShelter(w, s) ?? WatchPost(w, s) ?? shelters.FirstOrDefault(Safe) ?? shelters.OrderBy(b => b.Position.DistanceTo(s.Position)).FirstOrDefault();
         if (shelter is null)
         {
             if (!PlanRunToGrownUp(w, s)) Wait(c, s, SettlerActivity.Hiding);

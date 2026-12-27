@@ -41,7 +41,8 @@ public class SkillTests
     [Fact]
     public void EveryTradeOfTheGameIsSomeonesSkill()
     {
-        foreach (var b in TestData.Defs.Buildings.Where(b => b.Workers > 0)) Assert.NotNull(TestData.Defs.SkillOf(b.Id));
+        // The night watch is a duty, not a trade.
+        foreach (var b in TestData.Defs.Buildings.Where(b => b.Workers > 0 && b.Alarm is null)) Assert.NotNull(TestData.Defs.SkillOf(b.Id));
         Assert.NotNull(TestData.Defs.ConstructionSkill);
     }
 
