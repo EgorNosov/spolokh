@@ -392,7 +392,8 @@ public sealed class GameWorld
     /// </summary>
     public int RoomFor(Stockpile storage, string resource)
     {
-        if (storage.FoodOnly && Defs.FoodWorth(resource) <= 0) return 0;
+        if (!Takes(storage, resource)) return 0;
+        if (storage.Only.Count > 0) return storage.FreeSpace;
         if (!Defs.IsRaw(resource)) return storage.FreeSpace;
         var settings = Defs.Population;
         var forFinished = storage.FreeSpace - (int)Math.Ceiling(storage.Capacity * settings.FinishedGoodsShare);
@@ -407,8 +408,13 @@ public sealed class GameWorld
     private int KeptRoom(Stockpile storage, string resource) =>
         Defs.Population.KeptShare.TryGetValue(resource, out var share) ? Math.Max(0, (int)Math.Ceiling(storage.Capacity * share) - storage.Amount(resource)) : 0;
 
-    public int StorageCapacityTotal => Storages().Sum(x => x.Storage.Capacity);
-    public int StorageUsedTotal => Storages().Sum(x => x.Storage.Total);
+    /// <summary>Whether a storage takes a resource at all: cellars only food, hay barns only hay, and hay goes nowhere else.</summary>
+    public bool Takes(Stockpile storage, string resource) => storage.Only.Count > 0 ? storage.Only.Contains(resource)
+        : !Defs.Resource(resource).Bulky && (!storage.FoodOnly || Defs.FoodWorth(resource) > 0);
+
+    /// <summary>Room in the stores for goods of every day; barns for one thing only are not counted.</summary>
+    public int StorageCapacityTotal => Storages().Where(x => x.Storage.Only.Count == 0).Sum(x => x.Storage.Capacity);
+    public int StorageUsedTotal => Storages().Where(x => x.Storage.Only.Count == 0).Sum(x => x.Storage.Total);
 
     /// <summary>Storages ordered by straight-line distance (then id) from a point.</summary>
     public IEnumerable<(Building Building, Stockpile Storage)> StoragesByDistance(Vec2 from) =>
@@ -420,9 +426,8 @@ public sealed class GameWorld
     /// </summary>
     public IEnumerable<(Building Building, Stockpile Storage)> StoragesFor(string resource, Vec2 from)
     {
-        var food = Defs.FoodWorth(resource) > 0;
         var quick = SpoilRules.IsQuick(this, resource);
-        return Storages().Where(x => food || !x.Storage.FoodOnly)
+        return Storages().Where(x => Takes(x.Storage, resource))
             .OrderBy(x => quick ? Defs.Building(x.Building.DefId).SpoilFactor : x.Storage.FoodOnly ? 1 : 0)
             .ThenBy(x => x.Building.Position.DistanceTo(from)).ThenBy(x => x.Building.Id.Value);
     }
@@ -620,6 +625,10 @@ public sealed class GameWorld
     public int WorkersOf(BuildingId id) => GetBuilding(id) is { } b ? WorkersOf(Defs.Building(b.DefId), GetState(id)!.Level) : 0;
     public static int WorkersOf(BuildingDef def, int level) => AtLevel(def, level, def.Workers, l => l.Workers);
     public int BedsOf(BuildingId id) => GetBuilding(id) is { } b ? AtLevel(Defs.Building(b.DefId), GetState(id)!.Level, Defs.Building(b.DefId).Beds, l => l.Beds) : 0;
+    /// <summary>Places for animals in a pen (stage С5).</summary>
+    public double PlacesOf(BuildingId id) => GetBuilding(id) is { } b && Defs.Building(b.DefId) is { Herding: { } h } def ? AtLevel(def, GetState(id)!.Level, h.Places, l => l.Places) : 0;
+    /// <summary>How deep the barn of a pen is, from its back; 0 = it has none.</summary>
+    public double BarnOf(BuildingId id) => GetBuilding(id) is { } b ? AtLevel(Defs.Building(b.DefId), GetState(id)!.Level, 0.0, l => l.Barn) : 0;
     public static int StorageCapacityOf(BuildingDef def, int level) => AtLevel(def, level, def.StorageCapacity, l => l.StorageCapacity);
     /// <summary>Work speed multiplier: the building's level, its combinations, and the damaged penalty (stage R9).</summary>
     public double WorkSpeedOf(BuildingId id)
@@ -651,7 +660,8 @@ public sealed class GameWorld
     private void Finish(BuildingDef def, BuildingState state, Building building)
     {
         state.Site = null;
-        if (def.StorageCapacity > 0) state.Storage = new Stockpile(StorageCapacityOf(def, state.Level)) { FoodOnly = def.FoodOnly };
+        if (def.StorageCapacity > 0) state.Storage = new Stockpile(StorageCapacityOf(def, state.Level)) { FoodOnly = def.FoodOnly, Only = def.Stores };
+        if (def.Herding is { } pen) state.Input = new Stockpile(pen.Trough);
         if (def.Field)
         {
             state.Field = new FieldState
@@ -927,6 +937,7 @@ public sealed class GameWorld
     /// </summary>
     public int? AutoLimitOf(BuildingId id, string resource)
     {
+        if (GetBuilding(id) is { } barn && GetState(id) is { AutoLimit: true } && Defs.Building(barn.DefId).Harvest is { Mowing: true }) return HayRules.Wanted(this);
         if (GetBuilding(id) is not { } b || GetState(id) is not { AutoLimit: true } || Defs.Building(b.DefId).AutoDays is not (> 0 and var days)) return null;
         var need = Defs.NeedSettings.FoodNeed;
         if (!Defs.Resource(resource).Needs.TryGetValue(need, out var worth)) return null;

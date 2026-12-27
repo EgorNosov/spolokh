@@ -545,6 +545,9 @@ public sealed class LivestockData
     public int NextId { get; set; } = 1;
     public SortedDictionary<int, Pasture> Pastures { get; set; } = [];
     public DroverData? Drover { get; set; }
+    public SortedDictionary<int, double> Nibbled { get; set; } = [];
+    public double HorsesAte { get; set; }
+    public double HorsesHungry { get; set; }
     public long LastDroverYear { get; set; } = -1;
     public bool DroverCalled { get; set; }
     public long LastOutingYear { get; set; } = -1;
@@ -568,6 +571,7 @@ public sealed class AnimalData
     public double Satiety { get; set; }
     public double Health { get; set; }
     public double? Due { get; set; }
+    public int Young { get; set; }
     public AnimalActivity Activity { get; set; }
     public double Timer { get; set; }
     public List<Vec2>? Path { get; set; }

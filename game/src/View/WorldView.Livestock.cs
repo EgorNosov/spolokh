@@ -6,6 +6,7 @@ using Settlement.Game.Bridge;
 using Settlement.Presentation.Beasts;
 using Settlement.Presentation.Interface;
 using Settlement.Presentation.People;
+using Settlement.Presentation.Sound;
 using Settlement.Simulation.Livestock;
 using Settlement.Simulation.World;
 
@@ -45,7 +46,7 @@ public partial class WorldView
 
     /// <summary>The animal whose drawn figure covers a canvas point: the one nearest the viewer.</summary>
     public int? AnimalAtCanvas(Vector2 canvas) => _animals
-        .Where(kv => Math.Abs(canvas.X - kv.Value.Position.X) <= kv.Value.HalfWidth && canvas.Y <= kv.Value.Position.Y + kv.Value.HalfWidth / 2
+        .Where(kv => kv.Value.Visible && Math.Abs(canvas.X - kv.Value.Position.X) <= kv.Value.HalfWidth && canvas.Y <= kv.Value.Position.Y + kv.Value.HalfWidth / 2
             && canvas.Y >= kv.Value.Position.Y - kv.Value.FigureHeight)
         .OrderByDescending(kv => kv.Value.Position.Y).ThenBy(kv => kv.Key).Select(kv => (int?)kv.Key).FirstOrDefault();
 
@@ -85,6 +86,13 @@ public partial class WorldView
                 _animalLayer.AddChild(view);
                 _animals[a.Id] = view;
                 view.Selected = _selectedAnimal == a.Id;
+            }
+            view.Visible = !HerdRules.IsUnderRoof(world, a);
+            // Cows wear bells; they ring when one walks or shakes its head.
+            if (a is { Kind: "cow", Activity: AnimalActivity.Walking or AnimalActivity.Grazing } && (int)(gameTime / 4 + a.Id * 0.37) is var beat && beat != view.Beat)
+            {
+                if (view.Beat >= 0 && (beat * 7 + a.Id * 3) % 5 < 2) Sounds?.Frame.Cues.Add(new SoundCue("cowbell", a.Position, 1_000_000 + a.Id));
+                view.Beat = beat;
             }
             var ground = a.PreviousPosition + (a.Position - a.PreviousPosition) * alpha;
             view.Position = Units.ToScreen(ground);

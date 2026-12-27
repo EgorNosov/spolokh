@@ -36,6 +36,10 @@ public enum WorkStatus
     NoHerd,
     /// <summary>Pen: the grass around is grazed off.</summary>
     NoGrass,
+    /// <summary>Pen: it is winter and there is no hay (С5).</summary>
+    NoHay,
+    /// <summary>Hay barn: the grass is too wet to mow.</summary>
+    TooWet,
 }
 
 /// <summary>Runtime state of a building, kept apart from its immutable placement record.</summary>

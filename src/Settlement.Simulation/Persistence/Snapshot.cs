@@ -425,7 +425,7 @@ public static partial class Snapshot
                     Sown = f.Sown is >= 0 and <= 1 ? f.Sown : throw new InvalidDataException("Seed out of range."),
                     LastCrop = f.LastCrop is null ? null : w.Defs.Crop(f.LastCrop).Id, Resting = f.Resting,
                 } : null,
-                Storage = RestoreStock(b.Storage, w.Defs.Building(b.Def).FoodOnly),
+                Storage = RestoreStock(b.Storage, w.Defs.Building(b.Def)),
                 Input = RestoreStock(b.Input),
                 Output = RestoreStock(b.Output),
                 Status = b.Status,
@@ -689,10 +689,10 @@ public static partial class Snapshot
         return site;
     }
 
-    private static Stockpile? RestoreStock(StockData? d, bool foodOnly = false)
+    private static Stockpile? RestoreStock(StockData? d, Settlement.Core.Defs.BuildingDef? def = null)
     {
         if (d is null) return null;
-        var stock = new Stockpile(d.Capacity) { FoodOnly = foodOnly };
+        var stock = new Stockpile(d.Capacity) { FoodOnly = def?.FoodOnly ?? false, Only = def?.Stores ?? [] };
         stock.Restore(d.Amounts, d.ReservedOut, d.ReservedIn, d.Spoiling);
         return stock;
     }

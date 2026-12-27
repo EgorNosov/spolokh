@@ -65,7 +65,7 @@ public static class LivestockText
     {
         var text = new StringBuilder();
         var herd = HerdRules.HerdOf(w, pen.Id).ToList();
-        text.AppendLine($"Місць зайнято: {HerdRules.PlacesTaken(w, pen.Id):0.#} з {def.Places:0.#} ({string.Join(", ", w.Defs.Livestock.Kinds.Select(k => $"{k.Name.ToLowerInvariant()} — {k.Room:0.#}"))})");
+        text.AppendLine($"Місць зайнято: {HerdRules.PlacesTaken(w, pen.Id):0.#} з {w.PlacesOf(pen.Id):0.#} ({string.Join(", ", w.Defs.Livestock.Kinds.Select(k => $"{k.Name.ToLowerInvariant()} — {k.Room:0.#}"))})");
         if (herd.Count == 0) text.AppendLine("Порожньо. Худобу щоліта продає мандрівний пастух.");
         foreach (var kind in w.Defs.Livestock.Kinds)
         {
@@ -81,6 +81,12 @@ public static class LivestockText
             if (own.Count(a => a.Due is not null) is > 0 and var due) text.AppendLine($"  Чекають приплід: {due}");
             if (own.Any(a => a.Name is not null)) text.AppendLine("  Клички: " + string.Join(", ", own.Where(a => a.Name is not null).Select(a => a.Name)));
         }
+        if (herd.Count > 0)
+        {
+            var hay = HayRules.Resource(w);
+            text.AppendLine($"Сіно в яслах: {w.GetState(pen.Id)?.Input?.Amount(hay) ?? 0}; узимку з'їдають {HayRules.PerDay(w, pen.Id, now):0} на день");
+        }
+        text.AppendLine(w.BarnOf(pen.Id) > 0 ? "Є хлів: узимку тут тепло." : "Хліва немає: узимку худоба мерзне й більше їсть. Покращте загін.");
         text.Append(Around(w, pen.Position, def.Radius));
         return text.ToString();
     }

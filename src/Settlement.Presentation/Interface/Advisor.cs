@@ -67,6 +67,12 @@ public static class Advisor
         if (Count("healer") == 0 && w.Settlers.Any(s => s.Disease is not null || s.Wound is not null))
             yield return new("healer", "У селі хворі або поранені. Поставте хату травниці.", "Без догляду рана може загноїтися.", "healer");
 
+        if (HayRules.Of(w) is { Missing: > 0 } hay)
+        {
+            if (Count("haybarn") == 0 && hay.DaysToWinter > 0)
+                yield return new("haybarn", "Худобі взимку нічого буде їсти. Поставте сінник біля луки.", $"Косять улітку й восени, до зими {hay.DaysToWinter} дн. Треба сіна: {hay.Need}.", "haybarn");
+            else if (hay.DaysToWinter is > 0 and <= 12) yield return new("hay", $"До зими {hay.DaysToWinter} дн., а сіна бракує: {hay.Missing}.", "Дайте сіннику людей або поставте ще один. Без сіна худоба загине.", null);
+        }
         if (w.Livestock.Drover is { Phase: Settlement.Simulation.Livestock.DroverPhase.Staying } && food.Missing <= 0 && Count("pen") == 0)
             yield return new("pen", "Прийшов мандрівний пастух, а тримати худобу ніде. Поставте загін.", "Він приходить раз на рік і стоїть три дні.", "pen");
 

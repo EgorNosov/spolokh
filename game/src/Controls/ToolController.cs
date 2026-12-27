@@ -508,6 +508,11 @@ public partial class ToolController : Node2D
                 notes.Add(WildlifeText.Around(_sim.World, world, hunt.Radius));
                 _reach?.Show(world, hunt.Radius, []);
             }
+            else if (def.Harvest is { Mowing: true } mow)
+            {
+                notes.Add(HayText.Around(_sim.World, mow, world));
+                _reach?.Show(world, mow.Radius, []);
+            }
             else if (def.Harvest is { } harvest)
             {
                 var around = DepositRules.Around(_sim.World, world, harvest.Radius, harvest.Resource);

@@ -16,7 +16,7 @@ internal static class FigureShapes
     private static readonly Rgb Steel = Rgb.Parse("#a9b0b8");
 
     public static readonly IReadOnlySet<string> ToolKinds = new HashSet<string>(StringComparer.Ordinal)
-        { "axe", "club", "pickaxe", "hammer", "sickle", "knife", "spear", "sword", "bow", "shield", "banner", "staff", "book", "bucket", "basket", "seedbag", "ladle" };
+        { "axe", "club", "pickaxe", "hammer", "sickle", "scythe", "knife", "spear", "sword", "bow", "shield", "banner", "staff", "book", "bucket", "basket", "seedbag", "ladle" };
     public static readonly IReadOnlySet<string> LoadKinds = new HashSet<string>(StringComparer.Ordinal)
         { "sack", "log", "stone", "ore", "bundle", "crate", "firewood", "bread", "coins" };
     public static readonly IReadOnlySet<string> PropKinds = new HashSet<string>(ToolKinds.Concat(LoadKinds), StringComparer.Ordinal);
@@ -513,6 +513,20 @@ internal static class FigureShapes
                 {
                     var a = i / 10.0 * Math.PI * 0.95;
                     r.Sphere(start + dir * (Math.Sin(a) * 0.14) + perp * ((1 - Math.Cos(a)) * 0.1), 0.012, tinted ? main : Steel);
+                }
+                break;
+            }
+            case "scythe":
+            {
+                // From the hand down and forward to the ground; the blade lies along it, across the stroke.
+                var down = (g.Forward * 0.85 - g.Up * 0.75).Normalized();
+                if (Fixed()) r.Capsule(hand - down * 0.45, hand + down * (len * 0.62), 0.02, 0.02, Wood);
+                if (!Main()) break;
+                var heel = hand + down * (len * 0.62);
+                for (var i = 0; i <= 14; i++)
+                {
+                    var a = i / 14.0;
+                    r.Sphere(heel - g.Right * (0.6 * a) + g.Forward * (0.16 * Math.Sin(a * Math.PI * 0.8)), 0.034 - 0.016 * a, tinted ? main : Steel);
                 }
                 break;
             }

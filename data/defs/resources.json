@@ -35,6 +35,8 @@
     { "id": "armor",    "name": "Обладунки",   "category": "household", "color": "#6f7a86", "price": 16 },
     { "id": "spears",   "name": "Списи",       "category": "household", "color": "#a07850", "price": 3 },
     { "id": "horses",   "name": "Коні",        "category": "household", "color": "#8b5a2b", "price": 20 },
+    // bulky: only buildings that name it in "stores" take it (hay, stage С5).
+    { "id": "hay",      "name": "Сіно",        "category": "household", "color": "#b9a24a", "bulky": true },
     { "id": "coins",    "name": "Монети",      "category": "money",     "color": "#e0c040" }
   ]
 }

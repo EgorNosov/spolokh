@@ -7,14 +7,28 @@ public sealed partial class DefDatabase
         var l = s.Livestock;
         foreach (var b in s.Buildings.Where(b => b.Herding is not null))
         {
-            if (b.Herding!.Radius <= 0 || b.Herding.Places <= 0 || b.Workers <= 0 || !b.Walkable) errors.Add($"building '{b.Id}': a pen is walkable and needs a positive radius, places and workers");
+            if (b.Herding!.Radius <= 0 || b.Herding.Places <= 0 || b.Herding.Trough <= 0 || b.Workers <= 0 || !b.Walkable) errors.Add($"building '{b.Id}': a pen is walkable and needs a positive radius, places, trough and workers");
+            if (b.Levels.Any(x => x.Places <= 0 || x.Barn is <= 0 || x.Barn >= b.Depth)) errors.Add($"building '{b.Id}': places must be positive and the barn smaller than the pen");
             if (l.Kinds.Count == 0) errors.Add($"building '{b.Id}': a pen, but livestock.json has no animals");
         }
+        foreach (var b in s.Buildings)
+        {
+            foreach (var id in b.Stores.Where(id => !resourceIds.Contains(id))) errors.Add($"building '{b.Id}': stores unknown '{id}'");
+            if (b.Stores.Count > 0 && (b.StorageCapacity <= 0 || b.FoodOnly)) errors.Add($"building '{b.Id}': stores needs storageCapacity and no foodOnly");
+            if (b.Harvest is { Mowing: true } mow && (mow.Resource != l.Hay.Resource || mow.Hunting)) errors.Add($"building '{b.Id}': mowing brings the hay of livestock.json");
+        }
+        foreach (var r in s.Resources.Where(r => r.Bulky && s.Buildings.All(b => !b.Stores.Contains(r.Id)))) errors.Add($"resource '{r.Id}': bulky, but no building stores it");
         if (l.Kinds.Count == 0) return;
+        var hay = l.Hay;
+        if (!resourceIds.Contains(hay.Resource) || hay.PerGrass <= 0 || hay.Leave is < 0 or >= 1 || hay.MaxWet < 0 || hay.Reserve < 1) errors.Add("livestock: hay needs a known resource, perGrass > 0, leave 0..<1, maxWet >= 0 and reserve >= 1");
+        if (l.Cold.Eats < 1 || l.Cold.Harm < 0) errors.Add("livestock: cold.eats must be >= 1, harm >= 0");
+        foreach (var id in l.Cold.Weather.Where(id => s.Climate.Weather.All(t => t.Id != id))) errors.Add($"livestock: cold in unknown weather '{id}'");
+        if (l.Horses is { Resource.Length: > 0 } horses && (!resourceIds.Contains(horses.Resource) || !resourceIds.Contains(horses.Feed) || horses.Hay <= 0 || horses.Grain <= 0 || horses.StarveDays <= 0)) errors.Add("livestock: horses need a known resource, hay, grain and starveDays > 0");
+        if (l.Helper.Time < 0 || l.Helper.Radius < 0 || l.Helper.Spread is <= 0 or > 1 || l.Nurse.Calves < 1 || l.Nurse.GriefDays < 0) errors.Add("livestock: helper and nurse out of range");
         var seasons = s.Climate.Seasons.Select(x => x.Id).ToHashSet();
-        if (l.WinterFloor is < 0 or >= 1 || l.StarveDays <= 0 || l.RecoverDays <= 0 || l.StrayDays <= 0 || l.FillTime <= 0 || l.Spread <= 0 || l.HerderLeaves <= 0
+        if (l.StarveDays <= 0 || l.RecoverDays <= 0 || l.StrayDays <= 0 || l.FillTime <= 0 || l.Spread <= 0 || l.HerderLeaves <= 0
             || l.GrazeTime is not [> 0, _] || l.GrazeTime[1] < l.GrazeTime[0])
-            errors.Add("livestock: winterFloor must be 0..<1, the times, days and spread positive, grazeTime [from, to]");
+            errors.Add("livestock: the times, days and spread positive, grazeTime [from, to]");
         var g = l.Grass;
         if (g.Square <= 0 || g.PerCell <= 0 || g.Growth is <= 0 or > 1 || g.Roots <= 0 || g.Least is < 0 or >= 1 || g.Leave <= g.Least || g.Leave >= 1)
             errors.Add("livestock: grass needs square, perCell, roots > 0, growth in 0<..1 and 0 <= least < leave < 1");

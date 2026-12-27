@@ -93,6 +93,7 @@ public static class BuildingText
                     foreach (var r in defs.Resources)
                         if (storage.Amount(r.Id) > 0) t.AppendLine($"{r.Name}: {storage.Amount(r.Id)}");
                     if (storage.Total == 0) t.AppendLine("порожньо");
+                    if (storage.Only.Count > 0) t.AppendLine($"Лише: {string.Join(", ", storage.Only.Select(r => defs.Resource(r).Name.ToLowerInvariant()))}.");
                     if (storage.FoodOnly) t.AppendLine("Лише для їжі.");
                     if (def.SpoilFactor < 1) t.AppendLine($"Їжа псується повільніше: {def.SpoilFactor * 100:0}% від звичайного.");
                 });
@@ -158,6 +159,7 @@ public static class BuildingText
         if (def.Harvest is { } h)
             text.AppendLine($"Видобуток: {defs.Resource(h.Resource).Name}, радіус {h.Radius:0} м");
         if (def.Harvest is { Hunting: true } hunt) text.AppendLine(WildlifeText.Around(w, b.Position, hunt.Radius));
+        else if (def.Harvest is { Mowing: true } mow) text.AppendLine(HayText.Around(w, mow, b.Position) + "\n" + HayText.Explain(w, HayRules.Of(w)));
         else if (def.Harvest is { } harvest) text.AppendLine(ReachText.Of(w, harvest, DepositRules.Around(w, b.Position, harvest.Radius, harvest.Resource)));
         if (defs.RecipeFor(def.Id) is { } recipe)
         {
@@ -168,7 +170,7 @@ public static class BuildingText
             if (state.Output is { } output) text.AppendLine($"  Вироби: {Contents(w, output)}");
         }
         foreach (var made in w.ProductsOf(def))
-            if (w.AutoLimitOf(b.Id, made) is { } auto) text.AppendLine($"Тримає запас на кілька днів, щоб не псувався: {defs.Resource(made).Name.ToLowerInvariant()} {auto}");
+            if (w.AutoLimitOf(b.Id, made) is { } auto) text.AppendLine(def.Harvest is { Mowing: true } ? $"Косить на зиму з запасом: {auto}" : $"Тримає запас на кілька днів, щоб не псувався: {defs.Resource(made).Name.ToLowerInvariant()} {auto}");
         if (def.ToolsRequired) text.AppendLine("Потрібні інструменти");
         if (NightWorkText.Of(w, b.Id) is { Length: > 0 } shift) text.AppendLine(shift);
         var products = string.Join(", ", w.ProductsOf(def).Select(r => $"{defs.Resource(r).Name} {w.StockTotal(r)}"));
@@ -199,6 +201,8 @@ public static class BuildingText
             if (next.Beds is { } beds) gain.Add($"місць {beds}");
             if (next.Workers is { } workers) gain.Add($"робітників {workers}");
             if (next.StorageCapacity is { } cap) gain.Add($"склад {cap}");
+            if (next.Places is { } places) gain.Add($"місць для худоби {places:0.#}");
+            if (next.Barn is not null) gain.Add("хлів, де худобі тепло взимку");
             if (next.WorkSpeed > 1) gain.Add($"швидкість ×{next.WorkSpeed:0.##}");
             text.AppendLine($"Рівень {state.Level + 1}: {string.Join(", ", gain)}; ціна: {Price(w, next.Cost)}");
             if (!w.Research.IsDone(next.RequiresTech)) text.AppendLine($"Потрібна технологія: {w.Defs.Tech(next.RequiresTech!).Name}");

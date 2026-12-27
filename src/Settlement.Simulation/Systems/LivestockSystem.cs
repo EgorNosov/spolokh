@@ -28,6 +28,7 @@ public sealed class LivestockSystem : ISimulationSystem
             HerdRules.GrowGrass(w);
             Morning(c);
         }
+        FeedHorses(c);
         foreach (var a in state.Animals.Values.ToList())
         {
             a.PreviousPosition = a.Position;
@@ -62,6 +63,7 @@ public sealed class LivestockSystem : ISimulationSystem
             {
                 if (now < due) continue;
                 a.Due = null;
+                a.Young++;
                 for (var i = rng.NextDouble() < def.Twins ? 2 : 1; i > 0; i--)
                 {
                     var young = Create(w, def, rng.NextDouble() < 0.5 ? Sex.Female : Sex.Male, now, a.Position);
@@ -92,7 +94,15 @@ public sealed class LivestockSystem : ISimulationSystem
 
     private static void Lose(SimContext c, Animal a, string cause)
     {
-        c.World.Livestock.Animals.Remove(a.Id);
+        var w = c.World;
+        w.Livestock.Animals.Remove(a.Id);
+        // The cow that fed the house: those who live with her herder are sad for a day.
+        if (HerdRules.IsNurse(w, a) && a.Pen is { } pen && w.GetState(pen) is { } state)
+        {
+            var homes = state.Workers.Select(w.GetSettler).OfType<Settler>().Select(s => s.Home).Where(h => h is not null).ToList();
+            foreach (var s in w.Settlers.Where(s => state.Workers.Contains(s.Id) || homes.Contains(s.Home)))
+                if (s.Grief < w.Defs.Livestock.Nurse.GriefDays) (s.Grief, s.GriefFor) = (w.Defs.Livestock.Nurse.GriefDays, null);
+        }
         c.Events.Publish(new AnimalLost(a, cause));
     }
 
@@ -108,12 +118,13 @@ public sealed class LivestockSystem : ISimulationSystem
         var w = c.World;
         var rules = w.Defs.Livestock;
         var days = c.Dt / w.Defs.Calendar.SecondsPerDay;
-        // TEMP (Х1): there is no hay yet, so in winter nobody starves (docs/STATUS.md).
-        var floor = w.Season.Growth <= 0 ? Math.Min(a.Satiety, rules.WinterFloor) : 0;
-        a.Satiety = Math.Max(floor, a.Satiety - days / HerdRules.Def(w, a).HungerDays);
+        var winter = w.Season.Growth <= 0;
+        a.Satiety = Math.Max(0, a.Satiety - days / HerdRules.Def(w, a).HungerDays * (winter ? HayRules.ColdFactor(w, a.Pen) : 1));
+        var freezes = winter && rules.Cold.Weather.Contains(w.Weather.Id) && (a.Pen is not { } roof || w.BarnOf(roof) <= 0);
+        if (freezes) a.Health -= days * rules.Cold.Harm;
         if (a.Satiety <= 0) a.Health -= days / rules.StarveDays;
-        else if (a.Satiety > 0.2) a.Health = Math.Min(1, a.Health + days / rules.RecoverDays);
-        if (a.Health <= 0) { Lose(c, a, AnimalLost.Hunger); return false; }
+        else if (a.Satiety > 0.2 && !freezes) a.Health = Math.Min(1, a.Health + days / rules.RecoverDays);
+        if (a.Health <= 0) { Lose(c, a, freezes && a.Satiety > 0 ? AnimalLost.Cold : AnimalLost.Hunger); return false; }
         if (a.Pen is not null) return true;
         a.Pen = HerdRules.PenFor(w, HerdRules.Def(w, a));
         if (a.Pen is not null) a.Path = null;
@@ -131,12 +142,16 @@ public sealed class LivestockSystem : ISimulationSystem
         var pasture = a.Pen is { } pen ? HerdRules.Out(w, pen, seconds) : null;
         var home = a.Pen is { } own ? w.GetBuilding(own) : null;
         // Where it should be about: by the herder, in the pen, or where it is when it has none.
-        var (centre, spread) = pasture is not null ? (pasture.Place, rules.Spread) : home is null ? (a.Position, rules.Spread) : (home.Position, 0.0);
-        var away = pasture is not null ? a.Position.DistanceTo(centre) > spread * 1.3 : home is not null && !home.Footprint.Contains(a.Position);
+        var (centre, spread) = pasture is not null ? (pasture.Place, HerdRules.Helper(w, home!.Id) ? rules.Spread * rules.Helper.Spread : rules.Spread) : home is null ? (a.Position, rules.Spread) : (home.Position, 0.0);
+        var dark = w.DayPosition(seconds) is var hour && w.Defs.SunTimes(w.YearPosition(seconds / w.Defs.Calendar.SecondsPerDay - w.Day)) is var (rise, set) && (hour < rise || hour > set);
+        // Under the roof by night and in the cold and wet; before it, by the trough, at other times.
+        var barn = home is null ? 0 : w.BarnOf(home.Id);
+        var inside = barn > 0 && (dark || rules.IndoorWeather.Contains(w.Weather.Id) || rules.Cold.Weather.Contains(w.Weather.Id));
+        var away = pasture is not null ? a.Position.DistanceTo(centre) > spread * 1.3 : home is not null && (!home.Footprint.Contains(a.Position) || barn > 0 && HerdRules.IsUnderRoof(w, a) != inside);
         // On its way out when the herd is called home, or the other way round: it turns.
         if (home is not null && a.Path is { Count: > 0 } way && home.Footprint.Contains(way[^1]) != (pasture is null)) (a.Path, a.Timer) = (null, 0);
         if (away) a.Timer = Math.Min(a.Timer, 1.5);
-        if (a.Path is null && a.Timer <= 0) SetOut(c, a, centre, spread, away);
+        if (a.Path is null && a.Timer <= 0) SetOut(c, a, centre, spread, away, inside);
         if (a.Path is { } path)
         {
             var budget = HerdRules.Def(w, a).Speed * w.WalkSpeedFactor * (0.6 + 0.4 * a.Health) * (away ? 1 : 0.55) * c.Dt;
@@ -149,7 +164,6 @@ public sealed class LivestockSystem : ISimulationSystem
         }
 
         a.Timer -= c.Dt;
-        var dark = w.DayPosition(seconds) is var hour && w.Defs.SunTimes(w.YearPosition(seconds / w.Defs.Calendar.SecondsPerDay - w.Day)) is var (rise, set) && (hour < rise || hour > set);
         var eats = !dark && (pasture is not null || a.Pen is null) && a.Satiety < 1;
         if (eats)
         {
@@ -159,11 +173,59 @@ public sealed class LivestockSystem : ISimulationSystem
             a.Satiety = Math.Min(1, a.Satiety + bite / unit);
             if (bite <= 0) a.Timer = Math.Min(a.Timer, 1); // bare here: on it goes
         }
+        else if (home is not null && pasture is null && a.Satiety < (dark ? 0.6 : 0.95) && home.Footprint.Contains(a.Position)) eats = EatsHay(c, a, home.Id) && !dark;
         a.Activity = eats ? AnimalActivity.Grazing : dark ? AnimalActivity.Lying : AnimalActivity.Standing;
     }
 
+    /// <summary>Eats of the hay in the trough of its pen, if there is any.</summary>
+    private static bool EatsHay(SimContext c, Animal a, BuildingId pen)
+    {
+        var w = c.World;
+        var hay = HayRules.Resource(w);
+        if (w.GetState(pen)?.Input is not { } trough || trough.Amount(hay) <= 0) return false;
+        var def = HerdRules.Def(w, a);
+        var share = Math.Min(1 - a.Satiety, c.Dt / w.Defs.Livestock.FillTime);
+        var eaten = w.Livestock.Nibbled.GetValueOrDefault(pen.Value) + share * def.Eats * def.HungerDays * HerdRules.Size(w, a, Now(c)) * w.Defs.Livestock.Hay.PerGrass;
+        a.Satiety += share;
+        if (eaten >= 1)
+        {
+            var taken = trough.TakeUnreserved(hay, (int)eaten);
+            w.Stats.Consumed(hay, taken);
+            eaten -= (int)eaten;
+        }
+        w.Livestock.Nibbled[pen.Value] = eaten;
+        return true;
+    }
+
+    /// <summary>Horses eat from the stores while no grass grows: hay, or else grain that is not kept for sowing. With neither they die one by one.</summary>
+    private static void FeedHorses(SimContext c)
+    {
+        var w = c.World;
+        var (state, rules) = (w.Livestock, w.Defs.Livestock.Horses);
+        if (rules.Resource.Length == 0 || !HayRules.IsFeedingTime(w) || w.StockTotal(rules.Resource) is var stabled && HayRules.Horses(w) is var horses && horses == 0) { state.HorsesHungry = 0; return; }
+        var days = c.Dt / w.Defs.Calendar.SecondsPerDay;
+        state.HorsesAte += horses * rules.Hay * days;
+        if (state.HorsesAte < 1) return;
+        state.HorsesAte -= 1;
+        var hay = HayRules.Resource(w);
+        if (w.TakeFromStorages(hay, 1, w.Map.StartPosition) > 0) { w.Stats.Consumed(hay, 1); state.HorsesHungry = 0; return; }
+        // A unit of hay is so much of a day for one horse; grain is given in whole units, now and then.
+        var grain = rules.Feed;
+        var spare = w.Storages().Sum(x => x.Storage.Available(grain)) - SoilRules.SeedKept(w, grain);
+        if (spare > 0)
+        {
+            state.HorsesHungry = 0;
+            if (Rng(c, 0, 0x60_25UL).NextDouble() < rules.Grain / rules.Hay && w.TakeFromStorages(grain, 1, w.Map.StartPosition) > 0) w.Stats.Consumed(grain, 1);
+            return;
+        }
+        state.HorsesHungry += 1 / (horses * rules.Hay);
+        if (state.HorsesHungry < rules.StarveDays) return;
+        state.HorsesHungry = 0;
+        if (stabled > 0 && w.TakeFromStorages(rules.Resource, 1, w.Map.StartPosition) > 0) c.Events.Publish(new HorseLost());
+    }
+
     /// <summary>Picks a place to go: around the herder with grass left, or a free corner of the pen.</summary>
-    private static void SetOut(SimContext c, Animal a, Vec2 centre, double spread, bool away)
+    private static void SetOut(SimContext c, Animal a, Vec2 centre, double spread, bool away, bool inside)
     {
         var w = c.World;
         var rng = Rng(c, a.Id, 0x5E70UL);
@@ -171,13 +233,15 @@ public sealed class LivestockSystem : ISimulationSystem
         Vec2? goal = null;
         var most = -1.0;
         var pen = spread == 0 ? w.GetBuilding(a.Pen!.Value) : null;
+        var barn = pen is null ? 0 : w.BarnOf(pen.Id);
         for (var i = 0; i < 6; i++)
         {
             Vec2 p;
             if (pen is not null)
             {
                 var f = pen.Footprint;
-                p = f.ToWorld(new Vec2((rng.NextDouble() - 0.5) * (f.Width - 2.5), (rng.NextDouble() - 0.5) * (f.Depth - 2.5)));
+                var (back, front) = barn <= 0 ? (1.25 - f.Depth / 2, f.Depth / 2 - 1.25) : inside ? (1.2 - f.Depth / 2, barn - 1.2 - f.Depth / 2) : (barn + 0.6 - f.Depth / 2, f.Depth / 2 - 1.25);
+                p = f.ToWorld(new Vec2((rng.NextDouble() - 0.5) * (f.Width - 2.5), back + (front - back) * rng.NextDouble()));
             }
             else
             {

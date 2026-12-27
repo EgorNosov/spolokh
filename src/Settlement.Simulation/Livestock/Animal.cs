@@ -29,6 +29,8 @@ public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 posit
     public double Health { get; set; } = 1;
     /// <summary>Game day its young will be born; null = not with young.</summary>
     public double? Due { get; set; }
+    /// <summary>How many it has borne here.</summary>
+    public int Young { get; set; }
 
     public AnimalActivity Activity { get; set; }
     /// <summary>Seconds it goes on standing or grazing here.</summary>
@@ -74,6 +76,12 @@ public sealed class LivestockState
     /// <summary>The year the first outing of the spring was celebrated.</summary>
     public long LastOutingYear { get; internal set; } = -1;
 
+    /// <summary>By pen: what of a unit of hay is eaten already.</summary>
+    internal SortedDictionary<int, double> Nibbled { get; } = [];
+    /// <summary>What of a unit the horses have eaten, and for how many days they had nothing.</summary>
+    internal double HorsesAte { get; set; }
+    internal double HorsesHungry { get; set; }
+
     /// <summary>Squares of grass across the map; 0 = not reckoned yet.</summary>
     public int Columns { get; internal set; }
     /// <summary>What stands in each square, row by row, in units of grass.</summary>
@@ -86,11 +94,13 @@ public sealed class LivestockState
 public sealed record DroverArrived(Vec2 Place) : IDomainEvent;
 public sealed record DroverLeft : IDomainEvent;
 public sealed record AnimalBought(int Id) : IDomainEvent;
+/// <summary>A horse died: neither hay nor grain was left.</summary>
+public sealed record HorseLost : IDomainEvent;
 public sealed record AnimalBorn(int Id, int Mother) : IDomainEvent;
-/// <summary>Cause: one of <see cref="Hunger"/>, <see cref="Age"/>, <see cref="Strayed"/>.</summary>
+/// <summary>Cause: one of <see cref="Hunger"/>, <see cref="Cold"/>, <see cref="Age"/>, <see cref="Strayed"/>.</summary>
 public sealed record AnimalLost(Animal Animal, string Cause) : IDomainEvent
 {
-    public const string Hunger = "hunger", Age = "age", Strayed = "strayed";
+    public const string Hunger = "hunger", Cold = "cold", Age = "age", Strayed = "strayed";
 }
 /// <summary>The herd goes out for the first time this spring, and the village makes a feast of it.</summary>
 public sealed record SpringOuting(BuildingId Pen, Vec2 Place) : IDomainEvent;

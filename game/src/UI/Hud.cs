@@ -93,6 +93,7 @@ public partial class Hud : CanvasLayer
     public ThreatArrows ThreatArrows => _arrows;
     public Label StatusLabel => _status;
     public PanelContainer TopBar => _top;
+    public Label Hay => _top.Hay;
     public PanelContainer BuildBar => _build;
     public PanelContainer HelpPanel => _help;
     public Label StoreLabel => _top.Store;

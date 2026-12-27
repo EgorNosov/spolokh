@@ -14,7 +14,7 @@ namespace Settlement.Presentation.People;
 /// </summary>
 public sealed class PeopleAtlas
 {
-    private const int AtlasWidth = 2048;
+    private const int AtlasWidth = 3072;
     internal const int BodyLayer = 0;
     internal const int PropLayerBase = 1 << 20;
 
@@ -131,7 +131,7 @@ public sealed class PeopleAtlas
         });
 
         var all = results.SelectMany(r => r).Where(r => !r.Sprite.IsEmpty).ToList();
-        var (used, height, rgba, places) = SpriteShelf.Pack([.. all.Select(it => it.Sprite)], AtlasWidth);
+        var (used, height, rgba, places) = SpriteShelf.Pack([.. all.Select(it => it.Sprite)], AtlasWidth, step: 256);
         var rects = new Dictionary<(int, int, int, int, int), AtlasRect>(all.Count);
         for (var k = 0; k < all.Count; k++)
         {

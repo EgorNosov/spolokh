@@ -16,9 +16,11 @@ public sealed partial class SettlerSystem
         var w = c.World;
         var seconds = c.Tick * c.Dt;
         if (!HerdRules.HerdOf(w, pen.Id).Any()) { state.Status = WorkStatus.NoHerd; Wait(c, s, SettlerActivity.Waiting); return; }
+        if (PlanFodder(c, s, pen, state)) { state.Status = WorkStatus.Ok; return; }
+        var trough = state.Input?.Amount(HayRules.Resource(w)) ?? 0;
         if (!HerdRules.MayGraze(w, seconds))
         {
-            state.Status = HerdRules.IsSnowedIn(w) ? WorkStatus.OutOfSeason : WorkStatus.Ok;
+            state.Status = trough == 0 && HayRules.IsFeedingTime(w) ? WorkStatus.NoHay : HerdRules.IsSnowedIn(w) ? WorkStatus.OutOfSeason : WorkStatus.Ok;
             PlanIdle(c, s);
             return;
         }
@@ -26,7 +28,7 @@ public sealed partial class SettlerSystem
         var place = now is { } here && HerdRules.IsWorthStaying(w, here) && w.Nav.RegionOf(here) == w.Nav.RegionOf(s.Position) ? here : HerdRules.BestPasture(w, pen.Position, herding.Radius);
         if (place is not { } to || w.Nav.RegionOf(to) != w.Nav.RegionOf(s.Position))
         {
-            state.Status = WorkStatus.NoGrass;
+            state.Status = trough > 0 ? WorkStatus.Ok : HayRules.IsFeedingTime(w) ? WorkStatus.NoHay : WorkStatus.NoGrass;
             Wait(c, s, SettlerActivity.Waiting);
             return;
         }
@@ -37,6 +39,103 @@ public sealed partial class SettlerSystem
             if (now is null && ReachableAccess(w, s, pen.Id) is { } gate && s.Position.DistanceTo(gate) > pen.Footprint.Width) s.Plan.Add(Move(gate, SettlerActivity.GoingToWork));
         }
         s.Plan.Add(new TaskStep(StepKind.Herd) { Building = pen.Id, Point = to, Duration = HerdLook, Activity = SettlerActivity.Herding });
+    }
+
+    /// <summary>
+    /// Fills the trough from the nearest hay barn: a day's hay in winter, and whenever the meadows are bare.
+    /// </summary>
+    private static bool PlanFodder(SimContext c, Settler s, Building pen, BuildingState state)
+    {
+        var w = c.World;
+        var hay = HayRules.Resource(w);
+        if (state.Input is not { } trough || !HayRules.IsFeedingTime(w) && state.Status is not (WorkStatus.NoGrass or WorkStatus.NoHay)) return false;
+        var day = Math.Min(trough.Capacity, HayRules.PerDay(w, pen.Id, w.Day));
+        var have = trough.Amount(hay) + Incoming(w, pen.Id, hay);
+        var amount = Math.Min(w.CarryCapacityOf(pen.Id), trough.FreeSpace);
+        if (have >= Math.Min(day, trough.Capacity * 0.6) || amount <= 0 || ReachableAccess(w, s, pen.Id) is not { } gate) return false;
+        foreach (var (store, storage) in w.StoragesByDistance(pen.Position))
+        {
+            amount = Math.Min(amount, storage.Available(hay));
+            if (amount <= 0) { amount = Math.Min(w.CarryCapacityOf(pen.Id), trough.FreeSpace); continue; }
+            if (ReachableAccess(w, s, store.Id) is not { } door) continue;
+            storage.ReserveOut(hay, amount);
+            trough.ReserveIn(amount);
+            s.Reservations.Add(new Reservation(ReservationKind.StorageOut) { Building = store.Id, Resource = hay, Amount = amount });
+            s.Reservations.Add(new Reservation(ReservationKind.StorageIn) { Building = pen.Id, Resource = hay, Amount = amount, Buffer = BufferKind.Input });
+            s.Plan.Add(Move(door, SettlerActivity.FetchingInputs));
+            s.Plan.Add(new TaskStep(StepKind.PickUp) { Building = store.Id, Resource = hay, Amount = amount, Activity = SettlerActivity.FetchingInputs });
+            s.Plan.Add(Move(gate, SettlerActivity.FetchingInputs));
+            s.Plan.Add(new TaskStep(StepKind.Store) { Building = pen.Id, Resource = hay, Amount = amount, Buffer = BufferKind.Input, Activity = SettlerActivity.FetchingInputs });
+            return true;
+        }
+        return false;
+    }
+
+    // ----- Mowing -----
+
+    private static void PlanMowing(SimContext c, Settler s, Building barn, BuildingState state, HarvestDef harvest)
+    {
+        var w = c.World;
+        if (w.Climate.Wet > w.Defs.Livestock.Hay.MaxWet) { state.Status = WorkStatus.TooWet; Wait(c, s, SettlerActivity.Waiting); return; }
+        var load = Math.Min(harvest.AmountPerTrip, w.CarryCapacityOf(barn.Id));
+        if (HayRules.Meadow(w, barn.Position, s.Position, harvest.Radius, load) is not { } cell) { state.Status = WorkStatus.NoGrass; Wait(c, s, SettlerActivity.Waiting); return; }
+        state.Status = WorkStatus.Ok;
+        w.Map.Deposits.Reserve(cell.X, cell.Y);
+        s.Reservations.Add(new Reservation(ReservationKind.Deposit) { CellX = cell.X, CellY = cell.Y });
+        s.Plan.Add(Move(w.Map.CellCenter(cell.X, cell.Y), SettlerActivity.GoingToWork));
+        s.Plan.Add(new TaskStep(StepKind.Mow) { Building = barn.Id, CellX = cell.X, CellY = cell.Y, Resource = harvest.Resource, Amount = load, Duration = harvest.WorkTime, Activity = SettlerActivity.Mowing });
+    }
+
+    private static bool ExecuteMow(SimContext c, Settler s, TaskStep step)
+    {
+        var w = c.World;
+        if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
+        s.Timer -= WorkProgress(c, s, step.Building);
+        if (s.Timer > 1e-9) return false;
+        var hay = HayRules.Mow(w, HerdRules.SquareAt(w, w.Map.CellCenter(step.CellX, step.CellY)), step.Amount);
+        Consume(w, s, ReservationKind.Deposit, null, null, x: step.CellX, y: step.CellY);
+        if (hay > 0)
+        {
+            s.CargoResource = step.Resource;
+            s.CargoAmount += hay;
+            w.Stats.Produced(step.Resource!, hay);
+        }
+        return Advance(s);
+    }
+
+    // ----- Children by the herd -----
+
+    /// <summary>A child goes to a herd that is out not far from home and minds it for a while.</summary>
+    private static bool PlanMindHerd(SimContext c, Settler s)
+    {
+        var w = c.World;
+        var rules = w.Defs.Livestock.Helper;
+        if (rules.Time <= 0 || s.Home is not { } home || w.GetBuilding(home) is not { } house || AlarmRules.BeastSeason(w)) return false;
+        var seconds = c.Tick * c.Dt;
+        foreach (var id in w.Livestock.Pastures.Keys)
+        {
+            var pen = new BuildingId(id);
+            if (HerdRules.Out(w, pen, seconds) is not { } pasture || pasture.Place.DistanceTo(house.Position) > rules.Radius || w.Nav.RegionOf(pasture.Place) != w.Nav.RegionOf(s.Position)) continue;
+            if (w.Settlers.Any(o => o.Id != s.Id && o.Plan.Any(p => p.Kind == StepKind.MindHerd && p.Building == pen))) continue;
+            var angle = s.Id.Value * 2.4;
+            var spot = pasture.Place + new Core.Geometry.Vec2(Math.Cos(angle), Math.Sin(angle)) * 3;
+            s.Plan.Add(Move(w.Nav.IsGround(spot) && w.Nav.RegionOf(spot) == w.Nav.RegionOf(s.Position) ? spot : pasture.Place, SettlerActivity.Herding));
+            s.Plan.Add(new TaskStep(StepKind.MindHerd) { Building = pen, Duration = rules.Time, Activity = SettlerActivity.Herding });
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Keeps the herd out while the herder is away, as long as there is grass here.</summary>
+    private static bool ExecuteMindHerd(SimContext c, Settler s, TaskStep step)
+    {
+        var w = c.World;
+        var seconds = c.Tick * c.Dt;
+        if (step.Building is not { } pen || HerdRules.Out(w, pen, seconds) is not { } pasture) return Advance(s);
+        if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
+        if (pasture.Until < seconds + 10 && HerdRules.IsWorthStaying(w, pasture.Place)) w.Livestock.Pastures[pen.Value] = pasture with { Until = seconds + 10 };
+        s.Timer -= c.Dt;
+        return s.Timer <= 1e-9 && Advance(s);
     }
 
     /// <summary>Leads the herd to the place and stands by it.</summary>

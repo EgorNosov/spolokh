@@ -29,10 +29,21 @@ public static class HerdRules
     public static double PlacesTaken(GameWorld w, BuildingId pen) => HerdOf(w, pen).Sum(a => Def(w, a).Room);
 
     public static bool HasRoom(GameWorld w, BuildingId pen, AnimalDef kind) =>
-        w.GetBuilding(pen) is { } b && w.IsComplete(pen) && w.Defs.Building(b.DefId).Herding is { } h && PlacesTaken(w, pen) + kind.Room <= h.Places + 1e-9;
+        w.GetBuilding(pen) is { } b && w.IsComplete(pen) && w.Defs.Building(b.DefId).Herding is not null && PlacesTaken(w, pen) + kind.Room <= w.PlacesOf(pen) + 1e-9;
 
     /// <summary>The pen a new animal goes to: the oldest with room for it.</summary>
     public static BuildingId? PenFor(GameWorld w, AnimalDef kind) => w.Buildings.Where(b => HasRoom(w, b.Id, kind)).Select(b => (BuildingId?)b.Id).FirstOrDefault();
+
+    /// <summary>It stands under the roof of its pen's barn.</summary>
+    public static bool IsUnderRoof(GameWorld w, Animal a) =>
+        a.Pen is { } id && w.BarnOf(id) is > 0 and var barn && w.GetBuilding(id) is { } pen && pen.Footprint.Contains(a.Position) && pen.Footprint.ToLocal(a.Position).Y < barn - pen.Footprint.Depth / 2;
+
+    /// <summary>A child is with the herd of a pen and minds it.</summary>
+    public static bool Helper(GameWorld w, BuildingId pen) =>
+        w.Settlers.Any(s => s is { StepStarted: true, CurrentStep: { Kind: Population.StepKind.MindHerd } step } && step.Building == pen);
+
+    /// <summary>A cow with a name that has given calves.</summary>
+    public static bool IsNurse(GameWorld w, Animal a) => a is { Sex: Sex.Female, Name: not null } && a.Young >= Settings(w).Nurse.Calves;
 
     // ----- Time -----
 
@@ -79,7 +90,7 @@ public static class HerdRules
         return (grass, room);
     }
 
-    private static IEnumerable<int> Squares(GameWorld w, Vec2 centre, double radius)
+    internal static IEnumerable<int> Squares(GameWorld w, Vec2 centre, double radius)
     {
         if (w.Livestock.Columns == 0) yield break;
         var side = Side(w) * w.Map.CellSize;

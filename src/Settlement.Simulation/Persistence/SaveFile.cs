@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 35;
+    public const int FormatVersion = 36;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -238,6 +238,9 @@ public static class SaveFile
                 break;
             case 34:
                 // v35 (С5) adds livestock, the grass (reckoned by the first tick) and the wandering herder: none in older games.
+                break;
+            case 35:
+                // v36 (С5, Х2) adds hay: what is nibbled of it, hungry horses, calves borne. Pens get their trough when they are restored.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

@@ -1,7 +1,5 @@
 {
   // Livestock (stage С5). Grass is counted in units: a cow eats "eats" of them a day, trampling included.
-  // TEMP (Х1): until hay comes (Х2) nobody starves in winter: satiety does not fall below winterFloor.
-  "winterFloor": 0.25,
   "starveDays": 5,        // days without a bite until a healthy animal dies
   "recoverDays": 8,       // days a well-fed one needs to come back to full health
   "strayDays": 3,         // without a pen it is gone after so many days
@@ -22,6 +20,17 @@
     "least": 0.08,        // shorter than this it cannot be bitten
     "leave": 0.3          // the herder moves on when less is left here
   },
+  // Hay (Х2): a unit of grass gives perGrass of it. Mowers leave "leave" of the grass, do not mow wetter ground than maxWet
+  // (hay must dry), nor so near to a pen ("pens", metres) while there is other grass. reserve: how much more than the reckoned need is mown.
+  "hay": { "resource": "hay", "perGrass": 20, "leave": 0.25, "maxWet": 0.35, "pens": 25, "reserve": 1.25 },
+  // In winter without a barn: eats so many times more, and in such weather loses health (a share a day).
+  "cold": { "eats": 1.3, "weather": [ "blizzard", "frost" ], "harm": 0.1 },
+  // Horses eat hay when no grass grows; with none left "grain" of "feed" a day each instead; with neither one dies every starveDays.
+  "horses": { "resource": "horses", "hay": 3, "feed": "grain", "grain": 1, "starveDays": 3 },
+  // Children (population.json helpAge) mind the herd so long at a time, while the herder eats or drinks; from so near to the pasture. The herd then keeps to "spread" of its usual circle.
+  "helper": { "time": 45, "radius": 90, "spread": 0.6 },
+  // A cow with a name and so many calves is mourned by her herder's household.
+  "nurse": { "calves": 1, "griefDays": 1 },
   "kinds": [
     // breedSeason and gestation: the young are born at the end of winter and grow up over the summer.
     { "id": "cow", "name": "Корова", "male": "Бик", "young": "Теля", "many": "корів", "room": 1, "eats": 0.2, "hungerDays": 2.5, "speed": 1.1,

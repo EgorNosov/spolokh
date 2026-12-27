@@ -14,6 +14,8 @@ public sealed partial class TopBar : HudPanel
     private static readonly int[] Speeds = [1, 2, 3];
 
     private Label _summary = null!;
+    private Label _hay = null!;
+    public Label Hay => _hay;
     private HFlowContainer _stock = null!;
     private Label _store = null!;
     /// <summary>A resource: the box behind it, its number, whether it is marked.</summary>
@@ -191,6 +193,9 @@ public sealed partial class TopBar : HudPanel
             _chips[r.Id] = new Chip(box, number, arrow);
         }
         _store = AddLabel(_stock, "");
+        _hay = AddLabel(_stock, "");
+        _hay.Name = "Hay";
+        _hay.MouseFilter = MouseFilterEnum.Pass;
     }
 
     /// <summary>Behind a stock that is running out.</summary>
@@ -221,6 +226,12 @@ public sealed partial class TopBar : HudPanel
         _store.TooltipText = noRoom.Length > 0 ? noRoom : "Зайнято й усього місця на складах";
         _store.MouseFilter = MouseFilterEnum.Pass;
         _store.AddThemeColorOverride("font_color", noRoom.Length > 0 ? Shell.Art.Bad : Shell.Art.Ink);
+
+        var hay = HayRules.Of(w);
+        _hay.Text = HayText.Short(w, hay);
+        _hay.Visible = _hay.Text.Length > 0;
+        _hay.TooltipText = HayText.Explain(w, hay);
+        _hay.AddThemeColorOverride("font_color", HayText.IsPressing(w, hay) ? Shell.Art.Bad : Shell.Art.Ink);
 
         var homeless = w.Settlers.Count(s => s.Home is null);
         var working = w.Settlers.Count(s => s.Workplace is not null);

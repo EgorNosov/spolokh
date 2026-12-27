@@ -342,6 +342,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             return;
         }
 
+        if (harvest.Mowing) { PlanMowing(c, s, building, state, harvest); return; }
         if (harvest.Hunting)
         {
             state.Status = WorkStatus.Ok;
@@ -1174,6 +1175,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Harvest => ExecuteHarvest(c, s, step),
             StepKind.Hunt => ExecuteHunt(c, s, step),
             StepKind.Herd => ExecuteHerd(c, s, step),
+            StepKind.MindHerd => ExecuteMindHerd(c, s, step),
+            StepKind.Mow => ExecuteMow(c, s, step),
             StepKind.PickUp => AtBuilding(c, s, step) && ExecutePickUp(c, s, step),
             StepKind.Store => AtBuilding(c, s, step) && ExecuteStore(c, s, step),
             StepKind.Deliver => AtBuilding(c, s, step) && ExecuteDeliver(c, s, step),

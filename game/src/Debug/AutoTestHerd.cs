@@ -4,6 +4,7 @@ using Settlement.Core.Defs;
 using Settlement.Core.Geometry;
 using Settlement.Game.Bridge;
 using Settlement.Game.UI;
+using Settlement.Game.View;
 using Settlement.Simulation.Livestock;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.World;
@@ -119,7 +120,90 @@ public partial class AutoTest
         Check("the grazed meadows are seen", view.Grazed.Squares > 0, $"{view.Grazed.Squares} squares");
         Check("the herder keeps the herd fed", world.Livestock.Animals.Values.All(a => a.Health > 0.8), string.Join(", ", world.Livestock.Animals.Values.Select(a => $"{a.Satiety:0.0}/{a.Health:0.0}")));
         await Shot("61_grazed");
+        await CheckHay(world, pen, ticksPerDay);
         cam.Zoom = Vector2.One;
+    }
+
+    /// <summary>Hay (Х2): the barn, mowing in summer, the line at the top, feeding in winter, and the roof for the herd.</summary>
+    private async Task CheckHay(GameWorld world, Settlement.Simulation.Buildings.Building pen, int ticksPerDay)
+    {
+        var (hud, cam, view) = (_main.Hud, _main.Camera, _main.WorldView);
+        void Turn(string season, double snow)
+        {
+            _main.Sim.Enqueue(new Settlement.Simulation.Commands.SetSeasonCommand(world.Defs.Seasons.Select((x, i) => (x, i)).First(x => x.x.Id == season).i));
+            _main.Sim.Enqueue(new Settlement.Simulation.Commands.SetSnowCommand(snow));
+        }
+        var mow = world.Defs.Building("haybarn").Harvest!;
+        Turn("summer", 0);
+        if (!hud.CreativePanel.Visible) await ClickButton("creative");
+        await ClickButton("cr:infinite"); // the hay must be mown
+        await Step(5);
+        // The two hundred horses of a creative game would eat it all.
+        _main.Sim.Enqueue(new Settlement.Simulation.Commands.AddResourceCommand("horses", -world.StockTotal("horses")));
+        await Step(5);
+        if (!hud.Buttons["build:haybarn"].IsVisibleInTree()) await ClickButton("cat:agricultural");
+        await PlaceNear("haybarn", pen.Position, 0, p => HayRules.Around(world, p, mow.Radius) > 400);
+        if (world.Buildings.FirstOrDefault(b => b.DefId == "haybarn") is not { } barn) { Fail("the hay barn", "no place"); return; }
+        cam.CenterOn(Units.ToScreen(barn.Position));
+        await Frames(3);
+        await ClickButton("build:haybarn");
+        await MoveTo(barn.Position + new Vec2(16, 0));
+        await Frames(5);
+        Check("the ghost of a hay barn tells of the grass around", _main.Tools.GhostNote.Contains("Трави на сіно"), _main.Tools.GhostNote);
+        await CancelTool();
+        world.GetState(barn.Id)!.Storage!.TakeUnreserved("hay", 1000);
+        await Frames(10);
+        Check("the bar at the top tells of the hay", hud.Hay.IsVisibleInTree() && hud.Hay.Text.StartsWith("Сіно: ") && hud.Hay.TooltipText.Contains("На зиму"), hud.Hay.Text);
+        var mowing = await StepUntil(() => world.Settlers.Any(s => s.Activity == SettlerActivity.Mowing && s.StepStarted), ticksPerDay * 3, 5);
+        Check("mowers are at work", mowing, $"{world.GetState(barn.Id)!.Status}, {Activities(world)}");
+        if (world.Settlers.FirstOrDefault(s => s.Activity == SettlerActivity.Mowing) is { } mower)
+        {
+            cam.CenterOn(Units.ToScreen(mower.Position));
+            cam.Zoom = new Vector2(4, 4);
+            await Frames(20);
+            var person = view.GetSettlerView(mower.Id);
+            Check("the mower swings a scythe", person is not null && PeopleSprites.Look.AnimationNames[person.Action.Anim] == "mow");
+            await Shot("62_mowing");
+        }
+        var brought = await StepUntil(() => world.GetState(barn.Id)!.Storage!.Amount("hay") >= 20, ticksPerDay * 2, 20);
+        Check("hay is brought to the barn", brought && world.Livestock.Animals.Count > 0, $"{world.StockTotal("hay")}");
+        _main.Tools.ShowBuilding(barn.Id);
+        await WaitFor(() => hud.InfoText.Contains("Лише: сіно"), 3);
+        Check("the barn tells what it holds and how much is needed", hud.InfoText.Contains("Лише: сіно") && hud.InfoText.Contains("Косить на зиму"), hud.InfoText);
+        cam.Zoom = new Vector2(3, 3);
+        cam.CenterOn(Units.ToScreen(barn.Position));
+        await Frames(15);
+        await Shot("63_haybarn");
+        await CancelTool();
+
+        // ---- The roof ----
+        _main.Tools.ShowBuilding(pen.Id);
+        await Frames(10);
+        Check("a pen without a barn says that the cold harms", hud.InfoText.Contains("Хліва немає"), hud.InfoText);
+        await WaitFor(() => !hud.Buttons["upgrade"].Disabled, 3);
+        await ClickButton("upgrade");
+        await Step(5);
+        if (world.GetState(pen.Id)!.Level < 2) { await ClickButton("cr:finish_all"); await Step(5); }
+        Check("the pen gets its barn", world.GetState(pen.Id)!.Level == 2 && world.BarnOf(pen.Id) > 0, $"level {world.GetState(pen.Id)!.Level}");
+        await CancelTool();
+
+        // ---- Winter ----
+        world.GetState(barn.Id)!.Storage!.Add("hay", 200);
+        Turn("winter", 0.8);
+        foreach (var a in world.Livestock.Animals.Values) a.Satiety = 0.5;
+        var fed = await StepUntil(() => world.GetState(pen.Id)!.Input!.Amount("hay") > 0 && !world.Night && world.Livestock.Animals.Values.Count(a => pen.Footprint.Contains(a.Position)
+            && a.Activity == AnimalActivity.Grazing && !HerdRules.IsUnderRoof(world, a)) >= 3, ticksPerDay * 2, 5);
+        Check("in winter the herd eats the hay its herder brings", fed, $"{world.GetState(pen.Id)!.Status}, trough {world.GetState(pen.Id)!.Input!.Amount("hay")}, {string.Join(", ", world.Livestock.Animals.Values.Select(a => $"{a.Activity} {a.Satiety:0.0}"))}");
+        cam.CenterOn(Units.ToScreen(pen.Position));
+        await Frames(30);
+        await Shot("64_pen_winter");
+        var inside = await StepUntil(() => world.Night && world.Livestock.Animals.Values.All(a => HerdRules.IsUnderRoof(world, a)), ticksPerDay * 2, 5);
+        await Frames(5);
+        Check("at night the herd is in the barn and out of sight", inside && world.Livestock.Animals.Values.All(a => !view.GetAnimalView(a.Id)!.Visible));
+        Turn("summer", 0);
+        if (!hud.CreativePanel.Visible) await ClickButton("creative");
+        await ClickButton("cr:infinite");
+        await Step(5);
     }
 
     /// <summary>All the words of the labels in a panel.</summary>

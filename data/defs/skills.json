@@ -22,7 +22,7 @@
   // "light": work for skilled hands rather than strength; the old are given it first.
   // "master": what a man and a woman of the trade are called. "names": family, man, woman; a family takes the first free one.
   "skills": [
-    { "id": "farming", "buildings": [ "farm" ], "master": [ "хлібороб", "хліборобка" ],
+    { "id": "farming", "buildings": [ "farm", "haybarn" ], "master": [ "хлібороб", "хліборобка" ],
       "names": [ [ "Польові", "Польовий", "Польова" ], [ "Орачі", "Орач", "Орач" ], [ "Гречки", "Гречка", "Гречка" ], [ "Житні", "Житній", "Житня" ], [ "Колоски", "Колосок", "Колосок" ], [ "Лани", "Лан", "Лан" ], [ "Просяні", "Просяний", "Просяна" ], [ "Снопи", "Сніп", "Сніп" ] ] },
     { "id": "woodcutting", "buildings": [ "woodcutter", "woodshed" ], "master": [ "лісоруб", "лісорубка" ],
       "names": [ [ "Рубани", "Рубан", "Рубан" ], [ "Сокири", "Сокира", "Сокира" ], [ "Дубенки", "Дубенко", "Дубенко" ], [ "Ясені", "Ясен", "Ясен" ], [ "Соснові", "Сосновий", "Соснова" ], [ "Грабенки", "Грабенко", "Грабенко" ] ] },

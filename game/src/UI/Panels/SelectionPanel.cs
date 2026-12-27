@@ -345,8 +345,8 @@ public sealed partial class SelectionPanel : HudPanel
         ShowButtons(move: state.Site is not null, demolish: true, labour: state.Site is null && w.WorkersOf(id) > 0);
         Buttons["limit_auto"].Visible = def.AutoLimit && state.Site is null;
         Buttons["limit_auto"].ButtonPressed = state.AutoLimit;
-        Buttons["limit_auto"].Text = def.Farming is not null ? "Сіяти за потребою" : "Робити за потребою";
-        Buttons["limit_auto"].TooltipText = def.Farming is not null ? "Ферма сама рахує, скільки їжі посіяти до нового врожаю" : "Тримає запас на кілька днів, щоб їжа не псувалася";
+        Buttons["limit_auto"].Text = def.Farming is not null ? "Сіяти за потребою" : def.Harvest is { Mowing: true } ? "Косити за потребою" : "Робити за потребою";
+        Buttons["limit_auto"].TooltipText = def.Farming is not null ? "Ферма сама рахує, скільки їжі посіяти до нового врожаю" : def.Harvest is { Mowing: true } ? "Сінник сам рахує, скільки сіна треба стаду й коням до весни" : "Тримає запас на кілька днів, щоб їжа не псувалася";
         Buttons["replant"].Visible = state.Site is null && def.Harvest is { } cut && defs.WorldGen.Deposits.Any(x => x.Resource == cut.Resource && x.RegrowDays > 0);
         Buttons["replant"].SetPressedNoSignal(state.Replant);
         Buttons["night_shift"].Visible = state.Site is null && NightWorkRules.Allows(w, def);

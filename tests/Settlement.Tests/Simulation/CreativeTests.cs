@@ -34,7 +34,7 @@ public class CreativeTests
         Assert.True(sim.World.Creative.Enabled);
         Assert.False(sim.World.ThreatsEnabled);
         Run(sim, 1.1);
-        foreach (var r in sim.World.Defs.Resources)
+        foreach (var r in sim.World.Defs.Resources.Where(r => !r.Bulky)) // hay wants a barn of its own
             Assert.True(sim.World.StockTotal(r.Id) >= sim.World.Defs.Creative.KeepStock, r.Id);
 
         var ordinary = new GameSimulation(TestData.Defs, 777);

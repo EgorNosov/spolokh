@@ -332,7 +332,24 @@
         { "prop": "fence", "at": "side", "count": [8, 8] },
         { "prop": "fence", "at": "front", "count": [4, 4] },
         { "prop": "trough", "at": "side", "count": [1, 1] },
-        { "prop": "haystack", "at": "back", "count": [1, 1] }
+        { "prop": "haystack", "at": "side", "count": [1, 1] }
+      ],
+      // The barn stands at the back, as deep as buildings.json "barn" says: 5.5 of 12 m.
+      "levels": { "2": [
+        { "name": "barn", "parts": [
+          { "box": [0, -0.27, 0.98, 0.44], "wall": "planks", "roof": "thatch", "wallHeight": 2.4, "roofHeight": 2.4, "doorWidth": 2.6, "windows": [0, 0] } ] },
+        { "name": "log barn", "parts": [
+          { "box": [0, -0.27, 0.98, 0.44], "wall": "logs", "roof": "thatch_old", "shape": "hip", "wallHeight": 2.3, "roofHeight": 2.3, "doorWidth": 2.6, "windows": [0, 0] } ] } ] } },
+    "haybarn": {
+      "variants": [
+        { "name": "open hay barn", "parts": [
+          { "box": [0, -0.05, 0.94, 0.84], "wall": "stakes", "roof": "thatch", "wallHeight": 2.7, "roofHeight": 2.8, "open": "front", "door": false, "windows": [0, 0] } ] },
+        { "name": "plank hay barn", "parts": [
+          { "box": [0, -0.05, 0.94, 0.84], "wall": "planks_grey", "roof": "thatch_old", "shape": "hip", "wallHeight": 2.6, "roofHeight": 2.6, "open": "front", "door": false, "windows": [0, 0] } ] }
+      ],
+      "decor": [
+        { "prop": "haystack", "at": "side", "count": [1, 2] },
+        { "prop": "cart", "at": "front", "count": [0, 1] }
       ] },
     "gatherer": {
       "variants": [

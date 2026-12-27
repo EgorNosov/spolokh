@@ -16,6 +16,8 @@ public partial class AnimalView : Node2D
 
     /// <summary>Metres walked (walking frames).</summary>
     public double Walked;
+    /// <summary>When its bell was last thought of (every few game seconds); -1 = not yet.</summary>
+    public int Beat = -1;
     public Settlement.Core.Geometry.Vec2? LastGround;
     public string Caption { get; set; } = "";
     /// <summary>Its way in eighths of a circle.</summary>

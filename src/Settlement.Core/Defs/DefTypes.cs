@@ -42,6 +42,8 @@ public sealed record ResourceDef
     public double BurnDays { get; init; }
     /// <summary>Share of the stock that goes bad per day in an ordinary storehouse (stage С1; 0 = it keeps).</summary>
     public double SpoilPerDay { get; init; }
+    /// <summary>Takes too much room for a common store: only buildings that name it in <see cref="BuildingDef.Stores"/> hold it.</summary>
+    public bool Bulky { get; init; }
 }
 
 /// <summary>How the settlement keeps goods that spoil (resources.json, stage С1).</summary>
@@ -86,6 +88,8 @@ public sealed record HarvestDef
     /// <summary>Game seconds of work per trip.</summary>
     public double WorkTime { get; init; }
     public int AmountPerTrip { get; init; }
+    /// <summary>Mows the meadows for hay instead of working deposits (stage С5).</summary>
+    public bool Mowing { get; init; }
     /// <summary>Hunts the game of the forests instead of working deposits.</summary>
     public bool Hunting { get; init; }
 }
@@ -114,6 +118,8 @@ public sealed record BuildingDef
     public int StorageCapacity { get; init; }
     /// <summary>The store takes food only (stage С1).</summary>
     public bool FoodOnly { get; init; }
+    /// <summary>The store takes these and nothing else (hay, stage С5); empty = whatever is not bulky.</summary>
+    public List<string> Stores { get; init; } = [];
     /// <summary>How fast food goes bad in it (1 = as in a storehouse, less = slower).</summary>
     public double SpoilFactor { get; init; } = 1;
     public int Beds { get; init; }
@@ -204,6 +210,9 @@ public sealed record LevelDef
     public int? Workers { get; init; }
     public int? Beds { get; init; }
     public int? StorageCapacity { get; init; }
+    /// <summary>A pen: places for animals, and how many metres of it from the back are a barn (stage С5).</summary>
+    public double? Places { get; init; }
+    public double? Barn { get; init; }
     /// <summary>Work speed multiplier of this level (1 = level 1).</summary>
     public double WorkSpeed { get; init; } = 1;
 }

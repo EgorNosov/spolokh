@@ -196,7 +196,7 @@ public sealed class VisualCatalog
 
         List<ArchitectureVariant> Variants(VariantData[]? list, string where, bool field)
         {
-            if (field) return [new ArchitectureVariant("field", [])];
+            if (field && list is not { Length: > 0 }) return [new ArchitectureVariant("field", [])];
             if (list is null || list.Length == 0)
                 return [new ArchitectureVariant("default", [ParsePart(new PartData(), where, first: true)])];
             return list.Select((v, i) =>

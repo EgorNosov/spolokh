@@ -5,8 +5,8 @@ internal static class SpriteShelf
 {
     public const int Padding = 2;
 
-    /// <returns>Rows in use, the texture's height (a power of two), its pixels, and where each sprite went.</returns>
-    public static (int Used, int Height, byte[] Rgba, (int X, int Y)[] Places) Pack(IReadOnlyList<PaintedSprite> sprites, int width)
+    /// <returns>Rows in use, the texture's height (a power of two, or a multiple of <paramref name="step"/>), its pixels, and where each sprite went.</returns>
+    public static (int Used, int Height, byte[] Rgba, (int X, int Y)[] Places) Pack(IReadOnlyList<PaintedSprite> sprites, int width, int step = 0)
     {
         var order = Enumerable.Range(0, sprites.Count).OrderByDescending(i => sprites[i].Height).ThenBy(i => i).ToList();
         var places = new (int X, int Y)[sprites.Count];
@@ -25,6 +25,7 @@ internal static class SpriteShelf
         }
         var used = cy + shelf + Padding;
         var height = 1;
+        if (step > 0) height = (used + step - 1) / step * step;
         while (height < used) height *= 2;
         var rgba = new byte[width * height * 4];
         for (var i = 0; i < sprites.Count; i++)

@@ -3,8 +3,6 @@ namespace Settlement.Core.Defs;
 /// <summary>Livestock (livestock.json, stage С5).</summary>
 public sealed record LivestockSettings
 {
-    /// <summary>TEMP (Х1): without hay the satiety does not fall below this in winter.</summary>
-    public double WinterFloor { get; init; }
     public double StarveDays { get; init; } = 5;
     public double RecoverDays { get; init; } = 8;
     public double StrayDays { get; init; } = 3;
@@ -18,6 +16,11 @@ public sealed record LivestockSettings
     public double BreedHealth { get; init; }
     public double BreedSatiety { get; init; }
     public GrassSettings Grass { get; init; } = new();
+    public HaySettings Hay { get; init; } = new();
+    public ColdSettings Cold { get; init; } = new();
+    public HorseSettings Horses { get; init; } = new();
+    public HerdHelperSettings Helper { get; init; } = new();
+    public NurseSettings Nurse { get; init; } = new();
     public List<AnimalDef> Kinds { get; init; } = [];
     public DroverSettings Drover { get; init; } = new();
     public OutingSettings Outing { get; init; } = new();
@@ -32,6 +35,57 @@ public sealed record GrassSettings
     public double Roots { get; init; }
     public double Least { get; init; }
     public double Leave { get; init; }
+}
+
+public sealed record HaySettings
+{
+    public string Resource { get; init; } = "";
+    /// <summary>Hay of one unit of grass.</summary>
+    public double PerGrass { get; init; } = 1;
+    /// <summary>Share of the grass that is left standing.</summary>
+    public double Leave { get; init; }
+    /// <summary>Wetter ground than this is not mown.</summary>
+    public double MaxWet { get; init; } = 1;
+    /// <summary>Meadows nearer to a pen than this are left to the herd while there are others.</summary>
+    public double Pens { get; init; }
+    /// <summary>Mown against the reckoned need of the winter.</summary>
+    public double Reserve { get; init; } = 1;
+}
+
+/// <summary>What winter does to a herd without a barn.</summary>
+public sealed record ColdSettings
+{
+    public double Eats { get; init; } = 1;
+    public List<string> Weather { get; init; } = [];
+    /// <summary>Health lost in a day of such weather.</summary>
+    public double Harm { get; init; }
+}
+
+public sealed record HorseSettings
+{
+    /// <summary>Empty = horses eat nothing.</summary>
+    public string Resource { get; init; } = "";
+    public double Hay { get; init; }
+    /// <summary>What they get instead of hay.</summary>
+    public string Feed { get; init; } = "";
+    public double Grain { get; init; }
+    public double StarveDays { get; init; } = 1;
+}
+
+public sealed record HerdHelperSettings
+{
+    /// <summary>Seconds a child stays with the herd; 0 = children do not help.</summary>
+    public double Time { get; init; }
+    public double Radius { get; init; }
+    /// <summary>How close the herd keeps with a child about, a share of the usual.</summary>
+    public double Spread { get; init; } = 1;
+}
+
+public sealed record NurseSettings
+{
+    public int Calves { get; init; } = 1;
+    /// <summary>0 = nobody mourns a cow.</summary>
+    public double GriefDays { get; init; }
 }
 
 public sealed record AnimalDef
@@ -97,4 +151,6 @@ public sealed record HerdingDef
 {
     public double Radius { get; init; }
     public double Places { get; init; }
+    /// <summary>Units of hay the trough holds.</summary>
+    public int Trough { get; init; }
 }

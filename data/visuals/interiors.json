@@ -520,6 +520,8 @@
     "flax": { "size": [0.48, 0.4], "solids": [
       { "at": [0, 0, 0], "size": [0.42, 0.3, 0.3], "top": 0.8, "material": "hay" },
       { "at": [0, 0, 0.12], "size": [0.44, 0.32, 0.06], "top": 0.95, "material": "cloth_blue" } ] },
+    "hay": { "size": [0.48, 0.4], "solids": [
+      { "at": [0, 0, 0], "size": [0.46, 0.38, 0.38], "top": 0.8, "round": true, "material": "hay" } ] },
     "clothes": { "size": [0.48, 0.4], "solids": [
       { "at": [0, 0, 0], "size": [0.38, 0.34, 0.1], "material": "cloth_red|cloth_blue|cloth_green" },
       { "at": [0, 0, 0.1], "size": [0.36, 0.32, 0.1], "material": "cloth_ochre|linen" },
@@ -615,6 +617,9 @@
       { "item": "rack", "count": 2, "goods": "storage" },
       { "item": "pallet", "at": "rows", "count": 2, "goods": "storage" },
       { "item": "barrel", "at": "near", "count": 2 } ] },
+    "haybarn": { "floor": "floor_earth", "furniture": [
+      { "item": "low_pallet", "at": "rows", "count": 6, "goods": "storage" },
+      { "item": "tool_rack" } ] },
     "drying_shed": { "floor": "floor_earth", "furniture": [
       { "item": "low_pallet", "at": "near", "goods": "input" },
       { "item": "goods_shelf", "goods": "output" },

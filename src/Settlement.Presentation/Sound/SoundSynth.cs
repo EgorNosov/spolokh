@@ -8,7 +8,7 @@ namespace Settlement.Presentation.Sound;
 public static class SoundSynth
 {
     public const int Rate = 22050;
-    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster"];
+    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell"];
 
     /// <summary>Mono samples −1..1.</summary>
     public static float[] Make(string name) => name switch
@@ -18,6 +18,7 @@ public static class SoundSynth
         "bell" => Bell(),
         "chime" => Chime(),
         "rooster" => Rooster(),
+        "cowbell" => Cowbell(),
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "no such synth"),
     };
 
@@ -103,6 +104,25 @@ public static class SoundSynth
         var dice = new Dice(5);
         for (var i = 0; i < Rate / 60; i++) x[i] += 1.2 * dice.Next() * Math.Exp(-i / (Rate * 0.004)); // the clapper
         return Finish(x, 0.85);
+    }
+
+    /// <summary>A bell of beaten sheet iron: two dull strokes, soon gone.</summary>
+    private static float[] Cowbell()
+    {
+        (double Tone, double Loud, double Ring)[] partials = [(612, 1, 0.16), (871, 0.7, 0.12), (1430, 0.35, 0.07), (2050, 0.2, 0.04), (305, 0.35, 0.1)];
+        var x = new double[(int)(Rate * 0.75)];
+        var dice = new Dice(41);
+        foreach (var (at, hit) in new[] { (0.0, 1.0), (0.21, 0.6) })
+        {
+            var start = (int)(at * Rate);
+            for (var i = 0; start + i < x.Length; i++)
+            {
+                var t = (double)i / Rate;
+                foreach (var (tone, loud, ring) in partials) x[start + i] += hit * loud * Math.Exp(-t / ring) * Math.Sin(Math.Tau * tone * t);
+                if (i < Rate / 120) x[start + i] += 0.5 * hit * dice.Next() * Math.Exp(-i / (Rate * 0.002));
+            }
+        }
+        return Finish(x, 0.6);
     }
 
     /// <summary>Two plucked strings, a fifth apart.</summary>

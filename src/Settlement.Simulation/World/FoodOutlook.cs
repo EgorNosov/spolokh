@@ -187,7 +187,7 @@ public static class FoodOutlookRules
         foreach (var b in w.Buildings)
         {
             if (w.Defs.Building(b.DefId).StorageCapacity <= 0) continue;
-            var storage = w.GetState(b.Id)?.Storage ?? new Stockpile(GameWorld.StorageCapacityOf(w.Defs.Building(b.DefId), 1)) { FoodOnly = w.Defs.Building(b.DefId).FoodOnly };
+            var storage = w.GetState(b.Id)?.Storage ?? new Stockpile(GameWorld.StorageCapacityOf(w.Defs.Building(b.DefId), 1)) { FoodOnly = w.Defs.Building(b.DefId).FoodOnly, Only = w.Defs.Building(b.DefId).Stores };
             room += Math.Max(0, w.RoomFor(storage, main.Resource));
         }
         var need = w.Defs.NeedSettings.FoodNeed;

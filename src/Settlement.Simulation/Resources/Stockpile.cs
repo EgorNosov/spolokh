@@ -13,6 +13,8 @@ public sealed class Stockpile(int capacity)
 
     /// <summary>Takes food only (a cellar, stage С1); see <see cref="World.GameWorld.StoragesFor"/>.</summary>
     public bool FoodOnly { get; init; }
+    /// <summary>Takes these and nothing else (a hay barn, stage С5); empty = no such rule.</summary>
+    public IReadOnlyList<string> Only { get; init; } = [];
     public int Capacity { get; private set; } = capacity;
     public int Total { get; private set; }
     /// <summary>Space promised to settlers who are on their way with goods.</summary>

@@ -56,7 +56,7 @@ public sealed class Chronicle
         events.Subscribe<SettlerBuried>(e => Good("buried", $"Поховано: {e.Name}", At(e.Cemetery)));
         events.Subscribe<BodyDecayed>(e => Bad("unburied", $"Тіло зотліло без поховання: {e.Name}", new EventPlace(e.Position)));
         events.Subscribe<FamineChanged>(e => { if (e.Famine) Bad("famine", "Голод! Їжі не вистачає", null); });
-        events.Subscribe<DayEnded>(e => { WarnOfHunger(); WarnOfNoRoom(); WarnOfSeed(); TellSpoiled(e.Record); WarnOfNoGraves(); TellMemorial(); WarnOfAgeing(); WarnOfSleepless(); WarnOfHungryHerd(); });
+        events.Subscribe<DayEnded>(e => { WarnOfHunger(); WarnOfNoRoom(); WarnOfSeed(); TellSpoiled(e.Record); WarnOfNoGraves(); TellMemorial(); WarnOfAgeing(); WarnOfSleepless(); WarnOfHungryHerd(); WarnOfHay(); });
         events.Subscribe<BuildingPlaced>(e => WarnOfLastWood(e.Building));
         events.Subscribe<SettlerArrived>(e => Good("arrived", $"Новий мешканець: {e.Settler.Name}", At(e.Settler)));
         events.Subscribe<CouplePromised>(e =>
@@ -184,16 +184,19 @@ public sealed class Chronicle
             Bad("animal_lost:" + e.Cause, e.Cause switch
             {
                 AnimalLost.Hunger => $"Худоба гине з голоду: {what}",
+                AnimalLost.Cold => $"Худоба замерзла без хліва: {what}",
+                AnimalLost.Age when HerdRules.IsNurse(_w, a) => $"Не стало годувальниці: {what}. У хаті пастуха сумують",
                 AnimalLost.Age => $"Віджила свій вік: {what}",
                 _ => $"Загубилась без загону: {what}",
             }, new EventPlace(a.Position, a.Pen));
         });
+        events.Subscribe<HorseLost>(_ => Bad("horse_lost", "Кінь загинув з голоду: немає ні сіна, ні зерна", null));
         events.Subscribe<SpringOuting>(e => _w.Log("outing", "Перший вигін цієї весни: усе село проводжає стадо на пашу", new EventPlace(e.Place, e.Pen), major: true));
         events.Subscribe<CaravanSpawned>(e => Good("caravan", "Іде торговий караван", new EventPlace(e.Caravan.Position, e.Caravan.Post)));
     }
 
     /// <summary>EventIds of the warnings: too little food until next year's harvest, no room for the coming one, too little left for a workshop.</summary>
-    public const string DroverHere = "drover", HungryHerd = "hungry_herd";
+    public const string DroverHere = "drover", HungryHerd = "hungry_herd", HayShort = "hay_short";
     public const string FoodShort = "food_short", NoRoom = "no_room", LastOf = "last_of";
     /// <summary>EventIds of stage С1: too little seed for the spring, food that went bad.</summary>
     public const string SeedShort = "seed_short", SpoiledFood = "spoiled";
@@ -231,6 +234,15 @@ public sealed class Chronicle
         }
     }
 
+    /// <summary>On the first of a season: there is not hay enough for the winter to come, or for the rest of it (С5).</summary>
+    private void WarnOfHay()
+    {
+        if (_w.Creative.Enabled || _w.Defs.SeasonIndexOfDay(_w.Day) == _w.Defs.SeasonIndexOfDay(_w.Day - 1)) return;
+        var o = HayRules.Of(_w);
+        if (o.Missing <= 0 || _w.Season.Growth >= 1) return; // in spring and summer there is time
+        Bad(HayShort, $"Сіна на зиму треба {o.Need}, є {o.Have}. " + (o.DaysToWinter == 0 ? "Косити вже пізно" : _w.Buildings.Any(b => _w.Defs.Building(b.DefId).Harvest is { Mowing: true }) ? "Ще можна накосити" : "Потрібен сінник"), null);
+    }
+
     /// <summary>Animals waste away: there is no herder, or no grass (С5).</summary>
     private void WarnOfHungryHerd()
     {
@@ -238,7 +250,7 @@ public sealed class Chronicle
         {
             var hungry = HerdRules.HerdOf(_w, b.Id).Count(a => a.Satiety <= 0.05);
             if (hungry == 0) continue;
-            Bad(HungryHerd, $"Голодної худоби: {hungry}. " + (_w.GetState(b.Id)!.Workers.Count == 0 ? "Загону потрібен пастух" : "Паші довкола не вистачає"), At(b.Id));
+            Bad(HungryHerd, $"Голодної худоби: {hungry}. " + (_w.GetState(b.Id)!.Workers.Count == 0 ? "Загону потрібен пастух" : HayRules.IsFeedingTime(_w) ? "Немає сіна" : "Паші довкола не вистачає"), At(b.Id));
         }
     }
 

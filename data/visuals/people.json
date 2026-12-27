@@ -196,6 +196,7 @@
     "pickaxe": { "kind": "pickaxe", "params": { "length": 0.7 } },
     "hammer": { "kind": "hammer", "params": { "length": 0.35 } },
     "sickle": { "kind": "sickle" },
+    "scythe": { "kind": "scythe", "params": { "length": 1.25 } },
     "knife": { "kind": "knife" },
     "spear": { "kind": "spear", "params": { "length": 1.5 } },
     "sword": { "kind": "sword", "params": { "length": 0.75 } },
@@ -217,6 +218,7 @@
     "ore": { "kind": "ore", "color": "#7a4a3a" },
     "iron": { "kind": "crate", "color": "#7a7f86" },
     "flax": { "kind": "bundle", "color": "#c9b06a" },
+    "hay": { "kind": "bundle", "color": "#b9a24a" },
     "cloth_bundle": { "kind": "bundle", "color": "#8a6a8a" },
     "crate": { "kind": "crate", "color": "#8a6a44" },
     "bread": { "kind": "bread", "color": "#c8904a" },
@@ -227,7 +229,7 @@
   "cargo": {
     "default": "sack",
     "wood": "log", "stone": "stone", "berries": "basket", "meat": "sack", "dried_berries": "sack", "grain": "sack", "flour": "flour_sack", "bread": "bread",
-    "firewood": "firewood", "flax": "flax", "clothes": "cloth_bundle", "iron_ore": "ore", "iron": "iron",
+    "firewood": "firewood", "flax": "flax", "hay": "hay", "clothes": "cloth_bundle", "iron_ore": "ore", "iron": "iron",
     "tools": "crate", "weapons": "crate", "bows": "crate", "armor": "crate", "spears": "crate", "coins": "coins"
   },
 
@@ -305,6 +307,8 @@
     { "step": "harvest", "moving": false, "anim": "gather" },
     { "step": "herd", "moving": false, "anim": "idle", "tool": "staff" },
     { "step": "herd", "moving": true, "anim": "walk", "tool": "staff" },
+    { "step": "mow", "moving": false, "anim": "mow", "tool": "scythe" },
+    { "step": "mindHerd", "moving": false, "anim": "idle" },
     { "step": "hunt", "moving": false, "anim": "gather", "tool": "knife" },
     { "step": "build", "moving": false, "anim": "hammer", "tool": "hammer" },
     { "step": "produce", "building": "woodshed", "anim": "chop", "tool": "axe" },
@@ -391,6 +395,10 @@
           { "lean": 30, "armR": 40, "elbowR": 30, "outR": 30, "armL": 35, "elbowL": 40, "legL": 25, "kneeL": 40, "legR": -8, "kneeR": 30, "drop": 0.14, "twist": 12, "grip": -70 },
           { "lean": 32, "armR": 55, "elbowR": 15, "outR": 5, "armL": 35, "elbowL": 40, "legL": 25, "kneeL": 40, "legR": -8, "kneeR": 30, "drop": 0.14, "twist": 0, "grip": -60 },
           { "lean": 30, "armR": 50, "elbowR": 20, "outR": -25, "armL": 35, "elbowL": 40, "legL": 25, "kneeL": 40, "legR": -8, "kneeR": 30, "drop": 0.14, "twist": -12, "grip": -60 } ] },
+        "mow": { "fps": 2.5, "frames": [
+          { "lean": 16, "armR": 34, "elbowR": 22, "outR": 34, "armL": 40, "elbowL": 30, "outL": -10, "legL": 14, "kneeL": 14, "legR": -14, "kneeR": 12, "drop": 0.04, "twist": 26 },
+          { "lean": 20, "armR": 42, "elbowR": 14, "outR": 4, "armL": 40, "elbowL": 24, "outL": 6, "legL": 14, "kneeL": 18, "legR": -12, "kneeR": 14, "drop": 0.05, "twist": 0 },
+          { "lean": 17, "armR": 40, "elbowR": 20, "outR": -22, "armL": 32, "elbowL": 34, "outL": 26, "legL": 12, "kneeL": 14, "legR": -14, "kneeR": 12, "drop": 0.04, "twist": -26 } ] },
         "craft": { "fps": 3, "frames": [
           { "armL": 45, "elbowL": 50, "armR": 50, "elbowR": 45, "outL": -12, "outR": -8, "lean": 14, "headTilt": 12, "grip": -60 },
           { "armL": 42, "elbowL": 55, "armR": 40, "elbowR": 60, "outL": -12, "outR": -4, "lean": 16, "headTilt": 14, "grip": -40 } ] },

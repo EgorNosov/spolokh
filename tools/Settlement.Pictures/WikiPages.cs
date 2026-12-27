@@ -240,6 +240,8 @@ public sealed partial class Wiki
                 if (level.Beds is { } beds) gives.Add($"ліжок {beds}");
                 if (level.StorageCapacity is { } room) gives.Add($"місць {room}");
                 if (level.Workers is { } hands) gives.Add($"робітників {hands}");
+                if (level.Places is { } places) gives.Add($"місць для худоби {N(places)}");
+                if (level.Barn is not null) gives.Add("<a href=\"herd.html#barn\">хлів</a>");
                 if (level.WorkSpeed != 1) gives.Add($"робота {Change(level.WorkSpeed)}");
                 return $"{Amounts(level.Cost)} → {string.Join(", ", gives)}" + (level.RequiresTech is { } t ? $"; технологія {Tech(t)}" : "");
             }
@@ -254,7 +256,7 @@ public sealed partial class Wiki
                 ("Робить", recipe is null ? null : $"{Amounts(recipe.Inputs)} → {Amounts(recipe.Outputs)}"),
                 ("Поля", b.Farming is { } f ? $"у межах {N(f.Radius)} м" : null),
                 ("Ліжок", b.Beds > 0 ? N(b.Beds) : null),
-                ("Вміщує", b.StorageCapacity > 0 ? N(b.StorageCapacity) + (b.FoodOnly ? ", лише їжу" : "") : null),
+                ("Вміщує", b.StorageCapacity > 0 ? N(b.StorageCapacity) + (b.FoodOnly ? ", лише їжу" : b.Stores.Count > 0 ? ", лише " + string.Join(", ", b.Stores.Select(LinkGoods)) : "") : null),
                 ("Їжа псується", b.SpoilFactor != 1 ? Change(b.SpoilFactor) : null),
                 ("Заспокоює", b.CoverageRadius > 0 ? $"хати в межах {N(b.CoverageRadius)} м" : null),
                 ("Солдатів на вежі", b.Defense is { } def ? $"{def.Garrison}, стріляють на {N(def.Range)} м" : null),
@@ -320,6 +322,7 @@ public sealed partial class Wiki
                 .Concat(_d.Units.Where(u => u.Equipment.ContainsKey(r.Id)).Select(u => $"<a href=\"threats.html#{u.Id}\">{T(u.Name)}</a>")).ToList();
             if (_d.Buildings.Any(b => b.Cost.ContainsKey(r.Id) || b.Levels.Any(l => l.Cost.ContainsKey(r.Id)))) use.Add("будівництво");
             if (r.Id == _d.Population.ToolResource) use.Add($"робота +{P(_d.Population.ToolBonus)}");
+            if (r.Id == _d.Livestock.Hay.Resource) use.Add("<a href=\"herd.html#hay\">худоба й коні взимку</a>");
             if (r.Id == _d.Trade.Currency) use.Add("торгівля й дипломатія");
             return string.Join(", ", use);
         }
