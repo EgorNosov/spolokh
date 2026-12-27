@@ -1,4 +1,5 @@
 using Settlement.Core.Defs;
+using Settlement.Simulation.Buildings;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.World;
 
@@ -12,6 +13,9 @@ public sealed record Advice(string Id, string Text, string Why, string? Building
 /// <summary>One piece of advice at a time, the most pressing first (stage «Перші кроки»): only reads the world, changes nothing.</summary>
 public static class Advisor
 {
+    /// <summary>Food in the stores for so many days: nobody needs the seed any more.</summary>
+    private const double FedDays = 5;
+
     /// <summary>Null when all is in order, or in the creative mode where nothing is wanting.</summary>
     public static Advice? Of(GameWorld w)
     {
@@ -31,12 +35,16 @@ public static class Advisor
 
         if (Count("well") == 0) yield return new("well", "У селі немає колодязя.", "Без води люди гинуть за кілька днів.", "well");
 
+        if (Seed(w) is { } seed) yield return seed;
+
         var homeless = w.Settlers.Count(s => s.Home is null && !s.IsSoldier && s.Embassy is null);
         if (homeless > 0) yield return new("homes", $"Без даху над головою: {homeless}. Поставте хату.", "Без ліжка погано сплять і не гріються, а новачки не приходять.", "house");
 
         if (Count("woodcutter") == 0) yield return new("wood", "Немає кому рубати ліс. Поставте лісоруба біля дерев.", "Дерево йде майже на кожну будівлю й на дрова.", "woodcutter");
         if (Count("gatherer") + Count("hunter") + Count("farm") == 0)
             yield return new("food-first", "Село нічого не їсть, крім запасу. Поставте збирача біля ягід.", "Стартової їжі вистачить лише на кілька днів.", "gatherer");
+
+        if (Stone(w) is { } stone) yield return stone;
 
         var food = FoodOutlookRules.Of(w);
         if (food.Missing > 0)
@@ -62,6 +70,30 @@ public static class Advisor
         if (food.Missing <= 0 && FamilyRules.FreeBeds(w) <= 0 && w.Day > 3)
             yield return new("grow", "Їжі досить, а вільних ліжок немає. Поставте ще хату.", "Новачки приходять, лише коли є де спати.", "house");
         if (people >= 12 && Count("tavern") == 0) yield return new("tavern", "Людям ніде відпочити. Поставте таверну.", "Веселі люди працюють швидше.", "tavern");
+    }
+
+    /// <summary>People starve beside the grain the miller keeps for sowing: only the player may let them have it. And once all are fed, it is to be kept again.</summary>
+    private static Advice? Seed(GameWorld w)
+    {
+        if (w.Defs.Crops.FirstOrDefault(c => c.SeedPer100M2 > 0 && w.Defs.FoodWorth(c.Resource) > 0) is not { } crop) return null;
+        var grain = w.Defs.Resource(crop.Resource).Name;
+        if (w.EatSeed)
+            return w.Famine || w.StockValueFor(w.Defs.NeedSettings.FoodNeed) < FedDays * w.SettlerCount * w.Defs.NeedPerDay(w.Defs.NeedSettings.FoodNeed) ? null
+                : new("seed-keep", $"Голод минув, а насіння досі дозволено їсти. Натисніть «{grain}» угорі й заберіть дозвіл.", "Без насіння поля навесні вродять погано.");
+        var kept = Math.Min(SoilRules.SeedKept(w, crop.Resource), w.StockTotal(crop.Resource));
+        return !w.Famine || kept <= 0 || !w.Buildings.Any(b => b.DefId == "mill" && w.IsComplete(b.Id)) ? null
+            : new("seed-eat", $"Люди голодують, а на посів відкладено зерна: {kept}. Натисніть «{grain}» угорі, тоді «З'їсти насіння».", "Навесні поля вродять гірше, зате люди доживуть до весни.");
+    }
+
+    /// <summary>Repairs wait for stone and no quarry brings any: houses and stores fall down in the end.</summary>
+    private static Advice? Stone(GameWorld w)
+    {
+        const string stone = "stone";
+        if (w.StockTotal(stone) > 0 || !w.Buildings.Any(b => w.GetState(b.Id)?.Repair is { } r && r.Required.GetValueOrDefault(stone) > r.DeliveredAmount(stone))) return null;
+        var quarries = w.Buildings.Where(b => b.DefId == "quarry").ToList();
+        if (quarries.Any(b => w.GetState(b.Id)!.Status != WorkStatus.NoDeposits)) return null;
+        return new("stone", quarries.Count == 0 ? "Будівлі нічим лагодити: немає каменю. Поставте каменоломню біля скель."
+            : "Будівлі нічим лагодити, а каменоломня не має звідки брати камінь. Поставте нову ближче до скель.", "Стару будівлю без ремонту врешті завалить буря.", "quarry");
     }
 
     /// <summary>Firewood for the winter: told from the end of summer on, or whenever the winter is here and there is little left.</summary>

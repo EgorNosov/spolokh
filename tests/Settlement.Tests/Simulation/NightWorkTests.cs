@@ -160,6 +160,19 @@ public class NightWorkTests
         Assert.Equal(State(sim), State(copy));
     }
 
+    /// <summary>The wiki and the building's panel tell one price for a night: it must hold for the longest one too.</summary>
+    [Fact]
+    public void OneArmfulOfWoodLastsTheLongestNight()
+    {
+        var (f, _) = Village(false);
+        var calendar = f.World.Defs.Calendar;
+        for (var day = 0; day < calendar.DaysPerYear; day++)
+        {
+            f.World.Day = day;
+            Assert.Equal((day, NightWorkRules.Settings(f.World).Wood), (day, NightWorkRules.WoodPerNight(f.World, (day + 0.9) * calendar.SecondsPerDay)));
+        }
+    }
+
     [Fact]
     public void OnlyWorkshopsMayHaveOne()
     {

@@ -153,6 +153,59 @@ public class TutorialTests
     }
 
     [Fact]
+    public void InAFamineItSpeaksOfTheSeed()
+    {
+        var f = new EconomyFixture(settlers: 6, wood: 100, forest: true);
+        var w = f.World;
+        w.AddBuilding("well", new Vec2(20, 40), 0, complete: true);
+        w.AddBuilding("field", new Vec2(70, 80), 0, complete: true);
+        w.AddBuilding("mill", new Vec2(20, 80), 0, complete: true);
+        w.AddToStorages("grain", 20, EconomyFixture.StorePos);
+        f.Sim.Enqueue(new SetFieldCropCommand(w.Buildings.Single(b => b.DefId == "field").Id, "wheat"));
+        f.Run(1);
+        Assert.True(SoilRules.SeedKept(w, "grain") > 0);
+        Assert.NotEqual("seed-eat", Advisor.Of(w)?.Id);
+        w.Famine = true;
+        var advice = Advisor.Of(w);
+        Assert.True(advice is { Id: "seed-eat", Building: null }, $"{advice}");
+        Assert.Contains($"{Math.Min(20, SoilRules.SeedKept(w, "grain"))}", advice.Text);
+        w.EatSeed = true;
+        Assert.NotEqual("seed-eat", Advisor.Of(w)?.Id);
+        w.Famine = false;
+        Assert.NotEqual("seed-keep", Advisor.Of(w)?.Id); // there is hardly any food yet
+        w.AddToStorages("bread", 60, EconomyFixture.StorePos);
+        Assert.Equal("seed-keep", Advisor.Of(w)?.Id);
+        w.EatSeed = false;
+        Assert.NotEqual("seed-keep", Advisor.Of(w)?.Id);
+    }
+
+    [Fact]
+    public void RepairsThatWaitForStoneAreTold()
+    {
+        var f = new EconomyFixture(settlers: 4, wood: 100, forest: true);
+        var w = f.World;
+        foreach (var (id, x) in new[] { ("well", 20.0), ("woodcutter", 70.0), ("gatherer", 60.0) }) w.AddBuilding(id, new Vec2(x, 40), 0, complete: true);
+        w.AddBuilding("house", new Vec2(20, 80), 0, complete: true);
+        var store = w.AddBuilding("storehouse", new Vec2(40, 100), 0, complete: true);
+        w.AddToStorages("bread", 200, new Vec2(40, 100));
+        while (w.StockTotal("stone") > 0) Assert.True(w.TakeFromStorages("stone", w.StockTotal("stone"), EconomyFixture.StorePos) > 0);
+        f.Run(1);
+        Assert.NotEqual("stone", Advisor.Of(w)?.Id);
+        w.GetState(store.Id)!.Wear = 0.7;
+        f.Run(3);
+        Assert.NotNull(w.GetState(store.Id)!.Repair);
+        Assert.True(Advisor.Of(w) is { Id: "stone", Building: "quarry" }, $"{Advisor.Of(w)}");
+        // One that has nothing to dig is no help; one that works is.
+        var quarry = w.AddBuilding("quarry", new Vec2(90, 90), 0, complete: true);
+        w.GetState(quarry.Id)!.Status = WorkStatus.NoDeposits;
+        Assert.Contains("не має звідки", Advisor.Of(w)!.Text);
+        w.GetState(quarry.Id)!.Status = WorkStatus.Ok;
+        Assert.NotEqual("stone", Advisor.Of(w)?.Id);
+        w.AddToStorages("stone", 5, EconomyFixture.StorePos);
+        Assert.NotEqual("stone", Advisor.Of(w)?.Id);
+    }
+
+    [Fact]
     public void EveryBuildingTellsWhatItIsFor()
     {
         var defs = TestData.Defs;

@@ -130,6 +130,8 @@ public sealed partial class Wiki
     {
         var foods = _d.Resources.Where(r => r.Category == "food").ToList();
         var soil = _d.Soil;
+        var hunt = Building("hunter").Harvest!;
+        var game = _d.WorldGen.Wildlife;
         var h = _d.NeedSettings;
         var food = Need(h.FoodNeed);
         var hunger = (food.DamagePerDay ?? h.Health.DamagePerDay);
@@ -140,7 +142,7 @@ public sealed partial class Wiki
 
             <h2>Голод</h2>
             <p>Голодні працюють на {P(food.LackWorkSpeed)} звичайної швидкості й слабнуть на {P(hunger)} здоров'я за день. Тобто від першого голодного дня до смерті десь {Days(Math.Round(1 / hunger))}, у кожного по-своєму. Без води все стається швидше: здоров'я падає на {P(Need("water").DamagePerDay ?? h.Health.DamagePerDay)} за день.</p>
-            <p>Якщо голод уже почався, посіяне не врятує. Ставте збирачів ягід, купуйте зерно в каравану, просіть допомоги в союзника.</p>
+            <p>Якщо голод уже почався, посіяне не врятує. Ставте збирачів ягід або мисливця, купуйте зерно в каравану, просіть допомоги в союзника. На крайній випадок лишається зерно на посів: натисніть «Зерно» вгорі, тоді «З'їсти насіння».</p>
 
             <h2 id="crops">Що сіють</h2>
             {Table("Культури", ["", "Росте", "З повного поля", "Насіння на поле", "Виснажує землю", "Сіють"], _d.Crops.Select(c => (IReadOnlyList<string>)
@@ -150,6 +152,11 @@ public sealed partial class Wiki
             <h2>Земля втомлюється</h2>
             <p>Кожні жнива забирають у землі силу. Якщо сіяти по черзі різне, то вдвічі менше. Поле без посіву відпочиває, а з кнопкою «Під пар» відновлюється в {N(soil.RestFactor)} рази швидше. Гірше за {P(soil.Floor)} земля не стає ніколи.</p>
             <p>Родючість залежить і від місця: {string.Join(", ", _d.Terrains.Where(t => t.Buildable && t.Fertility > 0).OrderByDescending(t => t.Fertility).Select(t => $"{T(t.Name.ToLower(Uk))} — {P(t.Fertility)}"))}. Волога земля після дощу родить краще.</p>
+
+            <h2 id="hunting">Полювання</h2>
+            <p>{LinkBuilding("hunter")} ставиться там, де довкола є ліс: мисливці ходять на {N(hunt.Radius)} м і за раз приносять {Amount(hunt.Resource, hunt.AmountPerTrip)}. Полюють і взимку, коли ягід немає.</p>
+            <p>Звірів у лісі стільки, скільки він прогодує. Що менше їх лишилося, то довше шукати, у спустілому лісі до {N(1 / game.SlowestHunt)} раза довше. Останніх {P(game.Leave)} мисливці не чіпають, і від них дичина розплодиться знову, але не взимку. Вирубаєте ліс — звірі зникнуть разом із ним.</p>
+            <p>Друга хатина поруч із першою додає м'яса лише спершу: звірі ті самі. Краще поставте її в іншому лісі.</p>
 
             <h2 id="spoil">Що псується</h2>
             {Table("Псування", ["", "За день на складі", "За день у льоху"], foods.OrderByDescending(f => f.SpoilPerDay).Select(f => (IReadOnlyList<string>)
@@ -186,7 +193,7 @@ public sealed partial class Wiki
             <p>З потреб складається настрій. Щасливі працюють на повну, а зовсім нещасні лише на {P(_d.NeedSettings.Mood.MinEfficiency)}. Інструмент у руках додає ще {P(_d.Population.ToolBonus)} швидкості.</p>
 
             <h2 id="sleep">Сон</h2>
-            <p>Після заходу сонця люди йдуть спати, а на світанку, коли проспіває півень, встають. Уночі ніхто не працює: добудова чекає ранку. Хто не має дому, лягає просто неба біля складу, і такий сон дає лише {P(sleep.Rough)} від сну в теплому ліжку. У холодній хаті сон дає {P(sleep.Cold)}, а в жалобі чи з кошмарами {P(sleep.Nightmare)}.</p>
+            <p>Після заходу сонця люди йдуть спати, а на світанку, коли проспіває півень, встають. Уночі не працюють: добудова чекає ранку. Не сплять лише <a href="#watch">сторожа</a> й <a href="#nightwork">нічна зміна</a>. Хто не має дому, лягає просто неба біля складу, і такий сон дає лише {P(sleep.Rough)} від сну в теплому ліжку. У холодній хаті сон дає {P(sleep.Cold)}, а в жалобі чи з кошмарами {P(sleep.Nightmare)}.</p>
             <p>Зовсім невиспана людина працює на {P(sleep.TiredWork)} звичайної швидкості, а її настрій гірший на {P(sleep.TiredMood)}. Коли сил не лишається, вона засинає й посеред дня. Після дня в укритті від ворогів кошмари мучать приблизно {P(sleep.NightmareChance)} людей ще {Days(sleep.NightmareDays)}.</p>
 
             <h2 id="evening">Вечір</h2>
@@ -251,7 +258,7 @@ public sealed partial class Wiki
                 ("Їжа псується", b.SpoilFactor != 1 ? Change(b.SpoilFactor) : null),
                 ("Заспокоює", b.CoverageRadius > 0 ? $"хати в межах {N(b.CoverageRadius)} м" : null),
                 ("Солдатів на вежі", b.Defense is { } def ? $"{def.Garrison}, стріляють на {N(def.Range)} м" : null),
-                ("Чує ворога", b.Alarm is { } bell ? $"за {N(bell.Notice)} м, скликає людей у межах {N(bell.Hearing)} м" : null),
+                ("Чує ворога", b.Alarm is { } bell ? $"за {N(bell.Notice)} м, а вночі, якщо є сторожа, за {N(_d.Threats.Watch.Bell)} м; скликає людей у межах {N(bell.Hearing)} м" : null),
                 ("Могил", b.Graves > 0 ? N(b.Graves) : null),
                 ("Міцність", b.Wall || b.Gate || b.Defense is not null || b.Barracks is not null ? N(b.Hp) : null),
                 ("Горить", b.Flammable ? null : "ні"),

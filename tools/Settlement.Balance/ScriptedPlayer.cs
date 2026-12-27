@@ -78,10 +78,10 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
         return null;
     }
 
-    /// <summary>The closest place with a good patch of the resource around it (not the closest single tree).</summary>
-    private Vec2? Nearest(string resource)
+    /// <summary>The closest free spot for the building with a good patch of the resource well within its reach.</summary>
+    private Vec2? Nearest(string def, string resource)
     {
-        if (_sites.TryGetValue(resource, out var known) && _w.Day - known.Day < 6) return known.At;
+        if (_sites.TryGetValue(def, out var known) && _w.Day - known.Day < 6) return known.At;
         var index = _w.Defs.Resources.Select((r, i) => (r, i)).First(x => x.r.Id == resource).i;
         var enough = resource switch { "wood" => 60, "berries" => 14, _ => 8 };
         var map = _w.Map;
@@ -89,22 +89,24 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
         var cells = new List<Vec2>();
         for (var y = 0; y < map.Height; y++)
         for (var x = 0; x < map.Width; x++)
-            if (map.Deposits.ResourceAt(x, y) == index && map.Deposits.AmountAt(x, y) > 0 && map.CellCenter(x, y).DistanceTo(_start) < 160)
+            if (map.Deposits.ResourceAt(x, y) == index && map.Deposits.AmountAt(x, y) > 0 && map.CellCenter(x, y).DistanceTo(_start) < 160 && _w.Nav.RegionOf(map.CellCenter(x, y)) == region)
                 cells.Add(map.CellCenter(x, y));
 
+        var reach = Math.Min(24, _w.Defs.Building(def).Harvest!.Radius * 0.8);
         Vec2? best = null;
         var bestScore = double.MaxValue;
-        for (var r = 10.0; r <= 120; r += 5)
-        for (var a = 0; a < 24; a++)
+        for (var r = 10.0; r <= 120; r += 4)
+        for (var a = 0; a < 32; a++)
         {
-            var p = _start + new Vec2(Math.Cos(a * Math.PI / 12), Math.Sin(a * Math.PI / 12)) * r;
-            if (_w.Nav.RegionOf(p) != region) continue;
-            var n = cells.Count(c => c.DistanceTo(p) < 24);
+            if (r >= bestScore) break;
+            var p = _start + new Vec2(Math.Cos(a * Math.PI / 16), Math.Sin(a * Math.PI / 16)) * r;
+            if (_w.CheckBuildingPlacement(def, p, 0) != PlacementError.None || _w.Nav.RegionOf(p + new Vec2(0, _w.Defs.Building(def).Depth / 2.0 + 1.5)) != region) continue;
+            var n = cells.Count(c => c.DistanceTo(p) < reach);
             if (n == 0) continue;
             var score = r + Math.Max(0, enough - n) * (120.0 / enough);
             if (score < bestScore) (best, bestScore) = (p, score);
         }
-        _sites[resource] = (_w.Day, best);
+        _sites[def] = (_w.Day, best);
         return best;
     }
 
@@ -118,7 +120,7 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
 
     private void PlaceAtDeposit(string def, string resource)
     {
-        if (Nearest(resource) is { } site) Place(def, _start + (site - _start) * 0.97);
+        if (Nearest(def, resource) is { } site) Place(def, site);
     }
 
     /// <summary>A field inside the working radius of some farm (the radius the game draws); else one more farm.</summary>
@@ -159,6 +161,9 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
         else if (hungry && hasFarm && Count("field") < MostFields) PlaceField();
         if (hungry && Count("gatherer") < 2) PlaceAtDeposit("gatherer", "berries");
         if (hungry && Count("hunter") == 0) PlaceAtDeposit("hunter", "wood");
+
+        // The advice line in a famine: the seed may be eaten; and once there is food again, kept.
+        if (style.WatchFood && (_w.Famine ? !_w.EatSeed : _w.EatSeed && foodDays > 5)) sim.Enqueue(new SetEatSeedCommand(_w.Famine));
 
         // A raider lives by risk: only real want keeps the soldiers at home, not a thin reserve.
         var want = style.WatchFood && day >= 10 && (foodDays < LowFoodDays || outlook is { Missing: > 0 });

@@ -4576,13 +4576,16 @@ public partial class AutoTest : Node
         await ClickButton("event:wolves");
         await TapKey(Key.F9);
         await ClickButton("creative");
-        var tolls = await StepUntil(() => AlarmRules.Tolls(world, belfry.Id), 1500);
-        if (!tolls && FindFreeSpot(world, "house", belfry.Position + new Vec2(45, 0)) is { } near)
+        // Wolves shun three people together: a village that keeps close is only prowled around, now in sight of the bell and
+        // now out of it. So they are brought into sight, and once more before the bell is listened to.
+        void BringIntoSight()
         {
-            // Wolves shun three people together: a village that keeps close is only prowled around from afar, so they are brought into sight.
+            if (FindFreeSpot(world, "house", belfry.Position + new Vec2(45, 0)) is not { } near) return;
             foreach (var e in world.Enemies) (e.Position, e.PreviousPosition, e.Path) = (near, near, null);
-            tolls = await StepUntil(() => AlarmRules.Tolls(world, belfry.Id), 50);
         }
+        await StepUntil(() => world.EnemyCount > 0, 1500);
+        BringIntoSight();
+        var tolls = await StepUntil(() => AlarmRules.Tolls(world, belfry.Id), 50);
         await Step(4);
         await Frames(15);
         Check("the bell tolls and swings", tolls && bell is { Tolling: true }, $"enemies at {string.Join(", ", world.Enemies.Select(e => $"{e.Position.DistanceTo(belfry.Position):0} m"))}");
@@ -4600,6 +4603,7 @@ public partial class AutoTest : Node
         await CancelTool();
         var tolled = _main.Sound.Started.GetValueOrDefault("bell");
         Check("while the game is paused the bell is not heard", tolled == 0, $"{tolled}");
+        BringIntoSight();
         _main.Sim.Clock.Resume();
         var most = 0f;
         var rang = await RealTime(() =>
