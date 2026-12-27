@@ -32,6 +32,7 @@ public sealed partial class StatsPanel : SidePanel
         }
         text.AppendLine(FamilyText.Count(w));
         if (SleepText.Count(w) is { Length: > 0 } sleep) text.AppendLine(sleep);
+        if (EveningText.Count(w, Sim.GameSeconds / w.Defs.Calendar.SecondsPerDay) is { Length: > 0 } evening) text.AppendLine(evening);
         if (KinText.Council(w) is { Length: > 0 } council) text.AppendLine(council);
         if (SkillText.Count(w) is { Length: > 0 } skills) text.AppendLine(skills);
         var last = stats.History.Count > 0 ? stats.History[^1] : null;

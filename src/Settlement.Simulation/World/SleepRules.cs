@@ -23,10 +23,13 @@ public static class SleepRules
     public static bool IsBedtime(GameWorld w, Settler s, double seconds)
     {
         var (bed, wake) = Hours(w, seconds);
-        var habit = Settings(w).Spread * (2 * BirthRoll.Unit(w.Seed, s.Id.Value, 0x5_1EE_0001UL) - 1);
+        var habit = Habit(w, s);
         var now = w.DayPosition(seconds);
         return now >= bed + habit || now < wake + habit;
     }
+
+    /// <summary>How much sooner or later than the others somebody keeps the hours of the day.</summary>
+    public static double Habit(GameWorld w, Settler s) => Settings(w).Spread * (2 * BirthRoll.Unit(w.Seed, s.Id.Value, 0x5_1EE_0001UL) - 1);
 
     /// <summary>Would lie down now: it is night, or it cannot stand any longer. A night that a creative player holds still is slept through once.</summary>
     public static bool WantsSleep(GameWorld w, Settler s, double seconds)

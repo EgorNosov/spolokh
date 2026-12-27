@@ -350,6 +350,7 @@ public sealed record PopulationSettings
     public ChildhoodSettings Childhood { get; init; } = new() { Enabled = false };
     public OldAgeSettings OldAge { get; init; } = new() { Enabled = false };
     public SleepSettings Sleep { get; init; } = new() { Enabled = false };
+    public EveningSettings Evening { get; init; } = new() { Enabled = false };
     public List<NicknameDef> Nicknames { get; init; } = [];
     /// <summary>How much of the difference between today's mood and somebody's temper stays in the temper each day.</summary>
     public double TemperPace { get; init; } = 0.1;
@@ -387,6 +388,39 @@ public sealed record OldAgeSettings
     public double AgeingShare { get; init; } = 0.25;
     public double ChildrenShare { get; init; } = 0.1;
     public int AgeingWarnDays { get; init; } = 12;
+}
+
+/// <summary>The hours between work and bed (population.json, realism stage С4).</summary>
+public sealed record EveningSettings
+{
+    public bool Enabled { get; init; } = true;
+    /// <summary>Hours of the day (0..1) between which work ends; within them it follows the sunset.</summary>
+    public List<double> From { get; init; } = [0.76, 0.82];
+    /// <summary>How far people go for company, in metres, and how far children go for a tale.</summary>
+    public double Reach { get; init; } = 45;
+    public double TaleReach { get; init; } = 30;
+    /// <summary>Whoever has had less of the pleasures goes out; the rest go home.</summary>
+    public double OutBelow { get; init; } = 0.6;
+    /// <summary>By day people leave their work for pleasures only below this.</summary>
+    public double DayPleasure { get; init; } = 0.2;
+    /// <summary>In the evening people wait with their meal until they are home, unless they are hungrier than this.</summary>
+    public double TooHungry { get; init; } = 0.3;
+    public int TavernSeats { get; init; } = 12;
+    /// <summary>The bonfire: what it burns, how much, how much a person of it is kept for the homes, how many must come, and how often it is chosen before the tavern.</summary>
+    public string Fuel { get; init; } = "firewood";
+    public int FireWood { get; init; }
+    public double FuelKept { get; init; }
+    public int FireCompany { get; init; } = 2;
+    public int FireEveryDays { get; init; } = 3;
+    public List<string> IndoorWeather { get; init; } = [];
+    /// <summary>Mood and pleasure of an evening in company by its kind (supper, tavern, fire, tale); the mood lasts so many days.</summary>
+    public Dictionary<string, double> Mood { get; init; } = new();
+    public Dictionary<string, double> Leisure { get; init; } = new();
+    public double LastsDays { get; init; } = 1;
+    /// <summary>How much faster a child learns after an evening of tales.</summary>
+    public double TaleLearning { get; init; } = 1;
+    /// <summary>Seconds between two looks about.</summary>
+    public double Look { get; init; } = 2;
 }
 
 /// <summary>Sleep and tiredness (population.json, realism stage С4). Rest goes from 0 to 1.</summary>

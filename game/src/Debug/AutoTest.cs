@@ -4070,6 +4070,7 @@ public partial class AutoTest : Node
         await Shot("33j_play");
         await CheckTrades(world, groom, child);
         await CheckOldAge(world, groom, child);
+        await CheckEvening(world);
         await CheckSleep(world);
         cam.Zoom = zoomBefore;
         await CancelTool();
@@ -4145,6 +4146,91 @@ public partial class AutoTest : Node
         Check("a great deed renames the family", after != before && hud.InfoTitle.Text.Contains(ClanRules.FullName(world, child)) && small.PersonName == ClanRules.FullName(world, child) && hud.InfoText.Contains("Прізвище за укладений мир")
             && world.EventLog.Any(e => e.EventId == "clan" && e.Text.Contains($"Рід {before} тепер звуть {after}")), $"{before} {after} | {hud.InfoTitle.Text} | {hud.InfoText}");
         await Shot("33m_deed");
+    }
+
+    /// <summary>
+    /// An evening (realism stage С4): people around a bonfire, an old one telling tales, supper at home. The test gives firewood and fair weather
+    /// and lends years to one of them; the game does the rest.
+    /// </summary>
+    private async Task CheckEvening(GameWorld world)
+    {
+        var (view, hud, cam) = (_main.WorldView, _main.Hud, _main.Camera);
+        var ticksPerDay = (int)(world.Defs.Calendar.SecondsPerDay * _main.Sim.Clock.TicksPerSecond);
+        await CancelTool();
+        double Hour() => world.DayPosition(_main.Sim.GameSeconds);
+        double Now() => _main.Sim.GameSeconds / world.Defs.Calendar.SecondsPerDay;
+        // Fair weather and time that flows, as the player sets them in the creative panel.
+        if (!hud.CreativePanel.Visible) await ClickButton("creative");
+        for (var i = 0; i < 6 && world.Creative.TimeOfDay is not null; i++) { await ClickButton("cr:time"); await Step(); }
+        await ClickButton("creative");
+        var weatherBefore = world.Creative.Weather;
+        _main.Sim.Enqueue(new SetWeatherCommand(world.Defs.Weather.ToList().FindIndex(x => x.Id == "clear")));
+        var leisure = world.Defs.NeedIndex("leisure");
+        var fuel = world.Defs.Population.Evening.Fuel;
+        var lit = false;
+        for (var day = 0; day < 4 && !lit; day++)
+        {
+            await StepUntil(() => Hour() is > 0.7 and < 0.73 && world.EnemyCount == 0, ticksPerDay * 3, 10);
+            foreach (var (_, storage) in world.Storages()) storage.Add(fuel, Math.Min(60, storage.FreeSpace));
+            foreach (var s in world.Settlers.Where(s => !s.Nursed)) (s.Needs[leisure], s.Grief) = (0.3, 0);
+            lit = await StepUntil(() => world.EveningFire is { Lit: true } && world.Settlers.Count(s => EveningRules.IsAt(s, SettlerActivity.ByTheFire)) >= 2, (int)(ticksPerDay * 0.17), 2);
+        }
+        await Step(3);
+        await Frames(15);
+        var sitting = world.Settlers.Where(s => EveningRules.IsAt(s, SettlerActivity.ByTheFire) || s.CurrentStep is { Kind: StepKind.SpendEvening, Building: null } && s.StepStarted).ToList();
+        Check("people gather around a bonfire", lit && sitting.Count >= 2 && view.Bonfire is { Burning: true }, $"{lit} {world.EveningFire}, {world.Weather.Id}, wood {world.StockTotal(fuel)}, {string.Join(", ", world.Settlers.Select(s => s.Activity))}");
+        if (lit && sitting.Count > 0)
+        {
+            var place = world.EveningFire!.Place;
+            var one = sitting.First();
+            var figure = view.GetSettlerView(one.Id)!;
+            Check("they sit on logs", figure.OnLog && PeopleSprites.Look.AnimationNames[figure.Action.Anim].StartsWith("sit"), PeopleSprites.Look.AnimationNames[figure.Action.Anim]);
+            await StepUntil(() => one.Evening is not null && Now() - one.EveningAt < 0.2, 100, 1);
+            _main.Tools.SelectSettler(one.Id);
+            var zoom = cam.Zoom;
+            cam.CenterOn(Units.ToScreen(place));
+            cam.Zoom = new Vector2(3f, 3f);
+            await WaitFor(() => hud.InfoText.Contains("Цього вечора"), 3);
+            await Frames(10);
+            Check("the panel tells how the evening goes", hud.InfoText.Contains("Зараз: " + Units.Describe(one.Activity)) && hud.InfoText.Contains("Цього вечора"), hud.InfoText);
+            await CancelTool();
+            hud.Visible = false;
+            await Frames(5);
+            await Shot("33s_bonfire");
+            hud.Visible = true;
+            cam.Zoom = zoom;
+        }
+        await StepUntil(() => Hour() is > 0.97 or < 0.1, ticksPerDay, 10);
+        await Frames(5);
+        Check("by night the fire is out", world.EveningFire is null && view.Bonfire is null, $"{world.EveningFire}");
+        var company = world.Settlers.Count(s => s.Evening is not null && Now() - s.EveningAt < 0.5);
+        Check("many spend the evening with others", company * 3 > world.Settlers.Count(s => !s.Nursed), EveningText.Count(world, Now()));
+
+        // Tales at home: one of them is old for this evening.
+        var child = world.Settlers.FirstOrDefault(s => FamilyRules.IsChild(world, s) && !s.Nursed);
+        var teller = world.Settlers.Where(s => s is { Soldier: null, Embassy: null, FadesUntil: null } && s.Home is not null && !FamilyRules.IsChild(world, s))
+            .OrderBy(s => child is null ? 0 : s.Home == child.Home ? 0 : 1).ThenBy(s => s.Id.Value).FirstOrDefault();
+        if (child is null || teller is null) { Fail("the old tell tales to children", $"child {child?.Name}, teller {teller?.Name}"); return; }
+        var born = teller.Born;
+        var told = false;
+        for (var day = 0; day < 6 && !told; day++)
+        {
+            await StepUntil(() => Hour() is > 0.7 and < 0.73 && world.EnemyCount == 0, ticksPerDay * 3, 10);
+            teller.Born = world.Day - 60 * world.Defs.Population.Life.DaysPerYear;
+            (teller.FadesUntil, teller.Grief, teller.Disease, teller.Wound, child.Disease, child.Wound) = (null, 0, null, null, null, null);
+            // Work may be far off, so as the evening begins both are at the old one's door.
+            await StepUntil(() => EveningRules.IsEvening(world, teller, _main.Sim.GameSeconds) && EveningRules.IsEvening(world, child, _main.Sim.GameSeconds), (int)(ticksPerDay * 0.2), 1);
+            foreach (var i in Enumerable.Range(0, child.Needs.Length)) child.Needs[i] = 1;
+            foreach (var s in new[] { teller, child }) s.Position = s.PreviousPosition = world.AccessPoint(teller.Home!.Value) ?? s.Position;
+            told = await StepUntil(() => EveningRules.IsAt(child, SettlerActivity.ListeningToTales) && child.Evening == EveningKind.Tale && Now() - child.EveningAt < 0.2, (int)(ticksPerDay * 0.2), 2);
+        }
+        _main.Tools.SelectSettler(child.Id);
+        await WaitFor(() => hud.InfoText.Contains("казка"), 3);
+        Check("the old tell tales to children", told && hud.InfoText.Contains("слухає казку") && hud.InfoText.Contains("уроки +"), $"{told}: {hud.InfoText}; {teller.Activity}, {child.Activity}");
+        await CancelTool();
+        teller.Born = born;
+        _main.Sim.Enqueue(new SetWeatherCommand(weatherBefore));
+        await Step();
     }
 
     /// <summary>People asleep in their beds at night, a sleepless one, the cock at dawn (realism stage С4).</summary>

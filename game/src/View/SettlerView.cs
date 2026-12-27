@@ -123,6 +123,14 @@ public partial class SettlerView : Node2D
         set { if (Mathf.IsEqualApprox(_health, value, 0.01f)) return; _health = value; _marks?.QueueRedraw(); }
     }
 
+    /// <summary>Sits on a log by the bonfire (stage С4).</summary>
+    public bool OnLog
+    {
+        get => _onLog;
+        set { if (_onLog == value) return; _onLog = value; QueueRedraw(); }
+    }
+    private bool _onLog;
+
     /// <summary>Badly wounded: lies on the ground, or in the arms of the neighbour who carries it.</summary>
     public bool Lying
     {
@@ -192,6 +200,18 @@ public partial class SettlerView : Node2D
         if (_alpha > 0.01f)
         {
             if (!_inArms) PeopleSprites.Shadow(this, Vector2.Zero, radius, _alpha);
+            if (_onLog)
+            {
+                // Half a leg high, as the sitting poses are.
+                var half = Units.ToPixels(radius) * 0.75f;
+                var high = Units.ToPixels(0.36 * Size * Units.Iso.HeightScale * PeopleSprites.Look.FigureScale);
+                DrawRect(new Rect2(-half, -high, half * 2, high), new Color(0.36f, 0.25f, 0.16f, _alpha));
+                DrawSetTransform(new Vector2(0, -high), 0, new Vector2(1, 0.5f));
+                DrawCircle(Vector2.Zero, half, new Color(0.66f, 0.5f, 0.33f, _alpha));
+                DrawSetTransform(Vector2.Zero, 0, new Vector2(1, 0.5f));
+                DrawCircle(Vector2.Zero, half, new Color(0.36f, 0.25f, 0.16f, _alpha));
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            }
             if (_lying)
             {
                 // As the fallen lie (FallenView), in the arms at their height.

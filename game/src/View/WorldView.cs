@@ -379,6 +379,7 @@ public partial class WorldView : Node2D
         SyncEnemies(world, alpha);
         SyncBodies(world);
         SyncWedding(world);
+        SyncBonfire(world);
         SyncParties(world, alpha);
         for (var i = _fallen.Count - 1; i >= 0; i--)
         {
@@ -402,6 +403,7 @@ public partial class WorldView : Node2D
         _smoke.Begin();
         var zoomNow = GetViewport()?.GetCamera2D()?.Zoom.X ?? 1f;
         Far = zoomNow < _visuals.Interface.FarZoom;
+        if (glow && Bonfire is { Burning: true } bonfire) _lightPools.Add(_visuals.Light.Pool(LightKind.Fire, bonfire.Ground, 0.5, 4243));
         if (glow)
             foreach (var fire in _wedding.Where(v => v.Piece == WeddingPiece.Bonfire)) _lightPools.Add(_visuals.Light.Pool(LightKind.Fire, fire.Ground, 0.5, 4242));
         _warningsAt.Clear();
@@ -879,6 +881,23 @@ public partial class WorldView : Node2D
         foreach (var view in _wedding) view.Advance(GameTime);
     }
 
+    /// <summary>The bonfire people sit around this evening (stage С4); null = none is laid.</summary>
+    public WeddingView? Bonfire { get; private set; }
+
+    private void SyncBonfire(GameWorld world)
+    {
+        if (world.EveningFire?.Place != Bonfire?.Ground)
+        {
+            Bonfire?.QueueFree();
+            Bonfire = null;
+            if (world.EveningFire is { } laid) _settlerLayer.AddChild(Bonfire = WeddingView.Create(WeddingPiece.Bonfire, laid.Place));
+        }
+        if (Bonfire is null) return;
+        Bonfire.Burning = world.EveningFire is { Lit: true };
+        Bonfire.Advance(GameTime);
+        if (Bonfire.Burning) Sounds?.Frame.Sources.Add(("fire", Bonfire.Ground, 0.25));
+    }
+
     private void SyncEnemies(GameWorld world, double alpha)
     {
         var eyes = Mathf.Snapped((float)_atmosphere.Light.Glow, 0.1f);
@@ -1192,7 +1211,8 @@ public partial class WorldView : Node2D
 
             // Facing: where it walks; standing, towards the building it works at.
             var dir = moving ? s.Position - s.PreviousPosition
-                : building is not null && building.Position.DistanceTo(p) > 0.3 ? building.Position - p : default;
+                : building is not null && building.Position.DistanceTo(p) > 0.3 ? building.Position - p
+                : step is { Kind: StepKind.SpendEvening or StepKind.Kindle, Building: null } ? step.Point - p : default;
             var facing = PersonAnimator.FacingOf(dir, view.Facing);
 
             // Going in: fade out at the door; coming out: fade in there and walk off. Rest at home
@@ -1223,6 +1243,7 @@ public partial class WorldView : Node2D
                     sounds.Frame.Cues.Add(new SoundCue(blow.Sound, p, s.Id.Value, action.Inside ? sounds.Look.Indoors : 1));
                 if (Hums(s, building, sounds.Look)) sounds.Frame.People.Add(p);
             }
+            view.OnLog = !moving && !action.Inside && step?.Kind == StepKind.SpendEvening;
             view.SetPose(action, frame, facing, (float)view.Presence, simplified);
             // In an opened room everyone inside has a place of their own (stage R11d). Between two jobs
             // the last indoor work goes on, so nobody jumps about.

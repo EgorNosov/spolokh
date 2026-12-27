@@ -44,7 +44,8 @@ public sealed partial class SettlerSystem
         if (s.Timer > 1e-9) return false;
         var w = c.World;
         var days = step.Duration / w.Defs.Calendar.SecondsPerDay * w.Defs.Skills.LessonWorth
-            * (s.Teacher is { } id && w.GetSettler(new SettlerId(id)) is { } master ? AgeRules.Teaching(w, master) : 1);
+            * (s.Teacher is { } id && w.GetSettler(new SettlerId(id)) is { } master ? AgeRules.Teaching(w, master) : 1)
+            * EveningRules.Learning(w, s, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
         if (w.Defs.Skill(step.Resource!) is not null && SkillRules.Practise(w, s, step.Resource!, days) is { } level) c.Events.Publish(new SkillRaised(s.Id, step.Resource!, level));
         return Advance(s);
     }

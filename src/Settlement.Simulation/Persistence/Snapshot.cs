@@ -43,6 +43,7 @@ public static class Snapshot
             LastAgeDay = w.LastAgeDay,
             HasCouncil = w.HasCouncil,
             StoneWarned = w.StoneWarned,
+            EveningFire = w.EveningFire,
             Wedding = w.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null,
             LastWeddingFeast = w.LastWeddingFeast,
             Famine = w.Famine,
@@ -319,6 +320,9 @@ public static class Snapshot
         Heirloom = s.Heirloom,
         Rest = s.Rest,
         BadDreamsUntil = s.BadDreamsUntil,
+        Evening = s.Evening,
+        EveningAt = s.EveningAt,
+        TavernDay = s.TavernDay,
         Nickname = s.Nickname,
         Temper = s.Temper,
     };
@@ -356,6 +360,7 @@ public static class Snapshot
         w.LastAgeDay = d.LastAgeDay;
         w.HasCouncil = d.HasCouncil;
         w.StoneWarned = d.StoneWarned;
+        w.EveningFire = d.EveningFire;
         w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;
         w.Famine = d.Famine;
         w.EatSeed = d.EatSeed;
@@ -522,6 +527,9 @@ public static class Snapshot
                 Heirloom = x.Heirloom,
                 Rest = x.Rest,
                 BadDreamsUntil = x.BadDreamsUntil,
+                Evening = x.Evening,
+                EveningAt = x.EveningAt,
+                TavernDay = x.TavernDay,
                 Nickname = x.Nickname,
                 Temper = x.Temper,
             };

@@ -164,6 +164,7 @@ public sealed partial class Wiki
         var w = _d.Threats.Wounds;
         var b = _d.Threats.Burial;
         var sleep = _d.Population.Sleep;
+        var evening = _d.Population.Evening;
         var fever = _d.Threats.Diseases[0];
         var races = _d.Races.Select(r => Entry("people", r.Id, r.Name, Picture($"people/race_{r.Id}", "folk-pic"),
             $"<p>{T(r.Description)} {Told(AboutRaces, r.Id)}</p>" + Rows(
@@ -182,6 +183,11 @@ public sealed partial class Wiki
             <h2 id="sleep">Сон</h2>
             <p>Після заходу сонця люди йдуть спати, а на світанку, коли проспіває півень, встають. Уночі ніхто не працює: добудова чекає ранку. Хто не має дому, лягає просто неба біля складу, і такий сон дає лише {P(sleep.Rough)} від сну в теплому ліжку. У холодній хаті сон дає {P(sleep.Cold)}, а в жалобі чи з кошмарами {P(sleep.Nightmare)}.</p>
             <p>Зовсім невиспана людина працює на {P(sleep.TiredWork)} звичайної швидкості, а її настрій гірший на {P(sleep.TiredMood)}. Коли сил не лишається, вона засинає й посеред дня. Після дня в укритті від ворогів кошмари мучать приблизно {P(sleep.NightmareChance)} людей ще {Days(sleep.NightmareDays)}.</p>
+
+            <h2 id="evening">Вечір</h2>
+            <p>На заході сонця роботу кидають. Хто має дім, бере зі складу щось поїсти й вечеряє з рідними. Хто занудьгував, іде до <a href="buildings.html#tavern">таверни</a> або до вогнища біля складу. Вогнище бере {evening.FireWood} дрова, і палять його лише тоді, коли дров удосталь (по {evening.FuelKept} на людину в запасі), а надворі не дощить і не мете.</p>
+            <p>Старі розповідають дітям казки: біля вогнища або в себе вдома. Після такого вечора наступний урок дитини вартий на {P(evening.TaleLearning - 1)} більше. Вечір у товаристві поліпшує настрій ще на день: казки на {P(evening.Mood["tale"])}, решта на {P(evening.Mood["supper"])}.</p>
+            <p>Поки достигле поле чекає серпа, хлібороби вечір пропускають. Коли ворог близько або люди голодують, не сидить ніхто.</p>
 
             <h2 id="races">Хто живе у вашому світі</h2>
             {string.Concat(races)}

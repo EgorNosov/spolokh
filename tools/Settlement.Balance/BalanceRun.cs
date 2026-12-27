@@ -7,7 +7,7 @@ namespace Settlement.Balance;
 
 /// <summary>The settlement at the end of one day.</summary>
 public sealed record BalanceDay(long Day, string Season, int People, int Children, int Births, int Starving, double FoodDays, int Grain, int Flour, int Bread,
-    int Berries, int Firewood, int Wood, int Stone, int Fields, int FoodWorkers, int FreeSpace, FoodOutlook Outlook, int Journeymen, int Masters, int Families, double? ForestDays, int DeedNames, int Old, int Nicknames);
+    int Berries, int Firewood, int Wood, int Stone, int Fields, int FoodWorkers, int FreeSpace, FoodOutlook Outlook, int Journeymen, int Masters, int Families, double? ForestDays, int DeedNames, int Old, int Nicknames, int[] Evenings);
 
 /// <summary>One game played by a scripted player.</summary>
 public sealed record BalanceResult(string Style, ulong Seed, IReadOnlyList<BalanceDay> Days, IReadOnlyDictionary<string, int> Deaths, WarTally War, IReadOnlyList<string> Battles)
@@ -65,7 +65,8 @@ public static class BalanceRun
                 w.Buildings.Where(b => b.DefId is "farm" or "mill" or "bakery" or "gatherer").Sum(b => w.GetState(b.Id)!.Workers.Count),
                 w.StorageCapacityTotal - w.StorageUsedTotal, FoodOutlookRules.Of(w),
                 w.Settlers.Count(s => SkillRules.Best(w, s) is { } k && SkillRules.Level(w, s, k.Id) == SkillLevel.Journeyman), w.Masters.Select(m => m.Id).Distinct().Count(), w.Clans.Count, ForestRules.Of(w)?.Days, w.Clans.Values.Count(x => x.Deed is not null),
-                w.Settlers.Count(s => AgeRules.IsOld(w, s)), w.Settlers.Count(s => s.Nickname is not null)));
+                w.Settlers.Count(s => AgeRules.IsOld(w, s)), w.Settlers.Count(s => s.Nickname is not null),
+                [.. Enum.GetValues<EveningKind>().Select(k => w.Settlers.Count(s => s.Evening == k && sim.GameSeconds / defs.Calendar.SecondsPerDay - s.EveningAt < 1))]));
             WarPlayer.Count(w, war, battles);
             eachDay?.Invoke(sim);
         }

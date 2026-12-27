@@ -50,6 +50,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             if (s.Soldier is { OnDuty: true }) continue;
             s.PreviousPosition = s.Position;
             if (!s.IsSoldier) React(c, s, bells);
+            if (TurnsBack(c, s)) c.World.AbortPlan(s);
             // A few instant steps (pick up, store…) may follow each other within one tick.
             for (var i = 0; i < MaxStepsPerTick; i++)
             {
@@ -114,10 +115,11 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (PlanMemorial(c, s)) return;
         if (!works)
         {
-            if (!PlanChildhood(c, s)) PlanIdle(c, s); // children stay about the house
+            if (!PlanEvening(c, s) && !PlanChildhood(c, s)) PlanIdle(c, s); // children stay about the house
             return;
         }
         if (c.World.BodyCount > 0 && s.Disease is null && PlanBurial(c, s)) return;
+        if (PlanEvening(c, s)) return;
 
         if (s.Workplace is { } wp && c.World.IsComplete(wp))
         {
@@ -170,8 +172,15 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var needs = c.World.Defs.Needs;
         var inBed = WoundRules.IsBedridden(s) || AgeRules.IsFading(s) || FamilyRules.LiesIn(c.World, s); // gets up for what it must, not for the tavern
         var night = !inBed && SleepRules.WantsSleep(c.World, s, c.Tick * c.Dt); // the weak set out in good time at any hour
+        var seconds = c.Tick * c.Dt;
+        // Pleasures wait for the evening, unless they are badly missed; in the evening it is seen what company there is.
+        var evening = EveningRules.Settings(c.World);
+        var free = EveningRules.IsEvening(c.World, s, seconds);
+        double Threshold(NeedDef need) => !evening.Enabled ? need.SeekBelow
+            : need.Kind == NeedKind.Visit && !need.Vital ? free ? 0 : Math.Min(need.SeekBelow, evening.DayPleasure)
+            : free && need.Id == c.World.Defs.NeedSettings.FoodNeed && s.Home is not null ? Math.Min(need.SeekBelow, evening.TooHungry) : need.SeekBelow;
         var order = Enumerable.Range(0, needs.Count)
-            .Where(i => needs[i].Kind is NeedKind.Consume or NeedKind.Visit && s.Needs[i] < (night ? SleepRules.LastsTheNight(c.World, needs[i]) : needs[i].SeekBelow)
+            .Where(i => needs[i].Kind is NeedKind.Consume or NeedKind.Visit && s.Needs[i] < (night ? SleepRules.LastsTheNight(c.World, needs[i]) : Threshold(needs[i]))
                 && !(inBed && needs[i].Kind == NeedKind.Visit && !needs[i].Vital)
                 && !(s.HasCargo && needs[i].AtHome)) // hands are full: nothing can be carried home
             .OrderBy(i => s.Needs[i]).ThenBy(i => i);
@@ -1173,6 +1182,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.SayGoodbye => AtBuilding(c, s, step) && ExecuteSayGoodbye(c, s, step),
             StepKind.Play => ExecutePlay(c, s, step),
             StepKind.Sleep => ExecuteSleep(c, s, step),
+            StepKind.SpendEvening => (step.Building is null || AtBuilding(c, s, step)) && ExecuteEvening(c, s, step),
+            StepKind.Kindle => ExecuteKindle(c, s, step),
             StepKind.BringWater => AtBuilding(c, s, step) && ExecuteBringWater(c.World, s, step),
             StepKind.Tend => AtBuilding(c, s, step) && ExecuteTend(c, s, step),
             StepKind.Learn => AtBuilding(c, s, step) && ExecuteLearn(c, s, step),

@@ -65,9 +65,19 @@ public enum SettlerActivity
     // Day and night (С4).
     Sleeping,
     SleepingRough,
+    HavingSupper,
+    GoingOut,
+    AtTheTavern,
+    ByTheFire,
+    Kindling,
+    TellingTales,
+    ListeningToTales,
 }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep }
+/// <summary>How somebody spent an evening in company.</summary>
+public enum EveningKind { Supper, Tavern, Fire, Tale }
+
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -239,6 +249,11 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     public double Rest { get; set; } = 1;
     /// <summary>Sleeps badly after a fright until then (game days).</summary>
     public double BadDreamsUntil { get; set; }
+    /// <summary>The last evening spent in company, and when it was (game days).</summary>
+    public EveningKind? Evening { get; set; }
+    public double EveningAt { get; set; }
+    /// <summary>The last game day it had its ale at the tavern.</summary>
+    public long? TavernDay { get; set; }
     /// <summary>Enemies cannot reach the settler (hiding, in the cradle or inside a tower).</summary>
     public bool Sheltered => Hiding || Nursed || Soldier?.GarrisonedIn is not null;
 }

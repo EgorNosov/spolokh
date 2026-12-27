@@ -288,7 +288,7 @@ public sealed partial class SelectionPanel : HudPanel
         HasTarget = true;
         Buttons["pin"].Visible = Tools.Selected is not null || Tools.SelectedSettler is not null;
         if (Tools.SelectedSettler is { } sid && w.GetSettler(sid) is { } s)
-            ShowTextOnly(PersonText.OfSettler(w, s, Tools.InsideOf(sid)), soldier: s.IsSoldier);
+            ShowTextOnly(PersonText.OfSettler(w, s, Tools.InsideOf(sid), Sim.GameSeconds / w.Defs.Calendar.SecondsPerDay), soldier: s.IsSoldier);
         else if (Tools.SelectedParty is { } pid && w.Diplomacy.Parties.FirstOrDefault(p => p.Id == pid) is { } party)
             ShowTextOnly(PersonText.OfParty(w, party));
         else if (Tools.SelectedEnemy is { } eid && w.GetEnemy(eid) is { } enemy)

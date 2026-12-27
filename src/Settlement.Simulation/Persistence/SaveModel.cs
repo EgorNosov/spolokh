@@ -6,6 +6,7 @@ using Settlement.Simulation.Military;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.Threats;
 using Settlement.Simulation.Trade;
+using Settlement.Simulation.World;
 
 namespace Settlement.Simulation.Persistence;
 
@@ -58,6 +59,8 @@ public sealed class WorldData
     public bool HasCouncil { get; set; }
     // Format 30 (day and night).
     public bool StoneWarned { get; set; }
+    // Format 31 (evenings).
+    public EveningFire? EveningFire { get; set; }
     public WeddingDay? Wedding { get; set; }
     public long LastWeddingFeast { get; set; } = -1000;
     public bool Famine { get; set; }
@@ -317,6 +320,10 @@ public sealed class SettlerData
     // Format 30 (sleep).
     public double Rest { get; set; } = 1;
     public double BadDreamsUntil { get; set; }
+    // Format 31 (evenings).
+    public EveningKind? Evening { get; set; }
+    public double EveningAt { get; set; }
+    public long? TavernDay { get; set; }
     public Nickname? Nickname { get; set; }
     public double Temper { get; set; } = 0.65;
 }

@@ -525,6 +525,16 @@ public sealed partial class DefDatabase
         if (old.Lifespan is not [var soonest, var latest] || soonest < old.From || latest < soonest) errors.Add("population: oldAge.lifespan must be [from, to], not before oldAge.from");
         if (new[] { old.WalkSpeed, old.HeavyWork, old.LightWork }.Any(x => x is <= 0 or > 1) || old.Teaching < 1 || old.FadingDays <= 0 || old.Grief is < 0 or > 1
             || old.FarewellTime <= 0 || old.FarewellGrief is < 0 or > 1 || old.CouncilSize < 0 || old.CouncilMood < 0 || old.AgeingShare is <= 0 or > 1 || old.AgeingWarnDays <= 0) errors.Add("population: an oldAge number is out of range");
+        var hours = p.Evening;
+        if (hours.Enabled)
+        {
+            if (hours.From is not [var first, var last] || first <= 0 || last < first || last >= p.Sleep.Bed[0]) errors.Add("population: evening.from must be [from, to] before bedtime");
+            if (hours.Reach <= 0 || hours.TaleReach <= 0 || hours.TavernSeats < 0 || hours.FireWood < 0 || hours.FireWood > p.CarryCapacity || hours.FuelKept < 0 || hours.FireCompany < 1 || hours.FireEveryDays < 1
+                || hours.LastsDays <= 0 || hours.TaleLearning < 1 || hours.Look <= 0 || new[] { hours.OutBelow, hours.DayPleasure, hours.TooHungry }.Concat(hours.Mood.Values).Concat(hours.Leisure.Values).Any(x => x is < 0 or > 1))
+                errors.Add("population: an evening number is out of range");
+            foreach (var key in hours.Mood.Keys.Concat(hours.Leisure.Keys).Where(k => k is not ("supper" or "tavern" or "fire" or "tale")).Distinct()) errors.Add($"population: evening: unknown kind '{key}'");
+            if (s.Resources.All(r => r.Id != hours.Fuel)) errors.Add($"population: evening.fuel: unknown resource '{hours.Fuel}'");
+        }
         var sleep = p.Sleep;
         if (sleep.Bed is not [var soon, var late] || sleep.Wake is not [var early, var lazy] || early < 0 || lazy < early || soon <= lazy || late < soon || late >= 1 || sleep.Spread < 0 || sleep.Spread > early || late + sleep.Spread >= 1)
             errors.Add("population: sleep.bed and sleep.wake must be [from, to] within the evening and the morning");

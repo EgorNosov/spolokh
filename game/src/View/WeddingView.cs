@@ -6,7 +6,7 @@ using Settlement.Presentation.People;
 
 namespace Settlement.Game.View;
 
-/// <summary>One thing set up for a wedding (stage С3): an arch with ribbons, a laid table or a bonfire. Looks only; stands among the people, sorted by depth.</summary>
+/// <summary>One thing set up for a wedding (stage С3): an arch with ribbons, a laid table or a bonfire; the bonfire of an evening (С4) too. Looks only; stands among the people, sorted by depth.</summary>
 public partial class WeddingView : Node2D
 {
     private static readonly Color Wood = new(0.42f, 0.29f, 0.18f), WoodLight = new(0.62f, 0.45f, 0.28f), Cloth = new(0.93f, 0.9f, 0.82f), ClothShade = new(0.76f, 0.72f, 0.64f),
@@ -17,6 +17,8 @@ public partial class WeddingView : Node2D
 
     public WeddingPiece Piece { get; private set; }
     public Vec2 Ground { get; private set; }
+    /// <summary>The wood is laid but not yet lit.</summary>
+    public bool Burning { get => _fire is { Visible: true }; set { if (_fire is not null) _fire.Visible = value; } }
 
     public static WeddingView Create(WeddingPiece piece, Vec2 at)
     {

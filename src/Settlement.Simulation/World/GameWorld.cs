@@ -165,6 +165,8 @@ public sealed class GameWorld
     public bool HasCouncil { get; internal set; }
     /// <summary>The last day with weddings.</summary>
     public WeddingDay? Wedding { get; internal set; }
+    /// <summary>The bonfire people gather by this evening (С4).</summary>
+    public EveningFire? EveningFire { get; internal set; }
     /// <summary>Day of the last wedding everybody celebrated.</summary>
     public long LastWeddingFeast { get; internal set; } = -1000;
     /// <summary>Someone is starving and there is no food in storage.</summary>
