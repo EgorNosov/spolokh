@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 32;
+    public const int FormatVersion = 33;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     public static readonly JsonSerializerOptions Json = new()
@@ -223,6 +223,9 @@ public static class SaveFile
             case 31:
                 // v32 (С4) adds the night watch: enemies and fires of an older game are known to all, and its belfries
                 // (they had no workers, so their limit is 0) stay without a watch until the player appoints one.
+                break;
+            case 32:
+                // v33 (С4) adds night shifts: no workshop of an older game has one.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

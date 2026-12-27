@@ -39,7 +39,7 @@ site/                       сайт гри (звичайні HTML/CSS/JS; сп�
 ```
 dotnet build MedievalSettlement.sln          # збирає й game/
 dotnet test  MedievalSettlement.sln          # unit-тести Core і Simulation
-dotnet run -c Release --project tools/Settlement.Balance -- --seeds=1-40 --styles=careful,slow   # баланс їжі (стиль raider воює, --battles показує штурми; ще --days --start --soil --peaceful --csv --defs)
+dotnet run -c Release --project tools/Settlement.Balance -- --seeds=1-40 --styles=careful,slow   # баланс їжі (стиль raider воює, --battles показує штурми; ще --days --start --soil --peaceful --night --csv --defs)
 GODOT=<шлях> tools/release/build.sh [windows|linux]   # зібрана гра й установник у dist/ (потрібні шаблони експорту й NSIS)
 dotnet run --project tools/Settlement.Pictures -- site site   # оновити сайт і вікі з data/defs (-- wiki site: лише сторінки вікі)
 godot --path game                            # запустити гру

@@ -74,12 +74,14 @@ public enum SettlerActivity
     ListeningToTales,
     KeepingWatch,
     Patrolling,
+    /// <summary>Lights the fire the night shift works by.</summary>
+    LightingUp,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -249,6 +251,8 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     // ----- Day and night (С4) -----
     /// <summary>How rested it is, 0..1.</summary>
     public double Rest { get; set; } = 1;
+    /// <summary>Belongs to the night shift of its workplace.</summary>
+    public bool NightShift { get; set; }
     /// <summary>Sleeps badly after a fright until then (game days).</summary>
     public double BadDreamsUntil { get; set; }
     /// <summary>The last evening spent in company, and when it was (game days).</summary>

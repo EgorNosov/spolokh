@@ -2197,7 +2197,7 @@ public partial class AutoTest : Node
             var hearth = st.Site is null && world.HearthBurns(b.Id, tick);
             var someoneIn = view.PeopleInside(b.Id).Count > 0;
             if (bv.Lit) lit++;
-            if (bv.Lit && (st.Site is not null || st.Fire > 0 || !(hearth || someoneIn))) wrong.Add($"{b.DefId} lit");
+            if (bv.Lit && (st.Site is not null || st.Fire > 0 || !(hearth || someoneIn || st.LightUntil > tick))) wrong.Add($"{b.DefId} lit");
             if (hearth && st.Fire <= 0 && !bv.Lit) wrong.Add($"{b.DefId} with a hearth dark");
         }
         var hearths = world.Buildings.Count(b => world.HearthBurns(b.Id, tick));
@@ -4086,6 +4086,7 @@ public partial class AutoTest : Node
         await CheckSleep(world);
         world.ThreatsEnabled = dangers;
         await CheckWatch(world);
+        await CheckNightWork(world);
         cam.Zoom = zoomBefore;
         await CancelTool();
     }
@@ -4359,6 +4360,59 @@ public partial class AutoTest : Node
         Check("the watch notices the thief", seen, string.Join(" | ", world.EventLog.TakeLast(4).Select(e => e.Text)));
         await StepUntil(() => Theft() is null, ticksPerDay, 5);
         world.ThreatsEnabled = threats;
+    }
+
+    /// <summary>A night shift set up by the button of a workshop: who works, the light in the windows (realism stage С4).</summary>
+    private async Task CheckNightWork(GameWorld world)
+    {
+        var (view, hud, cam) = (_main.WorldView, _main.Hud, _main.Camera);
+        var ticksPerDay = (int)(world.Defs.Calendar.SecondsPerDay * _main.Sim.Clock.TicksPerSecond);
+        double Hour() => world.DayPosition(_main.Sim.GameSeconds);
+        Building? Shed() => world.Buildings.FirstOrDefault(b => b.DefId == "woodshed" && world.IsComplete(b.Id));
+        if (Shed() is null && FindFreeSpot(world, "woodshed", world.Map.StartPosition) is { } at)
+        {
+            cam.CenterOn(Units.ToScreen(at));
+            await Frames(3);
+            await ClickButton("build:woodshed");
+            await ClickWorld(at);
+            await Step();
+            await CancelTool();
+            await StepUntil(() => Shed() is not null, ticksPerDay * 4);
+        }
+        if (Shed() is not { } shop) { Fail("a night shift", $"no woodshed: {string.Join(", ", world.Buildings.Select(b => b.DefId))}"); return; }
+        var state = world.GetState(shop.Id)!;
+        (state.Priority, state.StockLimit, state.Paused, state.WorkerLimit) = (BuildingState.MaxPriority, null, false, 1);
+        await SelectBuilding(world, shop);
+        await WaitFor(() => hud.Buttons["night_shift"].IsVisibleInTree(), 3);
+        Check("a workshop offers a night shift", hud.Buttons["night_shift"].IsVisibleInTree() && !state.NightShift);
+        await ClickButton("night_shift");
+        await Step(20);
+        await WaitFor(() => hud.InfoText.Contains("Нічна зміна: "), 3);
+        Check("the button sets the night shift up", state.NightShift && hud.Buttons["night_shift"].ButtonPressed && hud.InfoText.Contains("Нічна зміна: "), hud.InfoText);
+        Settler? Worker() => state.Workers.Select(world.GetSettler).OfType<Settler>().FirstOrDefault(s => s.NightShift);
+        var works = await StepUntil(() =>
+        {
+            // The stores of this village are not what is tested.
+            if (world.StockTotal("firewood") < 2 * world.SettlerCount + 10) world.Storages().First(x => !world.Defs.Building(x.Building.DefId).FoodOnly).Storage.Add("firewood", 20);
+            if (world.StockTotal("wood") < 20) world.Storages().First(x => !world.Defs.Building(x.Building.DefId).FoodOnly).Storage.Add("wood", 20);
+            if (Worker() is { } s) (s.Disease, s.Wound) = (null, null);
+            return Hour() is > 0.93 or < 0.12 && world.EnemyCount == 0 && Worker() is { } w && NightWorkRules.IsWorking(world, w);
+        }, ticksPerDay * 4, 5);
+        await Frames(20);
+        Check("somebody works there by night", works, $"{Worker()?.Activity} {state.Status} {state.Workers.Count} hour {Hour():0.00}, {string.Join(" | ", world.EventLog.TakeLast(3).Select(e => e.Text))}");
+        Check("the windows of the workshop are lit", view.GetBuildingView(shop.Id) is { Lit: true }, $"until {state.LightUntil}, now {_main.Sim.Clock.CurrentTick}");
+        cam.CenterOn(Units.ToScreen(shop.Position));
+        hud.Visible = false;
+        await Shot("33u_nightwork");
+        hud.Visible = true;
+        await SelectBuilding(world, shop);
+        await WaitFor(() => hud.InfoText.Contains("Нічна зміна: "), 3);
+        if (Worker() is { } on) Check("the panel names the night shift", hud.InfoText.Contains($"Нічна зміна: {on.Name}"), hud.InfoText);
+        await Shot("33v_shift_panel");
+        await ClickButton("night_shift");
+        await Step(20);
+        Check("and dissolves it again", !state.NightShift && Worker() is null);
+        await CancelTool();
     }
 
     /// <summary>A grandfather's last days in bed and his place in the family tree, a nickname (realism stage С3). The test gives him the years and the grandchild, the game does the rest.</summary>

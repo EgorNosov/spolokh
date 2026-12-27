@@ -28,7 +28,7 @@ public static class IdleWatch
         return state.Status switch
         {
             WorkStatus.Ok => state.Workers.Count == 0 || state.Unreachable,
-            WorkStatus.NoDeposits or WorkStatus.StorageFull or WorkStatus.NoInputs or WorkStatus.NoTools or WorkStatus.NoResearch => true,
+            WorkStatus.NoDeposits or WorkStatus.StorageFull or WorkStatus.NoInputs or WorkStatus.NoTools or WorkStatus.NoResearch or WorkStatus.NoLight => true,
             _ => false,
         };
     }

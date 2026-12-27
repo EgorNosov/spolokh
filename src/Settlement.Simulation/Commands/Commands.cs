@@ -209,6 +209,20 @@ public sealed record SetReplantCommand(BuildingId Id, bool Replant) : IGameComma
     }
 }
 
+/// <summary>Sets up or dissolves the night shift of a workshop (С4).</summary>
+public sealed record SetNightShiftCommand(BuildingId Id, bool On) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetBuilding(Id) is not { } b || w.GetState(Id) is not { } state) { c.Reject(this, PlacementError.NotFound); return; }
+        if (!NightWorkRules.Allows(w, w.Defs.Building(b.DefId))) { c.Reject(this, PlacementError.NotAvailable); return; }
+        state.NightShift = On;
+        if (!On && state.Status == WorkStatus.NoLight) state.Status = WorkStatus.Ok;
+        c.Events.Publish(new BuildingSettingsChanged(Id));
+    }
+}
+
 /// <summary>Stops or resumes work in a building (its workers are released while paused).</summary>
 public sealed record SetBuildingPausedCommand(BuildingId Id, bool Paused) : IGameCommand
 {

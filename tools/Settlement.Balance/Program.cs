@@ -2,10 +2,14 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Settlement.Balance;
 using Settlement.Core.Defs;
+using Settlement.Simulation.Commands;
+using Settlement.Simulation.Engine;
+using Settlement.Simulation.Threats;
+using Settlement.Simulation.World;
 
 // Balance check: plays many games by script and prints how the settlements fare.
 //   dotnet run -c Release --project tools/Settlement.Balance -- [--styles=careful,slow] [--seeds=1-40]
-//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--difficulty=hard] [--csv=<file>] [--battles] [--defs=<folder>]
+//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--csv=<file>] [--battles] [--defs=<folder>]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 var options = args.Select(a => a.TrimStart('-').Split('=', 2)).ToDictionary(a => a[0], a => a.Length > 1 ? a[1] : "true");
 string Option(string name, string otherwise) => options.GetValueOrDefault(name, otherwise);
@@ -19,9 +23,26 @@ var range = Option("seeds", "1-20").Split('-').Select(int.Parse).ToArray();
 var styles = Option("styles", "careful,slow,careless,fast").Split(',').Select(n => PlayStyle.All.First(s => s.Name == n)).ToList();
 var games = (from s in styles from seed in Enumerable.Range(range[0], range[^1] - range[0] + 1) select (Style: s, Seed: (ulong)seed)).ToList();
 
+// --night: every workshop works by night too once the village has 16 people; tells how often that ends in a fire.
+var night = options.ContainsKey("night");
+int fires = 0, nights = 0;
+var read = new ConcurrentDictionary<GameSimulation, long>(); // the last line of each game's history already counted
+void NightShifts(GameSimulation sim)
+{
+    var w = sim.World;
+    foreach (var b in w.Buildings.Where(b => w.IsComplete(b.Id) && NightWorkRules.Allows(w, defs.Building(b.DefId))))
+    {
+        if (w.GetState(b.Id)!.NightShift != w.SettlerCount >= 16) sim.Enqueue(new SetNightShiftCommand(b.Id, w.SettlerCount >= 16));
+        if (w.Settlers.Any(s => s.NightShift && s.Workplace == b.Id)) Interlocked.Increment(ref nights);
+    }
+    var last = read.GetValueOrDefault(sim, -1);
+    Interlocked.Add(ref fires, w.EventLog.Count(e => e.Serial > last && e.EventId == LogEntry.NightWorkFire));
+    if (w.EventLog.Count > 0) read[sim] = w.EventLog[^1].Serial;
+}
+
 var results = new ConcurrentBag<BalanceResult>();
 Parallel.ForEach(Partitioner.Create(games, EnumerablePartitionerOptions.NoBuffering), new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
-    g => results.Add(BalanceRun.Play(defs, g.Seed, g.Style, days, threats: !options.ContainsKey("peaceful"), difficulty: options.GetValueOrDefault("difficulty"))));
+    g => results.Add(BalanceRun.Play(defs, g.Seed, g.Style, days, threats: !options.ContainsKey("peaceful"), eachDay: night ? NightShifts : null, difficulty: options.GetValueOrDefault("difficulty"))));
 
 var marks = new[] { 24, 36, 48, 62, 96, 144 }.Where(d => d <= days).ToList();
 Console.WriteLine($"{"style",-9} {"n",3}  {"gone",4} {"<8",3} {">=8",4} {">=20",4}  {"most",4} {"deaths",6} {"starved",7} {"hungry d.",9} {"after 3 d.",10} {"food work",9}  median people on day {string.Join("/", marks)}  births  children  died old  journeymen/masters/families on day {string.Join("/", marks.Where(d => d >= 48))}");
@@ -44,6 +65,8 @@ foreach (var style in styles.Where(s => s.UnderArms > 0))
         + $"loot {war.Average(x => x.Loot):0} coins: {war.Average(x => x.LootPerDayAway):0.0} per soldier-day away, {war.Average(x => x.LootPerSoldierDay):0.0} per soldier-day of service; made at home {war.Average(x => x.MadePerPersonDay):0.0} per person-day");
     if (options.ContainsKey("battles")) foreach (var x in r) Console.WriteLine($"  seed {x.Seed}: " + string.Join("\n    ", x.Battles));
 }
+
+if (night) Console.WriteLine($"night shifts: {nights} workshop-nights, {fires} fires");
 
 if (options.TryGetValue("csv", out var file))
     File.WriteAllLines(file, results.OrderBy(r => r.Style, StringComparer.Ordinal).ThenBy(r => r.Seed)

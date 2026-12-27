@@ -502,6 +502,8 @@ Persistence: Snapshot, SaveFile, SaveStore
   а вид вечора — його `Activity`. Вогнище — `GameWorld.EveningFire`, гасить його `EveningSystem`. Збереження — формат 31.
 * **Нічна сторожа** (С4): `GameWorld.Night` (години сну) і таємниці `Raid.Unseen`, `BuildingState.FireUnseen` веде `WatchSystem`, він іде перед `EventSystem`. Хто як далеко бачить — чисті правила `World/WatchRules`.
   Усе, що реагує на ворога (дзвін, схованки, солдати, вежі, пожежники, рядок тривоги), питає спершу, чи його помітили; рендер показує ворога завжди. Що сталося непоміченим, пишуть у літопис лише тоді, коли його помітили.
+* **Нічна зміна** (С4): `BuildingState.NightShift` вмикає гравець, `Settler.NightShift` розподіляє `LaborSystem` (спершу денні місця). Чисті правила — `World/NightWorkRules`, світло — `BuildingState.LightUntil`,
+  ризик пожежі рахує `NightWorkSystem` окремим потоком RNG. Хто спить удень, каже `SleepRules.SleepsByDay` (сторожа й нічні зміни). Збереження — формат 33.
 * **Вдача нових фракцій** (Ф5) — прапорці в даних: `merciful` (лікар, біженці), `horde` (щорічний відкуп), `brigands`
   (крадіжки; подія з `"brigands": true` у `threats.json` належить їм), `trades: false`. Щоденне — `DealSystem` з окремим потоком RNG,
   загін орди — `Journey` виду `Band` (набіг без війни). Рівень, до якого тяжіє ставлення, — `DiplomacyRules.Temper` (вдача + родич).

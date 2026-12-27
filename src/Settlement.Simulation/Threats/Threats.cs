@@ -21,6 +21,8 @@ public sealed record LogEntry(long Day, string EventId, string Text)
     public const string Theft = "theft";
     /// <summary>A fire noticed by night.</summary>
     public const string NightFire = "nightFire";
+    /// <summary>A workshop set alight by its night shift.</summary>
+    public const string NightWorkFire = "nightWorkFire";
     /// <summary>Beginning of the id of a raid by a faction at war; the faction follows.</summary>
     public const string War = "war_";
 

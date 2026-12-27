@@ -159,6 +159,7 @@ public static class BuildingText
         foreach (var made in w.ProductsOf(def))
             if (w.AutoLimitOf(b.Id, made) is { } auto) text.AppendLine($"Тримає запас на кілька днів, щоб не псувався: {defs.Resource(made).Name.ToLowerInvariant()} {auto}");
         if (def.ToolsRequired) text.AppendLine("Потрібні інструменти");
+        if (NightWorkText.Of(w, b.Id) is { Length: > 0 } shift) text.AppendLine(shift);
         var products = string.Join(", ", w.ProductsOf(def).Select(r => $"{defs.Resource(r).Name} {w.StockTotal(r)}"));
         if (products.Length > 0) text.AppendLine($"На складах: {products}");
         if (def.Farming is { } farming)

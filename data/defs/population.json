@@ -65,6 +65,11 @@
     "taleLearning": 1.3,       // lessons of the next day are worth so much more to a child who heard a tale
     "look": 2                  // seconds between two looks about
   },
+  // Night shifts (stage С4) in the workshops marked "nightShift", where the player asks for one: as many workers more, who
+  // sleep by day and work from the evening to the morning. "wood" of the "fuel" gives light for "lightDays" of a day;
+  // "fuelKept" a person stays in the stores for the homes. A worker sets the workshop on fire with "firePerDay" in a whole
+  // day of such work, "tiredFire" times as often when it can hardly stand.
+  "nightWork": { "fuel": "firewood", "wood": 3, "lightDays": 0.45, "fuelKept": 2, "workSpeed": 0.8, "firePerDay": 0.04, "tiredFire": 4 },
   // Old age (stage С3). From "from" on people walk and work slower, evenly down to these speeds at "full" years.
   // Trades marked "light" in skills.json suit them; the old are given such work first and take no arms.
   "oldAge": {

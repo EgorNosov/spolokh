@@ -1,5 +1,6 @@
 using Godot;
 using Settlement.Game.Bridge;
+using Settlement.Presentation.Interface;
 using Settlement.Simulation.Buildings;
 using Settlement.Simulation.Commands;
 using Settlement.Simulation.Population;
@@ -102,6 +103,9 @@ public sealed partial class SelectionPanel : HudPanel
             "Де зрубано останнє дерево, лісоруб садить нові: за пів року там знову ліс");
         plant.ToggleMode = true;
         Buttons["replant"].Visible = false;
+        var shift = AddButton(actionRow, "night_shift", "Нічна зміна", () => Labour((id, s) => new SetNightShiftCommand(id, !s.NightShift)));
+        shift.ToggleMode = true;
+        shift.Visible = false;
         AddButton(actionRow, "crop_next", "Інша культура", NextCrop);
         var rest = AddButton(actionRow, "field_rest", "Під пар", () =>
         {
@@ -320,6 +324,7 @@ public sealed partial class SelectionPanel : HudPanel
         Buttons["field_rest"].Visible = false;
         Buttons["limit_auto"].Visible = false;
         Buttons["replant"].Visible = false;
+        Buttons["night_shift"].Visible = false;
         _trainButtons.Visible = false;
         _soldierButtons.Visible = soldier;
     }
@@ -332,7 +337,7 @@ public sealed partial class SelectionPanel : HudPanel
         var def = defs.Building(b.DefId);
         Show(InfoOf(w, id)!);
         _priority.Text = $"{state.Priority}/{BuildingState.MaxPriority}";
-        _workers.Text = $"{state.Workers.Count}/{state.WorkerLimit} (місць {w.WorkersOf(id)})";
+        _workers.Text = NightWorkText.Workers(w, id);
         _limit.Text = state.AutoLimit ? "авто" : state.StockLimit is { } most ? most.ToString() : "немає";
         _soldierButtons.Visible = false;
         ShowButtons(move: state.Site is not null, demolish: true, labour: state.Site is null && w.WorkersOf(id) > 0);
@@ -342,6 +347,9 @@ public sealed partial class SelectionPanel : HudPanel
         Buttons["limit_auto"].TooltipText = def.Farming is not null ? "Ферма сама рахує, скільки їжі посіяти до нового врожаю" : "Тримає запас на кілька днів, щоб їжа не псувалася";
         Buttons["replant"].Visible = state.Site is null && def.Harvest is { } cut && defs.WorldGen.Deposits.Any(x => x.Resource == cut.Resource && x.RegrowDays > 0);
         Buttons["replant"].SetPressedNoSignal(state.Replant);
+        Buttons["night_shift"].Visible = state.Site is null && NightWorkRules.Allows(w, def);
+        Buttons["night_shift"].SetPressedNoSignal(state.NightShift);
+        Buttons["night_shift"].TooltipText = NightWorkText.Hint(defs);
         var upgrade = w.CheckUpgrade(id);
         Buttons["upgrade"].Visible = upgrade is UpgradeError.None or UpgradeError.Locked;
         Buttons["upgrade"].Disabled = upgrade != UpgradeError.None;

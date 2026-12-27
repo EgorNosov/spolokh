@@ -25,9 +25,12 @@ public static class SleepRules
         var (bed, wake) = Hours(w, seconds);
         var habit = Habit(w, s);
         var now = w.DayPosition(seconds);
-        if (WatchRules.Keeps(w, s)) return now >= wake + habit && now < wake + habit + (1 - bed + wake); // the watch sleeps by day
+        if (SleepsByDay(w, s)) return now >= wake + habit && now < wake + habit + (1 - bed + wake);
         return now >= bed + habit || now < wake + habit;
     }
+
+    /// <summary>The watch and the night shifts.</summary>
+    public static bool SleepsByDay(GameWorld w, Settler s) => WatchRules.Keeps(w, s) || NightWorkRules.Keeps(w, s);
 
     /// <summary>How much sooner or later than the others somebody keeps the hours of the day.</summary>
     public static double Habit(GameWorld w, Settler s) => Settings(w).Spread * (2 * BirthRoll.Unit(w.Seed, s.Id.Value, 0x5_1EE_0001UL) - 1);
@@ -98,5 +101,5 @@ public static class SleepRules
 
     /// <summary>Those who began this day without having slept enough.</summary>
     public static List<Settler> Sleepless(GameWorld w) =>
-        Settings(w).Enabled ? [.. w.Settlers.Where(s => !s.Nursed && !LiesDown(s) && !WatchRules.Keeps(w, s) && s is not { Soldier.OnDuty: true } && s.Rest < Settings(w).GoodMorning)] : [];
+        Settings(w).Enabled ? [.. w.Settlers.Where(s => !s.Nursed && !LiesDown(s) && !SleepsByDay(w, s) && s is not { Soldier.OnDuty: true } && s.Rest < Settings(w).GoodMorning)] : [];
 }

@@ -176,7 +176,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
         // Pleasures wait for the evening, unless they are badly missed; in the evening it is seen what company there is.
         var evening = EveningRules.Settings(c.World);
         var free = EveningRules.IsEvening(c.World, s, seconds);
-        double Threshold(NeedDef need) => !evening.Enabled ? need.SeekBelow
+        // Those who sleep by day have no evening: they amuse themselves before their work.
+        var ownTime = NightWorkRules.Keeps(c.World, s) && !NightWorkRules.IsShift(c.World, seconds);
+        double Threshold(NeedDef need) => !evening.Enabled || ownTime ? need.SeekBelow
             : need.Kind == NeedKind.Visit && !need.Vital ? free ? 0 : Math.Min(need.SeekBelow, evening.DayPleasure)
             : free && need.Id == c.World.Defs.NeedSettings.FoodNeed && s.Home is not null ? Math.Min(need.SeekBelow, evening.TooHungry) : need.SeekBelow;
         var order = Enumerable.Range(0, needs.Count)
@@ -267,6 +269,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (state.Paused || w.IsStockLimitReached(workplaceId)) { Wait(c, s, SettlerActivity.Waiting); return; }
 
         if (def.Alarm is not null) { PlanWatch(c, s, building); return; }
+
+        if (NightWorkRules.Keeps(w, s) && PlanNightWork(c, s, building, state)) return;
 
         // Tools: required ones are a must; elsewhere a worker takes one if any are spare.
         if (!s.HasTools && (def.Harvest is not null || def.Farming is not null || w.Defs.RecipeFor(def.Id) is not null))
@@ -1186,6 +1190,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Sleep => ExecuteSleep(c, s, step),
             StepKind.SpendEvening => (step.Building is null || AtBuilding(c, s, step)) && ExecuteEvening(c, s, step),
             StepKind.Kindle => ExecuteKindle(c, s, step),
+            StepKind.LightUp => AtBuilding(c, s, step) && ExecuteLightUp(c, s, step),
             StepKind.BringWater => AtBuilding(c, s, step) && ExecuteBringWater(c.World, s, step),
             StepKind.Tend => AtBuilding(c, s, step) && ExecuteTend(c, s, step),
             StepKind.Learn => AtBuilding(c, s, step) && ExecuteLearn(c, s, step),
@@ -1259,7 +1264,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
     private static double WorkProgress(SimContext c, Settler s, BuildingId? workplace)
     {
         var w = c.World;
-        var speed = SleepRules.Pace(w, s) * (workplace is { } wp ? w.WorkSpeedOf(wp) : 1) * w.RaceWorkFactor(s.RaceId, workplace) * DealRules.WorkFactor(w, workplace) * DealRules.CraftFactor(w, s, workplace) * SkillRules.SpeedFactor(w, s, workplace);
+        var speed = SleepRules.Pace(w, s) * (workplace is { } wp ? w.WorkSpeedOf(wp) : 1) * w.RaceWorkFactor(s.RaceId, workplace) * DealRules.WorkFactor(w, workplace) * DealRules.CraftFactor(w, s, workplace) * SkillRules.SpeedFactor(w, s, workplace) * NightWorkRules.WorkSpeed(w, s);
         Practise(c, s, workplace);
         if (s.HasTools)
         {

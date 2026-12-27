@@ -105,6 +105,8 @@ public sealed record BuildingDef
     /// <summary>Builder-seconds of work after all materials are delivered.</summary>
     public double BuildWork { get; init; }
     public int Workers { get; init; }
+    /// <summary>A workshop that may work by night too (С4), with as many people more.</summary>
+    public bool NightShift { get; init; }
     public int StorageCapacity { get; init; }
     /// <summary>The store takes food only (stage С1).</summary>
     public bool FoodOnly { get; init; }
@@ -351,6 +353,7 @@ public sealed record PopulationSettings
     public OldAgeSettings OldAge { get; init; } = new() { Enabled = false };
     public SleepSettings Sleep { get; init; } = new() { Enabled = false };
     public EveningSettings Evening { get; init; } = new() { Enabled = false };
+    public NightWorkSettings NightWork { get; init; } = new() { Enabled = false };
     public List<NicknameDef> Nicknames { get; init; } = [];
     /// <summary>How much of the difference between today's mood and somebody's temper stays in the temper each day.</summary>
     public double TemperPace { get; init; } = 0.1;
@@ -467,6 +470,23 @@ public sealed record SleepSettings
     public double GoodMorning { get; init; } = 0.7;
     public double WarnShare { get; init; } = 0.3;
     public int WarnDays { get; init; } = 8;
+}
+
+/// <summary>Work by the light of a fire (realism stage С4): a second shift in the workshops the player chooses.</summary>
+public sealed record NightWorkSettings
+{
+    public bool Enabled { get; init; } = true;
+    /// <summary>What gives light: so much of it burns for so many days (a part of one).</summary>
+    public string Fuel { get; init; } = "firewood";
+    public int Wood { get; init; } = 1;
+    public double LightDays { get; init; } = 0.2;
+    /// <summary>So much a person stays in the stores for the homes: with less nobody works by night.</summary>
+    public double FuelKept { get; init; }
+    /// <summary>Work speed compared with the day's.</summary>
+    public double WorkSpeed { get; init; } = 1;
+    /// <summary>Chance that a worker sets the workshop on fire in a whole day of such work, and how many times greater it is for one who can hardly stand.</summary>
+    public double FirePerDay { get; init; }
+    public double TiredFire { get; init; } = 1;
 }
 
 /// <summary>A nickname people may get (population.json); what earns it is told by the id.</summary>

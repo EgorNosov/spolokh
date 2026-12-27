@@ -207,6 +207,8 @@ public sealed class BuildingData
     /// <summary>Since v9: the farm reckons its own limit.</summary>
     public bool AutoLimit { get; set; }
     public bool Replant { get; set; }
+    public bool NightShift { get; set; }
+    public long LightUntil { get; set; }
     /// <summary>Missing in saves before stage R9c: normal.</summary>
     public Buildings.RepairPriority RepairPriority { get; set; } = Buildings.RepairPriority.Normal;
 }
@@ -323,6 +325,7 @@ public sealed class SettlerData
     public List<int>? Farewells { get; set; }
     public Heirloom? Heirloom { get; set; }
     // Format 30 (sleep).
+    public bool NightShift { get; set; }
     public double Rest { get; set; } = 1;
     public double BadDreamsUntil { get; set; }
     // Format 31 (evenings).

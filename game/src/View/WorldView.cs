@@ -415,7 +415,7 @@ public partial class WorldView : Node2D
             // someone inside (or a garrison) or the hearth burning, smoke over a burning hearth,
             // pools of light in front of lit doors and around fires.
             var hearth = state.Site is null && world.HearthBurns(b.Id, tick);
-            view.Lit = WindowsEnabled && state.Site is null && state.Fire <= 0 && (hearth || state.Garrison.Count > 0 || _occupied.Contains(b.Id) || ForcedLit.Contains(b.Id));
+            view.Lit = WindowsEnabled && state.Site is null && state.Fire <= 0 && (hearth || state.LightUntil > tick || state.Garrison.Count > 0 || _occupied.Contains(b.Id) || ForcedLit.Contains(b.Id));
             if (SmokeEnabled && hearth && state.Fire <= 0)
                 foreach (var top in view.ChimneyTops) _smoke.Add(top, (ulong)b.Id.Value);
             if (small && view.Lit) _lightPools.Add(_visuals.Light.Pool(LightKind.Window, view.Doorstep, 1, (ulong)b.Id.Value));

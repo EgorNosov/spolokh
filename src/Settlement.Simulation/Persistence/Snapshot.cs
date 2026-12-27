@@ -226,7 +226,7 @@ public static class Snapshot
         Paused = s.Paused,
         StockLimit = s.StockLimit,
         AutoLimit = s.AutoLimit,
-        Replant = s.Replant,
+        Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil,
         RepairPriority = s.RepairPriority,
     };
 
@@ -319,7 +319,7 @@ public static class Snapshot
         FadesUntil = s.FadesUntil,
         Farewells = s.Farewells.Count > 0 ? [.. s.Farewells] : null,
         Heirloom = s.Heirloom,
-        Rest = s.Rest,
+        Rest = s.Rest, NightShift = s.NightShift,
         BadDreamsUntil = s.BadDreamsUntil,
         Evening = s.Evening,
         EveningAt = s.EveningAt,
@@ -420,7 +420,7 @@ public static class Snapshot
                 Paused = b.Paused,
                 StockLimit = b.StockLimit,
                 AutoLimit = b.AutoLimit,
-                Replant = b.Replant,
+                Replant = b.Replant, NightShift = b.NightShift, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil,
                 RepairPriority = Enum.IsDefined(b.RepairPriority) ? b.RepairPriority : throw new InvalidDataException("Repair priority out of range."),
             };
             // Saved when storehouses were smaller: as big as the rules say now. Never smaller than saved (creative mode).
@@ -528,7 +528,7 @@ public static class Snapshot
                 FadesUntil = x.FadesUntil,
                 Farewells = [.. x.Farewells ?? []],
                 Heirloom = x.Heirloom,
-                Rest = x.Rest,
+                Rest = x.Rest, NightShift = x.NightShift,
                 BadDreamsUntil = x.BadDreamsUntil,
                 Evening = x.Evening,
                 EveningAt = x.EveningAt,

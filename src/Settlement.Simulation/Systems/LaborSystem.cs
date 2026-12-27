@@ -38,7 +38,7 @@ public sealed class LaborSystem : ISimulationSystem
             else if (limitReached) state.Status = WorkStatus.StockLimitReached;
             else if (state.Status is WorkStatus.Paused or WorkStatus.StockLimitReached) state.Status = WorkStatus.Ok;
 
-            var wanted = state.Paused || limitReached ? 0 : Math.Clamp(state.WorkerLimit, 0, maxWorkers);
+            var wanted = state.Paused || limitReached ? 0 : NightWorkRules.Places(w, b.Id, Math.Clamp(state.WorkerLimit, 0, maxWorkers));
             // Nothing to work on: keep a single worker who notices when that changes.
             if (state.Status is WorkStatus.NoDeposits or WorkStatus.NoInputs or WorkStatus.NoTools or WorkStatus.StorageFull
                 or WorkStatus.OutOfSeason or WorkStatus.NoFieldWork or WorkStatus.NoResearch or WorkStatus.NoPatients)
@@ -95,6 +95,25 @@ public sealed class LaborSystem : ISimulationSystem
         }
         MastersFirst(w, demand);
         LightWorkForTheOld(w, demand);
+        Shifts(w);
+    }
+
+    // ----- 6. The day's places fill first, whoever comes beyond them works by night; the old and the mothers of babies last -----
+    private static void Shifts(GameWorld w)
+    {
+        foreach (var s in w.Settlers)
+            if (s.NightShift && !NightWorkRules.Keeps(w, s)) s.NightShift = false;
+        foreach (var b in w.Buildings)
+        {
+            if (!NightWorkRules.IsOn(w, b.Id)) continue;
+            var state = w.GetState(b.Id)!;
+            var people = state.Workers.Select(w.GetSettler).OfType<Settler>().ToList();
+            var wanted = Math.Max(0, people.Count - Math.Min(state.WorkerLimit, w.WorkersOf(b.Id)));
+            bool Better(Settler s) => !AgeRules.IsOld(w, s) && !w.Settlers.Any(o => o.Nursed && o.Mother == s.Id.Value);
+            foreach (var s in people.Where(s => s.NightShift).OrderBy(Better).Take(people.Count(s => s.NightShift) - wanted)) s.NightShift = false;
+            // The newest first: they have no habits here yet.
+            foreach (var s in people.AsEnumerable().Reverse().Where(s => !s.NightShift).OrderByDescending(Better).Take(wanted - people.Count(s => s.NightShift)).ToList()) s.NightShift = true;
+        }
     }
 
     // ----- 5. An old one without work, or with heavy work it is no master of, changes places with a younger novice at light work -----

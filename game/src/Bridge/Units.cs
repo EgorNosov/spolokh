@@ -77,6 +77,7 @@ public static class Units
         SettlerActivity.AtTheTavern => "вечір у таверні",
         SettlerActivity.ByTheFire => "сидить біля вогнища",
         SettlerActivity.Kindling => "розпалює вогнище",
+        SettlerActivity.LightingUp => "розпалює вогонь у майстерні",
         SettlerActivity.TellingTales => "розповідає казки",
         SettlerActivity.ListeningToTales => "слухає казку",
         SettlerActivity.KeepingWatch => "вартує біля дзвона",
@@ -180,6 +181,7 @@ public static class Units
         WorkStatus.OutOfSeason => "не сезон",
         WorkStatus.NoFieldWork => "на полях немає роботи",
         WorkStatus.NoResearch => "не вибрано дослідження",
+        WorkStatus.NoLight => "нічній зміні немає чим світити",
         _ => status.ToString(),
     };
 

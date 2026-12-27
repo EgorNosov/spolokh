@@ -30,6 +30,8 @@ public enum WorkStatus
     NoResearch,
     /// <summary>Healer: nobody is sick.</summary>
     NoPatients,
+    /// <summary>The night shift has no wood to spare for light.</summary>
+    NoLight,
 }
 
 /// <summary>Runtime state of a building, kept apart from its immutable placement record.</summary>
@@ -73,6 +75,8 @@ public sealed class BuildingState
     public bool FireUnseen { get; set; }
     /// <summary>Tick until which the hearth burns (fuel used at home, stage R8: smoke and glow only); 0 = cold.</summary>
     public long HearthUntil { get; set; }
+    /// <summary>Tick until which the night shift has light (С4).</summary>
+    public long LightUntil { get; set; }
     /// <summary>Soldiers inside a tower.</summary>
     public List<SettlerId> Garrison { get; } = [];
     public double DefenseCooldown { get; set; }
@@ -85,6 +89,8 @@ public sealed class BuildingState
     /// <summary>How many of the building's job slots may be filled.</summary>
     public int WorkerLimit { get; set; }
     public bool Paused { get; set; }
+    /// <summary>A second set of workers comes for the night (С4).</summary>
+    public bool NightShift { get; set; }
     /// <summary>Workers stop when the settlement holds this much of the product. Null = no limit.</summary>
     public int? StockLimit { get; set; }
     /// <summary>A farm sows food crops by what the settlement needs, not by <see cref="StockLimit"/>, until the player sets one.</summary>

@@ -535,6 +535,14 @@ public sealed partial class DefDatabase
             foreach (var key in hours.Mood.Keys.Concat(hours.Leisure.Keys).Where(k => k is not ("supper" or "tavern" or "fire" or "tale")).Distinct()) errors.Add($"population: evening: unknown kind '{key}'");
             if (s.Resources.All(r => r.Id != hours.Fuel)) errors.Add($"population: evening.fuel: unknown resource '{hours.Fuel}'");
         }
+        var shift = p.NightWork;
+        if (shift.Enabled)
+        {
+            if (shift.Wood < 1 || shift.Wood > p.CarryCapacity || shift.LightDays is <= 0 or > 1 || shift.FuelKept < 0 || shift.WorkSpeed is <= 0 or > 1 || shift.FirePerDay is < 0 or > 1 || shift.TiredFire < 1)
+                errors.Add("population: a nightWork number is out of range");
+            if (s.Resources.All(r => r.Id != shift.Fuel)) errors.Add($"population: nightWork.fuel: unknown resource '{shift.Fuel}'");
+            foreach (var b in s.Buildings.Where(b => b.NightShift && s.Recipes.All(r => r.Building != b.Id))) errors.Add($"building '{b.Id}': only a workshop with a recipe can have a nightShift");
+        }
         var sleep = p.Sleep;
         if (sleep.Bed is not [var soon, var late] || sleep.Wake is not [var early, var lazy] || early < 0 || lazy < early || soon <= lazy || late < soon || late >= 1 || sleep.Spread < 0 || sleep.Spread > early || late + sleep.Spread >= 1)
             errors.Add("population: sleep.bed and sleep.wake must be [from, to] within the evening and the morning");
