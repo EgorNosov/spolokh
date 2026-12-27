@@ -8,7 +8,7 @@ namespace Settlement.Presentation.Sound;
 public static class SoundSynth
 {
     public const int Rate = 22050;
-    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell"];
+    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell", "song"];
 
     /// <summary>Mono samples −1..1.</summary>
     public static float[] Make(string name) => name switch
@@ -19,6 +19,7 @@ public static class SoundSynth
         "chime" => Chime(),
         "rooster" => Rooster(),
         "cowbell" => Cowbell(),
+        "song" => Song(),
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "no such synth"),
     };
 
@@ -123,6 +124,55 @@ public static class SoundSynth
             }
         }
         return Finish(x, 0.6);
+    }
+
+    /// <summary>A slow song without words, hummed by the fire: women lead, men join on the second line, an octave and a third below.</summary>
+    private static float[] Song()
+    {
+        // (steps of the natural minor above A3, beats); two lines of eight bars in all, the last note runs into the first.
+        (int Step, double Beats)[] tune =
+        [
+            (0, 1), (2, 1), (4, 2), (4, 1), (5, 1), (4, 2), (3, 1), (4, 1), (2, 1), (1, 1), (0, 3), (-9, 1),
+            (4, 1), (4, 1), (7, 2), (6, 1), (5, 1), (4, 2), (3, 1), (2, 1), (1, 1), (2, 0.5), (1, 0.5), (0, 3), (-9, 1),
+        ];
+        const double beat = 0.62;
+        double Pitch(int step) => 220 * Math.Pow(2, (new[] { 0, 2, 3, 5, 7, 8, 10 }[(step % 7 + 7) % 7] + 12 * (int)Math.Floor(step / 7.0)) / 12.0);
+        // Each voice: how much lower it sings, its loudness, how it drifts and trembles, when it comes in (notes).
+        (int Down, double Octave, double Loud, double Drift, double Late, int From)[] voices =
+            [(0, 1, 1, 1.0, 0, 0), (0, 1, 0.6, 1.006, 0.03, 0), (2, 1, 0.55, 0.997, 0.05, 12), (0, 0.5, 0.8, 0.995, 0.04, 12), (0, 0.5, 0.5, 1.004, 0.07, 4)];
+        return Loop(tune.Sum(t => t.Beats) * beat, (n, extra) =>
+        {
+            var x = new double[n + extra];
+            var voice = 0;
+            foreach (var (down, octave, loud, drift, late, from) in voices)
+            {
+                voice++;
+                var start = late;
+                var phase = 0.0;
+                var (oh, open) = (new Resonator(), new Resonator());
+                for (var k = 0; k < tune.Length; k++)
+                {
+                    var (step, beats) = tune[k];
+                    var length = beats * beat;
+                    var hertz = Pitch(step - down) * octave * drift;
+                    for (var i = 0; i < (int)(length * Rate); i++)
+                    {
+                        var at = (int)(start * Rate) + i;
+                        if (at >= x.Length) break;
+                        var t = (double)i / Rate;
+                        phase += hertz * (1 + 0.006 * Math.Sin(Math.Tau * (4.6 + 0.3 * voice) * t) * Math.Min(1, t * 2)) / Rate;
+                        // A throat gives many overtones; the mouth, an "o", keeps the low ones.
+                        double tone = 0;
+                        for (var h = 1; h <= 6; h++) tone += Math.Sin(Math.Tau * h * phase) / (h * h * 0.7);
+                        var swell = Math.Min(1, t / 0.09) * Math.Min(1, (length - t) / 0.12) * (0.8 + 0.2 * Math.Sin(Math.PI * t / length));
+                        var sung = step == -9 || k < from ? 0 : tone * swell * loud;
+                        x[at] += 0.6 * sung + 0.5 * oh.Pass(sung, 430, 3) + 0.25 * open.Pass(sung, 880, 4);
+                    }
+                    start += length;
+                }
+            }
+            return x;
+        }, 0.5);
     }
 
     /// <summary>Two plucked strings, a fifth apart.</summary>

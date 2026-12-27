@@ -315,9 +315,13 @@ public static class FoodOutlookRules
             var days = w.Stats.History.Where(d => !defs.Seasons[defs.SeasonIndexOfDay(d.Day)].BlockedHarvest.Contains(r.Id))
                 .TakeLast(defs.NeedSettings.Outlook.PaceDays).ToList();
             if (days.Count == 0) continue;
-            var left = places.Sum(b => defs.Building(b.DefId).Harvest is { Hunting: true } hunt ? WildlifeRules.Around(w, b.Position, hunt.Radius).Stock : DepositsAround(w, b, i));
+            var left = places.Sum(b => defs.Building(b.DefId).Harvest is { } hunt && (hunt.Hunting || hunt.Fishing) ? WildlifeRules.Around(w, b.Position, hunt.Radius, hunt.Fishing ? WildlifeRules.Fish(w) : null).Stock : DepositsAround(w, b, i));
             yield return (worth * days.Average(d => d.Produced.GetValueOrDefault(r.Id)), worth * left, r.Id);
         }
+        // Milk as long as the cows give it, when somebody milks them.
+        var milk = defs.Livestock.Milk.Resource;
+        if (defs.FoodWorth(milk) is > 0 and var each && w.Stats.History.TakeLast(defs.NeedSettings.Outlook.PaceDays).Any(d => d.Produced.GetValueOrDefault(milk) > 0)
+            && HerdGoods.MilkToCome(w, w.Day) is { PerDay: > 0 } cows) yield return (each * cows.PerDay, each * cows.Left, milk);
     }
 
     private static int DepositsAround(GameWorld w, Building b, int resource)

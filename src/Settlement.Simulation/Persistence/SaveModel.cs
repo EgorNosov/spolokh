@@ -93,6 +93,7 @@ public sealed class WorldData
     public int? TutorialStep { get; set; }
     /// <summary>Game of the forests (v34); empty in older games: it is reckoned anew.</summary>
     public WildlifeData Wildlife { get; set; } = new();
+    public WildlifeData Fish { get; set; } = new();
     /// <summary>Cows, sheep, grass and the wandering herder (v35); empty in older games.</summary>
     public LivestockData Livestock { get; set; } = new();
 
@@ -215,6 +216,8 @@ public sealed class BuildingData
     public int? StockLimit { get; set; }
     /// <summary>Since v9: the farm reckons its own limit.</summary>
     public bool AutoLimit { get; set; }
+    /// <summary>Format 37: heads of a kind a pen keeps.</summary>
+    public SortedDictionary<string, int>? Keep { get; set; }
     public bool Replant { get; set; }
     public bool NightShift { get; set; }
     public long LightUntil { get; set; }
@@ -303,6 +306,8 @@ public sealed class SettlerData
     // Format 22 (ideas after С2).
     public int? Carrier { get; set; }
     public long? MemorialDay { get; set; }
+    /// <summary>Format 37: warm clothes.</summary>
+    public string? Wears { get; set; }
     // Format 23 (realism С3): null in older games, see Snapshot.
     public Sex? Sex { get; set; }
     public double? Born { get; set; }
@@ -546,6 +551,10 @@ public sealed class LivestockData
     public SortedDictionary<int, Pasture> Pastures { get; set; } = [];
     public DroverData? Drover { get; set; }
     public SortedDictionary<int, double> Nibbled { get; set; } = [];
+    public List<CockData> Cocks { get; set; } = [];
+    public int NextCock { get; set; } = 1;
+    public int HayRotted { get; set; }
+    public long TolokaDay { get; set; } = -1;
     public double HorsesAte { get; set; }
     public double HorsesHungry { get; set; }
     public long LastDroverYear { get; set; } = -1;
@@ -555,6 +564,15 @@ public sealed class LivestockData
     public double[] Grass { get; set; } = [];
     public double[] Room { get; set; } = [];
     public long Day { get; set; } = -1;
+}
+
+public sealed class CockData
+{
+    public int Id { get; set; }
+    public Vec2 Place { get; set; }
+    public int Amount { get; set; }
+    public double Dry { get; set; }
+    public double Rotten { get; set; }
 }
 
 public sealed class AnimalData
@@ -572,6 +590,9 @@ public sealed class AnimalData
     public double Health { get; set; }
     public double? Due { get; set; }
     public int Young { get; set; }
+    public double MilkUntil { get; set; }
+    public double Milk { get; set; }
+    public double Fleece { get; set; }
     public AnimalActivity Activity { get; set; }
     public double Timer { get; set; }
     public List<Vec2>? Path { get; set; }

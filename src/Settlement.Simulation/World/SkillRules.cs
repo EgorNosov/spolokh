@@ -39,7 +39,7 @@ public static class SkillRules
     public static double SpeedFactor(GameWorld w, Settler s, BuildingId? at) =>
         Of(w, at) is { } skill ? Speed(w, Level(w, s, skill.Id)) * (at is { } id && MakesGoods(w, id) ? 1 : 1 + SecretBonus(w, s, at)) : 1;
 
-    private static bool MakesGoods(GameWorld w, BuildingId at) => w.GetBuilding(at) is { } b && w.Defs.RecipeFor(b.DefId) is not null;
+    private static bool MakesGoods(GameWorld w, BuildingId at) => w.GetBuilding(at) is { } b && w.Defs.RecipesFor(b.DefId).Count > 0;
 
     /// <summary>What a master whose family knows the secret of the trade adds to the work there; 0 for others.</summary>
     public static double SecretBonus(GameWorld w, Settler s, BuildingId? at) =>

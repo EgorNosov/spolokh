@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 36;
+    public const int FormatVersion = 37;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -233,7 +233,7 @@ public static class SaveFile
             case 33:
                 // v34 («Перші кроки») adds the tutorial and the game of the forests (reckoned anew by the loader), and names the
                 // resources that the deposits count by number: until then these were the ones below, in this order.
-                if (root["World"] is JsonObject body)
+                if (root["World"] is JsonObject body && body["ResourceOrder"] is null)
                     body["ResourceOrder"] = new JsonArray([.. OrderBefore34.Select(id => (JsonNode)id)]);
                 break;
             case 34:
@@ -241,6 +241,16 @@ public static class SaveFile
                 break;
             case 35:
                 // v36 (С5, Х2) adds hay: what is nibbled of it, hungry horses, calves borne. Pens get their trough when they are restored.
+                break;
+            case 36:
+                // v37 (С5, Х3) adds milk, wool, heads to keep, warm clothes, fish (reckoned by the first morning), haycocks and hay on loan.
+                // The cows of older games are in milk and the sheep half grown over; pens get their larder when they are restored.
+                if (root["World"] is JsonObject v36 && v36["Livestock"]?["Animals"] is JsonArray herd)
+                    foreach (var animal in herd.OfType<JsonObject>())
+                    {
+                        if (animal["Sex"]?.GetValue<string>() == "Female") animal["MilkUntil"] = (v36["Day"]?.GetValue<long>() ?? 0) + 24.0;
+                        animal["Fleece"] = 0.5;
+                    }
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

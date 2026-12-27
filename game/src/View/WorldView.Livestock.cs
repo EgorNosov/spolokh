@@ -26,8 +26,28 @@ public partial class WorldView
     public PartyView? DroverView => _drover;
     public GrazedView Grazed => _grazed;
 
+    private readonly Dictionary<int, HaycockView> _cocks = new();
+    public IReadOnlyDictionary<int, HaycockView> Haycocks => _cocks;
+
+    private void SyncHaycocks(GameWorld world)
+    {
+        foreach (var cock in world.Livestock.Cocks.Values)
+        {
+            if (!_cocks.TryGetValue(cock.Id, out var view)) _settlerLayer.AddChild(_cocks[cock.Id] = view = HaycockView.Create(cock));
+            view.Show(cock, HayRules.IsRaining(world) || cock.Rotten > 0 && cock.Dry < 1, (float)Season.Snow);
+        }
+        if (_cocks.Count == world.Livestock.Cocks.Count) return;
+        foreach (var id in _cocks.Keys.Where(id => !world.Livestock.Cocks.ContainsKey(id)).ToList())
+        {
+            _cocks.Remove(id, out var view);
+            view!.QueueFree();
+        }
+    }
+
     private void ClearLivestock()
     {
+        foreach (var v in _cocks.Values) v.QueueFree();
+        _cocks.Clear();
         foreach (var v in _animals.Values) v.QueueFree();
         _animals.Clear();
         _drover?.QueueFree();
@@ -74,6 +94,7 @@ public partial class WorldView
             }
         }
         PoseDrover(world, drover, alpha, gameTime);
+        SyncHaycocks(world);
         _grazed.Show(world, delta, (float)Season.Snow);
 
         void Pose(Animal a)

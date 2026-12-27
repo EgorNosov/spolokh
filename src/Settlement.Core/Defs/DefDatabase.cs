@@ -53,7 +53,7 @@ public sealed partial class DefDatabase
     private readonly Dictionary<string, RoadDef> _roads;
     private readonly Dictionary<string, ResourceDef> _resources;
     private readonly Dictionary<string, RaceDef> _races;
-    private readonly Dictionary<string, RecipeDef> _recipeByBuilding;
+    private readonly Dictionary<string, List<RecipeDef>> _recipesByBuilding;
     private readonly Dictionary<string, int> _needIndex;
     private readonly Dictionary<string, CropDef> _crops;
     private readonly Dictionary<string, TechDef> _techs;
@@ -75,7 +75,7 @@ public sealed partial class DefDatabase
         _roads = set.Roads.ToDictionary(r => r.Id);
         _resources = set.Resources.ToDictionary(r => r.Id);
         _races = set.Races.ToDictionary(r => r.Id);
-        _recipeByBuilding = set.Recipes.ToDictionary(r => r.Building);
+        _recipesByBuilding = set.Recipes.GroupBy(r => r.Building).ToDictionary(g => g.Key, g => g.ToList());
         _needIndex = set.Needs.Needs.Select((n, i) => (n.Id, i)).ToDictionary(x => x.Id, x => x.i);
         _crops = set.Crops.ToDictionary(c => c.Id);
         _techs = set.Techs.ToDictionary(t => t.Id);
@@ -231,8 +231,25 @@ public sealed partial class DefDatabase
     public bool HasResource(string id) => _resources.ContainsKey(id);
     public RaceDef Race(string id) => _races[id];
     public bool TryGetResource(string id, out ResourceDef def) => _resources.TryGetValue(id, out def!);
-    /// <summary>The recipe a building runs, or null for non-production buildings.</summary>
-    public RecipeDef? RecipeFor(string buildingId) => _recipeByBuilding.GetValueOrDefault(buildingId);
+    /// <summary>All that comes out of a building: what it gathers, grows, makes, or what its herd gives.</summary>
+    public IEnumerable<string> GoodsOf(BuildingDef b)
+    {
+        var all = new List<string>();
+        if (b.Harvest is { } h) all.Add(h.Resource);
+        if (b.Farming is not null) all.AddRange(Crops.Select(c => c.Resource));
+        all.AddRange(RecipesFor(b.Id).SelectMany(r => r.Outputs.Keys));
+        if (b.Herding is not null)
+        {
+            if (Livestock.Kinds.Any(k => k.Milk > 0)) all.Add(Livestock.Milk.Resource);
+            if (Livestock.Kinds.Any(k => k.Wool > 0)) all.Add(Livestock.Wool.Resource);
+            if (Livestock.Kinds.Any(k => k.Meat > 0)) all.Add(Livestock.Slaughter.Meat);
+            if (Livestock.Kinds.Any(k => k.Hides > 0)) all.Add(Livestock.Slaughter.Hides);
+        }
+        return all.Distinct();
+    }
+
+    /// <summary>The recipes a building runs, in file order; none for non-production buildings.</summary>
+    public IReadOnlyList<RecipeDef> RecipesFor(string buildingId) => _recipesByBuilding.TryGetValue(buildingId, out var all) ? all : [];
     public int NeedIndex(string id) => _needIndex[id];
     public bool TryGetNeedIndex(string id, out int index) => _needIndex.TryGetValue(id, out index);
     public CropDef Crop(string id) => _crops[id];
@@ -408,7 +425,9 @@ public sealed partial class DefDatabase
                 if (!resourceIds.Contains(h.Resource)) errors.Add($"building '{b.Id}': harvests unknown resource '{h.Resource}'");
                 if (h.Radius <= 0 || h.WorkTime <= 0 || h.AmountPerTrip <= 0) errors.Add($"building '{b.Id}': harvest radius, workTime and amountPerTrip must be positive");
                 if (b.Workers <= 0) errors.Add($"building '{b.Id}': a harvesting building needs workers");
-                if (h.Hunting && s.WorldGen.Wildlife.PerForestCell <= 0) errors.Add($"building '{b.Id}': hunts, but worldgen has no wildlife");
+                if (h.Hunting && s.WorldGen.Wildlife.PerCell <= 0) errors.Add($"building '{b.Id}': hunts, but worldgen has no wildlife");
+                if (h.Fishing && s.WorldGen.Fish is { PerCell: <= 0 } or { Reach: <= 0 }) errors.Add($"building '{b.Id}': fishes, but worldgen has no fish");
+                if (new[] { h.Hunting, h.Mowing, h.Fishing }.Count(x => x) > 1) errors.Add($"building '{b.Id}': hunts, mows or fishes, one of them");
             }
         }
         var buildingIds = s.Buildings.Select(b => b.Id).ToHashSet();
@@ -475,8 +494,9 @@ public sealed partial class DefDatabase
 
         // ----- World generation -----
         var w = s.WorldGen;
-        if (w.Wildlife is var game && (game.Square <= 0 || game.PerForestCell < 0 || game.Growth is < 0 or > 1 || game.Wander is < 0 or > 1 || game.Leave is < 0 or >= 1 || game.SlowestHunt is <= 0 or > 1))
-            errors.Add("worldgen: wildlife needs square > 0, perForestCell >= 0, growth and wander in 0..1, leave in 0..<1 and slowestHunt in 0<..1");
+        foreach (var game in new[] { w.Wildlife, w.Fish })
+        if (game.Square <= 0 || game.PerCell < 0 || game.Growth is < 0 or > 1 || game.Wander is < 0 or > 1 || game.Leave is < 0 or >= 1 || game.SlowestHunt is <= 0 or > 1 || game.IceTime < 1 || game.Reach < 0)
+            errors.Add("worldgen: wildlife and fish need square > 0, perCell >= 0, growth and wander in 0..1, leave in 0..<1, slowestHunt in 0<..1 and iceTime >= 1");
         if (w.Width < 16 || w.Height < 16) errors.Add("worldgen: map must be at least 16x16 cells");
         if (w.CellSize <= 0) errors.Add("worldgen: cellSize must be positive");
         if (w.Elevation.Octaves <= 0 || w.Moisture.Octaves <= 0) errors.Add("worldgen: octaves must be positive");
@@ -660,8 +680,6 @@ public sealed partial class DefDatabase
             if (r.Inputs.Values.Sum() > 0 && r.Inputs.Values.Max() > p.CarryCapacity * 4)
                 errors.Add($"recipe '{r.Id}': an input amount is too large to fetch");
         }
-        foreach (var dup in s.Recipes.GroupBy(r => r.Building).Where(g => g.Count() > 1))
-            errors.Add($"recipe: building '{dup.Key}' has more than one recipe (not supported yet)");
 
         // ----- Needs -----
         var n0 = s.Needs;
@@ -701,6 +719,13 @@ public sealed partial class DefDatabase
         {
             if (!needIds.Contains(need)) errors.Add($"resource '{r.Id}': unknown need '{need}'");
             if (value <= 0) errors.Add($"resource '{r.Id}': value for need '{need}' must be positive");
+        }
+        foreach (var r in s.Resources)
+        foreach (var (need, share) in r.Slows)
+        {
+            if (!needIds.Contains(need)) errors.Add($"resource '{r.Id}': slows unknown need '{need}'");
+            if (share is <= 0 or > 1) errors.Add($"resource '{r.Id}': slows '{need}' by a share within (0, 1]");
+            if (r.Needs.Count == 0) errors.Add($"resource '{r.Id}': only what is worn slows a need");
         }
         foreach (var b in s.Buildings)
         {
@@ -946,6 +971,7 @@ public sealed partial class DefDatabase
         if (deals.FairPrice <= 0 || deals.FairWanted <= 0 || deals.OrderPrice <= 0 || deals.HerbalistCure <= 0 || deals.HerbalistHarm < 0) errors.Add("diplomacy: factors in deals must be positive");
         if (deals.FairCargo < 1 || deals.LoanMax < 1 || deals.LoanDays < 1 || deals.OrderMax < 1 || deals.CollectorsCount < 1 || deals.CollectorsEveryDays < 1
             || deals.ProtectionEveryDays < 1 || deals.ForestDays < 1 || deals.GuestStayDays < 1) errors.Add("diplomacy: counts and days in deals must be at least 1");
+        if (deals.HayMax > 0 && (deals.HayInterest < 0 || deals.HayBefore < 0 || deals.HayLateAttitude > 0 || s.Climate.Seasons.All(x => x.Id != deals.HayReturn))) errors.Add("diplomacy: hay on loan needs interest and hayBefore >= 0, hayLateAttitude <= 0 and a known season to return it in");
         if (deals.LoanInterest < 0 || deals.OverdueInterest < 0 || deals.LearnPrice < 0 || deals.ProtectionPay < 1) errors.Add("diplomacy: prices in deals must not be negative");
         if (deals.HealerEveryDays < 1 || deals.RefugeesEveryDays < 1 || deals.RefugeesMin < 1 || deals.RefugeesMax < deals.RefugeesMin || deals.HordeWarnDays < 1 || deals.HordeAnswerDays < 1
             || deals.HordeBand < 1 || deals.HordeBase < 1 || deals.TheftEveryDays < 1 || deals.Thieves < 1 || deals.ThiefFrom <= 0 || deals.TruceDays < 1) errors.Add("diplomacy: counts and days in deals must be at least 1");

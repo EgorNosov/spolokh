@@ -17,10 +17,14 @@ public sealed record LivestockSettings
     public double BreedSatiety { get; init; }
     public GrassSettings Grass { get; init; } = new();
     public HaySettings Hay { get; init; } = new();
+    public TolokaSettings Toloka { get; init; } = new();
     public ColdSettings Cold { get; init; } = new();
     public HorseSettings Horses { get; init; } = new();
     public HerdHelperSettings Helper { get; init; } = new();
     public NurseSettings Nurse { get; init; } = new();
+    public MilkSettings Milk { get; init; } = new();
+    public WoolSettings Wool { get; init; } = new();
+    public SlaughterSettings Slaughter { get; init; } = new();
     public List<AnimalDef> Kinds { get; init; } = [];
     public DroverSettings Drover { get; init; } = new();
     public OutingSettings Outing { get; init; } = new();
@@ -48,8 +52,30 @@ public sealed record HaySettings
     public double MaxWet { get; init; } = 1;
     /// <summary>Meadows nearer to a pen than this are left to the herd while there are others.</summary>
     public double Pens { get; init; }
+    /// <summary>Days the cocks take to dry, the share lost a day in the wet, and seconds to load one.</summary>
+    public double DryDays { get; init; } = 1;
+    public double Rot { get; init; }
+    public double GatherTime { get; init; }
     /// <summary>Mown against the reckoned need of the winter.</summary>
     public double Reserve { get; init; } = 1;
+}
+
+/// <summary>The day the whole village makes hay.</summary>
+public sealed record TolokaSettings
+{
+    public string Season { get; init; } = "";
+    /// <summary>Day of the season it may be from.</summary>
+    public int FromDay { get; init; } = 1;
+    /// <summary>Only when at least so much hay is wanting; 0 = never.</summary>
+    public int Hay { get; init; }
+    public int People { get; init; } = 1;
+    /// <summary>The hour (0..1) work ends that day.</summary>
+    public double Until { get; init; } = 1;
+    /// <summary>From how far people come to the bonfire that evening, metres.</summary>
+    public double Reach { get; init; }
+    /// <summary>The need it gladdens, and by how much.</summary>
+    public string Need { get; init; } = "";
+    public double Value { get; init; }
 }
 
 /// <summary>What winter does to a herd without a barn.</summary>
@@ -88,6 +114,37 @@ public sealed record NurseSettings
     public double GriefDays { get; init; }
 }
 
+public sealed record MilkSettings
+{
+    /// <summary>Empty = no kind gives milk.</summary>
+    public string Resource { get; init; } = "";
+    /// <summary>Days a cow is in milk after calving, and one just bought.</summary>
+    public double Days { get; init; }
+    public double BoughtDays { get; init; }
+    /// <summary>Days of milk an udder holds.</summary>
+    public double Holds { get; init; } = 1;
+    /// <summary>Seconds to milk one.</summary>
+    public double Time { get; init; }
+}
+
+public sealed record WoolSettings
+{
+    public string Resource { get; init; } = "";
+    /// <summary>Days a fleece takes to grow.</summary>
+    public double Days { get; init; } = 1;
+    public List<string> Seasons { get; init; } = [];
+    public double Time { get; init; }
+}
+
+public sealed record SlaughterSettings
+{
+    public string Meat { get; init; } = "";
+    public string Hides { get; init; } = "";
+    /// <summary>When the heads over the number to keep are slaughtered.</summary>
+    public List<string> Seasons { get; init; } = [];
+    public double Time { get; init; }
+}
+
 public sealed record AnimalDef
 {
     public string Id { get; init; } = "";
@@ -111,6 +168,13 @@ public sealed record AnimalDef
     public double Conceive { get; init; }
     public double Gestation { get; init; }
     public double Twins { get; init; }
+    /// <summary>Milk a day of a well-fed cow in milk; 0 = nobody milks it.</summary>
+    public double Milk { get; init; }
+    /// <summary>Wool of one shearing; 0 = it is not shorn.</summary>
+    public int Wool { get; init; }
+    /// <summary>What a grown one gives when slaughtered.</summary>
+    public int Meat { get; init; }
+    public int Hides { get; init; }
     /// <summary>Names; empty = nobody names them.</summary>
     public List<string> Names { get; init; } = [];
     public List<string> MaleNames { get; init; } = [];
@@ -153,4 +217,6 @@ public sealed record HerdingDef
     public double Places { get; init; }
     /// <summary>Units of hay the trough holds.</summary>
     public int Trough { get; init; }
+    /// <summary>Units of milk, wool, meat and hides that wait here to be carried off.</summary>
+    public int Larder { get; init; }
 }

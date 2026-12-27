@@ -28,6 +28,7 @@ public sealed class LivestockSystem : ISimulationSystem
             HerdRules.GrowGrass(w);
             Morning(c);
         }
+        if (c.Tick % DryTicks == 0) DryHay(c);
         FeedHorses(c);
         foreach (var a in state.Animals.Values.ToList())
         {
@@ -47,9 +48,47 @@ public sealed class LivestockSystem : ISimulationSystem
     // Mornings
     // =====================================================================
 
+    private const int DryTicks = 50;
+
+    /// <summary>The cocks on the meadows dry in fair weather; rain, wet ground and snow spoil them.</summary>
+    private static void DryHay(SimContext c)
+    {
+        var w = c.World;
+        if (w.Livestock.Cocks.Count == 0) return;
+        var rules = w.Defs.Livestock.Hay;
+        var days = c.Dt * DryTicks / w.Defs.Calendar.SecondsPerDay;
+        var wet = HayRules.IsRaining(w) || w.Climate.Wet > rules.MaxWet || HerdRules.IsSnowedIn(w);
+        foreach (var cock in w.Livestock.Cocks.Values.ToList())
+        {
+            if (w.FindBuildingAt(cock.Place) is not null) { w.Livestock.Cocks.Remove(cock.Id); continue; } // built over
+            if (!wet) { cock.Dry = Math.Min(1, cock.Dry + days / rules.DryDays); continue; }
+            cock.Dry = Math.Min(cock.Dry, 0.7); // has to dry out again
+            cock.Rotten += cock.Amount * rules.Rot * days;
+            var lost = Math.Min(cock.Amount, (int)cock.Rotten);
+            (cock.Rotten, cock.Amount, w.Livestock.HayRotted) = (cock.Rotten - lost, cock.Amount - lost, w.Livestock.HayRotted + lost);
+            if (cock.Amount <= 0) w.Livestock.Cocks.Remove(cock.Id);
+        }
+    }
+
+    /// <summary>The whole village goes to the meadows today.</summary>
+    private static void CallToloka(SimContext c)
+    {
+        var w = c.World;
+        if (!TolokaRules.IsDue(w)) return;
+        w.Livestock.TolokaDay = w.Day;
+        var rules = TolokaRules.Settings(w);
+        var need = w.Defs.NeedIndex(rules.Need);
+        foreach (var s in w.Settlers) s.Needs[need] = Math.Min(1, s.Needs[need] + rules.Value);
+        var barn = TolokaRules.Barns(w).First();
+        c.Events.Publish(new TolokaCalled(barn.Id, barn.Position));
+    }
+
     private static void Morning(SimContext c)
     {
         var w = c.World;
+        if (w.Livestock.HayRotted > 0) c.Events.Publish(new HaySpoilt(w.Livestock.HayRotted));
+        w.Livestock.HayRotted = 0;
+        CallToloka(c);
         var rules = w.Defs.Livestock;
         var now = Now(c);
         foreach (var pen in w.Livestock.Pastures.Keys.Where(id => w.GetBuilding(new BuildingId(id)) is null).ToList()) w.Livestock.Pastures.Remove(pen);
@@ -64,6 +103,7 @@ public sealed class LivestockSystem : ISimulationSystem
                 if (now < due) continue;
                 a.Due = null;
                 a.Young++;
+                a.MilkUntil = now + rules.Milk.Days;
                 for (var i = rng.NextDouble() < def.Twins ? 2 : 1; i > 0; i--)
                 {
                     var young = Create(w, def, rng.NextDouble() < 0.5 ? Sex.Female : Sex.Male, now, a.Position);
@@ -95,14 +135,7 @@ public sealed class LivestockSystem : ISimulationSystem
     private static void Lose(SimContext c, Animal a, string cause)
     {
         var w = c.World;
-        w.Livestock.Animals.Remove(a.Id);
-        // The cow that fed the house: those who live with her herder are sad for a day.
-        if (HerdRules.IsNurse(w, a) && a.Pen is { } pen && w.GetState(pen) is { } state)
-        {
-            var homes = state.Workers.Select(w.GetSettler).OfType<Settler>().Select(s => s.Home).Where(h => h is not null).ToList();
-            foreach (var s in w.Settlers.Where(s => state.Workers.Contains(s.Id) || homes.Contains(s.Home)))
-                if (s.Grief < w.Defs.Livestock.Nurse.GriefDays) (s.Grief, s.GriefFor) = (w.Defs.Livestock.Nurse.GriefDays, null);
-        }
+        HerdGoods.Lose(w, a, leavesHide: cause != AnimalLost.Strayed);
         c.Events.Publish(new AnimalLost(a, cause));
     }
 
@@ -125,6 +158,12 @@ public sealed class LivestockSystem : ISimulationSystem
         if (a.Satiety <= 0) a.Health -= days / rules.StarveDays;
         else if (a.Satiety > 0.2 && !freezes) a.Health = Math.Min(1, a.Health + days / rules.RecoverDays);
         if (a.Health <= 0) { Lose(c, a, freezes && a.Satiety > 0 ? AnimalLost.Cold : AnimalLost.Hunger); return false; }
+        if (a.Satiety > 0.2 && HerdRules.IsAdult(w, a, Now(c)))
+        {
+            // Milk by how well it is fed; an udder that is not emptied holds no more.
+            if (HerdGoods.InMilk(w, a, Now(c))) a.Milk = Math.Min(HerdGoods.Udder(w, a), a.Milk + days * HerdRules.Def(w, a).Milk * a.Satiety);
+            if (HerdRules.Def(w, a).Wool > 0) a.Fleece = Math.Min(1, a.Fleece + days / rules.Wool.Days);
+        }
         if (a.Pen is not null) return true;
         a.Pen = HerdRules.PenFor(w, HerdRules.Def(w, a));
         if (a.Pen is not null) a.Path = null;
@@ -337,6 +376,7 @@ public sealed class LivestockSystem : ISimulationSystem
         state.Drover = drover;
         foreach (var o in rules.Offers)
             drover.Offers.Add(new AnimalOffer(Create(w, w.Defs.Animal(o.Kind), o.Sex == "male" ? Sex.Male : Sex.Female, Now(c) - o.AgeDays, entry), o.Coins, o.Grain));
+        foreach (var o in drover.Offers) o.Animal.Fleece = 0.5;
     }
 
     /// <summary>Open ground by the first store, clear of buildings.</summary>

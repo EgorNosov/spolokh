@@ -156,6 +156,9 @@ public static class FactionWords
     {
         var (def, s) = (DiplomacyRules.Def(w, f), w.Defs.Diplomacy.Deals);
         var list = new List<string>();
+        if (f.Hay is { } hay) list.Add(!hay.Arrived ? $"Везе вам сіно в борг: {hay.Lent}, буде за {Math.Max(1, hay.Arrives - w.Day)} дн."
+            : $"Ви винні сіна: {hay.Owed}, " + (HayLoanRules.Overdue(w, f) > 0 ? $"прострочено на {HayLoanRules.Overdue(w, f)} дн.!" : $"повернути до дня {hay.Due + 1}."));
+        else if (HayLoanRules.Offer(w, f) is > 0 and var lends) list.Add($"Може позичити сіна: {lends}, восени віддати {HayLoanRules.Debt(w, lends)}.");
         if (f.Loan is { } loan) list.Add($"Ваш борг: {DealRules.Owed(f)} монет, " + (DealRules.Overdue(w, f) > 0 ? $"прострочено на {DealRules.Overdue(w, f)} дн.!" : $"повернути до дня {loan.Due + 1}."));
         if (f.Protects) list.Add($"Захищає вас: {s.ProtectionPay} монет, наступна плата — день {f.NextProtectionPay + 1}.");
         foreach (var deal in def.Deals)

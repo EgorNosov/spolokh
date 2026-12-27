@@ -18,6 +18,9 @@ public sealed class Wildlife
     public long Day { get; internal set; } = -1;
 }
 
+/// <summary>A stock of wild creatures, its settings and where it lives: the game of the forests or the fish of the waters.</summary>
+public sealed record Grounds(Wildlife Life, WildlifeSettings Rules, Func<GameWorld, int, int, bool> Lives);
+
 /// <summary>Where there is game, how much is left and how it breeds. Pure functions of the state but for the two that change it.</summary>
 public static class WildlifeRules
 {
@@ -25,46 +28,59 @@ public static class WildlifeRules
 
     public static WildlifeSettings Settings(GameWorld w) => w.Defs.WorldGen.Wildlife;
 
+    /// <summary>The game of the forests: what every function here is about unless told otherwise.</summary>
+    public static Grounds Game(GameWorld w) => new(w.Wildlife, w.Defs.WorldGen.Wildlife, IsForest);
+    public static Grounds Fish(GameWorld w) => new(w.Fish, w.Defs.WorldGen.Fish, IsWater);
+
     /// <summary>The square of a cell.</summary>
-    public static int SquareOf(GameWorld w, int x, int y)
+    public static int SquareOf(GameWorld w, int x, int y, Grounds? of = null)
     {
-        var side = Side(w);
-        return y / side * w.Wildlife.Columns + x / side;
+        of ??= Game(w);
+        var side = Side(w, of);
+        return y / side * of.Life.Columns + x / side;
     }
 
-    private static int Side(GameWorld w) => Math.Max(1, (int)(Settings(w).Square / w.Map.CellSize));
+    private static int Side(GameWorld w, Grounds of) => Math.Max(1, (int)(of.Rules.Square / w.Map.CellSize));
 
     /// <summary>What lives here compared with what could: 0..1.</summary>
-    public static double ShareAt(GameWorld w, int square) =>
-        w.Wildlife.Room[square] <= 0 ? 0 : Math.Min(1, w.Wildlife.Stock[square] / w.Wildlife.Room[square]);
+    public static double ShareAt(GameWorld w, int square, Grounds? of = null)
+    {
+        var life = of?.Life ?? w.Wildlife;
+        return life.Room[square] <= 0 ? 0 : Math.Min(1, life.Stock[square] / life.Room[square]);
+    }
+
+    public static bool IsWater(GameWorld w, int x, int y) => w.Defs.Terrain(w.Map.TerrainAt(x, y)).Water;
 
     public static bool IsForest(GameWorld w, int x, int y) =>
         w.Map.Deposits.HasDeposit(x, y) && w.Defs.Resources[w.Map.Deposits.ResourceAt(x, y)].Id == Wood;
 
     /// <summary>The squares this hunter reaches: what lives there and what could, by the part of each within the radius.</summary>
-    public static (double Stock, double Room) Around(GameWorld w, Vec2 centre, double radius)
+    public static (double Stock, double Room) Around(GameWorld w, Vec2 centre, double radius, Grounds? of = null)
     {
-        if (w.Wildlife.Columns == 0) return (0, 0);
+        of ??= Game(w);
+        var life = of.Life;
+        if (life.Columns == 0) return (0, 0);
         var (stock, room) = (0.0, 0.0);
-        var side = Side(w) * w.Map.CellSize;
-        for (var i = 0; i < w.Wildlife.Room.Length; i++)
+        var side = Side(w, of) * w.Map.CellSize;
+        for (var i = 0; i < life.Room.Length; i++)
         {
-            var middle = new Vec2((i % w.Wildlife.Columns + 0.5) * side, (i / w.Wildlife.Columns + 0.5) * side);
+            var middle = new Vec2((i % life.Columns + 0.5) * side, (i / life.Columns + 0.5) * side);
             if (middle.DistanceTo(centre) > radius) continue;
-            stock += w.Wildlife.Stock[i];
-            room += w.Wildlife.Room[i];
+            stock += life.Stock[i];
+            room += life.Room[i];
         }
         return (stock, room);
     }
 
     /// <summary>A hunt takes longer where little is left.</summary>
-    public static double HuntTime(GameWorld w, double workTime, double share) => workTime / Math.Max(Settings(w).SlowestHunt, share);
+    public static double HuntTime(GameWorld w, double workTime, double share, Grounds? of = null) => workTime / Math.Max((of?.Rules ?? Settings(w)).SlowestHunt, share);
 
     /// <summary>Takes game from a square; returns what was there to take.</summary>
-    internal static int Take(GameWorld w, int square, int amount)
+    internal static int Take(GameWorld w, int square, int amount, Grounds? of = null)
     {
-        var taken = Math.Min(amount, (int)w.Wildlife.Stock[square]);
-        w.Wildlife.Stock[square] -= taken;
+        var life = of?.Life ?? w.Wildlife;
+        var taken = Math.Min(amount, (int)life.Stock[square]);
+        life.Stock[square] -= taken;
         return taken;
     }
 
@@ -72,17 +88,17 @@ public static class WildlifeRules
     /// A new morning: the trees are counted again (a felled forest feeds nobody) and the beasts breed: fast while there is
     /// room, hardly at all where few are left or in winter. From fuller squares some wander to emptier ones beside them.
     /// </summary>
-    internal static void Morning(GameWorld w)
+    internal static void Morning(GameWorld w, Grounds? of = null)
     {
-        var rules = Settings(w);
-        var life = w.Wildlife;
-        var side = Side(w);
+        of ??= Game(w);
+        var (life, rules) = (of.Life, of.Rules);
+        var side = Side(w, of);
         var columns = (w.Map.Width + side - 1) / side;
         var rows = (w.Map.Height + side - 1) / side;
         var room = new double[columns * rows];
         for (var y = 0; y < w.Map.Height; y++)
         for (var x = 0; x < w.Map.Width; x++)
-            if (IsForest(w, x, y)) room[y / side * columns + x / side] += rules.PerForestCell;
+            if (of.Lives(w, x, y)) room[y / side * columns + x / side] += rules.PerCell;
         var fresh = life.Columns == 0;
         (life.Columns, life.Room) = (columns, room);
         if (fresh)

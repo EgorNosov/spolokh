@@ -132,6 +132,7 @@ public sealed partial class Wiki
         var soil = _d.Soil;
         var hunt = Building("hunter").Harvest!;
         var game = _d.WorldGen.Wildlife;
+        var (line, water) = (Building("fisher").Harvest!, _d.WorldGen.Fish);
         var h = _d.NeedSettings;
         var food = Need(h.FoodNeed);
         var hunger = (food.DamagePerDay ?? h.Health.DamagePerDay);
@@ -157,6 +158,12 @@ public sealed partial class Wiki
             <p>{LinkBuilding("hunter")} ставиться там, де довкола є ліс: мисливці ходять на {N(hunt.Radius)} м і за раз приносять {Amount(hunt.Resource, hunt.AmountPerTrip)}. Полюють і взимку, коли ягід немає.</p>
             <p>Звірів у лісі стільки, скільки він прогодує. Що менше їх лишилося, то довше шукати, у спустілому лісі до {N(1 / game.SlowestHunt)} раза довше. Останніх {P(game.Leave)} мисливці не чіпають, і від них дичина розплодиться знову, але не взимку. Вирубаєте ліс — звірі зникнуть разом із ним.</p>
             <p>Друга хатина поруч із першою додає м'яса лише спершу: звірі ті самі. Краще поставте її в іншому лісі.</p>
+
+            <h2 id="fishing">Рибалка</h2>
+            <p>{LinkBuilding("fisher")} ставиться біля річки чи озера: рибалки ловлять із берега в межах {N(line.Radius)} м і за раз приносять {Amount(line.Resource, line.AmountPerTrip)}. З водою те саме, що й із лісом: виловлене відростає помалу, а останніх {P(water.Leave)} рибалки не чіпають. Узимку ловлять крізь лід, це в {N(water.IceTime)} раза довше.</p>
+
+            <h2 id="smoking">Коптильня й сир</h2>
+            <p>Свіжа риба псується за кілька днів, молоко ще швидше. {LinkBuilding("smokehouse")} робить із м'яса чи риби копченину, яка долежить до весни, але просить солі й дров. Солі в цих краях немає: її продають каравани. {LinkBuilding("dairy")} варить із молока сир, йому сіль не потрібна.</p>
 
             <h2 id="spoil">Що псується</h2>
             {Table("Псування", ["", "За день на складі", "За день у льоху"], foods.OrderByDescending(f => f.SpoilPerDay).Select(f => (IReadOnlyList<string>)
@@ -231,7 +238,6 @@ public sealed partial class Wiki
     {
         string Fact(BuildingDef b)
         {
-            var recipe = _d.Recipes.FirstOrDefault(r => r.Building == b.Id);
             var level = b.Levels.FirstOrDefault();
             string? Upgrade()
             {
@@ -253,7 +259,7 @@ public sealed partial class Wiki
                 ("Робітників", b.Workers > 0 ? N(b.Workers) : null),
                 ("Потрібні", b.ToolsRequired ? LinkGoods(_d.Population.ToolResource) : null),
                 ("Добуває", b.Harvest is { } h ? $"{LinkGoods(h.Resource)} у межах {N(h.Radius)} м" : null),
-                ("Робить", recipe is null ? null : $"{Amounts(recipe.Inputs)} → {Amounts(recipe.Outputs)}"),
+                ("Робить", _d.RecipesFor(b.Id) is { Count: > 0 } made ? string.Join("<br>", made.Select(r => $"{Amounts(r.Inputs)} → {Amounts(r.Outputs)}")) : null),
                 ("Поля", b.Farming is { } f ? $"у межах {N(f.Radius)} м" : null),
                 ("Ліжок", b.Beds > 0 ? N(b.Beds) : null),
                 ("Вміщує", b.StorageCapacity > 0 ? N(b.StorageCapacity) + (b.FoodOnly ? ", лише їжу" : b.Stores.Count > 0 ? ", лише " + string.Join(", ", b.Stores.Select(LinkGoods)) : "") : null),

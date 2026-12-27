@@ -31,6 +31,11 @@ public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 posit
     public double? Due { get; set; }
     /// <summary>How many it has borne here.</summary>
     public int Young { get; set; }
+    /// <summary>Game day it runs dry; what is in its udder, in units of milk.</summary>
+    public double MilkUntil { get; set; }
+    public double Milk { get; set; }
+    /// <summary>How far its wool has grown, 0..1.</summary>
+    public double Fleece { get; set; }
 
     public AnimalActivity Activity { get; set; }
     /// <summary>Seconds it goes on standing or grazing here.</summary>
@@ -41,6 +46,18 @@ public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 posit
 
 /// <summary>Where a herder keeps the herd of a pen; it stays there until <paramref name="Until"/> (game seconds), then goes home.</summary>
 public sealed record Pasture(Vec2 Place, double Until);
+
+/// <summary>Mown grass drying on the meadow (Х3).</summary>
+public sealed class HayCock(int id, Vec2 place, int amount)
+{
+    public int Id { get; } = id;
+    public Vec2 Place { get; } = place;
+    public int Amount { get; set; } = amount;
+    /// <summary>0..1; at 1 it can be carried in.</summary>
+    public double Dry { get; set; }
+    /// <summary>What of a unit has rotted.</summary>
+    public double Rotten { get; set; }
+}
 
 public enum DroverPhase { Arriving, Staying, Leaving }
 
@@ -76,6 +93,13 @@ public sealed class LivestockState
     /// <summary>The year the first outing of the spring was celebrated.</summary>
     public long LastOutingYear { get; internal set; } = -1;
 
+    public SortedDictionary<int, HayCock> Cocks { get; } = [];
+    internal int NextCock { get; set; } = 1;
+    /// <summary>Hay the rain has spoilt in the cocks since the last morning.</summary>
+    internal int HayRotted { get; set; }
+    /// <summary>The day the village last made hay together.</summary>
+    public long TolokaDay { get; set; } = -1;
+
     /// <summary>By pen: what of a unit of hay is eaten already.</summary>
     internal SortedDictionary<int, double> Nibbled { get; } = [];
     /// <summary>What of a unit the horses have eaten, and for how many days they had nothing.</summary>
@@ -91,6 +115,9 @@ public sealed class LivestockState
     public long Day { get; internal set; } = -1;
 }
 
+public sealed record TolokaCalled(BuildingId Barn, Vec2 Place) : IDomainEvent;
+/// <summary>The wet has spoilt so much hay in the cocks since yesterday.</summary>
+public sealed record HaySpoilt(int Amount) : IDomainEvent;
 public sealed record DroverArrived(Vec2 Place) : IDomainEvent;
 public sealed record DroverLeft : IDomainEvent;
 public sealed record AnimalBought(int Id) : IDomainEvent;
@@ -102,5 +129,6 @@ public sealed record AnimalLost(Animal Animal, string Cause) : IDomainEvent
 {
     public const string Hunger = "hunger", Cold = "cold", Age = "age", Strayed = "strayed";
 }
+public sealed record AnimalSlaughtered(Animal Animal, int Meat, int Hides) : IDomainEvent;
 /// <summary>The herd goes out for the first time this spring, and the village makes a feast of it.</summary>
 public sealed record SpringOuting(BuildingId Pen, Vec2 Place) : IDomainEvent;

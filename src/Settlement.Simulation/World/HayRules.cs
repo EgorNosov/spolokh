@@ -4,10 +4,10 @@ using Settlement.Simulation.Livestock;
 
 namespace Settlement.Simulation.World;
 
-/// <summary>Hay until the grass grows again: what there is, what the herd and the horses will eat, and in how many days they begin to.</summary>
-public sealed record HayOutlook(int Have, int Need, int DaysToWinter)
+/// <summary>Hay until the grass grows again: what there is, what the herd and the horses will eat, and in how many days they begin to. Drying: still out on the meadows.</summary>
+public sealed record HayOutlook(int Have, int Need, int DaysToWinter, int Drying = 0)
 {
-    public int Missing => Math.Max(0, Need - Have);
+    public int Missing => Math.Max(0, Need - Have - Drying);
 }
 
 /// <summary>Hay (stage С5, Х2): when it is fed, how much the winter takes, and where to mow. Pure functions of the state.</summary>
@@ -47,15 +47,39 @@ public static class HayRules
         var days = 0;
         while (days < year && Growth(from + days) <= 0) days++;
         var middle = w.Day + from + days / 2.0;
-        var perDay = w.Livestock.Animals.Values.Sum(a => OfAnimal(w, a, middle)) + Horses(w) * defs.Livestock.Horses.Hay;
+        var doomed = HerdGoods.AllSurplus(w, middle); // slaughtered before they eat much of it
+        var perDay = w.Livestock.Animals.Values.Where(a => !doomed.Contains(a.Id)).Sum(a => OfAnimal(w, a, middle)) + Horses(w) * defs.Livestock.Horses.Hay;
         var have = w.StockTotal(hay) + w.Buildings.Sum(b => defs.Building(b.DefId).Herding is null ? 0 : w.GetState(b.Id)?.Input?.Amount(hay) ?? 0);
-        return new(have, (int)Math.Ceiling(perDay * days), from);
+        return new(have, (int)Math.Ceiling(perDay * days), from, Drying(w));
 
         double Growth(int ahead) => defs.Seasons[defs.SeasonIndexOfDay(w.Day + ahead)].Growth;
     }
 
     /// <summary>What mowers who reckon for themselves bring in.</summary>
-    public static int Wanted(GameWorld w) => (int)Math.Ceiling(Of(w).Need * w.Defs.Livestock.Hay.Reserve);
+    public static int Wanted(GameWorld w) => (int)Math.Ceiling(Of(w).Need * w.Defs.Livestock.Hay.Reserve) + HayLoanRules.Owed(w);
+
+    // ----- Cocks -----
+
+    public static int Drying(GameWorld w) => w.Livestock.Cocks.Values.Sum(c => c.Amount);
+
+    /// <summary>Water falls from the sky now.</summary>
+    public static bool IsRaining(GameWorld w) => w.Weather.Wet > 0;
+
+    /// <summary>A dry cock near a barn that nobody is on the way to, the nearest to somebody.</summary>
+    public static HayCock? Ready(GameWorld w, Vec2 barn, double radius, Vec2 from) => w.Livestock.Cocks.Values
+        .Where(c => c.Dry >= 1 && c.Place.DistanceTo(barn) <= radius + 8 && w.Map.CellOf(c.Place) is var (x, y) && !w.Map.Deposits.IsReserved(x, y) && w.Nav.RegionOf(x, y) == w.Nav.RegionOf(from))
+        .OrderBy(c => c.Place.DistanceTo(from)).ThenBy(c => c.Id).FirstOrDefault();
+
+    /// <summary>A place for one more cock by the mown spot, clear of the others.</summary>
+    internal static Vec2 PlaceFor(GameWorld w, Vec2 at)
+    {
+        for (var i = 0; i < 12; i++)
+        {
+            var p = at + new Vec2(Math.Cos(i * 2.4), Math.Sin(i * 2.4)) * (i == 0 ? 0 : 1.6 + 0.25 * i);
+            if (w.Nav.IsGround(p) && w.Nav.RegionOf(p) == w.Nav.RegionOf(at) && w.FindBuildingAt(p) is null && w.Livestock.Cocks.Values.All(c => c.Place.DistanceTo(p) > 1.6)) return p;
+        }
+        return at;
+    }
 
     /// <summary>What can be mown of a square now.</summary>
     public static double Mowable(GameWorld w, int square) =>

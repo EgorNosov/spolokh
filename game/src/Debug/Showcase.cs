@@ -588,7 +588,7 @@ public partial class Showcase : Node
         Add(use.Residents, RoomTask.Rest, StepKind.Wait, SettlerActivity.Resting);
         if (def.Healing is not null) Add(1, RoomTask.Lie, StepKind.Treat, SettlerActivity.BeingTreated);
         if (def.Services.Count > 0) Add(6, RoomTask.Sit, StepKind.Visit, SettlerActivity.Visiting);
-        var recipe = world.Defs.RecipeFor(def.Id);
+        var recipe = world.Defs.RecipesFor(def.Id).FirstOrDefault();
         StockLook Half(IEnumerable<string>? goods) => new([.. (goods ?? []).Select(g => (g, 5))], 10 * Math.Max(1, goods?.Count() ?? 0));
         var village = new StockLook([.. world.Defs.Resources.Select((r, k) => (r.Id, 2 + k * 5 % 23))], 300);
         _inhabited[id] = (guests, actions, new RoomStocks(village, Half(recipe?.Inputs.Keys), Half(recipe?.Outputs.Keys), village, 0));

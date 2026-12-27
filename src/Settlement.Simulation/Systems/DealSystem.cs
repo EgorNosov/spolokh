@@ -33,6 +33,7 @@ public sealed class DealSystem : ISimulationSystem
         {
             changed |= Protection(w, f);
             changed |= Debt(c, f);
+            changed |= Hay(w, f);
             changed |= DemandTribute(w, f, rng.NextDouble());
             changed |= SendGuest(w, f, rng.NextDouble());
         }
@@ -97,6 +98,31 @@ public sealed class DealSystem : ISimulationSystem
             w.Log(LogEntry.Diplomacy, $"Через борг {name} більше не шле караванів.", bad: true, major: true);
         }
         if (late >= s.CollectorsAfter && w.Day - loan.LastBandDay >= s.CollectorsEveryDays && w.ThreatsEnabled && w.Buildings.Any()) HireBand(c, f, loan);
+        return true;
+    }
+
+    /// <summary>Lent hay comes on its day; in the autumn it is asked back, and who does not give it back is remembered for it (С5).</summary>
+    private static bool Hay(GameWorld w, Faction f)
+    {
+        if (f.Hay is not { } loan || f.Stance == Stance.War) return false;
+        var name = DiplomacyRules.Name(w, f.Id);
+        if (!loan.Arrived)
+        {
+            if (w.Day < loan.Arrives) return false;
+            var hay = HayRules.Resource(w);
+            var kept = loan.Lent - w.AddToStorages(hay, loan.Lent, w.Map.StartPosition);
+            if (kept <= 0) { f.Hay = null; w.Log(LogEntry.Diplomacy, $"{name} прислала сіно, але складати його нікуди: возії повернули назад.", bad: true, major: true); return true; }
+            (loan.Lent, loan.Owed, loan.Arrived) = (kept, HayLoanRules.Debt(w, kept), true);
+            w.Log(LogEntry.Diplomacy, $"Приїхало сіно в борг: {kept}, {name}. Повернути {loan.Owed} до дня {loan.Due + 1}.", major: true);
+            return true;
+        }
+        var left = loan.Due - w.Day;
+        if (left >= 0 && w.Season.Id == w.Defs.Diplomacy.Deals.HayReturn && w.Defs.DayOfSeason(w.Day) == 1)
+            w.Log(LogEntry.Diplomacy, $"{name} чекає на своє сіно: {loan.Owed} за {left + 1} дн.", major: true);
+        if (left != -1) return left < 0;
+        FactionLore.Remember(w, f, DeedKind.LoanOverdue, w.Defs.Diplomacy.Deals.HayLateAttitude);
+        FameRules.Tell(w, TaleKind.LoanOverdue, f);
+        w.Log(LogEntry.Diplomacy, $"Сіно не повернуто: {name} ображена.", bad: true, major: true);
         return true;
     }
 

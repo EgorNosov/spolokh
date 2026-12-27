@@ -71,8 +71,12 @@ public static class Advisor
         {
             if (Count("haybarn") == 0 && hay.DaysToWinter > 0)
                 yield return new("haybarn", "Худобі взимку нічого буде їсти. Поставте сінник біля луки.", $"Косять улітку й восени, до зими {hay.DaysToWinter} дн. Треба сіна: {hay.Need}.", "haybarn");
-            else if (hay.DaysToWinter is > 0 and <= 12) yield return new("hay", $"До зими {hay.DaysToWinter} дн., а сіна бракує: {hay.Missing}.", "Дайте сіннику людей або поставте ще один. Без сіна худоба загине.", null);
+            else if (hay.DaysToWinter is > 0 and <= 12) yield return new("hay", $"До зими {hay.DaysToWinter} дн., а сіна бракує: {hay.Missing}.", w.Diplomacy.Factions.Any(f => HayLoanRules.Offer(w, f) > 0) ? "Сіна може позичити дружній сусід (вікно «Фракції»), або лишіть у загоні менше голів." : "Дайте сіннику людей або лишіть у загоні менше голів. Без сіна худоба загине.", null);
+            else if (hay.DaysToWinter == 0 && w.Diplomacy.Factions.Any(f => HayLoanRules.Offer(w, f) > 0)) yield return new("hay-loan", $"Стаду бракує сіна: {hay.Missing}. Його може позичити дружній сусід.", "Вікно «Фракції», кнопка «Позичити сіна». Віддати треба восени.", null);
         }
+        if (w.StockTotal("milk") >= 8 && Count("dairy") == 0) yield return new("dairy", "Молоко кисне. Поставте сироварню.", "Сир із нього лежить усю зиму.", "dairy");
+        if (w.StockTotal("salt") >= 5 && w.StockTotal("meat") + w.StockTotal("fish") >= 20 && Count("smokehouse") == 0)
+            yield return new("smokehouse", "Є сіль, а м'ясо й риба псуються. Поставте коптильню.", "Копченина долежить до весни.", "smokehouse");
         if (w.Livestock.Drover is { Phase: Settlement.Simulation.Livestock.DroverPhase.Staying } && food.Missing <= 0 && Count("pen") == 0)
             yield return new("pen", "Прийшов мандрівний пастух, а тримати худобу ніде. Поставте загін.", "Він приходить раз на рік і стоїть три дні.", "pen");
 

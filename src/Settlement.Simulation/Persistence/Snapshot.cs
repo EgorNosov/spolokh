@@ -78,6 +78,7 @@ public static partial class Snapshot
             TutorialStep = w.TutorialStep,
             ResourceOrder = [.. w.Defs.Resources.Select(r => r.Id)],
             Wildlife = new WildlifeData { Columns = w.Wildlife.Columns, Stock = [.. w.Wildlife.Stock], Room = [.. w.Wildlife.Room], Day = w.Wildlife.Day },
+            Fish = new WildlifeData { Columns = w.Fish.Columns, Stock = [.. w.Fish.Stock], Room = [.. w.Fish.Room], Day = w.Fish.Day },
             Livestock = CaptureLivestock(w.Livestock),
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
             Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End }).ToList(),
@@ -230,6 +231,7 @@ public static partial class Snapshot
         Paused = s.Paused,
         StockLimit = s.StockLimit,
         AutoLimit = s.AutoLimit,
+        Keep = s.Keep.Count > 0 ? new(s.Keep) : null,
         Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil,
         RepairPriority = s.RepairPriority,
     };
@@ -299,6 +301,7 @@ public static partial class Snapshot
         GriefFor = s.GriefFor,
         Carrier = s.Carrier?.Value,
         MemorialDay = s.MemorialDay,
+        Wears = s.Wears,
         Sex = s.Sex,
         Born = s.Born,
         Mother = s.Mother,
@@ -383,6 +386,7 @@ public static partial class Snapshot
         w.EveningFire = d.EveningFire;
         w.TutorialStep = d.TutorialStep;
         (w.Wildlife.Columns, w.Wildlife.Stock, w.Wildlife.Room, w.Wildlife.Day) = (d.Wildlife.Columns, [.. d.Wildlife.Stock], [.. d.Wildlife.Room], d.Wildlife.Day);
+        (w.Fish.Columns, w.Fish.Stock, w.Fish.Room, w.Fish.Day) = (d.Fish.Columns, [.. d.Fish.Stock], [.. d.Fish.Room], d.Fish.Day);
         RestoreLivestock(w, d.Livestock);
         (w.Night, w.NightEvent, w.NightEventAt) = (d.Night, d.NightEvent, d.NightEventAt);
         w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;
@@ -454,6 +458,7 @@ public static partial class Snapshot
             state.Residents.AddRange(b.Residents.Select(x => new SettlerId(x)));
             state.Garrison.AddRange(b.Garrison.Select(x => new SettlerId(x)));
             state.Graves.AddRange(b.Graves ?? []);
+            foreach (var (kind, keep) in b.Keep ?? []) if (keep >= 0) state.Keep[kind] = keep;
             w.RestoreBuilding(b.Def, new BuildingId(b.Id), b.Position, b.Rotation, state);
         }
         foreach (var r in d.Roads) w.RestoreRoad(r.Def, new RoadId(r.Id), r.Start, r.End);
@@ -527,6 +532,7 @@ public static partial class Snapshot
                 GriefFor = x.GriefFor,
                 Carrier = x.Carrier is { } carrier ? new SettlerId(carrier) : null,
                 MemorialDay = x.MemorialDay,
+                Wears = x.Wears is null ? null : w.Defs.Resource(x.Wears).Id,
                 Mother = x.Mother,
                 Father = x.Father,
                 Betrothed = x.Betrothed,
@@ -678,6 +684,13 @@ public static partial class Snapshot
         w.PlayerRace = race;
         if (!string.IsNullOrEmpty(d.Difficulty)) w.Difficulty = w.Defs.Difficulty(d.Difficulty); // unknown → DataMismatch
 
+        // Workshops with more recipes than they had, and pens before they had a trough or a larder.
+        foreach (var b in w.Buildings.Where(b => w.IsComplete(b.Id)))
+            if (w.BuffersOf(w.Defs.Building(b.DefId)) is var (input, output) && w.GetState(b.Id) is { } state)
+            {
+                (state.Input ??= new Stockpile(input)).Resize(Math.Max(input, state.Input.Capacity));
+                (state.Output ??= new Stockpile(output)).Resize(Math.Max(output, state.Output.Capacity));
+            }
         w.RefreshNavigation();
     }
 

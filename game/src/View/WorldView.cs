@@ -901,6 +901,8 @@ public partial class WorldView : Node2D
         Bonfire.Burning = world.EveningFire is { Lit: true };
         Bonfire.Advance(GameTime);
         if (Bonfire.Burning) Sounds?.Frame.Sources.Add(("fire", Bonfire.Ground, 0.25));
+        // After the haymaking day the village sings.
+        if (Bonfire.Burning && TolokaRules.IsToday(world) && world.Settlers.Count(s => s.CurrentStep?.Kind == StepKind.SpendEvening && s.StepStarted) >= 3) Sounds?.Frame.Sources.Add(("song", Bonfire.Ground, 1));
     }
 
     private void SyncEnemies(GameWorld world, double alpha)
@@ -1218,6 +1220,7 @@ public partial class WorldView : Node2D
             var dir = moving ? s.Position - s.PreviousPosition
                 : building is not null && building.Position.DistanceTo(p) > 0.3 ? building.Position - p
                 : step is { Kind: StepKind.SpendEvening or StepKind.Kindle, Building: null } ? step.Point - p : default;
+            if (!moving && step?.Kind == StepKind.Fish) dir = step.Point - p; // towards the water
             var facing = PersonAnimator.FacingOf(dir, view.Facing);
 
             // Going in: fade out at the door; coming out: fade in there and walk off. Rest at home

@@ -42,6 +42,11 @@ public static class LivestockText
             text.AppendLine($"Продається: {Price(w, offer)}. Купити можна в панелі «Торгівля».");
         if (a.Due is { } due) text.AppendLine($"Чекає приплід: ≈{Math.Max(1, Math.Ceiling(due - now)):0} дн.");
         else if (!HerdRules.IsAdult(w, a, now)) text.AppendLine($"Виросте за {Math.Ceiling(HerdRules.Def(w, a).AdultDays - HerdRules.AgeOf(a, now)):0} дн.");
+        if (HerdGoods.InMilk(w, a, now)) text.AppendLine($"Дійна: молоко ще ≈{Math.Ceiling(a.MilkUntil - now):0} дн., у вимені {a.Milk:0.#}");
+        else if (a.Sex == Sex.Female && HerdRules.Def(w, a).Milk > 0 && HerdRules.IsAdult(w, a, now)) text.AppendLine("Молока немає: буде після отелення.");
+        if (HerdRules.Def(w, a).Wool > 0) text.AppendLine(HerdGoods.IsShorn(w, a) ? $"Вовна відросла на {a.Fleece * 100:0}%" : "Вовна відросла: стрижуть навесні й восени.");
+        if (HerdGoods.Yield(w, a, now) is var (meat, hides)) text.AppendLine($"Під ніж: м'ясо {meat}, шкури {hides}");
+        if (a.Pen is { } home && HerdGoods.Surplus(w, home, now).Contains(a)) text.AppendLine(HerdGoods.IsSlaughterTime(w) ? "Зайва: скоро заріжуть." : "Зайва: заріжуть восени.");
         if (a.Satiety <= 0.05) text.AppendLine("Голодує!");
         return text.ToString().TrimEnd();
     }
@@ -84,6 +89,9 @@ public static class LivestockText
         if (herd.Count > 0)
         {
             var hay = HayRules.Resource(w);
+            if (herd.Count(a => HerdGoods.InMilk(w, a, now)) is > 0 and var milked) text.AppendLine($"Дійних корів: {milked}, молока на день ≈{herd.Where(a => HerdGoods.InMilk(w, a, now)).Sum(a => HerdRules.Def(w, a).Milk * a.Satiety):0}");
+            if (HerdGoods.Surplus(w, pen.Id, now) is { Count: > 0 } spare)
+                text.AppendLine($"Зайвих голів: {spare.Count} ({(HerdGoods.IsSlaughterTime(w) ? "ріжуть зараз" : "заріжуть восени")}), це м'ясо {spare.Sum(a => HerdGoods.Yield(w, a, now).Meat)} і шкури {spare.Sum(a => HerdGoods.Yield(w, a, now).Hides)}");
             text.AppendLine($"Сіно в яслах: {w.GetState(pen.Id)?.Input?.Amount(hay) ?? 0}; узимку з'їдають {HayRules.PerDay(w, pen.Id, now):0} на день");
         }
         text.AppendLine(w.BarnOf(pen.Id) > 0 ? "Є хлів: узимку тут тепло." : "Хліва немає: узимку худоба мерзне й більше їсть. Покращте загін.");

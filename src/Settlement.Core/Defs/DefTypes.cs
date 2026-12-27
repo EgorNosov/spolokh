@@ -44,6 +44,8 @@ public sealed record ResourceDef
     public double SpoilPerDay { get; init; }
     /// <summary>Takes too much room for a common store: only buildings that name it in <see cref="BuildingDef.Stores"/> hold it.</summary>
     public bool Bulky { get; init; }
+    /// <summary>Clothes: how fast the needs of whoever wears them run down (0.6 = by so much slower; stage С5).</summary>
+    public Dictionary<string, double> Slows { get; init; } = new();
 }
 
 /// <summary>How the settlement keeps goods that spoil (resources.json, stage С1).</summary>
@@ -92,6 +94,8 @@ public sealed record HarvestDef
     public bool Mowing { get; init; }
     /// <summary>Hunts the game of the forests instead of working deposits.</summary>
     public bool Hunting { get; init; }
+    /// <summary>Fishes from the banks instead of working deposits (stage С5).</summary>
+    public bool Fishing { get; init; }
 }
 
 public sealed record BuildingDef
@@ -717,6 +721,8 @@ public sealed record WorldGenSettings
     public double StartAreaSize { get; init; }
     public List<DepositRule> Deposits { get; init; } = [];
     public WildlifeSettings Wildlife { get; init; } = new();
+    /// <summary>The fish of rivers and lakes, reckoned like the game of the forests (stage С5).</summary>
+    public WildlifeSettings Fish { get; init; } = new();
 }
 
 /// <summary>The game of the forests, in units of meat (stage «Перші кроки»).</summary>
@@ -724,8 +730,8 @@ public sealed record WildlifeSettings
 {
     /// <summary>Side of the squares in which game is counted, metres.</summary>
     public double Square { get; init; } = 64;
-    /// <summary>How much one cell of forest feeds.</summary>
-    public double PerForestCell { get; init; }
+    /// <summary>How much one cell of forest (or water) feeds.</summary>
+    public double PerCell { get; init; }
     /// <summary>Growth a day where few live in much room; × the season's growth, so none in winter.</summary>
     public double Growth { get; init; }
     /// <summary>How readily beasts wander from fuller squares to emptier ones beside them, a day.</summary>
@@ -734,6 +740,9 @@ public sealed record WildlifeSettings
     public double Leave { get; init; }
     /// <summary>A hunt takes 1 / share of the game left times as long, but no longer than 1 / this.</summary>
     public double SlowestHunt { get; init; } = 0.4;
+    /// <summary>Fish: how many times longer it takes through the ice, and how far from the bank it is caught, metres.</summary>
+    public double IceTime { get; init; } = 1;
+    public double Reach { get; init; }
 }
 
 /// <summary>Everything the definition files contain, before validation.</summary>
@@ -943,7 +952,7 @@ public sealed record RecipeDef
 {
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";
-    /// <summary>Building that runs the recipe (one recipe per building for now).</summary>
+    /// <summary>Building that runs the recipe (a building may have several).</summary>
     public string Building { get; init; } = "";
     public Dictionary<string, int> Inputs { get; init; } = new();
     public Dictionary<string, int> Outputs { get; init; } = new();

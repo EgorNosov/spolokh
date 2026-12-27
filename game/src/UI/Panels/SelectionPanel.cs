@@ -25,6 +25,8 @@ public sealed partial class SelectionPanel : HudPanel
     private VBoxContainer _body = null!;
     private FitScroll _words = null!;
     private Control _labour = null!;
+    private GridContainer _keep = null!;
+    private readonly Dictionary<string, Label> _keepValues = new();
     private Label _priority = null!, _workers = null!, _limit = null!;
     private HBoxContainer _ruinButtons = null!;
     private HBoxContainer _repairButtons = null!;
@@ -87,6 +89,9 @@ public sealed partial class SelectionPanel : HudPanel
         _workers = Stepper(labour, "Працівники", "workers_down", "workers_up", d => (id, s) => new SetWorkerLimitCommand(id, s.WorkerLimit + d));
         _limit = Stepper(labour, "Ліміт запасу", "limit_down", "limit_up", d => (id, s) =>
             new SetStockLimitCommand(id, Math.Max(0, (s.StockLimit ?? (d < 0 ? StockLimitStep : 0)) + d * StockLimitStep)));
+        _keep = new GridContainer { Columns = 4, Name = "Keep", Visible = false };
+        _keep.AddThemeConstantOverride("h_separation", 6);
+        info.AddChild(_keep);
         var actionRow = AddRow(info);
         AddButton(actionRow, "pause_building", "Пауза", () => Labour((id, s) => new SetBuildingPausedCommand(id, !s.Paused)));
         AddButton(actionRow, "move", "Перемістити", () => Tools.BeginMovingSelected());
@@ -205,6 +210,13 @@ public sealed partial class SelectionPanel : HudPanel
 
     public override void Bind()
     {
+        ClearButtons(_keep, "keep:");
+        _keepValues.Clear();
+        foreach (var kind in Defs.Livestock.Kinds)
+        {
+            _keepValues[kind.Id] = Stepper(_keep, $"Лишити на зиму {kind.Many}", $"keep:{kind.Id}:down", $"keep:{kind.Id}:up", d => (id, s) => new SetHerdKeepCommand(id, kind.Id, NextKeep(id, s, kind.Id, d)));
+            foreach (var end in new[] { "down", "up" }) Buttons[$"keep:{kind.Id}:{end}"].TooltipText = "Скільки голів лишити. Зайвих заріжуть восени на м'ясо й шкури; найкращого самця й дійних бережуть до останнього";
+        }
         ClearButtons(_trainButtons, "train:");
         foreach (var unit in Defs.Units)
         {
@@ -214,6 +226,14 @@ public sealed partial class SelectionPanel : HudPanel
                 if (Tools.Selected is { } b) { Sim.Enqueue(new TrainSoldierCommand(b, id)); RequestRefresh(); }
             });
         }
+    }
+
+    /// <summary>From "all" down to one less than there are; up past what the pen can hold is "all" again.</summary>
+    private int? NextKeep(BuildingId pen, BuildingState state, string kind, int change)
+    {
+        var w = World;
+        if (!state.Keep.TryGetValue(kind, out var keep)) return change > 0 ? null : Math.Max(0, HerdRules.HerdOf(w, pen).Count(a => a.Kind == kind) - 1);
+        return keep + change > w.PlacesOf(pen) / w.Defs.Livestock.Kinds.First(k => k.Id == kind).Room ? null : Math.Max(0, keep + change);
     }
 
     private void RequestSquad()
@@ -321,6 +341,7 @@ public sealed partial class SelectionPanel : HudPanel
     {
         Show(info);
         ShowButtons(move: false, demolish: false, labour: false);
+        _keep.Visible = false;
         Buttons["upgrade"].Visible = false;
         Buttons["crop_next"].Visible = false;
         Buttons["field_rest"].Visible = false;
@@ -343,6 +364,8 @@ public sealed partial class SelectionPanel : HudPanel
         _limit.Text = state.AutoLimit ? "авто" : state.StockLimit is { } most ? most.ToString() : "немає";
         _soldierButtons.Visible = false;
         ShowButtons(move: state.Site is not null, demolish: true, labour: state.Site is null && w.WorkersOf(id) > 0);
+        _keep.Visible = def.Herding is not null && state.Site is null;
+        if (_keep.Visible) foreach (var (kind, value) in _keepValues) value.Text = state.Keep.TryGetValue(kind, out var keep) ? keep.ToString() : "усіх";
         Buttons["limit_auto"].Visible = def.AutoLimit && state.Site is null;
         Buttons["limit_auto"].ButtonPressed = state.AutoLimit;
         Buttons["limit_auto"].Text = def.Farming is not null ? "Сіяти за потребою" : def.Harvest is { Mowing: true } ? "Косити за потребою" : "Робити за потребою";

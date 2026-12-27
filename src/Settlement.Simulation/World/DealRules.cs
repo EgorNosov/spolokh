@@ -125,7 +125,7 @@ public static class DealRules
     public static int Owed(Faction f) => f.Loan is { } loan ? (int)Math.Ceiling(loan.Owed - 1e-9) : 0;
 
     /// <summary>Whether its caravans stay away because of an unpaid debt.</summary>
-    public static bool KeepsCaravans(GameWorld w, Faction f) => f.Loan is not null && Overdue(w, f) >= Settings(w).NoCaravansAfter;
+    public static bool KeepsCaravans(GameWorld w, Faction f) => f.Loan is not null && Overdue(w, f) >= Settings(w).NoCaravansAfter || HayLoanRules.Overdue(w, f) >= Settings(w).NoCaravansAfter;
 
     // ----- Protection -----
 

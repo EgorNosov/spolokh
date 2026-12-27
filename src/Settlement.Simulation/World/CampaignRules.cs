@@ -109,7 +109,7 @@ public static class CampaignRules
         (f.FallenDay, f.Stance, f.StanceSince) = (w.Day, Stance.Peace, w.Day);
         // Those who live for mercy take no revenge.
         if (Avengers(w, f) > 0) f.RevengeDay = w.Day + Settings(w).RevengeDays;
-        (f.Alliance, f.TradeAgreement, f.Protects, f.Loan, f.AtWarWith, f.TheftDay) = (false, false, false, null, null, 0);
+        (f.Alliance, f.TradeAgreement, f.Protects, f.Loan, f.Hay, f.AtWarWith, f.TheftDay) = (false, false, false, null, null, null, 0);
         d.Requests.RemoveAll(r => r.Faction == f.Id || r.Against == f.Id);
         d.Offers.RemoveAll(o => o.Faction == f.Id);
         d.Journeys.RemoveAll(j => j.Faction == f.Id || j.Target == f.Id);

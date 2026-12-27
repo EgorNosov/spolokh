@@ -159,16 +159,17 @@ public static class BuildingText
         if (def.Harvest is { } h)
             text.AppendLine($"Видобуток: {defs.Resource(h.Resource).Name}, радіус {h.Radius:0} м");
         if (def.Harvest is { Hunting: true } hunt) text.AppendLine(WildlifeText.Around(w, b.Position, hunt.Radius));
+        else if (def.Harvest is { Fishing: true } fish) text.AppendLine(WildlifeText.Fish(w, b.Position, fish.Radius));
         else if (def.Harvest is { Mowing: true } mow) text.AppendLine(HayText.Around(w, mow, b.Position) + "\n" + HayText.Explain(w, HayRules.Of(w)));
         else if (def.Harvest is { } harvest) text.AppendLine(ReachText.Of(w, harvest, DepositRules.Around(w, b.Position, harvest.Radius, harvest.Resource)));
-        if (defs.RecipeFor(def.Id) is { } recipe)
+        foreach (var recipe in defs.RecipesFor(def.Id))
         {
             var inputs = recipe.Inputs.Count == 0 ? "—" : string.Join(" + ", recipe.Inputs.Select(kv => $"{kv.Value} {defs.Resource(kv.Key).Name}"));
             var outputs = string.Join(" + ", recipe.Outputs.Select(kv => $"{kv.Value} {defs.Resource(kv.Key).Name}"));
             text.AppendLine($"Рецепт: {inputs} → {outputs} ({recipe.WorkTime:0} с)");
-            if (state.Input is { } input) text.AppendLine($"  Сировина: {Contents(w, input)}");
-            if (state.Output is { } output) text.AppendLine($"  Вироби: {Contents(w, output)}");
         }
+        if (def.Herding is null && state.Input is { } input) text.AppendLine($"  Сировина: {Contents(w, input)}");
+        if (state.Output is { } output) text.AppendLine(def.Herding is null ? $"  Вироби: {Contents(w, output)}" : $"Чекає, щоб віднести: {Contents(w, output)}");
         foreach (var made in w.ProductsOf(def))
             if (w.AutoLimitOf(b.Id, made) is { } auto) text.AppendLine(def.Harvest is { Mowing: true } ? $"Косить на зиму з запасом: {auto}" : $"Тримає запас на кілька днів, щоб не псувався: {defs.Resource(made).Name.ToLowerInvariant()} {auto}");
         if (def.ToolsRequired) text.AppendLine("Потрібні інструменти");

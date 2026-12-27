@@ -33,8 +33,8 @@ public static class MapFilters
                 return Share(mood, mood);
             default:
                 if (state.Storage is { Capacity: > 0 } store) return Share(1 - (double)store.Total / store.Capacity, (double)store.Total / store.Capacity);
-                if (state.Input is not { } input || w.Defs.RecipeFor(b.DefId) is not { Inputs.Count: > 0 } recipe) return null;
-                var rounds = recipe.Inputs.Min(i => input.Amount(i.Key) / Math.Max(1, i.Value));
+                if (state.Input is not { } input || w.Defs.RecipesFor(b.DefId).Where(r => r.Inputs.Count > 0).ToList() is not { Count: > 0 } recipes) return null;
+                var rounds = recipes.Max(r => r.Inputs.Min(i => input.Amount(i.Key) / Math.Max(1, i.Value)));
                 return new FilterValue(Math.Min(1, (double)rounds / PlentyOfRounds), $"×{rounds}");
         }
     }

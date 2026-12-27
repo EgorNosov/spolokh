@@ -60,6 +60,7 @@ public sealed class NeedsSystem : ISimulationSystem
                     _ => s.Needs[i] - delta * SleepRules.NeedDecay(w, s, need.Id) * w.NeedDecayFactor(need.Id) * (w.NeedFactor(s, need.Id) + (need.Id == settings.FoodNeed ? nurses.GetValueOrDefault(s.Id.Value) : 0)),
                 };
                 s.Needs[i] = Math.Clamp(s.Needs[i], 0, 1);
+                if (s.Wears is { } worn && s.Needs[i] <= 0 && defs.Resource(worn).Needs.ContainsKey(need.Id)) s.Wears = null; // worn out
             }
 
             var mood = 0.0;

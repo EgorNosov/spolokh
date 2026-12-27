@@ -120,6 +120,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         }
         if (c.World.BodyCount > 0 && s.Disease is null && PlanBurial(c, s)) return;
         if (PlanEvening(c, s)) return;
+        if (PlanToloka(c, s)) return;
 
         if (s.Workplace is { } wp && c.World.IsComplete(wp))
         {
@@ -179,6 +180,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         // Those who sleep by day have no evening: they amuse themselves before their work.
         var ownTime = NightWorkRules.Keeps(c.World, s) && !NightWorkRules.IsShift(c.World, seconds);
         double Threshold(NeedDef need) => !evening.Enabled || ownTime ? need.SeekBelow
+            : need.Kind == NeedKind.Consume && !need.Vital && WantsWarmer(c.World, s, need) ? WarmerBelow
             : need.Kind == NeedKind.Visit && !need.Vital ? free ? 0 : Math.Min(need.SeekBelow, evening.DayPleasure)
             : free && need.Id == c.World.Defs.NeedSettings.FoodNeed && s.Home is not null ? Math.Min(need.SeekBelow, evening.TooHungry) : need.SeekBelow;
         var order = Enumerable.Range(0, needs.Count)
@@ -192,6 +194,15 @@ public sealed partial class SettlerSystem : ISimulationSystem
         return false;
     }
 
+    /// <summary>Clothes still good for a while are changed for warm ones before the winter.</summary>
+    private const double WarmerBelow = 0.75;
+
+    /// <summary>A need that warm clothes slow runs down faster than usual now.</summary>
+    private static bool IsColdSeason(GameWorld w) => w.Defs.Resources.Any(r => r.Slows.Keys.Any(n => w.Season.NeedDecay.GetValueOrDefault(n, 1) > 1));
+
+    private static bool WantsWarmer(GameWorld w, Settler s, NeedDef need) =>
+        s.Wears is null && IsColdSeason(w) && w.Defs.Resources.Any(r => r.Slows.Count > 0 && r.Needs.ContainsKey(need.Id) && w.StockTotal(r.Id) > 0);
+
     private static bool PlanConsume(SimContext c, Settler s, NeedDef need)
     {
         var w = c.World;
@@ -202,13 +213,15 @@ public sealed partial class SettlerSystem : ISimulationSystem
             homeAccess = h;
         }
 
+        var cold = IsColdSeason(w);
+        int Fits(ResourceDef r) => (r.Slows.Count > 0) == cold ? 1 : 0; // warm clothes for the winter, others for the summer
         foreach (var (b, storage) in w.StoragesByDistance(s.Position))
         {
             // What goes bad first is eaten first; of what keeps, the most satisfying.
             ResourceDef? best = null;
             foreach (var r in w.Defs.Resources)
                 if (r.Needs.TryGetValue(need.Id, out var v) && storage.Available(r.Id) > 0
-                    && (best is null || (SpoilRules.Haste(w, r.Id), v).CompareTo((SpoilRules.Haste(w, best.Id), best.Needs[need.Id])) > 0))
+                    && (best is null || (SpoilRules.Haste(w, r.Id), v, Fits(r)).CompareTo((SpoilRules.Haste(w, best.Id), best.Needs[need.Id], Fits(best))) > 0))
                     best = r;
             if (best is null) continue;
             if (ReachableAccess(w, s, b.Id) is not { } access) continue;
@@ -273,7 +286,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (NightWorkRules.Keeps(w, s) && PlanNightWork(c, s, building, state)) return;
 
         // Tools: required ones are a must; elsewhere a worker takes one if any are spare.
-        if (!s.HasTools && (def.Harvest is not null || def.Farming is not null || w.Defs.RecipeFor(def.Id) is not null))
+        if (!s.HasTools && (def.Harvest is not null || def.Farming is not null || w.Defs.RecipesFor(def.Id).Count > 0))
         {
             if ((def.ToolsRequired || SpareTools(w) > 0) && PlanEquip(c, s)) return;
             if (def.ToolsRequired)
@@ -289,7 +302,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         else if (def.Herding is { } herding) PlanHerding(c, s, building, state, herding);
         else if (def.Research is { } research) PlanResearch(c, s, building, state, research);
         else if (def.Healing is { } healing) PlanHealer(c, s, building, state, healing);
-        else if (w.Defs.RecipeFor(def.Id) is { } recipe) PlanProduction(c, s, building, state, recipe);
+        else if (w.Defs.RecipesFor(def.Id) is { Count: > 0 } recipes) PlanProduction(c, s, building, state, recipes);
         else PlanIdle(c, s);
     }
 
@@ -328,6 +341,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         // The first of them looks after the marked grove; the others too when there is nothing else to do.
         var planter = state.Workers.Count > 0 && state.Workers[0] == s.Id;
         if (planter && PlanPlanting(w, s, workplaceId, building, state, harvest)) return;
+        if (harvest.Mowing) { PlanMowing(c, s, building, state, harvest); return; }
         if (w.IsHarvestBlocked(harvest.Resource))
         {
             state.Status = WorkStatus.OutOfSeason;
@@ -342,11 +356,10 @@ public sealed partial class SettlerSystem : ISimulationSystem
             return;
         }
 
-        if (harvest.Mowing) { PlanMowing(c, s, building, state, harvest); return; }
-        if (harvest.Hunting)
+        if (harvest.Hunting || harvest.Fishing)
         {
             state.Status = WorkStatus.Ok;
-            if (PlanHunt(c, s, workplaceId, building, harvest)) return;
+            if (harvest.Fishing ? PlanFish(c, s, workplaceId, building, harvest) : PlanHunt(c, s, workplaceId, building, harvest)) return;
             state.Status = WorkStatus.NoDeposits;
             Wait(c, s, SettlerActivity.Waiting);
             return;
@@ -509,15 +522,17 @@ public sealed partial class SettlerSystem : ISimulationSystem
     /// <summary>
     /// One production job: carry products out when they pile up, otherwise work a cycle if the
     /// inputs are there, otherwise fetch the scarcest input, otherwise carry out what is left.
+    /// Of several recipes it takes the one whose goods there are the fewest of, among those that can be made of what there is.
     /// </summary>
-    private static void PlanProduction(SimContext c, Settler s, Building building, BuildingState state, RecipeDef recipe)
+    private static void PlanProduction(SimContext c, Settler s, Building building, BuildingState state, IReadOnlyList<RecipeDef> recipes)
     {
         var w = c.World;
         var carry = w.CarryCapacityOf(building.Id);
         var input = state.Input!;
         var output = state.Output!;
-        var outSum = recipe.Outputs.Values.Sum();
         if (ReachableAccess(w, s, building.Id) is not { } access) { Wait(c, s, SettlerActivity.Waiting); return; }
+        var recipe = recipes.Count == 1 ? recipes[0] : ChooseRecipe(w, building, state, recipes);
+        var outSum = recipe.Outputs.Values.Sum();
 
         if ((output.FreeSpace < outSum || output.Contents.Sum(kv => output.Available(kv.Key)) >= carry) && PlanCarryOut(c, s, building, state, access))
             return;
@@ -534,17 +549,29 @@ public sealed partial class SettlerSystem : ISimulationSystem
             s.Reservations.Add(new Reservation(ReservationKind.StorageIn) { Building = building.Id, Amount = outSum, Buffer = BufferKind.Output });
             state.Status = WorkStatus.Ok;
             s.Plan.Add(Move(access, SettlerActivity.GoingToWork));
-            s.Plan.Add(new TaskStep(StepKind.Produce) { Building = building.Id, Duration = recipe.WorkTime, Activity = SettlerActivity.Producing });
+            s.Plan.Add(new TaskStep(StepKind.Produce) { Building = building.Id, Recipe = recipe.Id, Duration = recipe.WorkTime, Activity = SettlerActivity.Producing });
             return;
         }
 
-        if (!inputsReady && PlanFetchInput(c, s, building, state, recipe, access)) return;
+        if (!inputsReady && (recipes.Count == 1 || CanSupply(w, building, state, recipe)) && PlanFetchInput(c, s, building, state, recipe, access)) return;
         if (PlanCarryOut(c, s, building, state, access)) return;
 
         // Only "no inputs" when nobody is already bringing them.
         if (!inputsReady && recipe.Inputs.All(kv => Incoming(w, building.Id, kv.Key) == 0)) state.Status = WorkStatus.NoInputs;
         Wait(c, s, SettlerActivity.Waiting);
     }
+
+    /// <summary>What it could make now comes first, then what it could fetch the makings for; of those the goods there are least of, then the order of the file.</summary>
+    private static RecipeDef ChooseRecipe(GameWorld w, Building building, BuildingState state, IReadOnlyList<RecipeDef> recipes)
+    {
+        var wanted = recipes.Where(r => !r.Outputs.Keys.All(res => w.IsEnough(building.Id, res))).DefaultIfEmpty(recipes[0]);
+        return wanted.OrderBy(r => CanSupply(w, building, state, r) ? 0 : 1).ThenBy(r => r.Outputs.Keys.Min(w.StockTotal))
+            .ThenBy(r => r.Inputs.All(i => state.Input!.Available(i.Key) >= i.Value) ? 0 : 1).First();
+    }
+
+    /// <summary>All that a recipe takes is in the workshop, on the way to it or in the stores: a half of it is not worth fetching.</summary>
+    private static bool CanSupply(GameWorld w, Building building, BuildingState state, RecipeDef recipe) =>
+        recipe.Inputs.All(i => state.Input!.Available(i.Key) + Incoming(w, building.Id, i.Key) + w.Storages().Sum(x => x.Storage.Available(i.Key)) >= i.Value);
 
     private static bool PlanCarryOut(SimContext c, Settler s, Building building, BuildingState state, Vec2 access)
     {
@@ -1177,6 +1204,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Herd => ExecuteHerd(c, s, step),
             StepKind.MindHerd => ExecuteMindHerd(c, s, step),
             StepKind.Mow => ExecuteMow(c, s, step),
+            StepKind.Milk or StepKind.Shear or StepKind.Slaughter => ExecuteYard(c, s, step),
+            StepKind.GatherHay => ExecuteGatherHay(c, s, step),
+            StepKind.Fish => ExecuteFish(c, s, step),
             StepKind.PickUp => AtBuilding(c, s, step) && ExecutePickUp(c, s, step),
             StepKind.Store => AtBuilding(c, s, step) && ExecuteStore(c, s, step),
             StepKind.Deliver => AtBuilding(c, s, step) && ExecuteDeliver(c, s, step),
@@ -1333,7 +1363,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var w = c.World;
         var id = step.Building!.Value;
         var state = w.GetState(id);
-        var recipe = w.GetBuilding(id) is { } b ? w.Defs.RecipeFor(b.DefId) : null;
+        var recipes = w.GetBuilding(id) is { } b ? w.Defs.RecipesFor(b.DefId) : [];
+        var recipe = recipes.FirstOrDefault(r => r.Id == step.Recipe) ?? recipes.FirstOrDefault(); // plans of older saves name none
         if (state?.Input is null || state.Output is null || recipe is null) return Fail(c, s);
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
         s.Timer -= WorkProgress(c, s, id);
@@ -1460,6 +1491,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         stock.TakeReserved(step.Resource!, step.Amount);
         Consume(c.World, s, ReservationKind.StorageOut, step.Building, step.Resource);
         c.World.Stats.Consumed(step.Resource!, step.Amount);
+        PutOn(c.World, s, step.Resource!);
         Satisfy(c.World, s, step.Need!, step.Value);
         return Advance(s);
     }
@@ -1574,6 +1606,14 @@ public sealed partial class SettlerSystem : ISimulationSystem
 
         if (w.AddResearchPoints(step.Value) is { } done) c.Events.Publish(new TechResearched(done));
         return Advance(s);
+    }
+
+    /// <summary>New clothes in place of the old ones: warm ones slow the needs of whoever wears them.</summary>
+    private static void PutOn(GameWorld w, Settler s, string resource)
+    {
+        var def = w.Defs.Resource(resource);
+        if (def.Slows.Count > 0) s.Wears = resource;
+        else if (s.Wears is { } old && def.Needs.Keys.Any(w.Defs.Resource(old).Needs.ContainsKey)) s.Wears = null;
     }
 
     private static void Satisfy(GameWorld w, Settler s, string need, double value)

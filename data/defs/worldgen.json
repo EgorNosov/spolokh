@@ -24,10 +24,12 @@
     "marsh": "marsh"
   },
   "startAreaSize": 40,
-  // Game of the forests, in units of meat: counted in squares (metres), each feeds perForestCell for a cell of trees.
+  // Game of the forests, in units of meat: counted in squares (metres), each feeds perCell for a cell of trees.
   // growth: a day where few live in much room (× the season's growth); wander: to emptier squares beside; leave: hunters
   // spare a square with only this share left; slowestHunt: a hunt where little is left takes up to 1/this times as long.
-  "wildlife": { "square": 64, "perForestCell": 0.1, "growth": 0.12, "wander": 0.2, "leave": 0.25, "slowestHunt": 0.4 },
+  "wildlife": { "square": 64, "perCell": 0.1, "growth": 0.12, "wander": 0.2, "leave": 0.25, "slowestHunt": 0.4 },
+  // The same for the fish of rivers and lakes; iceTime: how many times longer it takes through the ice; fishers cast from the bank, up to "reach" metres out.
+  "fish": { "square": 32, "perCell": 0.12, "growth": 0.2, "wander": 0.4, "leave": 0.25, "slowestHunt": 0.4, "iceTime": 1.6, "reach": 5 },
   // Natural resources. Exhausted forest becomes plain ground that can be built on.
   // The player is warned when the trees within the woodcutters' reach last fewer days than this at the pace of the last days
   // (a planted forest needs 24 days to grow).

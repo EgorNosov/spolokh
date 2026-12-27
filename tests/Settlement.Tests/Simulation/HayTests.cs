@@ -69,7 +69,7 @@ public class HayTests
         f.World.GetState(pen)!.Paused = true;
         f.Run(1);
         var grass = f.World.Livestock.Grass.Sum();
-        Hold(f, Day, "summer", snow: 0);
+        Hold(f, Day * 2.5, "summer", snow: 0);
         var hay = f.World.StockTotal("hay");
         Assert.InRange(hay, 20, 200);
         Assert.Equal(hay, f.World.GetState(barn)!.Storage!.Amount("hay"));

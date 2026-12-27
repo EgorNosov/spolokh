@@ -12,29 +12,23 @@ public static class PurposeText
     public static string Chain(DefDatabase defs, BuildingDef def)
     {
         var text = new StringBuilder();
-        var recipe = defs.RecipeFor(def.Id);
-        if (recipe is { Inputs.Count: > 0 })
-            text.AppendLine("Бере: " + string.Join(", ", recipe.Inputs.Keys.Select(r => Makers(defs, r) is { Count: > 0 } from ? $"{defs.Resource(r).Name} ({string.Join(", ", from)})" : defs.Resource(r).Name)));
-        foreach (var product in ProductsOf(defs, def))
+        var inputs = defs.RecipesFor(def.Id).SelectMany(r => r.Inputs.Keys).Distinct().ToList();
+        if (inputs.Count > 0)
+            text.AppendLine("Бере: " + string.Join(", ", inputs.Select(r => Makers(defs, r) is { Count: > 0 } from ? $"{defs.Resource(r).Name} ({string.Join(", ", from)})" : defs.Resource(r).Name)));
+        foreach (var product in defs.GoodsOf(def))
             text.AppendLine($"Віддає: {defs.Resource(product).Name} → {string.Join(", ", Users(defs, product))}");
         return text.ToString().TrimEnd();
     }
 
-    private static IEnumerable<string> ProductsOf(DefDatabase defs, BuildingDef def)
-    {
-        if (def.Harvest is { } h) yield return h.Resource;
-        if (def.Farming is not null) foreach (var c in defs.Crops) yield return c.Resource;
-        if (defs.RecipeFor(def.Id) is { } recipe) foreach (var r in recipe.Outputs.Keys) yield return r;
-    }
-
     private static List<string> Makers(DefDatabase defs, string resource) =>
-        [.. defs.Buildings.Where(b => ProductsOf(defs, b).Contains(resource)).Select(b => b.Name)];
+        [.. defs.Buildings.Where(b => defs.GoodsOf(b).Contains(resource)).Select(b => b.Name)];
 
     private static List<string> Users(DefDatabase defs, string resource)
     {
         var users = new List<string>();
         if (defs.Resource(resource).Needs.Count > 0) users.Add("людям");
-        users.AddRange(defs.Buildings.Where(b => defs.RecipeFor(b.Id)?.Inputs.ContainsKey(resource) == true).Select(b => b.Name));
+        users.AddRange(defs.Buildings.Where(b => defs.RecipesFor(b.Id).Any(r => r.Inputs.ContainsKey(resource))).Select(b => b.Name));
+        if (resource == defs.Livestock.Hay.Resource) users.Add("худобі й коням");
         if (resource == defs.Population.ToolResource) users.Add("усім, хто працює");
         if (defs.Units.Any(u => u.Equipment.ContainsKey(resource))) users.Add("солдатам");
         if (defs.Buildings.Count(b => b.Cost.ContainsKey(resource)) > 2) users.Add("на будівництво");

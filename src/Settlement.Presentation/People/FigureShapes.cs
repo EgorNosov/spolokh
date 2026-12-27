@@ -16,7 +16,7 @@ internal static class FigureShapes
     private static readonly Rgb Steel = Rgb.Parse("#a9b0b8");
 
     public static readonly IReadOnlySet<string> ToolKinds = new HashSet<string>(StringComparer.Ordinal)
-        { "axe", "club", "pickaxe", "hammer", "sickle", "scythe", "knife", "spear", "sword", "bow", "shield", "banner", "staff", "book", "bucket", "basket", "seedbag", "ladle" };
+        { "axe", "club", "pickaxe", "hammer", "sickle", "scythe", "knife", "spear", "sword", "bow", "shield", "banner", "staff", "book", "bucket", "basket", "seedbag", "ladle", "rod" };
     public static readonly IReadOnlySet<string> LoadKinds = new HashSet<string>(StringComparer.Ordinal)
         { "sack", "log", "stone", "ore", "bundle", "crate", "firewood", "bread", "coins" };
     public static readonly IReadOnlySet<string> PropKinds = new HashSet<string>(ToolKinds.Concat(LoadKinds), StringComparer.Ordinal);
@@ -514,6 +514,16 @@ internal static class FigureShapes
                     var a = i / 10.0 * Math.PI * 0.95;
                     r.Sphere(start + dir * (Math.Sin(a) * 0.14) + perp * ((1 - Math.Cos(a)) * 0.1), 0.012, tinted ? main : Steel);
                 }
+                break;
+            }
+            case "rod":
+            {
+                // Up and forward over the water; the line hangs from its tip.
+                if (Fixed()) r.Capsule(hand, hand + (g.Forward * 0.8 + g.Up * 0.6).Normalized() * (len * 0.5), 0.016, 0.012, Wood);
+                if (!Main()) break;
+                var tip = hand + (g.Forward * 0.8 + g.Up * 0.6).Normalized() * (len * 0.5) + (g.Forward * 0.95 + g.Up * 0.3).Normalized() * (len * 0.5);
+                r.Capsule(hand + (g.Forward * 0.8 + g.Up * 0.6).Normalized() * (len * 0.5), tip, 0.012, 0.009, tinted ? main : Wood);
+                r.Capsule(tip, tip - g.Up * (len * 0.7), 0.005, 0.005, Steel);
                 break;
             }
             case "scythe":

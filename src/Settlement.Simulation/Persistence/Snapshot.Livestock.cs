@@ -12,6 +12,8 @@ public static partial class Snapshot
         NextId = l.NextId,
         Pastures = new(l.Pastures),
         Nibbled = new(l.Nibbled), HorsesAte = l.HorsesAte, HorsesHungry = l.HorsesHungry,
+        Cocks = [.. l.Cocks.Values.Select(x => new CockData { Id = x.Id, Place = x.Place, Amount = x.Amount, Dry = x.Dry, Rotten = x.Rotten })],
+        NextCock = l.NextCock, HayRotted = l.HayRotted, TolokaDay = l.TolokaDay,
         LastDroverYear = l.LastDroverYear, DroverCalled = l.DroverCalled, LastOutingYear = l.LastOutingYear,
         Columns = l.Columns, Grass = [.. l.Grass], Room = [.. l.Room], Day = l.Day,
         Drover = l.Drover is not { } d ? null : new DroverData
@@ -25,7 +27,7 @@ public static partial class Snapshot
     private static AnimalData CaptureAnimal(Animal a) => new()
     {
         Id = a.Id, Kind = a.Kind, Sex = a.Sex, Born = a.Born, Name = a.Name, Position = a.Position, PreviousPosition = a.PreviousPosition,
-        Pen = a.Pen?.Value, StraysSince = a.StraysSince, Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young,
+        Pen = a.Pen?.Value, StraysSince = a.StraysSince, Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece,
         Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
     };
 
@@ -37,10 +39,9 @@ public static partial class Snapshot
         l.NextId = d.NextId;
         foreach (var (pen, pasture) in d.Pastures) l.Pastures[pen] = pasture;
         foreach (var (pen, part) in d.Nibbled) l.Nibbled[pen] = part;
+        foreach (var hay in d.Cocks) l.Cocks[hay.Id] = new HayCock(hay.Id, hay.Place, hay.Amount) { Dry = hay.Dry, Rotten = hay.Rotten };
+        (l.NextCock, l.HayRotted, l.TolokaDay) = (d.NextCock, d.HayRotted, d.TolokaDay);
         (l.HorsesAte, l.HorsesHungry) = (d.HorsesAte, d.HorsesHungry);
-        // Pens of the format before hay have no trough yet.
-        foreach (var b in w.Buildings)
-            if (w.Defs.Building(b.DefId).Herding is { } pen && w.IsComplete(b.Id)) w.GetState(b.Id)!.Input ??= new Resources.Stockpile(pen.Trough);
         (l.LastDroverYear, l.DroverCalled, l.LastOutingYear) = (d.LastDroverYear, d.DroverCalled, d.LastOutingYear);
         (l.Columns, l.Grass, l.Room, l.Day) = (d.Columns, [.. d.Grass], [.. d.Room], d.Day);
         if (d.Drover is not { } x) return;
@@ -54,7 +55,7 @@ public static partial class Snapshot
         return new Animal(a.Id, a.Kind, a.Sex, a.Born, a.Position)
         {
             Name = a.Name, PreviousPosition = a.PreviousPosition, Pen = a.Pen is { } pen ? new BuildingId(pen) : null, StraysSince = a.StraysSince,
-            Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
+            Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece, Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
         };
     }
 }

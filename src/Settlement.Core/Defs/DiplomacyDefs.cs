@@ -239,6 +239,13 @@ public sealed record DealSettings
     public double LoanInterest { get; init; } = 0.2;
     public int LoanDays { get; init; } = 12;
     public double LoanRepaidAttitude { get; init; } = 5;
+    /// <summary>Hay on loan (С5): the attitude it is lent from, how much at most (0 = never), the interest, how many days before the winter at the earliest and the season it is due by the end of.</summary>
+    public double HayFrom { get; init; }
+    public int HayMax { get; init; }
+    public double HayInterest { get; init; }
+    public int HayBefore { get; init; }
+    public string HayReturn { get; init; } = "";
+    public double HayLateAttitude { get; init; }
     /// <summary>Every day past due the debt grows by this share and the attitude changes by this much.</summary>
     public double OverdueInterest { get; init; } = 0.03;
     public double OverdueAttitude { get; init; } = -2;

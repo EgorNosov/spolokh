@@ -381,7 +381,7 @@ public class RoomLifeTests
             foreach (var full in new[] { true, false })
             {
                 var traffic = TrafficOf(r);
-                var recipe = TestData.Defs.RecipeFor(r.Id);
+                var recipe = TestData.Defs.RecipesFor(r.Id).FirstOrDefault();
                 if (recipe is null) continue;
                 var stocks = !full ? RoomStocks.Empty : RoomStocks.Empty with
                 {

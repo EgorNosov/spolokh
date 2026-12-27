@@ -53,6 +53,8 @@ public sealed class Faction
     // ----- Special deals (Ф4) -----
     /// <summary>What the player owes it.</summary>
     public Loan? Loan { get; set; }
+    /// <summary>Hay it has lent the player (С5).</summary>
+    public HayLoan? Hay { get; set; }
     /// <summary>It protects the settlement for coins (one faction at a time); the day the next pay is due.</summary>
     public bool Protects { get; set; }
     public long NextProtectionPay { get; set; }
@@ -75,6 +77,16 @@ public sealed class Faction
     public long FallenDay { get; set; }
     /// <summary>The day its kinsmen set out to avenge it (0 = nobody will, or they have already).</summary>
     public long RevengeDay { get; set; }
+}
+
+/// <summary>Hay borrowed from a faction: under way until <see cref="Arrives"/>, to be given back by <see cref="Due"/>.</summary>
+public sealed class HayLoan
+{
+    public int Lent { get; set; }
+    public int Owed { get; set; }
+    public long Arrives { get; set; }
+    public bool Arrived { get; set; }
+    public long Due { get; set; }
 }
 
 /// <summary>Coins borrowed from a faction; past its day the debt grows.</summary>

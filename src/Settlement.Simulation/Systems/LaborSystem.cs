@@ -37,11 +37,11 @@ public sealed class LaborSystem : ISimulationSystem
             if (state.Paused) state.Status = WorkStatus.Paused;
             else if (limitReached) state.Status = WorkStatus.StockLimitReached;
             else if (state.Status is WorkStatus.Paused or WorkStatus.StockLimitReached) state.Status = WorkStatus.Ok;
-            // An empty pen needs nobody.
-            else if (def.Herding is not null && !HerdRules.HerdOf(w, b.Id).Any()) state.Status = WorkStatus.NoHerd;
+            // An empty pen needs nobody once all is carried off.
+            else if (def.Herding is not null && !HerdRules.HerdOf(w, b.Id).Any() && state.Output is null or { Total: 0 }) state.Status = WorkStatus.NoHerd;
             else if (state.Status == WorkStatus.NoHerd) state.Status = WorkStatus.Ok;
             // Mowers have other work out of season.
-            var idle = def.Harvest is { Mowing: true } mow && w.IsHarvestBlocked(mow.Resource);
+            var idle = def.Harvest is { Mowing: true } mow && w.IsHarvestBlocked(mow.Resource) && w.Livestock.Cocks.Count == 0;
             if (idle && !state.Paused) state.Status = WorkStatus.OutOfSeason;
 
             var wanted = state.Paused || state.Status == WorkStatus.NoHerd || limitReached || idle ? 0 : NightWorkRules.Places(w, b.Id, Math.Clamp(state.WorkerLimit, 0, maxWorkers));
@@ -171,8 +171,8 @@ public sealed class LaborSystem : ISimulationSystem
 
     /// <summary>It makes food of what lies in the stores: nobody should starve beside a full granary.</summary>
     private static bool MakesFoodNow(GameWorld w, Building b, BuildingState state) =>
-        w.Defs.RecipeFor(b.DefId) is { } recipe && recipe.Outputs.Keys.Any(r => w.Defs.FoodWorth(r) > 0)
-        && recipe.Inputs.All(i => w.StockTotal(i.Key) + (state.Input?.Amount(i.Key) ?? 0) >= i.Value);
+        w.Defs.RecipesFor(b.DefId).Any(recipe => recipe.Outputs.Keys.Any(r => w.Defs.FoodWorth(r) > 0)
+        && recipe.Inputs.All(i => w.StockTotal(i.Key) + (state.Input?.Amount(i.Key) ?? 0) >= i.Value));
 
     /// <summary>Removes the least skilled worker of a building, the newest among equals; returns that settler.</summary>
     private static SettlerId Release(GameWorld w, Building b, BuildingState state)

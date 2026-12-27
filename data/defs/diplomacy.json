@@ -50,6 +50,8 @@
   "deals": {
     "fairFrom": -10, "fairPrice": 1.25, "fairWanted": 1.2, "fairEveryDays": 6, "fairCargo": 40, // units per person
     "loanFrom": 0, "loanMax": 120, "loanInterest": 0.2, "loanDays": 12, "loanRepaidAttitude": 5,
+    // Hay on loan to a friend whose herd starves: from this attitude, so many days before the winter at the earliest; back with so much over by the end of the season.
+    "hayFrom": 10, "hayMax": 120, "hayInterest": 0.25, "hayBefore": 6, "hayReturn": "autumn", "hayLateAttitude": -10,
     "overdueInterest": 0.03, "overdueAttitude": -2, // a day past due
     "noCaravansAfter": 3, "collectorsAfter": 8, "collectorsEveryDays": 7, "collectors": "bandit", "collectorsCount": 3,
     "protectionFrom": -30, "protectionPay": 15, "protectionEveryDays": 5, "protectionUnpaidAttitude": -10,
@@ -187,7 +189,7 @@
       "description": "Купецьке місто. Любить торгівлю, не любить війн.",
       "baseAttitude": 15, "aggression": 0, "population": 120, "militaryShare": 0.1, "wealth": 400,
       "wants": [ "bread", "clothes" ], "towns": [ "Торжок", "Соляний Брід", "Ярмарки" ],
-      "goods": { "tools": 14, "iron": 20, "clothes": 10, "grain": 40, "stone": 40 },
+      "goods": { "salt": 30, "tools": 14, "iron": 20, "clothes": 10, "grain": 40, "stone": 40 },
       "relations": { "chornogor": -40, "lisovyky": 10, "brama": 45 },
       "deals": [ "fair", "loan", "marriage" ],
       "specialist": { "name": "Будівничий", "does": "будови йдуть на 40% швидше", "work": { "construction": 1.4 }, "gift": { "tools": 3 } } },
@@ -229,7 +231,7 @@
       "description": "Степовики. Щоосені вимагають відкуп зерном: хто платить — рік у безпеці, хто ні — чекай загону.",
       "baseAttitude": -20, "aggression": 0.6, "population": 90, "militaryShare": 0.45, "wealth": 120,
       "wants": [ "grain", "weapons", "clothes" ], "towns": [ "Сухий Лог", "Вітряний Курінь" ],
-      "goods": { "horses": 6, "berries": 30, "bows": 6 },
+      "goods": { "salt": 25, "horses": 6, "berries": 30, "bows": 6 },
       "relations": { "lypova": -25, "chornogor": -30, "lisovyky": -35, "brama": -20, "monastyr": -30, "kaptur": 10 },
       "deals": [ "marriage" ], "horde": true,
       "specialist": { "name": "Табунник", "does": "стайні працюють удвічі швидше", "work": { "stable": 2 }, "gift": { "horses": 1 } } },

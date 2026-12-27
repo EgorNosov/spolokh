@@ -190,7 +190,11 @@ public sealed class Chronicle
                 _ => $"Загубилась без загону: {what}",
             }, new EventPlace(a.Position, a.Pen));
         });
+        events.Subscribe<AnimalSlaughtered>(e => Good("slaughtered", $"Зарізано: {(e.Animal.Sex == Sex.Male ? HerdRules.Def(_w, e.Animal).Male : HerdRules.Def(_w, e.Animal).Name)}{(e.Animal.Name is null ? "" : " " + e.Animal.Name)}. "
+            + $"{_w.Defs.Resource(_w.Defs.Livestock.Slaughter.Meat).Name} {e.Meat}, {_w.Defs.Resource(_w.Defs.Livestock.Slaughter.Hides).Name.ToLowerInvariant()} {e.Hides}", At(e.Animal.Pen ?? default)));
         events.Subscribe<HorseLost>(_ => Bad("horse_lost", "Кінь загинув з голоду: немає ні сіна, ні зерна", null));
+        events.Subscribe<TolokaCalled>(e => _w.Log("toloka", "Толока: сьогодні все село виходить косити сіно, а ввечері збереться біля вогнища", new EventPlace(e.Place, e.Barn), major: true));
+        events.Subscribe<HaySpoilt>(e => Bad("hay_spoilt", $"Дощ зіпсував сіно в копицях: {e.Amount}", null));
         events.Subscribe<SpringOuting>(e => _w.Log("outing", "Перший вигін цієї весни: усе село проводжає стадо на пашу", new EventPlace(e.Place, e.Pen), major: true));
         events.Subscribe<CaravanSpawned>(e => Good("caravan", "Іде торговий караван", new EventPlace(e.Caravan.Position, e.Caravan.Post)));
     }

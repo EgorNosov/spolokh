@@ -81,12 +81,17 @@ public enum SettlerActivity
     Hunting,
     /// <summary>Out with the herd (С5).</summary>
     Herding,
+    Milking,
+    Shearing,
+    Slaughtering,
+    Fishing,
+    GatheringHay,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -106,6 +111,8 @@ public sealed record TaskStep(StepKind Kind)
     /// <summary>Need a Consume, UseCargo or Visit step satisfies.</summary>
     public string? Need { get; init; }
     public double Value { get; init; }
+    /// <summary>Which recipe a Produce step makes.</summary>
+    public string? Recipe { get; init; }
 }
 
 /// <summary>StorageOut/StorageIn apply to the stock named by <see cref="Reservation.Buffer"/>.</summary>
@@ -168,6 +175,8 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     /// <summary>Remaining work seconds of the equipped tool; 0 = no tool.</summary>
     public double ToolLife { get; set; }
     public bool HasTools => ToolLife > 0;
+    /// <summary>The clothes it wears, if they are of the kind that slows its needs (С5).</summary>
+    public string? Wears { get; set; }
 
     // ----- Stage 5 -----
     /// <summary>Non-null for soldiers.</summary>

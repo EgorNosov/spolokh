@@ -20,7 +20,8 @@ public static class EveningRules
     public static double Begins(GameWorld w, double seconds)
     {
         var set = w.Defs.SunTimes(w.YearPosition(seconds / w.Defs.Calendar.SecondsPerDay - w.Day)).Sunset;
-        return Math.Clamp(set, Settings(w).From[0], Settings(w).From[1]);
+        var from = Math.Clamp(set, Settings(w).From[0], Settings(w).From[1]);
+        return TolokaRules.IsToday(w) ? Math.Min(from, TolokaRules.Settings(w).Until) : from; // the meadows are far
     }
 
     /// <summary>This one's work is over and it is not bedtime yet. In danger and in famine nobody sits about; an hour a creative player holds still is no evening.</summary>
@@ -32,8 +33,11 @@ public static class EveningRules
     public static double Reach(GameWorld w, Settler s, double seconds)
     {
         var left = SleepRules.Hours(w, seconds).Bed + SleepRules.Habit(w, s) - w.DayPosition(seconds);
-        return Math.Min(Settings(w).Reach, Math.Max(0, left) * w.Defs.Calendar.SecondsPerDay * w.Defs.Population.WalkSpeed / 2);
+        return Math.Min(Far(w), Math.Max(0, left) * w.Defs.Calendar.SecondsPerDay * w.Defs.Population.WalkSpeed / 2);
     }
+
+    /// <summary>From how far people come: from the farthest meadow on the day the village makes hay.</summary>
+    public static double Far(GameWorld w) => TolokaRules.IsToday(w) ? Math.Max(Settings(w).Reach, TolokaRules.Settings(w).Reach) : Settings(w).Reach;
 
     /// <summary>Fit and in the mood for company away from home.</summary>
     public static bool GoesOut(Settler s) => s is { Disease: null, Wound: null, Grief: <= 0, FadesUntil: null };
@@ -65,7 +69,7 @@ public static class EveningRules
     }
 
     /// <summary>Every so many days, and wherever there is no tavern, people gather by the fire.</summary>
-    public static bool IsFireDay(GameWorld w) => w.Day % Settings(w).FireEveryDays == 0;
+    public static bool IsFireDay(GameWorld w) => TolokaRules.IsToday(w) || w.Day % Settings(w).FireEveryDays == 0;
 
     /// <summary>Open ground near the stores the wood comes from, with room around it and away from walls that could catch fire.</summary>
     public static Vec2? FirePlace(GameWorld w)

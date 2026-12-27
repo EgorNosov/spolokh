@@ -94,7 +94,7 @@ public class InterfaceTests
     [Fact]
     public void ANewResourceHasAnIconWithoutALook()
     {
-        var icon = IconArt.Resource(TestData.Defs.Resources[0] with { Id = "salt", Color = "#ff0000" }, Catalog, 24);
+        var icon = IconArt.Resource(TestData.Defs.Resources[0] with { Id = "mystery", Color = "#ff0000" }, Catalog, 24);
         Assert.True(Covered(icon) > 100);
         var (r, g, b, _) = icon.At(12, 12);
         Assert.True(r > 120 && g < 40 && b < 40);

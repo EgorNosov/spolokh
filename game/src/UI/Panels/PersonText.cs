@@ -44,7 +44,8 @@ public static class PersonText
         }
         sections.Add(new InfoSection("life", "Побут", (NicknameRules.Of(w, s) is { } nickname ? $"Прізвисько: {NicknameRules.Text(w, s)}, {nickname.For}\n" : "") + $"Раса: {defs.Race(s.RaceId).Name}\nЖитло: {Names.Building(w, s.Home) ?? "немає"}\n" +
             $"Робота: {Names.Building(w, s.Workplace) ?? (FamilyRules.IsChild(w, s) ? "ще мала дитина" : "різнороб (будівництво)")}\n" +
-            $"Інструменти: {(s.HasTools ? $"є ({s.ToolLife / defs.Population.ToolLifetime * 100:0}%)" : "немає")}" +
+            $"Інструменти: {(s.HasTools ? $"є ({s.ToolLife / defs.Population.ToolLifetime * 100:0}%)" : "немає")}\n" +
+            $"Одяг: {(s.Wears is { } wears ? defs.Resource(wears).Name.ToLowerInvariant() : "звичайний")}" +
             (s.Journeys > 0 ? $"\nПосольства: {s.Journeys} (дар слова +{EmbassyRules.Practice(w, s) * 100:0}%)" : "") + (s.Herbalist ? "\nЗнає трави: хвороби в поселенні минають швидше" : "") +
             (DealRules.CraftOf(w, s) is { } craft ? $"\nВміння від гостя ({craft.Name}): половина його користі" : "") +
             SkillText.Lines(w, s) + FamilyText.Lines(w, s), []));

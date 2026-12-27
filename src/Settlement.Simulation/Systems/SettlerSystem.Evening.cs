@@ -16,6 +16,8 @@ public sealed partial class SettlerSystem
         if (!EveningRules.IsEvening(w, s, c.Tick * c.Dt) || ReapsLate(w, s)) return false;
         if (FamilyRules.IsChild(w, s)) return PlanListening(w, s) || PlanSupper(w, s); // a tale first: supper can wait
         if (PlanTelling(c, s)) return true;
+        // After the toloka they all sit together, whoever has had fun enough too.
+        if (TolokaRules.IsToday(w) && EveningRules.GoesOut(s) && PlanBonfire(c, s)) return true;
         if (EveningRules.GoesOut(s) && s.Needs[w.Defs.NeedIndex(w.Defs.Population.Childhood.PlayNeed)] < EveningRules.Settings(w).OutBelow)
         {
             var fireFirst = EveningRules.IsFireDay(w);
@@ -100,7 +102,7 @@ public sealed partial class SettlerSystem
         if (!kindled)
         {
             // Alone by a fire is no company: somebody else must be free to come.
-            if (w.Settlers.Count(o => o.Id != s.Id && !FamilyRules.IsChild(w, o) && EveningRules.GoesOut(o) && o.Position.DistanceTo(place) <= rules.Reach) < rules.FireCompany - 1) return false;
+            if (w.Settlers.Count(o => o.Id != s.Id && !FamilyRules.IsChild(w, o) && EveningRules.GoesOut(o) && o.Position.DistanceTo(place) <= EveningRules.Far(w)) < rules.FireCompany - 1) return false;
             if (w.StoragesByDistance(s.Position).Select(x => (x.Building, x.Storage, Access: ReachableAccess(w, s, x.Building.Id)))
                     .FirstOrDefault(x => x.Access is not null && x.Storage.Available(rules.Fuel) >= rules.FireWood) is not { Access: { } access } store
                 || access.DistanceTo(s.Position) + access.DistanceTo(place) > EveningRules.Reach(w, s, c.Tick * c.Dt)) return false;

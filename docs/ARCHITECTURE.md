@@ -513,6 +513,13 @@ Persistence: Snapshot, SaveFile, SaveStore
 * **Сіно** (С5, Х2): `HayRules` — чисті функції (потреба до весни, лука для косаря, пора годівлі), їх читають `LaborSystem`, пастух, косар, літопис і рядок угорі.
   Що куди можна скласти, вирішує лише `GameWorld.Takes(склад, ресурс)`: `ResourceDef.Bulky` лежить тільки в будівлях, що назвали його в `BuildingDef.Stores`.
   Ясла загону — звичайний `BuildingState.Input`. Хлів — `LevelDef.Barn`: смуга загону від заднього краю; `HerdRules.IsUnderRoof` каже, кого не малювати.
+* **Що дає худоба** (С5, Х3): `HerdGoods` — чисті функції (дійні, стрижені, зайві голови, вихід м'яса). Молоко й вовна наростають у `LivestockSystem`, робить усе пастух удома
+  (`SettlerSystem.HerdGoods`: `Milk`, `Shear`, `Slaughter`), а добро чекає в `BuildingState.Output` загону. Скільки лишити — `BuildingState.Keep`, команда `SetHerdKeepCommand`.
+* **Кілька рецептів у будівлі** (С5, Х3): `DefDatabase.RecipesFor`, вибирає `SettlerSystem.ChooseRecipe` (що можна зробити зараз, а з того — чого найменше на складах). `DefDatabase.GoodsOf` каже все, що виходить із будівлі.
+* **Риба** — ті самі правила, що й дичина: `WildlifeRules` приймає `Grounds` (ліс або вода), місце на березі знаходить `FishRules.Banks`.
+* **Теплий одяг** — `ResourceDef.Slows`: частка, до якої річ сповільнює потреби, поки її носять (`Settler.Wears`, `GameWorld.NeedFactor`).
+* **Косовиця** (С5, Х3): косар лишає `HayCock` у `LivestockState.Cocks`, `LivestockSystem` сушить або псує їх, сухі возять ті самі косарі. День толоки — `TolokaDay`, правила `TolokaRules`; того вечора `EveningRules` починає вечір раніше.
+  Сіно в борг — `Faction.Hay`, правила `HayLoanRules`, строки веде `DealSystem`. Збереження — формат 37.
 * **Вдача нових фракцій** (Ф5) — прапорці в даних: `merciful` (лікар, біженці), `horde` (щорічний відкуп), `brigands`
   (крадіжки; подія з `"brigands": true` у `threats.json` належить їм), `trades: false`. Щоденне — `DealSystem` з окремим потоком RNG,
   загін орди — `Journey` виду `Band` (набіг без війни). Рівень, до якого тяжіє ставлення, — `DiplomacyRules.Temper` (вдача + родич).

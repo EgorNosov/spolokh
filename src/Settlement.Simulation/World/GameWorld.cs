@@ -158,6 +158,8 @@ public sealed class GameWorld
     public int? TutorialStep { get; internal set; }
     /// <summary>The game of the forests.</summary>
     public Wildlife Wildlife { get; } = new();
+    /// <summary>The fish of its waters (С5).</summary>
+    public Wildlife Fish { get; } = new();
     /// <summary>Cows, sheep and the grass they graze (С5).</summary>
     public LivestockState Livestock { get; } = new();
     /// <summary>Families that have a name, by the settler their line begins with.</summary>
@@ -661,7 +663,7 @@ public sealed class GameWorld
     {
         state.Site = null;
         if (def.StorageCapacity > 0) state.Storage = new Stockpile(StorageCapacityOf(def, state.Level)) { FoodOnly = def.FoodOnly, Only = def.Stores };
-        if (def.Herding is { } pen) state.Input = new Stockpile(pen.Trough);
+        if (BuffersOf(def) is var (input, output)) (state.Input, state.Output) = (new Stockpile(input), new Stockpile(output));
         if (def.Field)
         {
             state.Field = new FieldState
@@ -671,13 +673,18 @@ public sealed class GameWorld
                 AreaM2 = def.Width * def.Depth,
             };
         }
-        if (Defs.RecipeFor(def.Id) is { } recipe)
-        {
-            // Room for two cycles of inputs (one being worked, one fetched) and a few of outputs.
-            var carry = Defs.Population.CarryCapacity;
-            state.Input = new Stockpile(Math.Max(recipe.Inputs.Values.Sum() * 2, carry * Math.Max(1, recipe.Inputs.Count)));
-            state.Output = new Stockpile(Math.Max(recipe.Outputs.Values.Sum() * 3, carry));
-        }
+    }
+
+    /// <summary>Room for what a building works on and what it has made; null = it makes nothing.</summary>
+    internal (int Input, int Output)? BuffersOf(BuildingDef def)
+    {
+        if (def.Herding is { } pen) return (pen.Trough, pen.Larder);
+        var recipes = Defs.RecipesFor(def.Id);
+        if (recipes.Count == 0) return null;
+        // Room for two cycles of inputs (one being worked, one fetched) and a few of outputs.
+        var carry = Defs.Population.CarryCapacity;
+        return (Math.Max(recipes.Max(r => r.Inputs.Values.Sum()) * 2, carry * Math.Max(1, recipes.SelectMany(r => r.Inputs.Keys).Distinct().Count())),
+            Math.Max(recipes.Max(r => r.Outputs.Values.Sum()) * 3, carry));
     }
 
     internal Building MoveBuilding(BuildingId id, Vec2 position, double rotation)
@@ -919,17 +926,20 @@ public sealed class GameWorld
     public IEnumerable<string> ProductsOf(BuildingDef def)
     {
         if (def.Harvest is { } h) yield return h.Resource;
-        if (Defs.RecipeFor(def.Id) is { } r)
-            foreach (var res in r.Outputs.Keys) yield return res;
+        foreach (var res in Defs.RecipesFor(def.Id).SelectMany(r => r.Outputs.Keys).Distinct()) yield return res;
     }
 
     /// <summary>The building's stock limit is set and the settlement already holds that much of every product.</summary>
     public bool IsStockLimitReached(BuildingId id)
     {
         if (GetBuilding(id) is not { } b) return false;
+        if (Defs.Building(b.DefId).Harvest is { Mowing: true } && Livestock.Cocks.Values.Any(x => x.Dry >= 1)) return false; // made already, only to be carried in
         var products = ProductsOf(Defs.Building(b.DefId)).ToList();
-        return products.Count > 0 && products.All(res => (AutoLimitOf(id, res) ?? GetState(id)!.StockLimit) is { } limit && StockTotal(res) >= limit);
+        return products.Count > 0 && products.All(res => IsEnough(id, res));
     }
+
+    /// <summary>The settlement holds as much of a product as the building is to make.</summary>
+    public bool IsEnough(BuildingId id, string resource) => (AutoLimitOf(id, resource) ?? GetState(id)?.StockLimit) is { } limit && StockTotal(resource) >= limit;
 
     /// <summary>
     /// How much of a food a workshop that reckons for itself makes (stage С1): so many days of what
@@ -1217,7 +1227,8 @@ public sealed class GameWorld
 
     /// <summary>How fast a need runs down for this person: by the race, and children eat less (С3).</summary>
     public double NeedFactor(Settler s, string needId) =>
-        RaceNeedFactor(s.RaceId, needId) * (needId == Defs.NeedSettings.FoodNeed ? FamilyRules.Appetite(this, s) : 1);
+        RaceNeedFactor(s.RaceId, needId) * (needId == Defs.NeedSettings.FoodNeed ? FamilyRules.Appetite(this, s) : 1)
+        * (s.Wears is { } worn ? Defs.Resource(worn).Slows.GetValueOrDefault(needId, 1) : 1);
 
     public ICombatStats? StatsOf(Settler s) => s.Soldier is { } soldier ? Defs.Unit(soldier.Unit) : null;
 

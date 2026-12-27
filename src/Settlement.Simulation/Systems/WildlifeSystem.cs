@@ -2,7 +2,7 @@ using Settlement.Simulation.World;
 
 namespace Settlement.Simulation.Systems;
 
-/// <summary>Every morning the game of the forests breeds and wanders (stage «Перші кроки»).</summary>
+/// <summary>Every morning the game of the forests and the fish breed and wander (stage «Перші кроки»).</summary>
 public sealed class WildlifeSystem : ISimulationSystem
 {
     public int Interval => 50;
@@ -13,5 +13,6 @@ public sealed class WildlifeSystem : ISimulationSystem
         if (w.Wildlife.Day == w.Day) return;
         w.Wildlife.Day = w.Day;
         WildlifeRules.Morning(w);
+        WildlifeRules.Morning(w, WildlifeRules.Fish(w));
     }
 }

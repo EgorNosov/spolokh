@@ -78,9 +78,9 @@ public class DefDatabaseTests
     public void ShippedEconomyDataIsComplete()
     {
         var d = TestData.Defs;
-        Assert.NotNull(d.RecipeFor("mill"));
-        Assert.NotNull(d.RecipeFor("bakery"));
-        Assert.NotNull(d.RecipeFor("smithy"));
+        Assert.NotEmpty(d.RecipesFor("mill"));
+        Assert.NotEmpty(d.RecipesFor("bakery"));
+        Assert.NotEmpty(d.RecipesFor("smithy"));
         Assert.True(d.TryGetNeedIndex("food", out _));
         Assert.Equal(7, d.Needs.Count); // food, water, housing, warmth, clothing, safety, leisure (GDD)
         Assert.True(d.Calendar.SecondsPerDay > 0 && d.Calendar.DaysPerYear > 0);
@@ -95,7 +95,6 @@ public class DefDatabaseTests
             new() { Id = "r1", Building = "nowhere", Outputs = new() { ["bread"] = 1 }, WorkTime = 1 },
             new() { Id = "r2", Building = "house", Outputs = new() { ["gold"] = 1 }, WorkTime = 0 },
             new() { Id = "r3", Building = "woodcutter", Outputs = new() { ["wood"] = 1 }, WorkTime = 1 },
-            new() { Id = "r4", Building = "mill", Outputs = new() { ["flour"] = 1 }, WorkTime = 1 },
         };
         var ex = Assert.Throws<DefValidationException>(() => new DefDatabase(d.Set with { Recipes = recipes }));
         Assert.Contains(ex.Errors, e => e.Contains("unknown building 'nowhere'"));
@@ -103,7 +102,15 @@ public class DefDatabaseTests
         Assert.Contains(ex.Errors, e => e.Contains("unknown resource 'gold'"));
         Assert.Contains(ex.Errors, e => e.Contains("workTime must be positive"));
         Assert.Contains(ex.Errors, e => e.Contains("already harvests"));
-        Assert.Contains(ex.Errors, e => e.Contains("more than one recipe"));
+    }
+
+    [Fact]
+    public void AResourceMaySlowOnlyKnownNeeds()
+    {
+        var d = TestData.Defs;
+        List<ResourceDef> With(string need, double share) => [.. d.Resources.Select(r => r.Id == "clothes" ? r with { Slows = new() { [need] = share } } : r)];
+        Assert.Contains(Assert.Throws<DefValidationException>(() => new DefDatabase(d.Set with { Resources = With("boredom", 0.5) })).Errors, e => e.Contains("slows unknown need 'boredom'"));
+        Assert.Contains(Assert.Throws<DefValidationException>(() => new DefDatabase(d.Set with { Resources = With("warmth", 0) })).Errors, e => e.Contains("slows 'warmth'"));
     }
 
     [Fact]
@@ -134,7 +141,7 @@ public class DefDatabaseTests
         Assert.NotEmpty(d.Building("house").Levels);
         Assert.True(d.Resource(d.Trade.Currency).Price == 0);
         Assert.All(d.Trade.Goods, g => Assert.True(d.Resource(g.Resource).Price > 0));
-        Assert.Null(d.RecipeFor("farm")); // stage 3 TEMP recipe is gone
+        Assert.Empty(d.RecipesFor("farm")); // stage 3 TEMP recipe is gone
         Assert.False(d.TryGetBuilding("flax_farm", out _));
     }
 

@@ -96,7 +96,7 @@ public sealed partial class DiplomacyPanel : SidePanel
         AddButton(pages, "dip:embassy", "Посольство", () => ShowPage(Page.Embassy)).ToggleMode = true;
         AddButton(pages, "dip:campaign", "Похід", () => ShowPage(Page.Campaign)).ToggleMode = true;
 
-        var scroll = new FitScroll { SizeFlagsVertical = SizeFlags.ExpandFill, Limit = 70 }; // takes what height is left
+        var scroll = new FitScroll { SizeFlagsVertical = SizeFlags.ExpandFill, Limit = 50 }; // takes what height is left
         right.AddChild(scroll);
         var content = new VBoxContainer();
         _body = AddBody(content, wrap: true);
@@ -113,6 +113,8 @@ public sealed partial class DiplomacyPanel : SidePanel
         AddButton(_acts, "dip:trade", "Розірвати договір", () => Send(f => new BreakTreatyCommand(f.Id, Treaty.TradeAgreement)));
         AddButton(_acts, "dip:alliance", "Розірвати союз", () => Send(f => new BreakTreatyCommand(f.Id, Treaty.Alliance)));
         AddButton(_acts, "dip:repay", "Повернути борг", () => Send(f => new RepayLoanCommand(f.Id)));
+        AddButton(_acts, "dip:hay", "Позичити сіна", () => Send(f => new BorrowHayCommand(f.Id)), "Вози приїдуть за кілька днів. Віддати треба восени, трохи більше, ніж узяли");
+        AddButton(_acts, "dip:hay_back", "Повернути сіно", () => Send(f => new ReturnHayCommand(f.Id)));
         AddButton(_acts, "dip:unprotect", "Відмовитися від захисту", () => Send(f => new EndProtectionCommand(f.Id)));
         AddButton(_acts, "dip:aid", "Попросити допомоги", () => Send(f => new AskAidCommand(f.Id)));
         AddButton(_acts, "dip:war", "Оголосити війну", () => Send(f => new DeclareWarCommand(f.Id)));
@@ -266,6 +268,12 @@ public sealed partial class DiplomacyPanel : SidePanel
         Buttons["dip:aid"].Visible = f.Alliance;
         Buttons["dip:unprotect"].Visible = f.Protects;
         var owed = DealRules.Owed(f);
+        var hay = HayLoanRules.Offer(w, f);
+        Buttons["dip:hay"].Visible = hay > 0;
+        Buttons["dip:hay"].Text = $"Позичити сіна ({hay})";
+        Buttons["dip:hay_back"].Visible = f.Hay is { Arrived: true };
+        Buttons["dip:hay_back"].Text = $"Повернути сіно ({f.Hay?.Owed ?? 0})";
+        Buttons["dip:hay_back"].Disabled = f.Stance == Stance.War || !DiplomacyRules.HasGoods(w, HayRules.Resource(w), f.Hay?.Owed ?? 0);
         Buttons["dip:repay"].Visible = f.Loan is not null;
         Buttons["dip:repay"].Text = $"Повернути борг ({owed})";
         Buttons["dip:repay"].Disabled = f.Stance == Stance.War || !DiplomacyRules.HasGoods(w, w.Defs.Trade.Currency, owed);

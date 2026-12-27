@@ -67,6 +67,40 @@ public sealed record RepayLoanCommand(string Faction) : IGameCommand
     }
 }
 
+/// <summary>Asks a friendly faction for hay to see the herd through the winter; its carts come after the days of the way (С5).</summary>
+public sealed record BorrowHayCommand(string Faction) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (DiplomacyGuard.Faction(c, this, Faction) is not { } f) return;
+        var w = c.World;
+        var hay = HayLoanRules.Offer(w, f);
+        if (hay <= 0) { c.Reject(this, PlacementError.NotAvailable); return; }
+        var arrives = w.Day + Math.Max(1, WorldMapRules.DaysToPlayer(w, f.Capital));
+        f.Hay = new HayLoan { Lent = hay, Arrives = arrives, Due = HayLoanRules.DueAfter(w, arrives) };
+        w.Log(LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, f.Id)} позичає сіна: {hay}. Вози будуть за {arrives - w.Day} дн.", major: true);
+        DiplomacyGuard.Changed(c);
+    }
+}
+
+/// <summary>Gives the borrowed hay back; in time, the lender is pleased (С5).</summary>
+public sealed record ReturnHayCommand(string Faction) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (DiplomacyGuard.Faction(c, this, Faction) is not { } f) return;
+        var w = c.World;
+        if (f.Hay is not { Arrived: true } loan || f.Stance == Stance.War) { c.Reject(this, PlacementError.NotAvailable); return; }
+        if (!DiplomacyGuard.Pay(c, this, HayRules.Resource(w), loan.Owed)) return;
+        var late = HayLoanRules.Overdue(w, f) > 0;
+        f.Hay = null;
+        FactionLore.Remember(w, f, DeedKind.LoanRepaid, late ? 0 : w.Defs.Diplomacy.Deals.LoanRepaidAttitude);
+        if (!late) FameRules.Tell(w, TaleKind.LoanRepaid, f);
+        w.Log(LogEntry.Diplomacy, $"Сіно повернуто: {DiplomacyRules.Name(w, f.Id)}, {loan.Owed}.", major: true);
+        DiplomacyGuard.Changed(c);
+    }
+}
+
 /// <summary>Gives up a faction's protection; it takes no offence (Ф4).</summary>
 public sealed record EndProtectionCommand(string Faction) : IGameCommand
 {
