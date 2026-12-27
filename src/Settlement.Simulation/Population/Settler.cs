@@ -76,12 +76,13 @@ public enum SettlerActivity
     Patrolling,
     /// <summary>Lights the fire the night shift works by.</summary>
     LightingUp,
+    Hunting,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }

@@ -1,0 +1,89 @@
+using Settlement.Core.Defs;
+using Settlement.Simulation.Population;
+using Settlement.Simulation.World;
+
+namespace Settlement.Presentation.Interface;
+
+/// <summary>What the village needs most now.</summary>
+/// <param name="Id">Which advice it is.</param>
+/// <param name="Building">The building that would help; null = something else.</param>
+public sealed record Advice(string Id, string Text, string Why, string? Building = null);
+
+/// <summary>One piece of advice at a time, the most pressing first (stage «Перші кроки»): only reads the world, changes nothing.</summary>
+public static class Advisor
+{
+    /// <summary>Null when all is in order, or in the creative mode where nothing is wanting.</summary>
+    public static Advice? Of(GameWorld w)
+    {
+        if (w.Creative.Enabled || w.SettlerCount == 0) return null;
+        foreach (var advice in All(w))
+            // What is being built already, or cannot be built yet, needs no advice.
+            if (advice.Building is not { } id || w.Research.IsDone(w.Defs.Building(id).RequiresTech) && w.Buildings.All(b => b.DefId != id || w.IsComplete(b.Id)))
+                return advice;
+        return null;
+    }
+
+    private static IEnumerable<Advice> All(GameWorld w)
+    {
+        var defs = w.Defs;
+        int Count(string id) => w.Buildings.Count(b => b.DefId == id);
+        var people = w.SettlerCount;
+
+        if (Count("well") == 0) yield return new("well", "У селі немає колодязя.", "Без води люди гинуть за кілька днів.", "well");
+
+        var homeless = w.Settlers.Count(s => s.Home is null && !s.IsSoldier && s.Embassy is null);
+        if (homeless > 0) yield return new("homes", $"Без даху над головою: {homeless}. Поставте хату.", "Без ліжка погано сплять і не гріються, а новачки не приходять.", "house");
+
+        if (Count("woodcutter") == 0) yield return new("wood", "Немає кому рубати ліс. Поставте лісоруба біля дерев.", "Дерево йде майже на кожну будівлю й на дрова.", "woodcutter");
+        if (Count("gatherer") + Count("hunter") + Count("farm") == 0)
+            yield return new("food-first", "Село нічого не їсть, крім запасу. Поставте збирача біля ягід.", "Стартової їжі вистачить лише на кілька днів.", "gatherer");
+
+        var food = FoodOutlookRules.Of(w);
+        if (food.Missing > 0)
+        {
+            if (Count("farm") == 0) { if (food.SowDaysLeft > 0) yield return new("farm", "До нового врожаю їжі не вистачить. Поставте ферму.", "Поле годує краще за ліс, а сіяти треба вчасно.", "farm"); }
+            else if (food.SowDaysLeft > 0) yield return new("fields", $"До нового врожаю бракує їжі. Додайте полів: {food.MissingFields}.", $"Сіяти ще {food.SowDaysLeft} дн. Потім буде пізно.", "field");
+            if (Count("hunter") == 0) yield return new("hunt", "Сіяти пізно, а їжі бракує. Поставте мисливця біля лісу.", "Полювати можна навіть узимку.", "hunter");
+            if (Count("gatherer") == 0 && !w.IsHarvestBlocked("berries")) yield return new("gather", "Їжі бракує. Поставте збирача біля ягід.", "Ягоди є, поки не настане зима.", "gatherer");
+        }
+        if (Count("farm") > 0 && Count("mill") == 0) yield return new("mill", "Зерна не їдять. Поставте млин.", "Він меле зерно на борошно для пекарні.", "mill");
+        if (Count("mill") > 0 && Count("bakery") == 0) yield return new("bakery", "Борошно є кому молоти, а пекти хліб — ні. Поставте пекарню.", "Хліб — найситніша їжа.", "bakery");
+
+        if (Firewood(w) is { } wood) yield return wood;
+
+        if (w.StorageCapacityTotal > 0 && w.StorageCapacityTotal - w.StorageUsedTotal < 0.1 * w.StorageCapacityTotal)
+            yield return new("store", "Склади майже повні. Поставте ще один.", "Коли складати нікуди, люди перестають працювати, а врожай лишається просто неба.", "storehouse");
+
+        if (w.ThreatsEnabled && Count("belfry") == 0 && defs.Threats.Events.FirstOrDefault(e => e.Id == "wolves") is { } wolves && w.Day >= wolves.MinDay - 3)
+            yield return new("belfry", "Скоро з лісу вийдуть вовки. Поставте дзвіницю.", "Дзвін зажене людей по хатах, а сторожа побачить ворога вночі.", "belfry");
+        if (Count("healer") == 0 && w.Settlers.Any(s => s.Disease is not null || s.Wound is not null))
+            yield return new("healer", "У селі хворі або поранені. Поставте хату травниці.", "Без догляду рана може загноїтися.", "healer");
+
+        if (food.Missing <= 0 && FamilyRules.FreeBeds(w) <= 0 && w.Day > 3)
+            yield return new("grow", "Їжі досить, а вільних ліжок немає. Поставте ще хату.", "Новачки приходять, лише коли є де спати.", "house");
+        if (people >= 12 && Count("tavern") == 0) yield return new("tavern", "Людям ніде відпочити. Поставте таверну.", "Веселі люди працюють швидше.", "tavern");
+    }
+
+    /// <summary>Firewood for the winter: told from the end of summer on, or whenever the winter is here and there is little left.</summary>
+    private static Advice? Firewood(GameWorld w)
+    {
+        var defs = w.Defs;
+        const string warmth = "warmth";
+        var coldest = Enumerable.Range(0, defs.Seasons.Count).MaxBy(i => defs.Seasons[i].NeedDecay.GetValueOrDefault(warmth, 1));
+        var winter = defs.Seasons[coldest];
+        var into = (int)(w.Day % defs.Calendar.DaysPerYear);
+        var starts = defs.Seasons.Take(coldest).Sum(s => s.Days);
+        var toWinter = starts - into;
+        if (toWinter > 18) return null;
+        var left = toWinter > 0 ? winter.Days : Math.Max(0, starts + winter.Days - into);
+        var days = StockWatch.DaysLeft(w, warmth, winter.NeedDecay.GetValueOrDefault(warmth, 1));
+        if (left == 0 || days >= left) return null;
+        var when = toWinter > 0 ? $"До зими {toWinter} дн., а дров" : "Зима, а дров";
+        var many = $"{when} — на {Math.Floor(days):0} дн.";
+        var sheds = w.Buildings.Count(b => b.DefId == "woodshed");
+        const string why = "Узимку без дров люди мерзнуть у власних хатах.";
+        return sheds == 0 || days < left / 2.0 && sheds * 25 < w.SettlerCount
+            ? new("firewood", many + (sheds == 0 ? " Поставте дровітню." : " Поставте ще одну дровітню."), why, "woodshed")
+            : new("firewood-more", many + " Підніміть запас або пріоритет дровітні.", why);
+    }
+}

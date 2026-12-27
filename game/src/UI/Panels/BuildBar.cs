@@ -18,6 +18,25 @@ public sealed partial class BuildBar : HudPanel
 
     public string ModeText => _mode.Text;
 
+    /// <summary>The building whose button (or, while another category is open, its tab) glows: the guide speaks of it.</summary>
+    public string? Wanted { get; set; }
+
+    private double _glow;
+
+    public override void _Process(double delta)
+    {
+        if (Sim is null) return;
+        _glow = (_glow + delta) % 1.6;
+        var bright = 1.25f + 0.35f * Mathf.Sin((float)(_glow / 1.6 * Math.Tau));
+        var tab = Wanted is { } id && Defs.Building(id).Category is var category && category != OpenCategory ? "cat:" + category : null;
+        foreach (var (key, button) in Buttons)
+            if (key.StartsWith("build:") || key.StartsWith("cat:"))
+                button.SelfModulate = Wanted is not null && (key == tab || key == "build:" + Wanted) ? new Color(bright, bright * 0.95f, bright * 0.55f) : Colors.White;
+    }
+
+    /// <summary>Opens the category of a building.</summary>
+    public void ShowBuilding(string id) => ShowCategory(Defs.Building(id).Category);
+
     protected override void Build()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.BottomWide);
@@ -85,7 +104,7 @@ public sealed partial class BuildBar : HudPanel
             button.AddChild(badge);
             badge.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, margin: 1);
         }
-        button.MouseEntered += () => _mode.Text = BuildingText.OfPlan(World, def).Replace("\n", " · ");
+        button.MouseEntered += () => _mode.Text = BuildingText.OfPlan(World, def, wrap: false).Replace("\n", " · ");
         button.MouseExited += ShowMode;
     }
 

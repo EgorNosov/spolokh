@@ -153,6 +153,10 @@ public sealed class GameWorld
     /// <summary>The same of the stone (С4).</summary>
     public bool StoneWarned { get; internal set; }
     public long LastForestDay { get; internal set; } = -1;
+    /// <summary>The step of the tutorial the player is at; null = an ordinary game.</summary>
+    public int? TutorialStep { get; internal set; }
+    /// <summary>The game of the forests.</summary>
+    public Wildlife Wildlife { get; } = new();
     /// <summary>Families that have a name, by the settler their line begins with.</summary>
     public SortedDictionary<int, Clan> Clans { get; } = [];
     /// <summary>Living masters by trade, as they were last seen.</summary>

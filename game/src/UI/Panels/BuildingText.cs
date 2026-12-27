@@ -15,16 +15,19 @@ namespace Settlement.Game.UI.Panels;
 public static class BuildingText
 {
     /// <summary>A building that is not built yet: what it costs and what it is for.</summary>
-    public static string OfPlan(GameWorld w, BuildingDef def)
+    /// <param name="wrap">Broken into lines, for a hint; else for the one line of the building bar.</param>
+    public static string OfPlan(GameWorld w, BuildingDef def, bool wrap = true)
     {
         var defs = w.Defs;
         var text = new StringBuilder();
         text.AppendLine(def.Name);
+        if (def.About.Length > 0) text.AppendLine(wrap ? PurposeText.About(def, 60) : def.About);
         if (!w.Research.IsDone(def.RequiresTech)) text.AppendLine($"Потрібна технологія: {defs.Tech(def.RequiresTech!).Name}");
         text.AppendLine(def.Cost.Count == 0 || w.Creative.Enabled ? "Безкоштовно"
             : "Ціна: " + string.Join(", ", def.Cost.Select(kv => $"{defs.Resource(kv.Key).Name} {kv.Value} (є {w.StockTotal(kv.Key)})")));
         var products = w.ProductsOf(def).Select(r => defs.Resource(r).Name).ToList();
-        if (products.Count > 0) text.AppendLine("Дає: " + string.Join(", ", products));
+        if (PurposeText.Chain(defs, def) is { Length: > 0 } chain) text.AppendLine(chain);
+        else if (products.Count > 0) text.AppendLine("Дає: " + string.Join(", ", products));
         if (def.Beds > 0) text.AppendLine($"Житло для {def.Beds}");
         if (def.StorageCapacity > 0) text.AppendLine($"Місця на складі: {def.StorageCapacity}");
         if (def.Workers > 0) text.AppendLine($"Працівників: до {def.Workers}");
@@ -48,6 +51,11 @@ public static class BuildingText
             if (text.Length > 0 || withBars is { Count: > 0 }) sections.Add(new InfoSection(key, title, text.Tidy(), withBars ?? [], folded));
         }
 
+        Section("purpose", "Для чого це", t =>
+        {
+            t.AppendLine(def.About);
+            t.AppendLine(PurposeText.Chain(defs, def));
+        });
         if (state.Site is { } site)
         {
             if (state.Unreachable) head.AppendLine("Мешканці не можуть дійти до входу!");
@@ -148,6 +156,7 @@ public static class BuildingText
         text.AppendLine("Працюють: " + (state.Workers.Count == 0 ? "нікого" : string.Join(", ", state.Workers.Select(x => w.GetSettler(x) is { } p ? SkillText.Worker(w, p, b.Id) : ""))));
         if (def.Harvest is { } h)
             text.AppendLine($"Видобуток: {defs.Resource(h.Resource).Name}, радіус {h.Radius:0} м");
+        if (def.Harvest is { Hunting: true } hunt) text.AppendLine(WildlifeText.Around(w, b.Position, hunt.Radius));
         if (defs.RecipeFor(def.Id) is { } recipe)
         {
             var inputs = recipe.Inputs.Count == 0 ? "—" : string.Join(" + ", recipe.Inputs.Select(kv => $"{kv.Value} {defs.Resource(kv.Key).Name}"));

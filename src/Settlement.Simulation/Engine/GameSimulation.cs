@@ -23,10 +23,16 @@ public sealed class GameSimulation
     /// <param name="creative">Creative mode (GDD §13): free, instant building, infinite resources, no threats.</param>
     /// <param name="race">Race of the founders (races.json); null = start.json's.</param>
     /// <param name="factions">Factions of diplomacy.json in this game; null = all.</param>
+    /// <param name="tutorial">The first game of tutorial.json, without attacks until it is over.</param>
     public GameSimulation(DefDatabase defs, ulong seed, GameClock? clock = null, bool applyStart = true, bool creative = false, string? race = null,
-        string? difficulty = null, IReadOnlyCollection<string>? factions = null)
+        string? difficulty = null, IReadOnlyCollection<string>? factions = null, bool tutorial = false)
         : this(Chosen(new GameWorld(defs, MapGenerator.Generate(defs, seed), seed, factions), race, difficulty), clock, applyStart)
     {
+        if (tutorial && !creative)
+        {
+            World.TutorialStep = 0;
+            World.ThreatsEnabled = false;
+        }
         if (!creative) return;
         World.Creative.Enabled = true;
         World.Creative.InfiniteResources = true;
@@ -43,9 +49,9 @@ public sealed class GameSimulation
         // then soldiers and towers, enemies, factions' parties, and caravans move and trade; last, creative mode refills storages.
         Scheduler = new SystemScheduler(
         [
-            new CalendarSystem(), new ClimateSystem(), new GroundCoverSystem(), new WatchSystem(), new EventSystem(), new DiplomacySystem(), new DealSystem(), new EmbassySystem(), new ForestSystem(), new FarmingSystem(), new DiseaseSystem(), new WoundSystem(), new BurialSystem(),
+            new CalendarSystem(), new ClimateSystem(), new GroundCoverSystem(), new WatchSystem(), new EventSystem(), new DiplomacySystem(), new DealSystem(), new EmbassySystem(), new ForestSystem(), new WildlifeSystem(), new FarmingSystem(), new DiseaseSystem(), new WoundSystem(), new BurialSystem(),
             new NightWorkSystem(), new FireSystem(), new ConditionSystem(), new ComboSystem(), new SpoilageSystem(), new SleepSystem(), new EveningSystem(), new NeedsSystem(), new LaborSystem(), new FamilySystem(), new SkillSystem(), new AgeSystem(), new HousingSystem(), new ImmigrationSystem(),
-            new SettlerSystem(), new MilitarySystem(), new EnemySystem(), new PartySystem(), new CaravanSystem(), new CreativeSystem(),
+            new SettlerSystem(), new MilitarySystem(), new EnemySystem(), new PartySystem(), new CaravanSystem(), new CreativeSystem(), new TutorialSystem(),
         ]);
         if (applyStart) ApplyStart();
         _ = new Chronicle(World, Events); // after the start: the founding camp is no news

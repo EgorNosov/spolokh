@@ -37,6 +37,7 @@ public partial class Hud : CanvasLayer
     private SelectionPanel _selection = null!;
     private PinnedPanel _pinned = null!;
     private FeedPanel _feed = null!;
+    private GuidePanel _guide = null!;
     private MapPanel _map = null!;
     private HistoryReader? _history;
     private AlarmCamera _alarms = null!;
@@ -138,6 +139,8 @@ public partial class Hud : CanvasLayer
     public string CreativeResource => _creative.Resource;
     public PanelContainer DiplomacyPanel => _diplomacy;
     public DiplomacyPanel Diplomacy => _diplomacy;
+    public GuidePanel Guide => _guide;
+    public BuildBar Bar => _build;
     public Faction? SelectedFaction => _diplomacy.Selected;
     public string? GiftResource => _diplomacy.GiftResource;
     public IReadOnlyList<(int Id, bool IsOffer)> Appeals => _diplomacy.Appeals;
@@ -175,6 +178,9 @@ public partial class Hud : CanvasLayer
             _pinned.Pin(same ? null : building, same ? null : settler);
         };
         _feed = Add(new FeedPanel());
+        _guide = Add(new GuidePanel());
+        _guide.BuildingRequested += id => _build.ShowBuilding(id);
+        _guide.Resized += Arrange;
         _map = Add(new MapPanel());
         _map.Toggled += () => MinimapToggled?.Invoke();
         _map.Resized += Arrange;
@@ -298,6 +304,8 @@ public partial class Hud : CanvasLayer
             RefreshSide();
             _build.Refresh();
             _map.Refresh();
+            _guide.Refresh();
+            _build.Wanted = _guide.HasWords ? _guide.Building : null;
             Arrange();
         }
 
@@ -361,6 +369,10 @@ public partial class Hud : CanvasLayer
         _selection.Visible = shown.Selection;
         _pinned.Visible = shown.Pinned;
 
+        // The guide has the place of the side panels, and gives way to them and to what would lie over it.
+        _guide.Visible = _guide.HasWords && _open is null
+            && 10 + GuidePanel.PanelWidth + gap <= width - 10 - (shown.Selection ? selection + 10 : 0) - (shown.Pinned ? Wide(_pinned) + 10 : 0);
+        (_guide.OffsetTop, _guide.OffsetBottom) = (top, top);
         _feed.OffsetTop = _feed.OffsetBottom = -(_build.Size.Y + gap);
         var overFeed = bottom - (_feed.Visible ? _feed.GetCombinedMinimumSize().Y + gap : 0);
         if (_open is not null && !whole) Place(_open, overFeed);

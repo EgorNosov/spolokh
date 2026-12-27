@@ -75,6 +75,9 @@ public static class Snapshot
             ReservedDeposits = w.Map.Deposits.ReservedCells.ToList(),
             Saplings = new(w.Map.Deposits.RawSaplings),
             Grove = [.. w.Map.Deposits.Grove],
+            TutorialStep = w.TutorialStep,
+            ResourceOrder = [.. w.Defs.Resources.Select(r => r.Id)],
+            Wildlife = new WildlifeData { Columns = w.Wildlife.Columns, Stock = [.. w.Wildlife.Stock], Room = [.. w.Wildlife.Room], Day = w.Wildlife.Day },
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
             Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End }).ToList(),
             Ruins = w.Ruins.Select(r => new RuinData
@@ -175,7 +178,7 @@ public static class Snapshot
         var d = save.World;
         try
         {
-            RestoreMap(map, d);
+            RestoreMap(defs, map, d);
             var w = new GameWorld(defs, map, save.Seed);
             RestoreWorld(w, d, save.Tick);
             var sim = new GameSimulation(w, clock);
@@ -330,12 +333,27 @@ public static class Snapshot
 
     // ----- Restore helpers -----
 
-    private static void RestoreMap(TerrainMap map, WorldData d)
+    /// <summary>Deposits keep a resource as its number + 1; resources may have been added to the data since the game was saved.</summary>
+    private static byte[] ByTodaysOrder(DefDatabase defs, byte[] cells, List<string> then)
+    {
+        var now = defs.Resources.Select(r => r.Id).ToList();
+        if (then.SequenceEqual(now)) return cells;
+        var number = then.Select(id => checked((byte)(now.IndexOf(id) + 1))).ToArray();
+        for (var i = 0; i < cells.Length; i++)
+        {
+            if (cells[i] == 0) continue;
+            if (cells[i] > number.Length || number[cells[i] - 1] == 0) throw new InvalidDataException("A deposit of an unknown resource.");
+            cells[i] = number[cells[i] - 1];
+        }
+        return cells;
+    }
+
+    private static void RestoreMap(DefDatabase defs, TerrainMap map, WorldData d)
     {
         var terrain = Convert.FromBase64String(d.Terrain);
         if (terrain.Length != map.TerrainCells.Length) throw new InvalidDataException("Terrain size does not match the map.");
         terrain.CopyTo(map.TerrainCells, 0);
-        map.Deposits.Restore(Convert.FromBase64String(d.DepositResources), ToUShorts(Convert.FromBase64String(d.DepositAmounts)), d.ReservedDeposits, d.Saplings, d.Grove);
+        map.Deposits.Restore(ByTodaysOrder(defs, Convert.FromBase64String(d.DepositResources), d.ResourceOrder), ToUShorts(Convert.FromBase64String(d.DepositAmounts)), d.ReservedDeposits, d.Saplings, d.Grove);
     }
 
     private static WeatherSpellData SpellData(WeatherSpell x) =>
@@ -362,6 +380,8 @@ public static class Snapshot
         w.HasCouncil = d.HasCouncil;
         w.StoneWarned = d.StoneWarned;
         w.EveningFire = d.EveningFire;
+        w.TutorialStep = d.TutorialStep;
+        (w.Wildlife.Columns, w.Wildlife.Stock, w.Wildlife.Room, w.Wildlife.Day) = (d.Wildlife.Columns, [.. d.Wildlife.Stock], [.. d.Wildlife.Room], d.Wildlife.Day);
         (w.Night, w.NightEvent, w.NightEventAt) = (d.Night, d.NightEvent, d.NightEventAt);
         w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;
         w.Famine = d.Famine;

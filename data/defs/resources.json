@@ -20,6 +20,7 @@
     { "id": "stone",    "name": "Камінь",      "category": "building",  "color": "#a8a8a8", "price": 1.5 },
     { "id": "berries",  "name": "Ягоди",       "category": "food",      "color": "#b03a5b", "price": 1, "needs": { "food": 0.25 }, "spoilPerDay": 0.06 },
     { "id": "dried_berries", "name": "Сушені ягоди", "category": "food", "color": "#7a2f42", "price": 2, "needs": { "food": 0.3 }, "spoilPerDay": 0.002 },
+    { "id": "meat",     "name": "М'ясо",       "category": "food",      "color": "#a8443a", "price": 2.5, "needs": { "food": 0.45 }, "spoilPerDay": 0.12 },
     { "id": "grain",    "name": "Зерно",       "category": "food",      "color": "#d8b65a", "price": 1.5, "spoilPerDay": 0.003 },
     { "id": "flour",    "name": "Борошно",     "category": "food",      "color": "#ece3cf", "price": 2.5, "spoilPerDay": 0.01 },
     { "id": "bread",    "name": "Хліб",        "category": "food",      "color": "#c48a3f", "price": 3, "needs": { "food": 0.5 }, "spoilPerDay": 0.025 },

@@ -17,7 +17,7 @@ public partial class GameMenus : CanvasLayer
     public const string CopyText = "Скопіювати дані для повідомлення";
     public const string CopiedText = "Скопійовано. Вставте в повідомлення: Ctrl+V";
 
-    public enum Screen { None, Main, Game, Save, Load, Settings, Factions, Crash }
+    public enum Screen { None, Main, Game, Save, Load, Settings, Factions, Crash, Welcome }
 
     /// <summary>Which version this is, under the buttons of the main menu (players name it when they report a fault).</summary>
     public Label Version { get; private set; } = null!;
@@ -39,7 +39,7 @@ public partial class GameMenus : CanvasLayer
 
     private ColorRect _shade = null!;
     private VBoxContainer _crash = null!;
-    private Control _crashed = null!;
+    private Control _crashed = null!, _welcome = null!;
     private Control _root = null!;
     private Control _factions = null!, _main = null!;
     private Control _game = null!;
@@ -62,6 +62,11 @@ public partial class GameMenus : CanvasLayer
 
     /// <summary>Seed (null = random), creative mode, the founders' race and the difficulty.</summary>
     public event Action<ulong?, bool, string?, string?, IReadOnlyList<string>>? NewGameRequested;
+    public event Action? TutorialRequested;
+    /// <summary>The player has answered whether to begin with the tutorial.</summary>
+    public event Action? Welcomed;
+    /// <summary>The next new game asks first whether to begin with the tutorial.</summary>
+    public bool OfferTutorial { get; set; }
     public event Action<string>? LoadRequested;
     public event Action<string>? SaveRequested;
     public event Action? ResumeRequested;
@@ -138,7 +143,8 @@ public partial class GameMenus : CanvasLayer
         _difficultyInfo.AddThemeFontSizeOverride("font_size", 13);
         main.AddChild(_difficultyInfo);
         AddButton(main, "menu:factions", "Фракції", () => Show(Screen.Factions));
-        AddButton(main, "menu:new", "Нова гра", () => NewGameRequested?.Invoke(ParseSeed(), false, ChosenRace, ChosenDifficulty, Factions.Chosen));
+        AddButton(main, "menu:new", "Нова гра", () => { if (OfferTutorial) Show(Screen.Welcome); else StartChosen(); });
+        AddButton(main, "menu:tutorial", "Навчання: перші кроки", () => TutorialRequested?.Invoke());
         AddButton(main, "menu:creative", "Творчість (вільне будівництво)", () => NewGameRequested?.Invoke(ParseSeed(), true, ChosenRace, ChosenDifficulty, Factions.Chosen));
         AddButton(main, "menu:load", "Завантажити", () => Show(Screen.Load));
         var last = new HBoxContainer();
@@ -165,6 +171,21 @@ public partial class GameMenus : CanvasLayer
         AddButton(_crash, "crash:folder", "Показати журнал у теці", () => LogRequested?.Invoke());
         AddButton(_crash, "crash:copy", CopyText, () => { ReportRequested?.Invoke(); Buttons["crash:copy"].Text = CopiedText; });
         AddButton(_crash, "crash:close", "Далі до гри", () => Show(Screen.Main));
+
+        // ----- The first new game -----
+        var welcome = Panel("Welcome", out _welcome);
+        var welcomeTitle = new Label { Text = "Ви тут уперше?", HorizontalAlignment = HorizontalAlignment.Center };
+        welcomeTitle.AddThemeFontSizeOverride("font_size", 24);
+        welcome.AddChild(welcomeTitle);
+        welcome.AddChild(new Label
+        {
+            Text = "Радимо почати з навчання. Воно крок за кроком покаже, що будувати й навіщо, а нападів у цей час не буде. Село потім лишиться вашим."
+                + "\nПройти навчання можна й пізніше, з головного меню.",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(560, 0),
+        });
+        AddButton(welcome, "welcome:tutorial", "Почати з навчання", () => { Welcomed?.Invoke(); TutorialRequested?.Invoke(); });
+        AddButton(welcome, "welcome:new", "Одразу нова гра", () => { Welcomed?.Invoke(); StartChosen(); });
+        AddButton(welcome, "welcome:back", "Назад", () => Show(Screen.Main));
 
         // ----- Factions of the next game -----
         var factions = Panel("FactionChoice", out _factions);
@@ -259,6 +280,7 @@ public partial class GameMenus : CanvasLayer
         _game.Visible = screen == Screen.Game;
         _factions.Visible = screen == Screen.Factions;
         _crashed.Visible = screen == Screen.Crash;
+        _welcome.Visible = screen == Screen.Welcome;
         // The village of the menu, clear behind the main menu and darker behind the others; in a game its own world shows.
         Backdrop.Visible = _back == Screen.Main && Backdrop.Pictures > 0;
         _shade.Color = new Color(0.06f, 0.06f, 0.08f, screen == Screen.Main && Backdrop.Visible ? (float)Art.Look.Menu.Shade : Backdrop.Visible ? 0.55f : 0.82f);
@@ -279,6 +301,8 @@ public partial class GameMenus : CanvasLayer
         button.Visible = latest is not null;
         if (latest?.Header is { } h) button.Text = $"Продовжити: {(h.Creative ? "творчість, " : "")}{_dayText(h.Day)}, мешканців {h.Population}";
     }
+
+    private void StartChosen() => NewGameRequested?.Invoke(ParseSeed(), false, ChosenRace, ChosenDifficulty, Factions.Chosen);
 
     public void ShowNote(string text) => _note.Text = text;
 

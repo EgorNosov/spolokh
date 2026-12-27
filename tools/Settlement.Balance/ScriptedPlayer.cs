@@ -158,6 +158,7 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
             for (var i = Math.Min(3, (int)Math.Ceiling(missing / Math.Max(1, outlook.PerField))); i > 0 && Count("field") < MostFields; i--) PlaceField();
         else if (hungry && hasFarm && Count("field") < MostFields) PlaceField();
         if (hungry && Count("gatherer") < 2) PlaceAtDeposit("gatherer", "berries");
+        if (hungry && Count("hunter") == 0) PlaceAtDeposit("hunter", "wood");
 
         // A raider lives by risk: only real want keeps the soldiers at home, not a thin reserve.
         var want = style.WatchFood && day >= 10 && (foodDays < LowFoodDays || outlook is { Missing: > 0 });

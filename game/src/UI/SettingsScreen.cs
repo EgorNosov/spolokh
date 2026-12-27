@@ -67,6 +67,7 @@ public sealed partial class SettingsScreen : VBoxContainer
         AddRow(game, "autosave", "Автозбереження", p => p.AutosaveDays == 0 ? "вимкнено" : p.AutosaveDays == 1 ? "щодня" : $"кожні {p.AutosaveDays} дні",
             p => p.AutosaveDays = GameSettings.Next(GameSettings.AutosaveChoices, p.AutosaveDays));
         AddRow(game, "follow", "Камера сама показує напади й пожежі", p => p.FollowAlarms ? "так" : "ні", p => p.FollowAlarms = !p.FollowAlarms);
+        AddRow(game, "advice", "Порадник: що зараз найважливіше", p => p.Advice ? "підказує" : "мовчить", p => p.Advice = !p.Advice);
         AddRow(game, "interiors", "Інтер'єри вибраної будівлі", p => p.Interiors ? "показувати" : "ні", p => p.Interiors = !p.Interiors);
         game.AddChild(new Label
         {

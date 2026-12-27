@@ -92,6 +92,7 @@ public sealed partial class Wiki
         {
             $"<strong>Поставте хати.</strong> У вас {People(s.Settlers)}, а в хаті {Count(Building("house").Beds, "ліжко", "ліжка", "ліжок")}. Без хати не зігрітися, і нові люди не прийдуть.",
             $"<strong>Ліс і ягоди.</strong> Потрібні {InText("woodcutter")} біля лісу й {InText("gatherer")} там, де видно ягідні кущі. Ягоди годують, поки не дозріє перше поле.",
+            $"<strong>{LinkBuilding("hunter")}.</strong> М'ясо можна мати й узимку, коли ягід немає. Дичини в лісі не безмежно: якщо полювати забагато, її меншає, а розплоджується вона лише в теплу пору.",
             $"<strong>{LinkBuilding("farm")} і поля — ще навесні.</strong> Пшениця росте щонайменше {Days(Grain.GrowDays)}, а восени вже ледве-ледве. Шукайте місце з доброю родючістю: її видно, коли ставите поле.",
             $"<strong>Млин і пекарня до жнив.</strong> Зерна не їдять. Спершу {InText("mill")} робить із нього борошно, потім {InText("bakery")} пече хліб. Поставте їх поруч, так виходить швидше.",
             $"<strong>{LinkBuilding("woodshed")} до осені.</strong> Узимку одній людині треба {N(FirewoodPerDay(Winter))} дров на день, тобто {N(FirewoodPerDay(Winter) * Winter.Days)} на всю зиму.",
@@ -108,6 +109,7 @@ public sealed partial class Wiki
             $"Старі дахи перед осінніми бурями. Зношена будівля втрачає від бурі до {N(1 + _d.Condition.StormWearFactor)} разів більше, ніж нова.",
         };
         return Shell("first-year", "Перший рік", "Навесні у вас кілька людей і запас на кілька днів. До зими треба мати дах, хліб і дрова.", $"""
+            <p>Якщо граєте вперше, почніть із навчання: кнопка «Навчання: перші кроки» в головному меню. Воно веде за руку, і нападів у цей час немає.</p>
             <h2>З чим ви починаєте</h2>
             <p>{People(s.Settlers)}, {string.Join(" і ", s.Buildings.Select(b => InText(b.Id)))}. На складі:</p>
             <p>{Amounts(s.Resources)}</p>
@@ -269,7 +271,7 @@ public sealed partial class Wiki
         }));
         var groups = _d.Categories.Where(g => _d.Buildings.Any(b => b.Category == g.Id)).Select(g =>
             $"<h2 id=\"group-{g.Id}\">{T(g.Name)}</h2>\n" + string.Concat(_d.Buildings.Where(b => b.Category == g.Id).Select(b =>
-                Entry("buildings", b.Id, b.Name, Picture(b.Id), $"<p>{Told(AboutBuildings, b.Id)}</p>{Fact(b)}", "будівля"))));
+                Entry("buildings", b.Id, b.Name, Picture(b.Id), $"<p>{T(b.About)}</p>{Fact(b)}", "будівля"))));
         return Shell("buildings", "Будівлі", "Матеріали носять зі складу, будують люди. Що далі від складу, то довше.", $"""
             <p class="jump">{string.Join(" ", _d.Categories.Where(g => _d.Buildings.Any(b => b.Category == g.Id)).Select(g => $"<a href=\"#group-{g.Id}\">{T(g.Name)}</a>"))} <a href="#combos">Сусідство</a> <a href="#wear">Старіння</a> <a href="#techs">Технології</a></p>
             {string.Concat(groups)}

@@ -494,6 +494,10 @@
       { "at": [-0.1, 0, 0], "size": [0.24, 0.34, 0.22], "material": "stone" },
       { "at": [0.13, 0.03, 0], "size": [0.2, 0.26, 0.18], "material": "stone_dark" },
       { "at": [-0.02, 0, 0.22], "size": [0.26, 0.24, 0.15], "material": "stone" } ] },
+    "meat": { "size": [0.48, 0.4], "solids": [
+      { "at": [0, 0, 0], "size": [0.42, 0.34, 0.06], "material": "wood" },
+      { "at": [-0.08, 0, 0.06], "size": [0.24, 0.26, 0.14], "top": 0.75, "round": true, "material": "cloth_red" },
+      { "at": [0.13, 0.02, 0.06], "size": [0.14, 0.2, 0.1], "top": 0.75, "round": true, "material": "cloth_red" } ] },
     "berries": { "size": [0.48, 0.4], "solids": [
       { "at": [0, 0, 0], "size": [0.32, 0.32, 0.24], "top": 1.2, "round": true, "material": "hay" },
       { "at": [0, 0, 0.24], "size": [0.34, 0.34, 0.07], "top": 0.7, "round": true, "material": "cloth_red" } ] },
@@ -724,6 +728,12 @@
       { "item": "herb_line" },
       { "item": "table", "at": "centre" },
       { "item": "basket", "at": "near", "count": 3 },
+      { "item": "stool", "at": "near", "per": "worker" } ] },
+    "hunter": { "floor": "floor_earth", "furniture": [
+      { "item": "drying_rack", "count": 2 },
+      { "item": "table", "at": "centre" },
+      { "item": "barrel", "at": "near" },
+      { "item": "chest", "at": "near" },
       { "item": "stool", "at": "near", "per": "worker" } ] },
     "school": { "floor": "floor_boards", "furniture": [
       { "item": "lectern", "at": "near" },

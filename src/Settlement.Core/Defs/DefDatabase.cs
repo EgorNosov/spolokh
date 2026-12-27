@@ -37,6 +37,7 @@ public sealed partial class DefDatabase
     public const string ConditionFile = "condition.json";
     public const string DifficultyFile = "difficulty.json";
     public const string SkillsFile = "skills.json";
+    public const string TutorialFile = "tutorial.json";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -142,6 +143,7 @@ public sealed partial class DefDatabase
     public IReadOnlyList<UnitDef> Units => Set.Military.Units;
     public ThreatSettings Threats => Set.Threats;
     public CreativeSettings Creative => Set.Creative;
+    public TutorialSettings Tutorial => Set.Tutorial;
     public DiplomacySettings Diplomacy => Set.Diplomacy;
     public IReadOnlyList<FactionDef> Factions => Set.Diplomacy.Factions;
     public CombosSettings CombosSettings => Set.Combos;
@@ -193,6 +195,7 @@ public sealed partial class DefDatabase
             Condition = Read<ConditionSettings>(directory, ConditionFile),
             Difficulty = Read<DifficultySettings>(directory, DifficultyFile),
             Skills = Read<SkillsSettings>(directory, SkillsFile),
+            Tutorial = Read<TutorialSettings>(directory, TutorialFile),
         });
     }
 
@@ -399,9 +402,26 @@ public sealed partial class DefDatabase
                 if (!resourceIds.Contains(h.Resource)) errors.Add($"building '{b.Id}': harvests unknown resource '{h.Resource}'");
                 if (h.Radius <= 0 || h.WorkTime <= 0 || h.AmountPerTrip <= 0) errors.Add($"building '{b.Id}': harvest radius, workTime and amountPerTrip must be positive");
                 if (b.Workers <= 0) errors.Add($"building '{b.Id}': a harvesting building needs workers");
+                if (h.Hunting && s.WorldGen.Wildlife.PerForestCell <= 0) errors.Add($"building '{b.Id}': hunts, but worldgen has no wildlife");
             }
         }
         var buildingIds = s.Buildings.Select(b => b.Id).ToHashSet();
+
+        if (s.Tutorial.Steps.Count > 0)
+        {
+            if (s.Difficulty.Levels.All(l => l.Id != s.Tutorial.Difficulty)) errors.Add($"tutorial: unknown difficulty '{s.Tutorial.Difficulty}'");
+            if (s.Races.All(r => r.Id != s.Tutorial.Race)) errors.Add($"tutorial: unknown race '{s.Tutorial.Race}'");
+            foreach (var dup in s.Tutorial.Steps.GroupBy(x => x.Id).Where(g => g.Count() > 1)) errors.Add($"tutorial: step '{dup.Key}' is there twice");
+        }
+        foreach (var step in s.Tutorial.Steps)
+        {
+            if (step.Id.Length == 0 || step.Title.Length == 0 || step.Text.Length == 0) errors.Add($"tutorial step '{step.Id}': needs id, title and text");
+            foreach (var goal in step.Goals)
+            {
+                if (goal.Count <= 0) errors.Add($"tutorial step '{step.Id}': the count of '{goal.Id}' must be positive");
+                if (!(goal.OfBuilding ? buildingIds : resourceIds).Contains(goal.Id)) errors.Add($"tutorial step '{step.Id}': unknown {(goal.OfBuilding ? "building" : "resource")} '{goal.Id}'");
+            }
+        }
 
         foreach (var r in s.Roads)
         {
@@ -448,6 +468,8 @@ public sealed partial class DefDatabase
 
         // ----- World generation -----
         var w = s.WorldGen;
+        if (w.Wildlife is var game && (game.Square <= 0 || game.PerForestCell < 0 || game.Growth is < 0 or > 1 || game.Wander is < 0 or > 1 || game.Leave is < 0 or >= 1 || game.SlowestHunt is <= 0 or > 1))
+            errors.Add("worldgen: wildlife needs square > 0, perForestCell >= 0, growth and wander in 0..1, leave in 0..<1 and slowestHunt in 0<..1");
         if (w.Width < 16 || w.Height < 16) errors.Add("worldgen: map must be at least 16x16 cells");
         if (w.CellSize <= 0) errors.Add("worldgen: cellSize must be positive");
         if (w.Elevation.Octaves <= 0 || w.Moisture.Octaves <= 0) errors.Add("worldgen: octaves must be positive");

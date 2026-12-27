@@ -61,10 +61,12 @@ public partial class AutoTest : Node
             if (OS.GetCmdlineUserArgs().Contains("--panels")) await PanelTour();
             else if (OS.GetCmdlineUserArgs().Contains("--deals")) await DealsAlone();
             else if (OS.GetCmdlineUserArgs().Contains("--bell")) await BellAlone();
+            else if (OS.GetCmdlineUserArgs().Contains("--tutorial")) await CheckTutorial();
             else
             {
                 await CheckScrolling();
                 await Steps();
+                await CheckTutorial();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }

@@ -341,6 +341,15 @@ public sealed partial class SettlerSystem : ISimulationSystem
             return;
         }
 
+        if (harvest.Hunting)
+        {
+            state.Status = WorkStatus.Ok;
+            if (PlanHunt(c, s, workplaceId, building, harvest)) return;
+            state.Status = WorkStatus.NoDeposits;
+            Wait(c, s, SettlerActivity.Waiting);
+            return;
+        }
+
         // In the season of beasts next to a mate already on the way, else the nearest.
         var cell = FindDeposit(w, building.Position, harvest.Radius, harvest.Resource, s.Position, MateAt(w, s, state));
         if (cell is not { } target)
@@ -1162,6 +1171,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.MoveTo => ExecuteMove(c, s, step),
             StepKind.Wait => ExecuteWait(c, s, step),
             StepKind.Harvest => ExecuteHarvest(c, s, step),
+            StepKind.Hunt => ExecuteHunt(c, s, step),
             StepKind.PickUp => AtBuilding(c, s, step) && ExecutePickUp(c, s, step),
             StepKind.Store => AtBuilding(c, s, step) && ExecuteStore(c, s, step),
             StepKind.Deliver => AtBuilding(c, s, step) && ExecuteDeliver(c, s, step),

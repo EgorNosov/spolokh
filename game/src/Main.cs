@@ -124,6 +124,14 @@ public partial class Main : Node2D
         Hud.MenuRequested += OpenGameMenu;
         Tools.LookAtRequested += at => Camera.CenterOn(Units.ToScreen(at));
         Menus.NewGameRequested += (s, creative, race, difficulty, factions) => StartNewGame(s ?? NewRandomSeed(), creative, race, difficulty, factions);
+        Menus.TutorialRequested += StartTutorial;
+        // Whoever has saved games has seen the game already.
+        Menus.OfferTutorial = !Settings.Welcomed && !autotest && SaveStore.Latest(Saves.List()) is null;
+        Menus.Welcomed += () =>
+        {
+            (Menus.OfferTutorial, Settings.Welcomed) = (false, true);
+            Settings.Save();
+        };
         Menus.LoadRequested += LoadSlot;
         Menus.SaveRequested += SaveSlot;
         Menus.ResumeRequested += CloseGameMenu;
@@ -220,6 +228,14 @@ public partial class Main : Node2D
         GD.Print($"New game: seed={seed}, creative={creative}, race={Sim.World.PlayerRace}, map {Sim.World.Map.Width}x{Sim.World.Map.Height} cells, start={Sim.World.Map.StartPosition}");
     }
 
+    /// <summary>The first game, step by step, on its own map.</summary>
+    public void StartTutorial()
+    {
+        var t = _defs.Tutorial;
+        Bind(new GameSimulation(_defs, t.Seed, race: t.Race, difficulty: t.Difficulty, tutorial: true));
+        Hud.ShowMessage("Навчання: ідіть за підказками ліворуч угорі");
+    }
+
     private void Bind(GameSimulation sim)
     {
         Sim = sim;
@@ -313,6 +329,7 @@ public partial class Main : Node2D
         InputActions.Apply(_keys);
         Hud.MinimapShown = s.Minimap;
         Hud.FollowAlarms = s.FollowAlarms;
+        Hud.Guide.AdviceShown = s.Advice;
         if (WorldView is null) return;
         WorldView.NightDarkness = s.NightDarkness;
         WorldView.Weather.FlashStrength = s.LightningFlash;

@@ -338,6 +338,19 @@
         { "prop": "beehive", "at": "back", "count": [0, 1] }
       ]
     },
+    "hunter": {
+      "variants": [
+        { "name": "lodge", "parts": [
+          { "box": [0, -0.05, 0.86, 0.78], "wall": "logs", "roof": "thatch", "wallHeight": 2.2, "roofHeight": 2.4, "windows": [1, 0] } ] },
+        { "name": "stake lodge", "parts": [
+          { "box": [0, -0.05, 0.84, 0.8], "wall": "stakes", "roof": "thatch", "shape": "tent", "wallHeight": 1.9, "roofHeight": 2.4, "windows": [0, 1] } ] }
+      ],
+      "decor": [
+        { "prop": "target", "at": "side", "count": [1, 1] },
+        { "prop": "barrel", "at": "front", "count": [1, 1] },
+        { "prop": "log_pile", "at": "back", "count": [0, 1] }
+      ]
+    },
     "school": {
       "variants": [
         { "name": "schoolhouse", "parts": [

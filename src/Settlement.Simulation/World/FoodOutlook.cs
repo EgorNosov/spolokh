@@ -315,7 +315,7 @@ public static class FoodOutlookRules
             var days = w.Stats.History.Where(d => !defs.Seasons[defs.SeasonIndexOfDay(d.Day)].BlockedHarvest.Contains(r.Id))
                 .TakeLast(defs.NeedSettings.Outlook.PaceDays).ToList();
             if (days.Count == 0) continue;
-            var left = places.Sum(b => DepositsAround(w, b, i));
+            var left = places.Sum(b => defs.Building(b.DefId).Harvest is { Hunting: true } hunt ? WildlifeRules.Around(w, b.Position, hunt.Radius).Stock : DepositsAround(w, b, i));
             yield return (worth * days.Average(d => d.Produced.GetValueOrDefault(r.Id)), worth * left, r.Id);
         }
     }

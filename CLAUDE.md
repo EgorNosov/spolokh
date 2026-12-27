@@ -48,6 +48,7 @@ godot --path game -- --autotest --seed=777 --shots=<папка>   # наскрі
 godot --path game -- --bench [--shots=<папка>] [--crowd-only]  # замір FPS (рядки BENCH у виводі)
 godot --path game -- --autotest --panels                      # усі панелі на трьох розмірах вікна й у трьох масштабах
 godot --path game -- --autotest --bell                        # лише загиблі, поранені, дзвін і звук (~1–2 хв)
+godot --path game -- --autotest --tutorial                    # лише навчання, порадник і мисливець (~1 хв)
 godot --path game -- --autotest --deals                       # лише угоди з фракціями (~1–2 хв)
 godot --path game -- --showcase --seed=777 --shots=<папка>  # знімки біомів, переходів, доріг, будівель, людей
                                                             # (--only=buildings, people або interiors — лише їх)

@@ -86,6 +86,8 @@ public sealed record HarvestDef
     /// <summary>Game seconds of work per trip.</summary>
     public double WorkTime { get; init; }
     public int AmountPerTrip { get; init; }
+    /// <summary>Hunts the game of the forests instead of working deposits.</summary>
+    public bool Hunting { get; init; }
 }
 
 public sealed record BuildingDef
@@ -97,6 +99,8 @@ public sealed record BuildingDef
     public double Width { get; init; }
     /// <summary>Footprint size along local Y, metres. The entrance is on the +Y side.</summary>
     public double Depth { get; init; }
+    /// <summary>What it is for, in a sentence or two for the player.</summary>
+    public string About { get; init; } = "";
     public string Color { get; init; } = "#888888";
     /// <summary>Short text drawn on the placeholder shape.</summary>
     public string Label { get; init; } = "";
@@ -701,6 +705,24 @@ public sealed record WorldGenSettings
     /// <summary>Side of the square area (metres) that must be fully buildable at the start position.</summary>
     public double StartAreaSize { get; init; }
     public List<DepositRule> Deposits { get; init; } = [];
+    public WildlifeSettings Wildlife { get; init; } = new();
+}
+
+/// <summary>The game of the forests, in units of meat (stage «Перші кроки»).</summary>
+public sealed record WildlifeSettings
+{
+    /// <summary>Side of the squares in which game is counted, metres.</summary>
+    public double Square { get; init; } = 64;
+    /// <summary>How much one cell of forest feeds.</summary>
+    public double PerForestCell { get; init; }
+    /// <summary>Growth a day where few live in much room; × the season's growth, so none in winter.</summary>
+    public double Growth { get; init; }
+    /// <summary>How readily beasts wander from fuller squares to emptier ones beside them, a day.</summary>
+    public double Wander { get; init; }
+    /// <summary>Hunters leave a square alone when only this share of its game is left.</summary>
+    public double Leave { get; init; }
+    /// <summary>A hunt takes 1 / share of the game left times as long, but no longer than 1 / this.</summary>
+    public double SlowestHunt { get; init; } = 0.4;
 }
 
 /// <summary>Everything the definition files contain, before validation.</summary>
@@ -721,6 +743,7 @@ public sealed record DefSet
     public CalendarSettings Calendar { get; init; } = new();
     public ClimateSettings Climate { get; init; } = new();
     public List<CropDef> Crops { get; init; } = [];
+    public TutorialSettings Tutorial { get; init; } = new();
     public SoilSettings Soil { get; init; } = new();
     public StoringSettings Storing { get; init; } = new();
     public List<TechDef> Techs { get; init; } = [];
@@ -1558,4 +1581,37 @@ public sealed record ThreatSettings
     public MemorialSettings Memorial { get; init; } = new();
     public FireSettings Fire { get; init; } = new();
     public List<EventDef> Events { get; init; } = [];
+}
+
+/// <summary>tutorial.json: the first game, one thing at a time (stage «Перші кроки»).</summary>
+public sealed record TutorialSettings
+{
+    public ulong Seed { get; init; } = 1;
+    public string Difficulty { get; init; } = "";
+    public string Race { get; init; } = "";
+    public List<TutorialStepDef> Steps { get; init; } = [];
+}
+
+public sealed record TutorialStepDef
+{
+    public string Id { get; init; } = "";
+    public string Title { get; init; } = "";
+    /// <summary>What to do.</summary>
+    public string Text { get; init; } = "";
+    /// <summary>What it is good for.</summary>
+    public string Why { get; init; } = "";
+    /// <summary>Empty: the step waits for the button.</summary>
+    public List<TutorialGoalDef> Goals { get; init; } = [];
+}
+
+public enum TutorialGoalKind { Placed, Built, Staffed, Produced, Stocked }
+
+public sealed record TutorialGoalDef
+{
+    public TutorialGoalKind Kind { get; init; }
+    /// <summary>A building, or a resource for <see cref="TutorialGoalKind.Produced"/> and <see cref="TutorialGoalKind.Stocked"/>.</summary>
+    public string Id { get; init; } = "";
+    public int Count { get; init; } = 1;
+
+    public bool OfBuilding => Kind is TutorialGoalKind.Placed or TutorialGoalKind.Built or TutorialGoalKind.Staffed;
 }

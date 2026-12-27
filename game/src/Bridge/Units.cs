@@ -77,6 +77,7 @@ public static class Units
         SettlerActivity.AtTheTavern => "вечір у таверні",
         SettlerActivity.ByTheFire => "сидить біля вогнища",
         SettlerActivity.Kindling => "розпалює вогнище",
+        SettlerActivity.Hunting => "полює",
         SettlerActivity.LightingUp => "розпалює вогонь у майстерні",
         SettlerActivity.TellingTales => "розповідає казки",
         SettlerActivity.ListeningToTales => "слухає казку",

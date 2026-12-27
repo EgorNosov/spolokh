@@ -41,6 +41,10 @@ public sealed class GameSettings
     public bool Interiors { get; set; } = true;
     /// <summary>The small map in the corner (stage R12d).</summary>
     public bool Minimap { get; set; } = true;
+    /// <summary>The advice at the upper left (stage «Перші кроки»).</summary>
+    public bool Advice { get; set; } = true;
+    /// <summary>The player has been asked whether to begin with the tutorial.</summary>
+    public bool Welcomed { get; set; }
     /// <summary>The camera turns to raids and fires by itself.</summary>
     public bool FollowAlarms { get; set; }
     /// <summary>Id of the picture's quality level (graphics.json); an unknown one means the best.</summary>

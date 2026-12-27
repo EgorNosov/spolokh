@@ -24,7 +24,7 @@
                       "Ґудрун", "Фріда", "Рунда", "Торга", "Астра", "Ґерда", "Морна", "Інґра"] },
     { "id": "forestfolk", "name": "Лісовики", "color": "#a8c98a", "speedMultiplier": 1.15,
       "description": "Швидкі й легкі, найкращі збирачі, лісоруби й лучники; не люблять каменю й металу.",
-      "workSpeed": { "gatherer": 1.35, "woodcutter": 1.25, "bowyer": 1.3, "agricultural": 1.1,
+      "workSpeed": { "gatherer": 1.35, "hunter": 1.3, "woodcutter": 1.25, "bowyer": 1.3, "agricultural": 1.1,
                      "quarry": 0.75, "mine": 0.75, "smelter": 0.8, "smithy": 0.8 },
       "needRates": { "food": 0.85, "leisure": 1.2 },
       "hpMultiplier": 0.9, "attackMultiplier": 1.05,

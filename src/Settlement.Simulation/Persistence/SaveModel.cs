@@ -86,6 +86,12 @@ public sealed class WorldData
     public SortedDictionary<int, double> Saplings { get; set; } = [];
     /// <summary>Cells marked to be forest (format 15).</summary>
     public List<int> Grove { get; set; } = [];
+    /// <summary>Ids of the resources, in the order in which <see cref="DepositResources"/> counts them (v34).</summary>
+    public List<string> ResourceOrder { get; set; } = [];
+    /// <summary>Step of the tutorial (v34).</summary>
+    public int? TutorialStep { get; set; }
+    /// <summary>Game of the forests (v34); empty in older games: it is reckoned anew.</summary>
+    public WildlifeData Wildlife { get; set; } = new();
 
     public List<BuildingData> Buildings { get; set; } = [];
     public List<RoadData> Roads { get; set; } = [];
@@ -520,4 +526,12 @@ public sealed class SquadData
     public List<int> Members { get; set; } = [];
     public SquadOrder Order { get; set; } = SquadOrder.None;
     public bool Levy { get; set; }
+}
+
+public sealed class WildlifeData
+{
+    public int Columns { get; set; }
+    public double[] Stock { get; set; } = [];
+    public double[] Room { get; set; } = [];
+    public long Day { get; set; } = -1;
 }

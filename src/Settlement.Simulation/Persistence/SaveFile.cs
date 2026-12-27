@@ -40,8 +40,11 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 33;
+    public const int FormatVersion = 34;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
+
+    private static readonly string[] OrderBefore34 =
+        ["wood", "stone", "berries", "dried_berries", "grain", "flour", "bread", "firewood", "flax", "clothes", "iron_ore", "iron", "tools", "weapons", "bows", "armor", "spears", "horses", "coins"];
 
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -98,7 +101,7 @@ public static class SaveFile
     }
 
     /// <summary>Changes a format-<paramref name="from"/> body into format <paramref name="from"/> + 1.</summary>
-    private static void Migrate(int from, JsonObject root)
+    internal static void Migrate(int from, JsonObject root)
     {
         switch (from)
         {
@@ -226,6 +229,12 @@ public static class SaveFile
                 break;
             case 32:
                 // v33 (С4) adds night shifts: no workshop of an older game has one.
+                break;
+            case 33:
+                // v34 («Перші кроки») adds the tutorial and the game of the forests (reckoned anew by the loader), and names the
+                // resources that the deposits count by number: until then these were the ones below, in this order.
+                if (root["World"] is JsonObject body)
+                    body["ResourceOrder"] = new JsonArray([.. OrderBefore34.Select(id => (JsonNode)id)]);
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");
