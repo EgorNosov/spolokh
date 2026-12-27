@@ -3510,10 +3510,14 @@ public partial class AutoTest : Node
             Check("a closed building shows nobody", room.People.Count == 0);
             await ClickWorld(world.GetBuilding(school)!.Position);
             await Frames(15);
+            // Nobody may come or go between finding the button and the click: the list would shift.
+            clock.Pause();
+            await Frames(20);
             slot = hud.Buttons.FirstOrDefault(b => b.Key.StartsWith("inside:") && b.Value.IsVisibleInTree() && b.Value.Text == scholar.Name).Key;
         }
         if (slot is null) { Fail("the panel lists who is inside again", "no button"); return; }
         await ClickButton(slot);
+        if (!wasPaused) clock.Resume();
         await Frames(15);
         Check("a person inside is selected from the panel", _main.Tools.SelectedSettler == scholar.Id && hud.InfoText.Contains("Усередині: Школа"), hud.InfoText);
         Check("it stays open while someone inside is selected", view.OpenBuilding == school && room.Open >= 1);

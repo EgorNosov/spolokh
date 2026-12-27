@@ -12,6 +12,7 @@ using Settlement.Simulation.Military;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.Roads;
 using Settlement.Simulation.World;
+using Settlement.Presentation.Interface;
 
 namespace Settlement.Game.Controls;
 
@@ -34,6 +35,7 @@ public partial class ToolController : Node2D
     private WallGhostView? _wallGhost;
     private BuildGridView? _grid;
     private GroveView? _grove;
+    private ReachView? _reach;
     private Vector2 _mouseScreen;
     private bool _hasMouse;
     private Vec2? _roadStart;
@@ -55,6 +57,10 @@ public partial class ToolController : Node2D
     public PlacementError GhostError { get; private set; }
 
     /// <summary>Hint text of the placement ghost (soil fertility, missing technology), empty without a ghost.</summary>
+    /// <summary>Where the building in hand would stand.</summary>
+    public Vec2? GhostWorld => _ghost is not null && _hasMouse ? ScreenToWorld(_mouseScreen) : null;
+    /// <summary>Cells with a deposit the building in hand would work, as marked on the ground.</summary>
+    public int ReachCells => _reach?.Cells ?? 0;
     public string GhostNote => _ghost?.Note ?? "";
     /// <summary>Combinations the building being placed would make where the ghost stands.</summary>
     public List<string> GhostCombos { get; private set; } = [];
@@ -88,6 +94,10 @@ public partial class ToolController : Node2D
         _grove = Marks.Unshaded(GroveView.Create(sim.World.Map.CellSize));
         _grove.Name = "Grove";
         worldView.GroundOverlay.AddChild(_grove);
+        _reach?.QueueFree();
+        _reach = Marks.Unshaded(ReachView.Create(sim.World.Map.CellSize));
+        _reach.Name = "Reach";
+        worldView.GroundOverlay.AddChild(_reach);
         SetMode(ToolMode.Select);
         Select(null);
 
@@ -436,6 +446,7 @@ public partial class ToolController : Node2D
         _wallGhost?.QueueFree();
         _wallGhost = null;
         WallGhostCells = 0;
+        if (_reach is not null) _reach.Visible = false;
         ShowGrove();
         if (_grid is not null) _grid.Visible = Mode is ToolMode.Grove or ToolMode.PlaceBuilding or ToolMode.MoveBuilding or ToolMode.Road or ToolMode.Wall;
 
@@ -478,6 +489,19 @@ public partial class ToolController : Node2D
             var def = _sim.World.Defs.Building(BuildingDefId);
             var notes = new List<string>();
             if (def.Field) notes.Add($"Родючість {_sim.World.FertilityUnder(_sim.World.BuildingFootprint(def, world, GhostRotation)) * 100:0}%");
+            // Those who work the land around show how far they go and what they would find.
+            if (def.Harvest is { Hunting: true } hunt)
+            {
+                notes.Add(WildlifeText.Around(_sim.World, world, hunt.Radius));
+                _reach?.Show(world, hunt.Radius, []);
+            }
+            else if (def.Harvest is { } harvest)
+            {
+                var around = DepositRules.Around(_sim.World, world, harvest.Radius, harvest.Resource);
+                notes.Add(ReachText.Of(_sim.World, harvest, around));
+                _reach?.Show(world, harvest.Radius, around.Cells);
+            }
+            else if (def.Farming is { } farming) _reach?.Show(world, farming.Radius, []);
             if (GhostError == PlacementError.Locked) notes.Add("Потрібна технологія");
             // Combinations the building would make here: named over the ghost, linked on the ground.
             var footprint = _sim.World.BuildingFootprint(def, world, GhostRotation);

@@ -157,6 +157,7 @@ public static class BuildingText
         if (def.Harvest is { } h)
             text.AppendLine($"Видобуток: {defs.Resource(h.Resource).Name}, радіус {h.Radius:0} м");
         if (def.Harvest is { Hunting: true } hunt) text.AppendLine(WildlifeText.Around(w, b.Position, hunt.Radius));
+        else if (def.Harvest is { } harvest) text.AppendLine(ReachText.Of(w, harvest, DepositRules.Around(w, b.Position, harvest.Radius, harvest.Resource)));
         if (defs.RecipeFor(def.Id) is { } recipe)
         {
             var inputs = recipe.Inputs.Count == 0 ? "—" : string.Join(" + ", recipe.Inputs.Select(kv => $"{kv.Value} {defs.Resource(kv.Key).Name}"));

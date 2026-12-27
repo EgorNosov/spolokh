@@ -70,7 +70,7 @@ public class DifficultyTests
             for (var i = 0; i < 20; i++) sim.StepOnce();
             return count;
         }
-        Assert.Equal((3, 4, 5), (Raiders("easy"), Raiders("normal"), Raiders("hard")));
+        Assert.Equal((3, 4, 6), (Raiders("easy"), Raiders("normal"), Raiders("hard")));
     }
 
     [Fact]

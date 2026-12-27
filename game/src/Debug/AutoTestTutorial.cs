@@ -1,3 +1,4 @@
+using Settlement.Core.Geometry;
 using Godot;
 using Settlement.Game.Bridge;
 using Settlement.Game.UI;
@@ -79,6 +80,33 @@ public sealed partial class AutoTest
         await WaitFor(() => !hud.Guide.Visible, 3);
         Check("the settings silence it for good", !hud.Guide.Visible);
         hud.Guide.AdviceShown = true;
+
+        // ---- What a quarry would find, before it is built ----
+        var quarry = world.Defs.Building("quarry").Harvest!;
+        Vec2? spot = null;
+        for (var r = 20.0; r < 200 && spot is null; r += 6)
+        for (var k = 0; k < 24 && spot is null; k++)
+        {
+            var p = world.Map.StartPosition + new Vec2(Math.Cos(k * Math.Tau / 24), Math.Sin(k * Math.Tau / 24)) * r;
+            if (world.CheckBuildingPlacement("quarry", p, 0) == PlacementError.None && DepositRules.Around(world, p, quarry.Radius, "stone").Amount > 400) spot = p;
+        }
+        if (spot is { } rocks)
+        {
+            cam.CenterOn(Units.ToScreen(rocks));
+            await Frames(3);
+            await ClickButton("cat:production");
+            await ClickButton("build:quarry");
+            await MoveTo(rocks);
+            await Frames(5);
+            var seen = _main.Tools.GhostWorld is { } g ? DepositRules.Around(world, g, quarry.Radius, "stone") : null;
+            Check("the ghost of a quarry tells how much stone is in reach", seen is { Amount: > 0 } && _main.Tools.GhostNote.Contains($"Камінь поруч: {seen.Amount}"), $"{_main.Tools.GhostNote} | {seen?.Amount}");
+            Check("and marks it on the ground", seen is not null && _main.Tools.ReachCells == seen.Cells.Count, $"{_main.Tools.ReachCells}");
+            await Shot("53b_reach");
+            await CancelTool();
+            await Frames(3);
+            Check("put away, the marks are gone", _main.Tools.ReachCells == 0);
+        }
+        else Fail("the reach of a quarry", "no place by the rocks");
 
         // ---- The hunter ----
         world.ThreatsEnabled = false;
