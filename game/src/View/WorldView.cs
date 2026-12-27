@@ -182,6 +182,8 @@ public partial class WorldView : Node2D
         _ground.AddChild(_terrain);
         _water = new WaterView { Name = "Water" };
         _ground.AddChild(_water);
+        _grazed = new GrazedView { Name = "Grazed" };
+        _ground.AddChild(_grazed);
         _ground.AddChild(_roadLayer);
         _ground.AddChild(_footprintLayer);
         _lightPools = new LightPoolsView { Name = "LightPools" };
@@ -198,7 +200,8 @@ public partial class WorldView : Node2D
         _settlerLayer = new Node2D { Name = "Settlers", YSortEnabled = true };
         _caravanLayer = new Node2D { Name = "Caravans", YSortEnabled = true };
         _enemyLayer = new Node2D { Name = "Enemies", YSortEnabled = true };
-        foreach (var layer in new[] { _buildingLayer, _settlerLayer, _caravanLayer, _enemyLayer }) _objects.AddChild(layer);
+        _animalLayer = new Node2D { Name = "Animals", YSortEnabled = true };
+        foreach (var layer in new[] { _buildingLayer, _settlerLayer, _caravanLayer, _enemyLayer, _animalLayer }) _objects.AddChild(layer);
         AddChild(_objects);
         _smoke = new SmokeView { Name = "Smoke" };
         AddChild(_smoke);
@@ -243,6 +246,7 @@ public partial class WorldView : Node2D
         foreach (var v in _bodies.Values) v.QueueFree();
         _bodies.Clear();
         _selectedEnemy = null;
+        ClearLivestock();
         foreach (var v in _parties.Values) v.QueueFree();
         _parties.Clear();
         _selectedParty = null;
@@ -377,6 +381,7 @@ public partial class WorldView : Node2D
         SyncSettlers(world, alpha);
 
         SyncEnemies(world, alpha);
+        SyncLivestock(world, alpha, delta);
         SyncBodies(world);
         SyncWedding(world);
         SyncBonfire(world);

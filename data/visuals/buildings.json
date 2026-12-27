@@ -325,6 +325,15 @@
         { "prop": "fence", "at": "side", "count": [2, 3] },
         { "prop": "bench", "at": "front", "count": [1, 1] }
       ] },
+    // A pen (С5): trodden ground within a fence, a trough and hay.
+    "pen": { "field": true, "yard": 0.6,
+      "decor": [
+        { "prop": "fence", "at": "back", "count": [6, 6] },
+        { "prop": "fence", "at": "side", "count": [8, 8] },
+        { "prop": "fence", "at": "front", "count": [4, 4] },
+        { "prop": "trough", "at": "side", "count": [1, 1] },
+        { "prop": "haystack", "at": "back", "count": [1, 1] }
+      ] },
     "gatherer": {
       "variants": [
         { "name": "hut", "parts": [

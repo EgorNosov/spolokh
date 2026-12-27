@@ -61,6 +61,7 @@ public static class IconArt
     {
         var soil = new Rgb(0.42, 0.29, 0.18);
         var crop = Rgb.IsHex(def.Color) ? Rgb.Parse(def.Color) : soil * 1.4;
+        if (def.Herding is not null) return Paint([.. Fenced(def)], style, size);
         const int rows = 5;
         var faces = new List<DrawFace> { Ground(-0.5, 0.5, soil) };
         for (var i = 0; i < rows; i++) faces.Add(Ground((i + 0.2) / rows - 0.5, (i + 0.75) / rows - 0.5, crop));
@@ -72,6 +73,31 @@ public static class IconArt
             Vec3[] points = [new(-w, from * d, 0), new(w, from * d, 0), new(w, to * d, 0), new(-w, to * d, 0)];
             return new DrawFace(FaceKind.Floor, points, [new(0, 0), new(1, 0), new(1, 1), new(0, 1)], new Vec3(0, 0, 1), 0, 1) { Tint = colour };
         }
+    }
+
+    /// <summary>Trodden ground within a fence: the far rails first, the near ones over it.</summary>
+    private static IEnumerable<DrawFace> Fenced(BuildingDef def)
+    {
+        var (w, d) = (def.Width / 2, def.Depth / 2);
+        var (soil, wood) = (new Rgb(0.5, 0.4, 0.24), new Rgb(0.62, 0.45, 0.27));
+        Vec2[] uv = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
+        yield return new(FaceKind.Floor, [new(-w, -d, 0), new(w, -d, 0), new(w, d, 0), new(-w, d, 0)], uv, new Vec3(0, 0, 1), 0, 1) { Tint = soil };
+        Vec2[] corners = [new(-w, d), new(-w, -d), new(w, -d), new(w, d), new(-w, d)];
+        for (var side = 0; side < 4; side++)
+        {
+            var (from, to) = (corners[side], corners[side + 1]);
+            var light = side is 0 or 2 ? 0.85 : 1;
+            foreach (var z in new[] { 0.9, 2.0 }) yield return Plank(from, to, z, z + 0.45, wood * light);
+            for (var i = 0; i <= 3; i++)
+            {
+                var at = from + (to - from) * (i / 3.0);
+                var along = (to - from) * (0.35 / (to - from).Length);
+                yield return Plank(at - along, at + along, 0, 3, wood * light * 0.85);
+            }
+        }
+
+        DrawFace Plank(Vec2 from, Vec2 to, double low, double high, Rgb colour) =>
+            new(FaceKind.Post, [new(from, low), new(to, low), new(to, high), new(from, high)], uv, new Vec3(0, 1, 0), 0, 1) { Tint = colour };
     }
 
     /// <summary>Paints faces in their order, fitted into a square, with a dark line around the whole.</summary>

@@ -1,7 +1,9 @@
 using System.Text;
 using Godot;
 using Settlement.Core.Defs;
+using Settlement.Presentation.Interface;
 using Settlement.Simulation.Commands;
+using Settlement.Simulation.Livestock;
 using Settlement.Simulation.Trade;
 using Settlement.Simulation.World;
 
@@ -12,8 +14,9 @@ public sealed partial class TradePanel : SidePanel
 {
     private const int AmountStep = 10;
 
-    private Label _body = null!;
-    private int _index;
+    private Label _body = null!, _drover = null!;
+    private Control _droverRow = null!;
+    private int _index, _offer;
 
     public Label Body => _body;
     /// <summary>Resource the order buttons act on.</summary>
@@ -23,6 +26,14 @@ public sealed partial class TradePanel : SidePanel
 
     protected override void Fill(VBoxContainer column)
     {
+        // The wandering herder (С5): one of his animals at a time.
+        _drover = AddBody(column, wrap: true);
+        var droverRow = AddRow(column);
+        _droverRow = droverRow;
+        AddButton(droverRow, "drover_prev", "<", () => { _offer--; Refresh(); });
+        AddButton(droverRow, "drover_next", ">", () => { _offer++; Refresh(); });
+        AddButton(droverRow, "drover_coins", "", () => Buy(w => w.Defs.Trade.Currency));
+        AddButton(droverRow, "drover_barter", "", () => Buy(w => w.Defs.Livestock.Drover.Barter));
         _body = AddBody(column, wrap: true);
         var tradeRow = AddRow(column);
         AddButton(tradeRow, "trade_prev", "<", () => { _index = (_index + Goods().Count - 1) % Goods().Count; Refresh(); });
@@ -35,7 +46,34 @@ public sealed partial class TradePanel : SidePanel
         AddButton(tradeRow2, "trade_amount_up", "Межа +", () => Order(null, AmountStep));
     }
 
-    public override void Bind() => _index = 0;
+    public override void Bind() => _index = _offer = 0;
+
+    /// <summary>The animal of the wandering herder the buttons act on.</summary>
+    public AnimalOffer? Offer => World.Livestock.Drover is { Phase: DroverPhase.Staying, Offers: { Count: > 0 } offers } ? offers[(_offer % offers.Count + offers.Count) % offers.Count] : null;
+
+    private void Buy(Func<GameWorld, string> with)
+    {
+        if (Offer is { } offer) { Sim.Enqueue(new BuyAnimalCommand(offer.Animal.Id, with(World))); RequestRefresh(); }
+    }
+
+    private void RefreshDrover()
+    {
+        var w = World;
+        var now = Sim.GameSeconds / w.Defs.Calendar.SecondsPerDay;
+        _droverRow.Visible = Offer is not null;
+        _drover.Visible = w.Livestock.Drover is { Phase: not DroverPhase.Leaving };
+        if (Offer is not { } offer) { _drover.Text = "Мандрівний пастух жене худобу на продаж, скоро буде тут."; return; }
+        var a = offer.Animal;
+        var pen = HerdRules.PenFor(w, HerdRules.Def(w, a)) is not null;
+        _drover.Text = $"Мандрівний пастух продає худобу, ще ≈{Math.Max(0, w.Livestock.Drover!.LeavesAt - now):0.#} дн.\n"
+            + $"{LivestockText.Title(w, a, now)}, {LivestockText.Age(w, a, now)}: {LivestockText.Price(w, offer)}"
+            + (pen ? "" : "\nНемає місця: потрібен загін для худоби (з вільним місцем).");
+        foreach (var (key, resource) in new[] { ("drover_coins", w.Defs.Trade.Currency), ("drover_barter", w.Defs.Livestock.Drover.Barter) })
+        {
+            Buttons[key].Text = $"Купити: {w.Defs.Resource(resource).Name} {HerdRules.PriceIn(w, offer, resource)}";
+            Buttons[key].Disabled = HerdRules.CanBuy(w, offer, resource) != PlacementError.None;
+        }
+    }
 
     private List<ResourceDef> Goods() => Defs.Resources.Where(r => r.Price > 0).ToList();
 
@@ -55,6 +93,7 @@ public sealed partial class TradePanel : SidePanel
 
     public override void Refresh()
     {
+        RefreshDrover();
         var w = World;
         var trade = w.Defs.Trade;
         var currency = w.Defs.Resource(trade.Currency).Name;

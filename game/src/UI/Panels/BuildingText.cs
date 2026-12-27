@@ -82,6 +82,7 @@ public static class BuildingText
                     ? [InfoBar.Progress("Ріст", field.Growth), InfoBar.Level("Здоров'я посівів", field.Health), InfoBar.Level("Сила ґрунту", field.Soil)]
                     : [InfoBar.Level("Сила ґрунту", field.Soil)]);
             if (w.WorkersOf(id) > 0) Section("work", "Робота", t => Work(t, w, b, def, state));
+            if (def.Herding is { } herding) Section("herd", "Стадо", t => t.AppendLine(LivestockText.Herd(w, b, herding, w.Livestock.Day)));
             if (def.Graves > 0) Section("graves", "Могили", t => Graves(t, w, def, state));
             Section("defence", "Оборона", t => Defence(t, w, def, id, state));
             if (w.BedsOf(id) > 0)

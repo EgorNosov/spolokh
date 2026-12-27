@@ -22,7 +22,7 @@ public class BeastLookTests
     {
         var atlas = Painted.Value;
         var wolf = Looks.Beast("wolf")!;
-        Assert.True(atlas.Width * atlas.Height <= 1280 * 1024);
+        Assert.True(atlas.Width * atlas.Height <= 1536 * 1024);
         for (var a = 0; a < wolf.Animations.Count; a++)
             for (var f = 0; f < wolf.Animations[a].Frames.Count; f++)
                 for (var d = 0; d < BeastLooks.Facings; d++)

@@ -303,6 +303,8 @@
     { "step": "harvest", "moving": false, "resource": "iron_ore", "anim": "mine", "tool": "pickaxe" },
     { "step": "harvest", "moving": false, "resource": "berries", "anim": "gather", "tool": "basket" },
     { "step": "harvest", "moving": false, "anim": "gather" },
+    { "step": "herd", "moving": false, "anim": "idle", "tool": "staff" },
+    { "step": "herd", "moving": true, "anim": "walk", "tool": "staff" },
     { "step": "hunt", "moving": false, "anim": "gather", "tool": "knife" },
     { "step": "build", "moving": false, "anim": "hammer", "tool": "hammer" },
     { "step": "produce", "building": "woodshed", "anim": "chop", "tool": "axe" },

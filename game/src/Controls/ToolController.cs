@@ -49,6 +49,7 @@ public partial class ToolController : Node2D
     public SettlerId? SelectedSettler { get; private set; }
     public int? SelectedEnemy { get; private set; }
     public int? SelectedParty { get; private set; }
+    public int? SelectedAnimal { get; private set; }
     /// <summary>Squad and order waiting for a click on the map (mode <see cref="ToolMode.SquadOrder"/>).</summary>
     public int? OrderSquad { get; private set; }
     public OrderKind PendingOrder { get; private set; }
@@ -210,7 +211,7 @@ public partial class ToolController : Node2D
                 else if (@event.IsActionPressed(InputActions.Cancel))
                 {
                     // Nothing to cancel: let Esc through to open the game menu.
-                    if (Mode == ToolMode.Select && Selected is null && SelectedSettler is null && SelectedEnemy is null && SelectedParty is null) return;
+                    if (Mode == ToolMode.Select && Selected is null && SelectedSettler is null && SelectedEnemy is null && SelectedParty is null && SelectedAnimal is null) return;
                     SetMode(ToolMode.Select);
                     Select(null);
                 }
@@ -246,6 +247,7 @@ public partial class ToolController : Node2D
                 else if (PartyRules.FindAt(_sim.World, world) is { } party) SelectParty(party.Id);
                 else if ((_worldView.SettlerAtCanvas(GetViewport().GetCanvasTransform().AffineInverse() * screen) ?? _worldView.SettlerAt(world)) is { } settler)
                     SelectSettler(settler);
+                else if (_worldView.AnimalAtCanvas(GetViewport().GetCanvasTransform().AffineInverse() * screen) is { } animal) SelectAnimal(animal);
                 else if (BuildingAtScreen(screen) is { } hit) Select(hit.Id);
                 else Select(null);
                 break;
@@ -386,6 +388,15 @@ public partial class ToolController : Node2D
         StateChanged?.Invoke();
     }
 
+    /// <summary>An animal of the herd or one that is for sale.</summary>
+    public void SelectAnimal(int id)
+    {
+        ClearSelection();
+        SelectedAnimal = id;
+        _worldView?.SetSelectedAnimal(id);
+        StateChanged?.Invoke();
+    }
+
     private void SelectParty(int id)
     {
         ClearSelection();
@@ -400,6 +411,8 @@ public partial class ToolController : Node2D
         SelectedSettler = null;
         SelectedEnemy = null;
         SelectedParty = null;
+        SelectedAnimal = null;
+        _worldView?.SetSelectedAnimal(null);
         _worldView?.SetSelectedParty(null);
         _worldView?.SetSelected(null);
         _worldView?.SetSelectedSettler(null);
@@ -502,6 +515,11 @@ public partial class ToolController : Node2D
                 _reach?.Show(world, harvest.Radius, around.Cells);
             }
             else if (def.Farming is { } farming) _reach?.Show(world, farming.Radius, []);
+            else if (def.Herding is { } herding)
+            {
+                notes.Add(LivestockText.Around(_sim.World, world, herding.Radius));
+                _reach?.Show(world, herding.Radius, []);
+            }
             if (GhostError == PlacementError.Locked) notes.Add("Потрібна технологія");
             // Combinations the building would make here: named over the ghost, linked on the ground.
             var footprint = _sim.World.BuildingFootprint(def, world, GhostRotation);

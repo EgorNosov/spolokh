@@ -38,6 +38,7 @@ public sealed partial class DefDatabase
     public const string DifficultyFile = "difficulty.json";
     public const string SkillsFile = "skills.json";
     public const string TutorialFile = "tutorial.json";
+    public const string LivestockFile = "livestock.json";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -60,6 +61,7 @@ public sealed partial class DefDatabase
     private readonly Dictionary<string, EnemyDef> _enemies;
     private readonly Dictionary<string, DiseaseDef> _diseases;
     private readonly Dictionary<string, SkillDef> _skills;
+    private readonly Dictionary<string, AnimalDef> _animals;
     private readonly Dictionary<string, SkillDef> _skillByBuilding;
 
     public DefDatabase(DefSet set)
@@ -80,6 +82,7 @@ public sealed partial class DefDatabase
         _units = set.Military.Units.ToDictionary(u => u.Id);
         _enemies = set.Threats.Enemies.ToDictionary(e => e.Id);
         _diseases = set.Threats.Diseases.ToDictionary(d => d.Id);
+        _animals = set.Livestock.Kinds.ToDictionary(x => x.Id);
         _skills = set.Skills.Skills.ToDictionary(x => x.Id);
         _skillByBuilding = set.Skills.Skills.SelectMany(x => x.Buildings.Select(b => (b, x))).ToDictionary(x => x.b, x => x.x);
         ConstructionSkill = set.Skills.Skills.FirstOrDefault(x => x.Construction);
@@ -144,6 +147,8 @@ public sealed partial class DefDatabase
     public ThreatSettings Threats => Set.Threats;
     public CreativeSettings Creative => Set.Creative;
     public TutorialSettings Tutorial => Set.Tutorial;
+    public LivestockSettings Livestock => Set.Livestock;
+    public AnimalDef Animal(string id) => _animals[id];
     public DiplomacySettings Diplomacy => Set.Diplomacy;
     public IReadOnlyList<FactionDef> Factions => Set.Diplomacy.Factions;
     public CombosSettings CombosSettings => Set.Combos;
@@ -196,6 +201,7 @@ public sealed partial class DefDatabase
             Difficulty = Read<DifficultySettings>(directory, DifficultyFile),
             Skills = Read<SkillsSettings>(directory, SkillsFile),
             Tutorial = Read<TutorialSettings>(directory, TutorialFile),
+            Livestock = Read<LivestockSettings>(directory, LivestockFile),
         });
     }
 
@@ -407,6 +413,7 @@ public sealed partial class DefDatabase
         }
         var buildingIds = s.Buildings.Select(b => b.Id).ToHashSet();
 
+        ValidateLivestock(s, resourceIds, errors);
         if (s.Tutorial.Steps.Count > 0)
         {
             if (s.Difficulty.Levels.All(l => l.Id != s.Tutorial.Difficulty)) errors.Add($"tutorial: unknown difficulty '{s.Tutorial.Difficulty}'");

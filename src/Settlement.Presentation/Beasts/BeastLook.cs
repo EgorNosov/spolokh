@@ -4,6 +4,7 @@ using Settlement.Core.Geometry;
 using Settlement.Presentation.Colour;
 using Settlement.Presentation.Noise;
 using Settlement.Presentation.People;
+using Settlement.Simulation.Livestock;
 using Settlement.Simulation.Military;
 using Settlement.Simulation.World;
 
@@ -18,14 +19,17 @@ public sealed record BeastPose(IReadOnlyList<double> Legs, IReadOnlyList<double>
 public sealed record BeastAnimation(string Name, double Stride, double Fps, IReadOnlyList<BeastPose> Frames);
 
 /// <summary>How a beast's body is put together.</summary>
-public enum BeastShape { Quadruped, Giant }
+public enum BeastShape { Quadruped, Giant, Cow, Sheep }
 
 /// <summary>How one kind of beast is built and coloured. Weapons: what it may carry (one of them each), empty = nothing.</summary>
 public sealed record BeastLook(string Id, int Index, BeastShape Shape, double Height, double Length, double Girth, double Radius, double SizeJitter,
     Rgb Fur, Rgb Back, Rgb Belly, Rgb Nose, Rgb Eyes, Rgb Mouth, IReadOnlyList<Rgb> Coats, IReadOnlyList<string> Weapons, bool EyesGlow, IReadOnlyList<BeastAnimation> Animations)
 {
+    /// <summary>An animal of the settlement (livestock.json); its variants: 0 = female, 1 = male.</summary>
+    public bool IsLivestock => Shape is BeastShape.Cow or BeastShape.Sheep;
+
     /// <summary>Different bodies painted: one per weapon.</summary>
-    public int Variants => Math.Max(1, Weapons.Count);
+    public int Variants => IsLivestock ? 2 : Math.Max(1, Weapons.Count);
 
     public int AnimationIndex(string name)
     {
@@ -45,6 +49,8 @@ public sealed class BeastLooks
     public const int Facings = 8;
     /// <summary>What every beast can do ("run" is optional); "strike" has the three frames of a blow.</summary>
     public static readonly IReadOnlyList<string> Required = ["idle", "walk", "strike"];
+    /// <summary>What an animal of the settlement can do.</summary>
+    public static readonly IReadOnlyList<string> RequiredOfLivestock = ["idle", "walk", "graze", "lie"];
     /// <summary>What a giant may carry.</summary>
     public static readonly IReadOnlyList<string> WeaponKinds = ["tree", "rock"];
 
@@ -77,6 +83,24 @@ public sealed class BeastLooks
     public static string Action(BeastLook look, Enemy e) => EnemyLooks.IsMoving(e)
         ? look.AnimationIndex("run") >= 0 && (e.TargetSettler is not null || e.Leaving) ? "run" : "walk"
         : EnemyLooks.IsFighting(e) ? "strike" : "idle";
+
+    /// <summary>An animal of the settlement: coat from its id, size by its age and sex.</summary>
+    public BeastFigure? For(GameWorld w, Animal a, double now)
+    {
+        if (Beast(a.Kind) is not { } kind) return null;
+        var male = a.Sex == Sex.Male;
+        var figure = Figure(kind, w.Seed, 1_000_000L + a.Id);
+        // Grows by steps, so that it is not drawn anew all the time.
+        return figure with { Variant = male ? 1 : 0, Size = Math.Round(figure.Size * HerdRules.Size(w, a, now) * (male ? 1.1 : 1), 2) };
+    }
+
+    public static string Action(Animal a) => a.Activity switch
+    {
+        AnimalActivity.Walking => "walk",
+        AnimalActivity.Grazing => "graze",
+        AnimalActivity.Lying => "lie",
+        _ => "idle",
+    };
 
     /// <summary>Eighth of a circle a ground direction points to; keeps <paramref name="current"/> for one too short to tell.</summary>
     public static int FacingOf(Vec2 direction, int current)
@@ -111,7 +135,8 @@ public sealed class BeastLooks
                 try { return Rgb.Parse(hex ?? ""); }
                 catch (Exception e) when (e is FormatException or ArgumentException) { errors.Add($"{where}: bad colour '{hex}'"); return Rgb.White; }
             }
-            if (defs.Threats.Enemies.All(e => e.Id != id)) errors.Add($"{where} is not in threats.json");
+            var livestock = b.Shape is BeastShape.Cow or BeastShape.Sheep;
+            if (livestock ? defs.Livestock.Kinds.All(k => k.Id != id) : defs.Threats.Enemies.All(e => e.Id != id)) errors.Add($"{where} is not in {(livestock ? "livestock" : "threats")}.json");
             if (b.Height is < 0.2 or > 4 || b.Length is < 0.2 or > 6 || b.Girth <= 0 || b.Girth > b.Height || b.Radius <= 0) errors.Add($"{where}: impossible size");
             if (b.SizeJitter is < 0 or > 0.3) errors.Add($"{where}: sizeJitter must be 0..0.3");
             if (b.Coats is not { Count: > 0 }) errors.Add($"{where}: needs at least one coat");
@@ -125,11 +150,12 @@ public sealed class BeastLooks
             }
             foreach (var weapon in b.Weapons ?? [])
                 if (!WeaponKinds.Contains(weapon)) errors.Add($"{where}: unknown weapon '{weapon}'");
-            foreach (var name in Required)
+            foreach (var name in livestock ? RequiredOfLivestock : Required)
                 if (animations.All(a => a.Name != name)) errors.Add($"{where}: animation '{name}' is required");
             beasts.Add(new(id, beasts.Count, b.Shape, b.Height, b.Length, b.Girth, b.Radius, b.SizeJitter, Colour(b.Fur), Colour(b.Back), Colour(b.Belly),
                 Colour(b.Nose), Colour(b.Eyes), Colour(b.Mouth), [.. (b.Coats ?? []).Select(Colour)], b.Weapons ?? [], b.EyesGlow, animations));
         }
+        foreach (var kind in defs.Livestock.Kinds.Where(k => beasts.All(b => b.Id != k.Id))) errors.Add($"{FileName}: no look for the animal '{kind.Id}'");
         if (errors.Count > 0) throw new InvalidDataException(string.Join(Environment.NewLine, errors));
         return new BeastLooks(file.SpriteScale, file.Supersample, beasts);
     }

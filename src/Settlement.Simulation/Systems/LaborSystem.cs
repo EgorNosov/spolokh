@@ -37,11 +37,14 @@ public sealed class LaborSystem : ISimulationSystem
             if (state.Paused) state.Status = WorkStatus.Paused;
             else if (limitReached) state.Status = WorkStatus.StockLimitReached;
             else if (state.Status is WorkStatus.Paused or WorkStatus.StockLimitReached) state.Status = WorkStatus.Ok;
+            // An empty pen needs nobody.
+            else if (def.Herding is not null && !HerdRules.HerdOf(w, b.Id).Any()) state.Status = WorkStatus.NoHerd;
+            else if (state.Status == WorkStatus.NoHerd) state.Status = WorkStatus.Ok;
 
-            var wanted = state.Paused || limitReached ? 0 : NightWorkRules.Places(w, b.Id, Math.Clamp(state.WorkerLimit, 0, maxWorkers));
+            var wanted = state.Paused || state.Status == WorkStatus.NoHerd || limitReached ? 0 : NightWorkRules.Places(w, b.Id, Math.Clamp(state.WorkerLimit, 0, maxWorkers));
             // Nothing to work on: keep a single worker who notices when that changes.
             if (state.Status is WorkStatus.NoDeposits or WorkStatus.NoInputs or WorkStatus.NoTools or WorkStatus.StorageFull
-                or WorkStatus.OutOfSeason or WorkStatus.NoFieldWork or WorkStatus.NoResearch or WorkStatus.NoPatients)
+                or WorkStatus.OutOfSeason or WorkStatus.NoFieldWork or WorkStatus.NoResearch or WorkStatus.NoPatients or WorkStatus.NoGrass)
                 wanted = Math.Min(wanted, 1);
             while (state.Workers.Count > wanted) Release(w, b, state);
             demand.Add((b, state, wanted, state.Priority * 2 + (w.Famine && MakesFoodNow(w, b, state) ? 1 : 0)));

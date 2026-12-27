@@ -45,13 +45,13 @@ public sealed class GameSimulation
         Clock = clock ?? new GameClock();
         Events = new EventBus();
         // Fixed order: close the day, set season and weather, snow and ice underfoot, roll random events, the outside world's day, the settlement's embassies, grow crops, sickness
-        // and fires, building combinations, food going bad, update needs, assign jobs and homes, let newcomers in, settlers act on all of that,
+        // and fires, building combinations, food going bad, update needs, assign jobs and homes, let newcomers in, settlers act on all of that, the herd follows its herder,
         // then soldiers and towers, enemies, factions' parties, and caravans move and trade; last, creative mode refills storages.
         Scheduler = new SystemScheduler(
         [
             new CalendarSystem(), new ClimateSystem(), new GroundCoverSystem(), new WatchSystem(), new EventSystem(), new DiplomacySystem(), new DealSystem(), new EmbassySystem(), new ForestSystem(), new WildlifeSystem(), new FarmingSystem(), new DiseaseSystem(), new WoundSystem(), new BurialSystem(),
             new NightWorkSystem(), new FireSystem(), new ConditionSystem(), new ComboSystem(), new SpoilageSystem(), new SleepSystem(), new EveningSystem(), new NeedsSystem(), new LaborSystem(), new FamilySystem(), new SkillSystem(), new AgeSystem(), new HousingSystem(), new ImmigrationSystem(),
-            new SettlerSystem(), new MilitarySystem(), new EnemySystem(), new PartySystem(), new CaravanSystem(), new CreativeSystem(), new TutorialSystem(),
+            new SettlerSystem(), new LivestockSystem(), new MilitarySystem(), new EnemySystem(), new PartySystem(), new CaravanSystem(), new CreativeSystem(), new TutorialSystem(),
         ]);
         if (applyStart) ApplyStart();
         _ = new Chronicle(World, Events); // after the start: the founding camp is no news

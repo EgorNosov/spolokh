@@ -1,0 +1,50 @@
+{
+  // Livestock (stage С5). Grass is counted in units: a cow eats "eats" of them a day, trampling included.
+  // TEMP (Х1): until hay comes (Х2) nobody starves in winter: satiety does not fall below winterFloor.
+  "winterFloor": 0.25,
+  "starveDays": 5,        // days without a bite until a healthy animal dies
+  "recoverDays": 8,       // days a well-fed one needs to come back to full health
+  "strayDays": 3,         // without a pen it is gone after so many days
+  "fillTime": 80,         // seconds of grazing on good grass from empty to full
+  "grazeTime": [ 8, 20 ], // seconds at one spot before it moves on
+  "spread": 9,            // metres around the herder the herd grazes in
+  "herderLeaves": 90,     // seconds the herd stays out alone (while the herder eats or drinks)
+  "backBeforeSunset": 0.03,
+  "maxSnow": 0.35,        // under more snow than this there is nothing to graze
+  "indoorWeather": [ "storm", "thunder", "blizzard" ],
+  "breedHealth": 0.6, "breedSatiety": 0.4,
+  "grass": {
+    "square": 8,          // metres
+    "terrain": [ "grass" ],
+    "perCell": 0.04,      // of a cell (2 x 2 m): 1 unit = 100 m2
+    "growth": 0.14,       // a day, times the season's growth
+    "roots": 0.1,         // bare ground still grows as if so much of the grass were left
+    "least": 0.08,        // shorter than this it cannot be bitten
+    "leave": 0.3          // the herder moves on when less is left here
+  },
+  "kinds": [
+    // breedSeason and gestation: the young are born at the end of winter and grow up over the summer.
+    { "id": "cow", "name": "Корова", "male": "Бик", "young": "Теля", "many": "корів", "room": 1, "eats": 0.2, "hungerDays": 2.5, "speed": 1.1,
+      "adultDays": 40, "lifeDays": 240, "breedSeason": "summer", "conceive": 0.2, "gestation": 30, "twins": 0.02,
+      "names": [ "Лиска", "Калина", "Зірка", "Ромашка", "Квітка", "Ласуня", "Маківка", "Білянка", "Рябушка", "Красуля", "Чорнушка", "Медунка", "Вишня", "Смородина", "Берізка", "Горличка" ],
+      "maleNames": [ "Буян", "Дунай", "Гнідко", "Грім", "Сірко", "Богатир", "Орлик", "Явір" ] },
+    { "id": "sheep", "name": "Вівця", "male": "Баран", "young": "Ягня", "many": "овець", "room": 0.4, "eats": 0.07, "hungerDays": 2.5, "speed": 1.15,
+      "adultDays": 30, "lifeDays": 190, "breedSeason": "autumn", "conceive": 0.25, "gestation": 20, "twins": 0.3 }
+  ],
+  // A wandering herder comes every summer and sells for coins or grain.
+  "drover": {
+    "days": [ 14, 24 ],   // of the year: he sets out on the first of these days that nothing hinders
+    "stayDays": 3, "walkSpeed": 1.1, "barter": "grain",
+    "offers": [
+      { "kind": "cow", "sex": "female", "ageDays": 60, "coins": 24, "grain": 60 },
+      { "kind": "cow", "sex": "female", "ageDays": 90, "coins": 20, "grain": 50 },
+      { "kind": "cow", "sex": "male", "ageDays": 50, "coins": 18, "grain": 45 },
+      { "kind": "sheep", "sex": "female", "ageDays": 40, "coins": 8, "grain": 20 },
+      { "kind": "sheep", "sex": "female", "ageDays": 55, "coins": 8, "grain": 20 },
+      { "kind": "sheep", "sex": "female", "ageDays": 70, "coins": 7, "grain": 18 },
+      { "kind": "sheep", "sex": "male", "ageDays": 45, "coins": 7, "grain": 18 }
+    ]
+  },
+  // The first outing of the spring with at least so many heads cheers the whole village.
+  "outing": { "season": "spring", "heads": 3, "need": "leisure", "value": 0.3 }
+}

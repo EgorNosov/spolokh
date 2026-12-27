@@ -85,5 +85,9 @@ public static class PersonText
         return new PanelInfo(Settlement.Presentation.People.EnemyLooks.NameOf(View.PeopleSprites.Look, w, enemy), text.Tidy(), [Strength(enemy.Hp, w.EnemyMaxHp(enemy))], []);
     }
 
+    /// <summary>A cow or a sheep (stage С5).</summary>
+    public static PanelInfo OfAnimal(GameWorld w, Settlement.Simulation.Livestock.Animal a, double now) =>
+        new(LivestockText.Title(w, a, now), LivestockText.Of(w, a, now), [InfoBar.Level("Ситість", a.Satiety), InfoBar.Level("Здоров'я", a.Health)], []);
+
     private static InfoBar Strength(double hp, double max) => InfoBar.Level("Сили", max > 0 ? hp / max : 0, $"{hp:0}/{max:0}");
 }

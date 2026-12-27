@@ -39,7 +39,7 @@ public class WikiTests
     {
         var d = TestData.Defs;
         var names = d.Buildings.Select(b => b.Name).Concat(d.Resources.Select(r => r.Name)).Concat(d.Races.Select(r => r.Name))
-            .Concat(d.Units.Select(u => u.Name)).Concat(d.Threats.Enemies.Select(e => e.Name)).Concat(d.Factions.Select(f => f.Name));
+            .Concat(d.Units.Select(u => u.Name)).Concat(d.Threats.Enemies.Select(e => e.Name)).Concat(d.Factions.Select(f => f.Name)).Concat(d.Livestock.Kinds.Select(k => k.Name));
         Assert.All(names, n => Assert.Contains($">{n}</a> <span>", Pages["index.html"]));
     }
 

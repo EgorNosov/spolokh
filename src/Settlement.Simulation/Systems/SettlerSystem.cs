@@ -286,6 +286,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
 
         if (def.Harvest is { } harvest) PlanHarvest(c, s, workplaceId, building, state, harvest);
         else if (def.Farming is { } farming) PlanFarming(c, s, building, state, farming);
+        else if (def.Herding is { } herding) PlanHerding(c, s, building, state, herding);
         else if (def.Research is { } research) PlanResearch(c, s, building, state, research);
         else if (def.Healing is { } healing) PlanHealer(c, s, building, state, healing);
         else if (w.Defs.RecipeFor(def.Id) is { } recipe) PlanProduction(c, s, building, state, recipe);
@@ -1172,6 +1173,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Wait => ExecuteWait(c, s, step),
             StepKind.Harvest => ExecuteHarvest(c, s, step),
             StepKind.Hunt => ExecuteHunt(c, s, step),
+            StepKind.Herd => ExecuteHerd(c, s, step),
             StepKind.PickUp => AtBuilding(c, s, step) && ExecutePickUp(c, s, step),
             StepKind.Store => AtBuilding(c, s, step) && ExecuteStore(c, s, step),
             StepKind.Deliver => AtBuilding(c, s, step) && ExecuteDeliver(c, s, step),

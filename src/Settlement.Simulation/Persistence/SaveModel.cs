@@ -2,6 +2,7 @@ using Settlement.Core.Defs;
 using Settlement.Core.Geometry;
 using Settlement.Simulation.Economy;
 using Settlement.Simulation.Farming;
+using Settlement.Simulation.Livestock;
 using Settlement.Simulation.Military;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.Threats;
@@ -92,6 +93,8 @@ public sealed class WorldData
     public int? TutorialStep { get; set; }
     /// <summary>Game of the forests (v34); empty in older games: it is reckoned anew.</summary>
     public WildlifeData Wildlife { get; set; } = new();
+    /// <summary>Cows, sheep, grass and the wandering herder (v35); empty in older games.</summary>
+    public LivestockData Livestock { get; set; } = new();
 
     public List<BuildingData> Buildings { get; set; } = [];
     public List<RoadData> Roads { get; set; } = [];
@@ -534,4 +537,58 @@ public sealed class WildlifeData
     public double[] Stock { get; set; } = [];
     public double[] Room { get; set; } = [];
     public long Day { get; set; } = -1;
+}
+
+public sealed class LivestockData
+{
+    public List<AnimalData> Animals { get; set; } = [];
+    public int NextId { get; set; } = 1;
+    public SortedDictionary<int, Pasture> Pastures { get; set; } = [];
+    public DroverData? Drover { get; set; }
+    public long LastDroverYear { get; set; } = -1;
+    public bool DroverCalled { get; set; }
+    public long LastOutingYear { get; set; } = -1;
+    public int Columns { get; set; }
+    public double[] Grass { get; set; } = [];
+    public double[] Room { get; set; } = [];
+    public long Day { get; set; } = -1;
+}
+
+public sealed class AnimalData
+{
+    public int Id { get; set; }
+    public string Kind { get; set; } = "";
+    public Sex Sex { get; set; }
+    public double Born { get; set; }
+    public string? Name { get; set; }
+    public Vec2 Position { get; set; }
+    public Vec2 PreviousPosition { get; set; }
+    public int? Pen { get; set; }
+    public double StraysSince { get; set; }
+    public double Satiety { get; set; }
+    public double Health { get; set; }
+    public double? Due { get; set; }
+    public AnimalActivity Activity { get; set; }
+    public double Timer { get; set; }
+    public List<Vec2>? Path { get; set; }
+    public int PathIndex { get; set; }
+}
+
+public sealed class DroverData
+{
+    public Vec2 Position { get; set; }
+    public Vec2 PreviousPosition { get; set; }
+    public Vec2 Exit { get; set; }
+    public DroverPhase Phase { get; set; }
+    public double LeavesAt { get; set; }
+    public List<Vec2>? Path { get; set; }
+    public int PathIndex { get; set; }
+    public List<OfferData> Offers { get; set; } = [];
+}
+
+public sealed class OfferData
+{
+    public AnimalData Animal { get; set; } = new();
+    public int Coins { get; set; }
+    public int Grain { get; set; }
 }

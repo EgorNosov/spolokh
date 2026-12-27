@@ -40,7 +40,7 @@ public partial class PartyView : Node2D
     public IReadOnlyList<PersonLook> People => _people;
 
     /// <param name="makePerson">Look of member number i (stable for the party).</param>
-    public static PartyView Create(Color colour, Func<int, PersonLook> makePerson) => new() { _colour = colour, _makePerson = makePerson };
+    public static PartyView Create(Color colour, Func<int, PersonLook> makePerson, bool strength = true) => new() { _colour = colour, _makePerson = makePerson, ShowsStrength = strength };
 
     /// <summary>Updates what is drawn; redraws only on a change.</summary>
     public void Show(string caption, int count, float hpShare, bool fighting)
@@ -72,6 +72,9 @@ public partial class PartyView : Node2D
         get => _selected;
         set { if (_selected == value) return; _selected = value; QueueRedraw(); }
     }
+
+    /// <summary>Whether its strength is told (a lone wanderer has none).</summary>
+    public bool ShowsStrength { get; init; } = true;
 
     public bool Fighting => _fighting;
 
@@ -130,6 +133,7 @@ public partial class PartyView : Node2D
         var width = font.GetStringSize(_caption, HorizontalAlignment.Left, -1, 12).X;
         var y = (_count + 1) / 2 * spread / 2 + 1.4f * s;
         m.DrawString(font, new Vector2(-width / 2, y + 10), _caption, HorizontalAlignment.Left, -1, 12, Colors.White);
+        if (!ShowsStrength) return;
         var bar = new Rect2(-width / 4, y + 13, width / 2, 3);
         m.DrawRect(bar, new Color(0.2f, 0.2f, 0.2f));
         m.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * _hp, bar.Size.Y)), new Color(0.3f, 0.85f, 0.3f));

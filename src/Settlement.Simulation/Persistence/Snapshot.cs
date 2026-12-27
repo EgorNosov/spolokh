@@ -23,7 +23,7 @@ namespace Settlement.Simulation.Persistence;
 /// made again from the seed (they never change); everything that changes during play is copied.
 /// A restored game continues exactly as the original would have (see PersistenceTests).
 /// </summary>
-public static class Snapshot
+public static partial class Snapshot
 {
     public static SaveModel Capture(GameSimulation sim)
     {
@@ -78,6 +78,7 @@ public static class Snapshot
             TutorialStep = w.TutorialStep,
             ResourceOrder = [.. w.Defs.Resources.Select(r => r.Id)],
             Wildlife = new WildlifeData { Columns = w.Wildlife.Columns, Stock = [.. w.Wildlife.Stock], Room = [.. w.Wildlife.Room], Day = w.Wildlife.Day },
+            Livestock = CaptureLivestock(w.Livestock),
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
             Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End }).ToList(),
             Ruins = w.Ruins.Select(r => new RuinData
@@ -382,6 +383,7 @@ public static class Snapshot
         w.EveningFire = d.EveningFire;
         w.TutorialStep = d.TutorialStep;
         (w.Wildlife.Columns, w.Wildlife.Stock, w.Wildlife.Room, w.Wildlife.Day) = (d.Wildlife.Columns, [.. d.Wildlife.Stock], [.. d.Wildlife.Room], d.Wildlife.Day);
+        RestoreLivestock(w, d.Livestock);
         (w.Night, w.NightEvent, w.NightEventAt) = (d.Night, d.NightEvent, d.NightEventAt);
         w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;
         w.Famine = d.Famine;

@@ -145,6 +145,8 @@ public sealed record BuildingDef
     public bool Field { get; init; }
     /// <summary>A farm: its workers tend fields within this radius (metres).</summary>
     public FarmingDef? Farming { get; init; }
+    /// <summary>A pen for livestock: its worker is a herder (stage С5).</summary>
+    public HerdingDef? Herding { get; init; }
     /// <summary>Workers produce research points for the selected technology.</summary>
     public ResearchDef? Research { get; init; }
     /// <summary>Caravans come here to trade.</summary>
@@ -744,6 +746,7 @@ public sealed record DefSet
     public ClimateSettings Climate { get; init; } = new();
     public List<CropDef> Crops { get; init; } = [];
     public TutorialSettings Tutorial { get; init; } = new();
+    public LivestockSettings Livestock { get; init; } = new();
     public SoilSettings Soil { get; init; } = new();
     public StoringSettings Storing { get; init; } = new();
     public List<TechDef> Techs { get; init; } = [];

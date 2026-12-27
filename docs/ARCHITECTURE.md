@@ -506,6 +506,10 @@ Persistence: Snapshot, SaveFile, SaveStore
   ризик пожежі рахує `NightWorkSystem` окремим потоком RNG. Хто спить удень, каже `SleepRules.SleepsByDay` (сторожа й нічні зміни). Збереження — формат 33.
 * **Перші кроки**: `TutorialRules`/`TutorialSystem` ведуть крок `GameWorld.TutorialStep` за цілями з `tutorial.json`; `Advisor` і `PurposeText`
   (Presentation) лише читають світ. Дичину рахує `WildlifeRules`: щоранку за лісом у квадратах, полювання вибирає місце окремим потоком RNG.
+* **Худоба** (С5, Х1): `Livestock/LivestockState` — тварини, паша (квадрати 8 м: скільки трави стоїть і скільки може), мандрівний пастух; прості дані. Чисті правила — `World/HerdRules`
+  (місця, дорослість, коли можна пасти, де найкраща трава, скільки голів прогодує лука). `LivestockSystem` іде одразу після `SettlerSystem`: щоранку росте трава, приплід і старість, щотіку голод і рух.
+  З пастухом (`SettlerSystem.Herding`, крок `StepKind.Herd`) система не говорить напряму: він лишає `Pasture` (місце і строк), стадо тримається її, а коли строк минув чи споночіло, іде додому.
+  Випадковість — потоки від seed, тіку й номера тварини. Вигляд — `BeastLooks`/`BeastAtlas` (форми `Cow`, `Sheep`), `WorldView.Livestock`. Збереження — формат 35.
 * **Вдача нових фракцій** (Ф5) — прапорці в даних: `merciful` (лікар, біженці), `horde` (щорічний відкуп), `brigands`
   (крадіжки; подія з `"brigands": true` у `threats.json` належить їм), `trades: false`. Щоденне — `DealSystem` з окремим потоком RNG,
   загін орди — `Journey` виду `Band` (набіг без війни). Рівень, до якого тяжіє ставлення, — `DiplomacyRules.Temper` (вдача + родич).

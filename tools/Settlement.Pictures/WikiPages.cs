@@ -19,7 +19,7 @@ public sealed partial class Wiki
         var w = new Wiki(defs);
         var pages = new SortedDictionary<string, string>(StringComparer.Ordinal)
         {
-            ["first-year.html"] = w.FirstYear(), ["food.html"] = w.Food(), ["people.html"] = w.PeoplePage(), ["generations.html"] = w.Generations(), ["buildings.html"] = w.BuildingsPage(),
+            ["first-year.html"] = w.FirstYear(), ["food.html"] = w.Food(), ["people.html"] = w.PeoplePage(), ["generations.html"] = w.Generations(), ["herd.html"] = w.Herd(), ["buildings.html"] = w.BuildingsPage(),
             ["goods.html"] = w.GoodsPage(), ["weather.html"] = w.WeatherPage(), ["threats.html"] = w.Threats(), ["neighbours.html"] = w.Neighbours(),
         };
         pages["index.html"] = w.Index(); // last: it lists what the others tell of

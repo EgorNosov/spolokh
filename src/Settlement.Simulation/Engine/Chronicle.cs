@@ -4,6 +4,7 @@ using Settlement.Simulation.Buildings;
 using Settlement.Simulation.Commands;
 using Settlement.Simulation.Economy;
 using Settlement.Simulation.Farming;
+using Settlement.Simulation.Livestock;
 using Settlement.Simulation.Military;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.Research;
@@ -55,7 +56,7 @@ public sealed class Chronicle
         events.Subscribe<SettlerBuried>(e => Good("buried", $"Поховано: {e.Name}", At(e.Cemetery)));
         events.Subscribe<BodyDecayed>(e => Bad("unburied", $"Тіло зотліло без поховання: {e.Name}", new EventPlace(e.Position)));
         events.Subscribe<FamineChanged>(e => { if (e.Famine) Bad("famine", "Голод! Їжі не вистачає", null); });
-        events.Subscribe<DayEnded>(e => { WarnOfHunger(); WarnOfNoRoom(); WarnOfSeed(); TellSpoiled(e.Record); WarnOfNoGraves(); TellMemorial(); WarnOfAgeing(); WarnOfSleepless(); });
+        events.Subscribe<DayEnded>(e => { WarnOfHunger(); WarnOfNoRoom(); WarnOfSeed(); TellSpoiled(e.Record); WarnOfNoGraves(); TellMemorial(); WarnOfAgeing(); WarnOfSleepless(); WarnOfHungryHerd(); });
         events.Subscribe<BuildingPlaced>(e => WarnOfLastWood(e.Building));
         events.Subscribe<SettlerArrived>(e => Good("arrived", $"Новий мешканець: {e.Settler.Name}", At(e.Settler)));
         events.Subscribe<CouplePromised>(e =>
@@ -167,10 +168,32 @@ public sealed class Chronicle
         events.Subscribe<CropRipe>(e => Good("ripe:" + e.Crop, $"Дозріло: {_w.Defs.Crop(e.Crop).Name}", At(e.Field)));
         events.Subscribe<CropLost>(e => Bad("lost:" + e.Crop, $"Урожай загинув: {_w.Defs.Crop(e.Crop).Name}", At(e.Field)));
         events.Subscribe<TechResearched>(e => { if (!_w.Creative.Enabled) Good(Tech + e.Tech, $"Досліджено: {_w.Defs.Tech(e.Tech).Name}", null); });
+        events.Subscribe<DroverArrived>(e => _w.Log(DroverHere, "Прийшов мандрівний пастух: продає корів і овець"
+            + (_w.Buildings.Any(b => _w.Defs.Building(b.DefId).Herding is not null) ? "" : ". Щоб купити, потрібен загін"), new EventPlace(e.Place), major: true));
+        events.Subscribe<DroverLeft>(_ => Good("drover_left", "Мандрівний пастух пішов далі", null));
+        events.Subscribe<AnimalBorn>(e =>
+        {
+            if (_w.Livestock.Animals.GetValueOrDefault(e.Id) is not { } a) return;
+            var mother = _w.Livestock.Animals.GetValueOrDefault(e.Mother)?.Name;
+            Good("animal_born:" + a.Kind, $"Приплід: {HerdRules.Def(_w, a).Young.ToLowerInvariant()}" + (mother is null ? "" : $", мати {mother}"), new EventPlace(a.Position, a.Pen));
+        });
+        events.Subscribe<AnimalLost>(e =>
+        {
+            var a = e.Animal;
+            var what = (a.Sex == Sex.Male ? HerdRules.Def(_w, a).Male : HerdRules.Def(_w, a).Name) + (a.Name is null ? "" : " " + a.Name);
+            Bad("animal_lost:" + e.Cause, e.Cause switch
+            {
+                AnimalLost.Hunger => $"Худоба гине з голоду: {what}",
+                AnimalLost.Age => $"Віджила свій вік: {what}",
+                _ => $"Загубилась без загону: {what}",
+            }, new EventPlace(a.Position, a.Pen));
+        });
+        events.Subscribe<SpringOuting>(e => _w.Log("outing", "Перший вигін цієї весни: усе село проводжає стадо на пашу", new EventPlace(e.Place, e.Pen), major: true));
         events.Subscribe<CaravanSpawned>(e => Good("caravan", "Іде торговий караван", new EventPlace(e.Caravan.Position, e.Caravan.Post)));
     }
 
     /// <summary>EventIds of the warnings: too little food until next year's harvest, no room for the coming one, too little left for a workshop.</summary>
+    public const string DroverHere = "drover", HungryHerd = "hungry_herd";
     public const string FoodShort = "food_short", NoRoom = "no_room", LastOf = "last_of";
     /// <summary>EventIds of stage С1: too little seed for the spring, food that went bad.</summary>
     public const string SeedShort = "seed_short", SpoiledFood = "spoiled";
@@ -205,6 +228,17 @@ public sealed class Chronicle
             var need = SoilRules.SeedNeeded(_w, crop.Resource);
             var have = _w.StockTotal(crop.Resource);
             if (have < need) Bad(SeedShort, $"На насіння треба {need} ({defs.Resource(crop.Resource).Name.ToLowerInvariant()}), є {have}: навесні поля засіють абияк", null);
+        }
+    }
+
+    /// <summary>Animals waste away: there is no herder, or no grass (С5).</summary>
+    private void WarnOfHungryHerd()
+    {
+        foreach (var b in _w.Buildings.Where(b => _w.Defs.Building(b.DefId).Herding is not null))
+        {
+            var hungry = HerdRules.HerdOf(_w, b.Id).Count(a => a.Satiety <= 0.05);
+            if (hungry == 0) continue;
+            Bad(HungryHerd, $"Голодної худоби: {hungry}. " + (_w.GetState(b.Id)!.Workers.Count == 0 ? "Загону потрібен пастух" : "Паші довкола не вистачає"), At(b.Id));
         }
     }
 

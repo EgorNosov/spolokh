@@ -12,7 +12,7 @@ namespace Settlement.Presentation.Beasts;
 /// </summary>
 public sealed class BeastAtlas
 {
-    private const int AtlasWidth = 1280;
+    private const int AtlasWidth = 1536;
     private readonly Dictionary<(int Beast, int Variant, int Anim, int Frame, int Facing), (AtlasRect Rect, Vec2[] Eyes)> _sprites;
 
     private BeastAtlas(int height, int used, byte[] rgba, Dictionary<(int, int, int, int, int), (AtlasRect, Vec2[])> sprites)
@@ -74,7 +74,12 @@ public sealed class BeastAtlas
             {
                 r.Clear();
                 var pose = beast.Animations[a].Frames[fr];
-                var (left, right, size) = giant ? BeastShapes.Giant(r, beast, pose, facing, variant) : BeastShapes.Quadruped(r, beast, pose, facing);
+                var (left, right, size) = beast.Shape switch
+                {
+                    BeastShape.Giant => BeastShapes.Giant(r, beast, pose, facing, variant),
+                    BeastShape.Cow or BeastShape.Sheep => BeastShapes.Grazer(r, beast, pose, facing, variant == 1),
+                    _ => BeastShapes.Quadruped(r, beast, pose, facing),
+                };
                 var body = r.Resolve();
                 var eyes = new List<Vec2>();
                 if (beast.EyesGlow)
@@ -95,7 +100,7 @@ public sealed class BeastAtlas
 }
 
 /// <summary>Bodies of beasts from solid primitives, in metres from the point on the ground under their middle.</summary>
-internal static class BeastShapes
+internal static partial class BeastShapes
 {
     /// <summary>A lean four-legged hunter: pointed ears, long muzzle, bushy tail.</summary>
     /// <returns>Its eyes and their radius.</returns>

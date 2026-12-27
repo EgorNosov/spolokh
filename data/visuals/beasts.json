@@ -1,5 +1,5 @@
 {
-  // How enemies that are beasts and monsters are drawn (stages В2, В3), by enemy id of threats.json; looks only.
+  // How beasts and monsters are drawn: enemies by their id of threats.json (stages В2, В3), livestock by its id of livestock.json (С5); looks only.
   // Lengths in metres at true scale (drawn bigger by figureScale of people.json, like people).
   "spriteScale": 4,
   "supersample": 3,
@@ -69,6 +69,50 @@
           { "legs": [ 50, 165, 14, -14 ], "bend": [ 40, 20, 8, 4 ], "grip": 218, "pitch": 14, "head": 12, "jaw": 0.4 },
           { "legs": [ 35, 52, 26, -26 ], "bend": [ 25, 6, 14, 6 ], "grip": 66, "pitch": -26, "head": -4, "jaw": 1, "bob": -0.03, "reach": 0.05 },
           { "legs": [ 20, 34, 16, -16 ], "bend": [ 25, 30, 14, 8 ], "grip": 78, "pitch": -14, "head": -8, "jaw": 0.2, "bob": -0.02 } ] }
+      }
+    },
+    // Livestock (С5): the female and the male are two variants of one shape. head = the neck up from its rest
+    // (grazing: down to the grass); bob -0.4 and lower: lying, the legs folded.
+    "cow": {
+      "shape": "cow", "height": 1.22, "length": 1.08, "girth": 0.41, "radius": 0.75, "sizeJitter": 0.05,
+      "fur": "#c0aea0", "back": "#a89688", "belly": "#fffaf2", "nose": "#d8a898", "eyes": "#2a211c", "mouth": "#efe6d2",
+      "coats": [ "#d08a5c", "#a8704c", "#ecc89c", "#8a6a58", "#f2e2cc" ],
+      "animations": {
+        "idle": { "fps": 0.5, "frames": [
+          { "legs": [ 0, 3, -2, 3 ], "head": 0, "tail": 0 },
+          { "legs": [ 0, 3, -2, 3 ], "head": 6, "tail": 22 } ] },
+        "walk": { "stride": 1.7, "frames": [
+          { "legs": [ 20, -18, -18, 20 ], "bend": [ 0, 8, 4, 0 ], "head": -6, "tail": 6 },
+          { "legs": [ 6, -4, -4, 8 ], "bend": [ 0, 34, 0, 30 ], "head": -10, "tail": 2, "bob": 0.01 },
+          { "legs": [ -18, 20, 20, -18 ], "bend": [ 8, 0, 0, 4 ], "head": -6, "tail": -4 },
+          { "legs": [ -4, 6, 8, -4 ], "bend": [ 34, 0, 30, 0 ], "head": -10, "tail": 2, "bob": 0.01 } ] },
+        "graze": { "fps": 0.7, "frames": [
+          { "legs": [ 10, -6, -2, 4 ], "head": -68, "tail": 0 },
+          { "legs": [ 10, -6, -2, 4 ], "head": -60, "tail": 16 } ] },
+        "lie": { "fps": 0.3, "frames": [
+          { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": -6, "bob": -0.44 },
+          { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": -14, "bob": -0.445 } ] }
+      }
+    },
+    "sheep": {
+      "shape": "sheep", "height": 0.72, "length": 0.5, "girth": 0.28, "radius": 0.45, "sizeJitter": 0.08,
+      "fur": "#fbf8f0", "back": "#ffffff", "belly": "#8c7a68", "nose": "#4a3d34", "eyes": "#221c18", "mouth": "#cbb893",
+      "coats": [ "#f4efe2", "#f4efe2", "#e6dcc6", "#fbf8f0", "#7d6a5a" ],
+      "animations": {
+        "idle": { "fps": 0.5, "frames": [
+          { "legs": [ 0, 3, -2, 3 ], "head": 4 },
+          { "legs": [ 0, 3, -2, 3 ], "head": 14 } ] },
+        "walk": { "stride": 0.95, "frames": [
+          { "legs": [ 22, -20, -20, 22 ], "bend": [ 0, 8, 4, 0 ], "head": -4 },
+          { "legs": [ 6, -4, -4, 8 ], "bend": [ 0, 34, 0, 30 ], "head": -8, "bob": 0.015 },
+          { "legs": [ -20, 22, 22, -20 ], "bend": [ 8, 0, 0, 4 ], "head": -4 },
+          { "legs": [ -4, 6, 8, -4 ], "bend": [ 34, 0, 30, 0 ], "head": -8, "bob": 0.015 } ] },
+        "graze": { "fps": 0.9, "frames": [
+          { "legs": [ 10, -6, -2, 4 ], "head": -88 },
+          { "legs": [ 10, -6, -2, 4 ], "head": -78 } ] },
+        "lie": { "fps": 0.3, "frames": [
+          { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": 0, "bob": -0.4 },
+          { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": -8, "bob": -0.405 } ] }
       }
     }
   }

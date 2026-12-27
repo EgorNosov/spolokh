@@ -347,7 +347,7 @@ public partial class Hud : CanvasLayer
         _build.OffsetRight = -_map.GetCombinedMinimumSize().X;
         var bottom = _build.Position.Y - gap;
         var right = Math.Min(bottom, _map.Position.Y - gap);
-        var selected = (object?)_shell.Tools.Selected ?? (object?)_shell.Tools.SelectedSettler ?? (object?)_shell.Tools.SelectedEnemy ?? _shell.Tools.SelectedParty;
+        var selected = (object?)_shell.Tools.Selected ?? (object?)_shell.Tools.SelectedSettler ?? (object?)_shell.Tools.SelectedEnemy ?? (object?)(_shell.Tools.SelectedAnimal is { } beast ? ("animal", beast) : null) ?? _shell.Tools.SelectedParty;
         if (selected is not null && !Equals(selected, _selected)) _sideNewer = false;
         _selected = selected;
 

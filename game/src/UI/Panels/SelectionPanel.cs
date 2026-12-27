@@ -297,6 +297,8 @@ public sealed partial class SelectionPanel : HudPanel
             ShowTextOnly(PersonText.OfParty(w, party));
         else if (Tools.SelectedEnemy is { } eid && w.GetEnemy(eid) is { } enemy)
             ShowTextOnly(PersonText.OfEnemy(w, enemy));
+        else if (Tools.SelectedAnimal is { } aid && View.WorldView.FindAnimal(w, aid) is { } animal)
+            ShowTextOnly(PersonText.OfAnimal(w, animal, Sim.GameSeconds / w.Defs.Calendar.SecondsPerDay));
         else if (Tools.Selected is { } ruinId && w.GetRuin(ruinId) is { } ruin)
         {
             ShowTextOnly(InfoOf(w, ruinId)!);

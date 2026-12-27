@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 34;
+    public const int FormatVersion = 35;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -235,6 +235,9 @@ public static class SaveFile
                 // resources that the deposits count by number: until then these were the ones below, in this order.
                 if (root["World"] is JsonObject body)
                     body["ResourceOrder"] = new JsonArray([.. OrderBefore34.Select(id => (JsonNode)id)]);
+                break;
+            case 34:
+                // v35 (С5) adds livestock, the grass (reckoned by the first tick) and the wandering herder: none in older games.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

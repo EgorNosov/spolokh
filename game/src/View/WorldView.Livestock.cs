@@ -1,0 +1,133 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using Settlement.Core.Defs;
+using Settlement.Game.Bridge;
+using Settlement.Presentation.Beasts;
+using Settlement.Presentation.Interface;
+using Settlement.Presentation.People;
+using Settlement.Simulation.Livestock;
+using Settlement.Simulation.World;
+
+namespace Settlement.Game.View;
+
+/// <summary>The herd, the wandering herder with his animals and the grazed meadows (stage С5).</summary>
+public partial class WorldView
+{
+    private readonly Dictionary<int, AnimalView> _animals = new();
+    private Node2D _animalLayer = null!;
+    private GrazedView _grazed = null!;
+    private PartyView? _drover;
+    private int? _selectedAnimal;
+
+    public int AnimalViewCount => _animals.Count;
+    public AnimalView? GetAnimalView(int id) => _animals.GetValueOrDefault(id);
+    public PartyView? DroverView => _drover;
+    public GrazedView Grazed => _grazed;
+
+    private void ClearLivestock()
+    {
+        foreach (var v in _animals.Values) v.QueueFree();
+        _animals.Clear();
+        _drover?.QueueFree();
+        _drover = null;
+        _selectedAnimal = null;
+        _grazed.Clear();
+        _animalLayer.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
+    }
+
+    public void SetSelectedAnimal(int? id)
+    {
+        if (_selectedAnimal is { } old && _animals.TryGetValue(old, out var oldView)) oldView.Selected = false;
+        _selectedAnimal = id;
+        if (id is { } now && _animals.TryGetValue(now, out var view)) view.Selected = true;
+    }
+
+    /// <summary>The animal whose drawn figure covers a canvas point: the one nearest the viewer.</summary>
+    public int? AnimalAtCanvas(Vector2 canvas) => _animals
+        .Where(kv => Math.Abs(canvas.X - kv.Value.Position.X) <= kv.Value.HalfWidth && canvas.Y <= kv.Value.Position.Y + kv.Value.HalfWidth / 2
+            && canvas.Y >= kv.Value.Position.Y - kv.Value.FigureHeight)
+        .OrderByDescending(kv => kv.Value.Position.Y).ThenBy(kv => kv.Key).Select(kv => (int?)kv.Key).FirstOrDefault();
+
+    /// <summary>An animal of the herd or one of the wandering herder's.</summary>
+    public static Animal? FindAnimal(GameWorld w, int id) =>
+        w.Livestock.Animals.GetValueOrDefault(id) ?? w.Livestock.Drover?.Offers.FirstOrDefault(o => o.Animal.Id == id)?.Animal;
+
+    private void SyncLivestock(GameWorld world, double alpha, double delta)
+    {
+        var gameTime = (_sim.Clock.CurrentTick + alpha) * _sim.Clock.TickDuration;
+        var now = _sim.GameSeconds / world.Defs.Calendar.SecondsPerDay;
+        var drover = world.Livestock.Drover;
+        var count = world.Livestock.Animals.Count + (drover?.Offers.Count ?? 0);
+        foreach (var a in world.Livestock.Animals.Values) Pose(a);
+        if (drover is not null) foreach (var o in drover.Offers) Pose(o.Animal);
+        if (_animals.Count > count)
+        {
+            _gone.Clear();
+            foreach (var id in _animals.Keys) if (FindAnimal(world, id) is null) _gone.Add(id);
+            foreach (var id in _gone)
+            {
+                _animals.Remove(id, out var view);
+                view!.QueueFree();
+                if (_selectedAnimal == id) _selectedAnimal = null;
+            }
+        }
+        PoseDrover(world, drover, alpha, gameTime);
+        _grazed.Show(world, delta, (float)Season.Snow);
+
+        void Pose(Animal a)
+        {
+            var figure = BeastSprites.Looks.For(world, a, now)!; // every kind has a look: checked at start
+            if (!_animals.TryGetValue(a.Id, out var view))
+            {
+                view = AnimalView.Create(figure, a.Id * 3 % BeastLooks.Facings);
+                view.Name = "Animal" + a.Id;
+                _animalLayer.AddChild(view);
+                _animals[a.Id] = view;
+                view.Selected = _selectedAnimal == a.Id;
+            }
+            var ground = a.PreviousPosition + (a.Position - a.PreviousPosition) * alpha;
+            view.Position = Units.ToScreen(ground);
+            if (view.LastGround is { } last) view.Walked += ground.DistanceTo(last);
+            view.LastGround = ground;
+            if (view.Selected) view.Caption = LivestockText.Title(world, a, now);
+            var index = figure.Look.AnimationIndex(BeastLooks.Action(a));
+            var steps = figure.Look.Animations[index];
+            var moving = a.Activity == AnimalActivity.Walking;
+            view.Show(figure, index, PersonAnimator.Frame(steps.Frames.Count, steps.Stride * figure.Size, steps.Fps, moving, view.Walked, gameTime, figure.Phase),
+                BeastLooks.FacingOf(a.Position - a.PreviousPosition, view.Facing));
+        }
+    }
+
+    private void PoseDrover(GameWorld world, Drover? drover, double alpha, double gameTime)
+    {
+        if (drover is null)
+        {
+            _drover?.QueueFree();
+            _drover = null;
+            return;
+        }
+        if (_drover is null)
+        {
+            var look = PeopleSprites.Look;
+            var race = world.Defs.Race(world.PlayerRace);
+            var key = PersonLooks.PartyMemberKey(1_000_000 + (int)world.Livestock.LastDroverYear, 0);
+            var person = PersonLooks.For(look, race.Id, AppearanceTypes.For(race, world.Seed, (int)(key % int.MaxValue)), world.Seed, key, new SoldierGear(null, "envoy_cloak", null, null), null)
+                with { Weapon = look.Prop(look.EnvoyProp) };
+            _drover = PartyView.Create(Colors.White, _ => person, strength: false);
+            _drover.Name = "Drover";
+            _enemyLayer.AddChild(_drover);
+        }
+        var ground = drover.PreviousPosition + (drover.Position - drover.PreviousPosition) * alpha;
+        _drover.Position = Units.ToScreen(ground);
+        if (_drover.LastGround is { } last) _drover.Walked += ground.DistanceTo(last);
+        _drover.LastGround = ground;
+        _drover.Far = Far;
+        var moving = drover.Position.DistanceTo(drover.PreviousPosition) > 1e-6;
+        var name = moving ? "walk" : "idle";
+        var anim = PeopleSprites.Look.AnimationIndex(name);
+        _drover.Show("Мандрівний пастух", 1, 1, false);
+        _drover.SetPose(anim, PersonAnimator.Frame(PeopleSprites.Look.Animation(_drover.People[0].Race, name), moving, _drover.Walked, gameTime, 0),
+            PersonAnimator.FacingOf(drover.Position - drover.PreviousPosition, _drover.Facing));
+    }
+}

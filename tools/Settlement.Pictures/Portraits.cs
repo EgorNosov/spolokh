@@ -18,7 +18,8 @@ public sealed class Portraits(DefDatabase defs, string visuals)
 
     /// <summary>Names of all the pictures <see cref="All"/> makes.</summary>
     public static IEnumerable<string> Names(DefDatabase defs) =>
-        defs.Races.Select(r => $"race_{r.Id}").Concat(defs.Military.Units.Select(u => $"unit_{u.Id}")).Concat(defs.Threats.Enemies.Select(e => $"enemy_{e.Id}"));
+        defs.Races.Select(r => $"race_{r.Id}").Concat(defs.Military.Units.Select(u => $"unit_{u.Id}")).Concat(defs.Threats.Enemies.Select(e => $"enemy_{e.Id}"))
+            .Concat(defs.Livestock.Kinds.Select(k => $"animal_{k.Id}"));
 
     public IEnumerable<(string Name, IconImage Image)> All()
     {
@@ -36,7 +37,16 @@ public sealed class Portraits(DefDatabase defs, string visuals)
             yield return ($"enemy_{enemy.Id}", Row(_beasts.Beast(enemy.Id) is { } beast
                 ? [Beast(beasts, beast)]
                 : [Person(fighting, "fight", Foe(_people.Enemy(enemy.Id)!))]));
+        foreach (var kind in defs.Livestock.Kinds) yield return ($"animal_{kind.Id}", Row(Pair(beasts, _beasts.Beast(kind.Id)!)));
     }
+
+    /// <summary>The female and the male side by side.</summary>
+    private Layered[] Pair(BeastAtlas atlas, BeastLook look) => [.. new[] { 0, 1 }.Select(male =>
+    {
+        var picture = new Layered();
+        picture.Add(atlas.Rgba, atlas.Width, atlas.Sprite(look, male, look.AnimationIndex("idle"), 0, male == 0 ? 0 : 2), default, look.Coats[male]);
+        return picture;
+    })];
 
     private PersonLook Foe(EnemyLook e) =>
         PersonLooks.For(_people, e.Race ?? defs.Start.Race, e.Appearances[0], Seed, EnemyLooks.Key(1), e.Gear[0], e.Colours[0]);

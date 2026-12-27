@@ -105,6 +105,11 @@
       "category": "agricultural", "width": 5, "depth": 5, "color": "#7a4a34", "label": "М",
       "cost": { "wood": 14 }, "buildWork": 11, "workers": 2, "stockLimit": 40,
       "harvest": { "resource": "meat", "radius": 80, "workTime": 22, "amountPerTrip": 4, "hunting": true } },
+    // herding (stage С5): places for "places" cows (a sheep takes less, livestock.json); the herder takes them up to "radius" metres out.
+    { "id": "pen", "name": "Загін для худоби", "stormFactor": 0.4,
+      "about": "Тут ночують корови й вівці. Удень пастух жене їх на пашу довкола. Худобу влітку продає мандрівний пастух.",
+      "category": "agricultural", "width": 16, "depth": 12, "color": "#8a7a4a", "label": "За",
+      "cost": { "wood": 16 }, "buildWork": 14, "workers": 1, "walkable": true, "flammable": false, "herding": { "radius": 70, "places": 10 } },
 
     { "id": "school", "name": "Школа",
       "about": "Дає очки досліджень для технологій.",

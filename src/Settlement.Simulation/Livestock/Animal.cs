@@ -1,0 +1,96 @@
+using Settlement.Core.Defs;
+using Settlement.Core.Events;
+using Settlement.Core.Geometry;
+using Settlement.Simulation.Buildings;
+
+namespace Settlement.Simulation.Livestock;
+
+public enum AnimalActivity { Standing, Walking, Grazing, Lying }
+
+/// <summary>One cow or sheep (stage С5). Plain data; <c>LivestockSystem</c> moves it.</summary>
+public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 position)
+{
+    public int Id { get; } = id;
+    /// <summary>Id of its kind in livestock.json.</summary>
+    public string Kind { get; } = kind;
+    public Sex Sex { get; } = sex;
+    /// <summary>Game day of birth; the bought ones were born before the game or elsewhere.</summary>
+    public double Born { get; } = born;
+    /// <summary>What it is called; null = it has no name (sheep).</summary>
+    public string? Name { get; init; }
+    public Vec2 Position { get; set; } = position;
+    public Vec2 PreviousPosition { get; set; } = position;
+    /// <summary>The pen it belongs to; null = it strays since <see cref="StraysSince"/>.</summary>
+    public BuildingId? Pen { get; set; }
+    public double StraysSince { get; set; }
+    /// <summary>How full it is, 0..1.</summary>
+    public double Satiety { get; set; } = 1;
+    /// <summary>0..1; hunger wears it down, at 0 it dies.</summary>
+    public double Health { get; set; } = 1;
+    /// <summary>Game day its young will be born; null = not with young.</summary>
+    public double? Due { get; set; }
+
+    public AnimalActivity Activity { get; set; }
+    /// <summary>Seconds it goes on standing or grazing here.</summary>
+    public double Timer { get; set; }
+    public List<Vec2>? Path { get; set; }
+    public int PathIndex { get; set; }
+}
+
+/// <summary>Where a herder keeps the herd of a pen; it stays there until <paramref name="Until"/> (game seconds), then goes home.</summary>
+public sealed record Pasture(Vec2 Place, double Until);
+
+public enum DroverPhase { Arriving, Staying, Leaving }
+
+/// <summary>An animal for sale: for so many coins, or for so much grain.</summary>
+public sealed record AnimalOffer(Animal Animal, int Coins, int Grain);
+
+/// <summary>A wandering herder who comes once a year and sells animals.</summary>
+public sealed class Drover(Vec2 position, Vec2 exit)
+{
+    public Vec2 Position { get; set; } = position;
+    public Vec2 PreviousPosition { get; set; } = position;
+    public Vec2 Exit { get; } = exit;
+    public DroverPhase Phase { get; set; }
+    /// <summary>Game day he goes on.</summary>
+    public double LeavesAt { get; set; }
+    public List<Vec2>? Path { get; set; }
+    public int PathIndex { get; set; }
+    public List<AnimalOffer> Offers { get; } = [];
+}
+
+/// <summary>The animals of the settlement and the grass they live on.</summary>
+public sealed class LivestockState
+{
+    public SortedDictionary<int, Animal> Animals { get; } = [];
+    internal int NextId { get; set; } = 1;
+    /// <summary>By pen: where its herd is out.</summary>
+    public SortedDictionary<int, Pasture> Pastures { get; } = [];
+    public Drover? Drover { get; internal set; }
+    /// <summary>The year (0 = the first) a drover came last.</summary>
+    public long LastDroverYear { get; internal set; } = -1;
+    /// <summary>A creative player wants him now.</summary>
+    public bool DroverCalled { get; internal set; }
+    /// <summary>The year the first outing of the spring was celebrated.</summary>
+    public long LastOutingYear { get; internal set; } = -1;
+
+    /// <summary>Squares of grass across the map; 0 = not reckoned yet.</summary>
+    public int Columns { get; internal set; }
+    /// <summary>What stands in each square, row by row, in units of grass.</summary>
+    public double[] Grass { get; internal set; } = [];
+    /// <summary>What each could bear, as of the last morning.</summary>
+    public double[] Room { get; internal set; } = [];
+    public long Day { get; internal set; } = -1;
+}
+
+public sealed record DroverArrived(Vec2 Place) : IDomainEvent;
+public sealed record DroverLeft : IDomainEvent;
+public sealed record AnimalBought(int Id) : IDomainEvent;
+public sealed record AnimalBorn(int Id, int Mother) : IDomainEvent;
+/// <summary>Cause: one of <see cref="Hunger"/>, <see cref="Age"/>, <see cref="Strayed"/>.</summary>
+public sealed record AnimalLost(Animal Animal, string Cause) : IDomainEvent
+{
+    public const string Hunger = "hunger", Age = "age", Strayed = "strayed";
+}
+/// <summary>The herd goes out for the first time this spring, and the village makes a feast of it.</summary>
+public sealed record SpringOuting(BuildingId Pen, Vec2 Place) : IDomainEvent;

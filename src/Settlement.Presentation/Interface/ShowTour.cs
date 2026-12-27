@@ -112,7 +112,7 @@ public sealed class ShowTour(GameWorld world, ShowRules rules)
             ? new ShowStop(ShowKind.Person, new EventPlace(who.Position, Settler: who.Id), rules.PersonZoom) : null;
     }
 
-    private static bool AtWork(Settler s) => s.Activity is SettlerActivity.Harvesting or SettlerActivity.Hunting or SettlerActivity.Building or SettlerActivity.Producing
+    private static bool AtWork(Settler s) => s.Activity is SettlerActivity.Harvesting or SettlerActivity.Hunting or SettlerActivity.Herding or SettlerActivity.Building or SettlerActivity.Producing
         or SettlerActivity.Sowing or SettlerActivity.Reaping or SettlerActivity.Researching or SettlerActivity.Treating
         or SettlerActivity.Extinguishing or SettlerActivity.FetchingWater or SettlerActivity.Fighting;
 

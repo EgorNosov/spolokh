@@ -7,6 +7,7 @@ using Settlement.Simulation.Creative;
 using Settlement.Simulation.Diplomacy;
 using Settlement.Simulation.Economy;
 using Settlement.Simulation.Farming;
+using Settlement.Simulation.Livestock;
 using Settlement.Simulation.Military;
 using Settlement.Simulation.Navigation;
 using Settlement.Simulation.Population;
@@ -157,6 +158,8 @@ public sealed class GameWorld
     public int? TutorialStep { get; internal set; }
     /// <summary>The game of the forests.</summary>
     public Wildlife Wildlife { get; } = new();
+    /// <summary>Cows, sheep and the grass they graze (С5).</summary>
+    public LivestockState Livestock { get; } = new();
     /// <summary>Families that have a name, by the settler their line begins with.</summary>
     public SortedDictionary<int, Clan> Clans { get; } = [];
     /// <summary>Living masters by trade, as they were last seen.</summary>

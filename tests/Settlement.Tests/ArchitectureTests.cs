@@ -13,7 +13,7 @@ public partial class ArchitectureTests
 {
     private static readonly string[] DataModules =
         ["Buildings", "Roads", "Resources", "Construction", "Navigation", "Population", "Economy", "Climate", "Farming", "Research", "Trade",
-         "Military", "Threats", "Creative", "Diplomacy"];
+         "Military", "Threats", "Creative", "Diplomacy", "Livestock"];
 
     private static int Layer(string module) => module switch
     {

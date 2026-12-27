@@ -32,6 +32,10 @@ public enum WorkStatus
     NoPatients,
     /// <summary>The night shift has no wood to spare for light.</summary>
     NoLight,
+    /// <summary>Pen: there are no animals in it (С5).</summary>
+    NoHerd,
+    /// <summary>Pen: the grass around is grazed off.</summary>
+    NoGrass,
 }
 
 /// <summary>Runtime state of a building, kept apart from its immutable placement record.</summary>
