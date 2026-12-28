@@ -4254,7 +4254,8 @@ public partial class AutoTest : Node
         {
             await StepUntil(() => Hour() is > 0.7 and < 0.73 && world.EnemyCount == 0, ticksPerDay * 3, 10);
             foreach (var (_, storage) in world.Storages()) storage.Add(fuel, Math.Min(60, storage.FreeSpace));
-            foreach (var s in world.Settlers.Where(s => !s.Nursed)) (s.Needs[leisure], s.Grief) = (0.3, 0);
+            // The sick, the wounded and the mourning stay away from company, and that is not what is tried here.
+            foreach (var s in world.Settlers.Where(s => !s.Nursed)) (s.Needs[leisure], s.Grief, s.Disease, s.Wound) = (0.3, 0, null, null);
             lit = await StepUntil(() => world.EveningFire is { Lit: true } && world.Settlers.Count(s => EveningRules.IsAt(s, SettlerActivity.ByTheFire)) >= 2, (int)(ticksPerDay * 0.17), 2);
         }
         await Step(3);
@@ -4286,7 +4287,7 @@ public partial class AutoTest : Node
         await Frames(5);
         Check("by night the fire is out", world.EveningFire is null && view.Bonfire is null, $"{world.EveningFire}");
         var company = world.Settlers.Count(s => s.Evening is not null && Now() - s.EveningAt < 0.5);
-        Check("many spend the evening with others", company * 3 > world.Settlers.Count(s => !s.Nursed), $"{EveningText.Count(world, Now())}; enemies {string.Join(", ", world.Enemies.Select(e => e.DefId))}; {string.Join(" | ", world.EventLog.TakeLast(4).Select(e => e.Text))}");
+        Check("many spend the evening with others", company * 3 > world.Settlers.Count(s => !s.Nursed), $"{EveningText.Count(world, Now())} of {world.Settlers.Count(s => !s.Nursed)}; {string.Join(", ", world.Settlers.Select(s => $"{s.Name} {s.Disease}{(s.Wound is null ? "" : " wounded")}{(s.Grief > 0 ? " mourns" : "")} food {s.Needs[world.Defs.NeedIndex("food")]:0.0} {(s.Evening is null ? "alone" : $"{s.Evening} {Now() - s.EveningAt:0.0}")}"))}; enemies {string.Join(", ", world.Enemies.Select(e => e.DefId))}; {string.Join(" | ", world.EventLog.TakeLast(4).Select(e => e.Text))}");
 
         // Tales at home: for these evenings one of them is lent old age, and the child years that do not end meanwhile (a year of life is only some days).
         var child = world.Settlers.FirstOrDefault(s => FamilyRules.IsChild(world, s) && !s.Nursed);

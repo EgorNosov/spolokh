@@ -267,6 +267,8 @@ public static class SaveFile
                 if (root["World"]?["Settlers"] is JsonArray people)
                     foreach (var p in people.OfType<JsonObject>())
                         if (p["ImmuneUntilDay"]?.GetValue<double>() is > 0 and var until) p["Immune"] = new JsonObject { ["fever"] = until };
+                // Its wells may stand by a pen: they stay clean for some days, and the game warns (WaterRules.DaysOfGrace).
+                if (root["World"] is JsonObject v40) v40["CleanWaterFrom"] = v40["Day"]?.GetValue<long>() ?? 0;
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

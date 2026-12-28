@@ -37,6 +37,7 @@ public static partial class Snapshot
             LastSkillDay = w.LastSkillDay,
             ForestWarned = w.ForestWarned,
             LastForestDay = w.LastForestDay,
+            CleanWaterFrom = w.CleanWaterFrom,
             Clans = [.. w.Clans.Values.Select(x => x.Copy())],
             Masters = [.. w.Masters],
             Ancestors = [.. w.Ancestors.Values],
@@ -382,6 +383,7 @@ public static partial class Snapshot
         w.LastArrivalDay = d.LastArrivalDay;
         (w.LastFamilyDay, w.LastWeddingFeast) = (d.LastFamilyDay, d.LastWeddingFeast);
         (w.LastSkillDay, w.ForestWarned, w.LastForestDay) = (d.LastSkillDay, d.ForestWarned, d.LastForestDay);
+        w.CleanWaterFrom = d.CleanWaterFrom;
         foreach (var clan in d.Clans ?? [])
             if (clan.Deed is { } deed ? w.Defs.Deed(deed) is not null : w.Defs.Skill(clan.Skill) is not null) w.Clans[clan.Id] = clan.Copy();
         w.Masters.AddRange((d.Masters ?? []).Where(m => w.Defs.Skill(m.Skill) is not null));

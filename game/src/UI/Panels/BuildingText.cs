@@ -151,7 +151,7 @@ public static class BuildingText
         {
             var taints = WaterRules.Taints(w, b.Id);
             text.AppendLine(taints.Count == 0 ? "Вода: чиста"
-                : $"Вода: брудна на {WaterRules.Dirt(w, b.Id) * 100:0}%. Поруч " + string.Join(", ", taints.Select(t => $"{w.Defs.Building(t.By.DefId).Name.ToLowerInvariant()} ({t.Gap:0} м)")) + ". Від неї хворіють на кривавку.");
+                : (WaterRules.DaysOfGrace(w) is > 0 and var left ? $"Вода: поки чиста, але зіпсується (ще {left} дн.). Поруч " : $"Вода: брудна на {WaterRules.Dirt(w, b.Id) * 100:0}%. Поруч ") + string.Join(", ", taints.Select(t => $"{w.Defs.Building(t.By.DefId).Name.ToLowerInvariant()} ({t.Gap:0} м)")) + ". Від брудної води хворіють на кривавку.");
         }
         if (def.CoverageNeed is { } cover)
             text.AppendLine($"Дає {Names.Need(w, cover)} житлам у радіусі {def.CoverageRadius:0} м");

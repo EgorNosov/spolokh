@@ -155,6 +155,8 @@ public sealed class GameWorld
     /// <summary>The same of the stone (С4).</summary>
     public bool StoneWarned { get; internal set; }
     public long LastForestDay { get; internal set; } = -1;
+    /// <summary>The day this game came from a version whose water was always clean; its wells stay clean for a while (С6). Null = begun later.</summary>
+    public long? CleanWaterFrom { get; internal set; }
     /// <summary>The step of the tutorial the player is at; null = an ordinary game.</summary>
     public int? TutorialStep { get; internal set; }
     /// <summary>The game of the forests.</summary>

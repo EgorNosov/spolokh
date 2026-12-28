@@ -1443,6 +1443,8 @@ public sealed record SicknessSettings
     public double WaterPen { get; init; }
     /// <summary>So many graves spoil it fully.</summary>
     public int WaterGraves { get; init; }
+    /// <summary>Days that the wells of a game from before foul water stay clean.</summary>
+    public int WaterGrace { get; init; }
     /// <summary>A body is dangerous after so many days, within so many metres.</summary>
     public double BodyDays { get; init; }
     public double BodyRadius { get; init; }

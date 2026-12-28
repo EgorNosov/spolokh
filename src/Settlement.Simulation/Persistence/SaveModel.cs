@@ -51,6 +51,7 @@ public sealed class WorldData
     public long LastSkillDay { get; set; } = -1;
     public bool ForestWarned { get; set; }
     public long LastForestDay { get; set; } = -1;
+    public long? CleanWaterFrom { get; set; }
     public List<Clan>? Clans { get; set; }
     public List<MasterRecord>? Masters { get; set; }
     // Format 28 (old age).

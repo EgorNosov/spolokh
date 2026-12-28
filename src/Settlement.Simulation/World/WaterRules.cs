@@ -25,8 +25,11 @@ public static class WaterRules
         return [.. list.OrderByDescending(t => t.Amount).ThenBy(t => t.By.Id.Value)];
     }
 
+    /// <summary>Days that the wells of an older game still stay clean, however near the pen is; 0 = no more, or a game begun later.</summary>
+    public static long DaysOfGrace(GameWorld w) => w.CleanWaterFrom is { } since ? Math.Max(0, since + w.Defs.Threats.Sickness.WaterGrace - w.Day) : 0;
+
     /// <summary>0 = clean, 1 = as foul as can be.</summary>
-    public static double Dirt(GameWorld w, BuildingId well) => Math.Min(1, Taints(w, well).Sum(t => t.Amount));
+    public static double Dirt(GameWorld w, BuildingId well) => DaysOfGrace(w) > 0 ? 0 : Math.Min(1, Taints(w, well).Sum(t => t.Amount));
 
     /// <summary>An empty pen and a graveyard without graves do no harm.</summary>
     private static double Filth(GameWorld w, Building b)

@@ -238,6 +238,28 @@ public class SicknessTests
         Assert.Null(people[1]!["Immune"]);
     }
 
+    [Fact]
+    public void TheWellsOfAnOldGameStayCleanForSomeDaysAndTheGameWarns()
+    {
+        var root = new JsonObject { ["World"] = new JsonObject { ["Day"] = 30L } };
+        SaveFile.Migrate(40, root);
+        Assert.Equal(30, root["World"]!["CleanWaterFrom"]!.GetValue<long>());
+
+        var w = World();
+        var well = w.AddBuilding("well", WellPos, 0, complete: true).Id;
+        PenWithACow(w, WellPos + new Vec2(18, 0));
+        w.CleanWaterFrom = w.Day;
+        Assert.Equal(0, WaterRules.Dirt(w, well));
+        Assert.Equal("water-grace", Settlement.Presentation.Interface.Advisor.Of(w)?.Id);
+        w.Day += w.Defs.Threats.Sickness.WaterGrace;
+        Assert.True(WaterRules.Dirt(w, well) > 0);
+        Assert.NotEqual("water-grace", Settlement.Presentation.Interface.Advisor.Of(w)?.Id);
+
+        var sim = new Settlement.Simulation.Engine.GameSimulation(TestData.Defs, 777);
+        sim.World.CleanWaterFrom = 4;
+        Assert.Equal(4, SaveFile.Load(TestData.Defs, SaveFile.Write(sim)).World.CleanWaterFrom);
+    }
+
     private static void Feed(GameWorld w)
     {
         foreach (var s in w.Settlers)

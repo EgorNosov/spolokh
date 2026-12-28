@@ -46,6 +46,7 @@ public static class Advisor
 
         if (Count("well") == 0) yield return new("well", "У селі немає колодязя.", "Без води люди гинуть за кілька днів.", "well");
 
+        if (OldWell(w) is { } old) yield return old;
         if (Seed(w) is { } seed) yield return seed;
 
         var homeless = w.Settlers.Count(s => s.Home is null && !s.IsSoldier && s.Embassy is null);
@@ -119,6 +120,16 @@ public static class Advisor
         if (food.Missing <= 0 && FamilyRules.FreeBeds(w) <= 0 && w.Day > 3)
             yield return new("grow", "Їжі досить, а вільних ліжок немає. Поставте ще хату.", "Новачки приходять, лише коли є де спати.", "house");
         if (people >= 12 && Count("tavern") == 0) yield return new("tavern", "Людям ніде відпочити. Поставте таверну.", "Веселі люди працюють швидше.", "tavern");
+    }
+
+    /// <summary>An older game whose wells are about to go foul: there are only some days, so this goes first.</summary>
+    private static Advice? OldWell(GameWorld w)
+    {
+        if (w.ThreatsEnabled && WaterRules.DaysOfGrace(w) is > 0 and var left
+            && w.Buildings.Where(b => WaterRules.IsWell(w, b.Id) && w.IsComplete(b.Id)).SelectMany(b => WaterRules.Taints(w, b.Id).Take(1)).Cast<WaterRules.Taint?>().FirstOrDefault() is { } near)
+            return new("water-grace", $"Через {left} дн. вода в колодязі зіпсується: поруч {w.Defs.Building(near.By.DefId).Name.ToLowerInvariant()}. Поставте колодязь далі.",
+                $"Тепер загони й могили псують воду, і від неї хворіють на кривавку. Безпечно від {w.Defs.Threats.Sickness.WaterReach:0} м між стінами; старий колодязь знесіть, бо люди йдуть до найближчого.");
+        return null;
     }
 
     /// <summary>So many sick of one cause, and it is worth a word.</summary>

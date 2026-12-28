@@ -41,12 +41,12 @@
   // Where diseases come from (stage С6). "from" above: chance a day while the cause works at full strength.
   // cold: the need for warmth below coldBelow; wet: outdoors in bad weather (climate.json "chill"), good clothes keep clothesShelter of it off;
   // rough: no home; water: a drink within waterDays from a well that herds and graves spoil from waterReach metres off
-  // (a clean pen gives waterPen of the full harm, dung the rest; waterGraves graves give all of it);
+  // (a clean pen gives waterPen of the full harm, dung the rest; waterGraves graves give all of it; in a game saved before that existed wells stay clean for waterGrace days);
   // bodies: one unburied for bodyDays within bodyRadius metres; strangers: a sick caravan close by, or newcomers that bring it.
   // Below weakBelow of food or rest people are weaker; hungry, tired, wounded, tender (children, old people): 1 = twice as often.
   "sickness": {
     "fromDay": 6, "coldBelow": 0.3, "clothesShelter": 0.75,
-    "waterDays": 1.5, "waterReach": 12, "waterPen": 0.4, "waterGraves": 10,
+    "waterDays": 1.5, "waterReach": 12, "waterPen": 0.4, "waterGraves": 10, "waterGrace": 8,
     "bodyDays": 0.6, "bodyRadius": 14,
     "strangerRadius": 8, "sickCaravans": 0.1, "sickNewcomers": 0.04,
     "weakBelow": 0.3, "hungry": 1.5, "tired": 1, "wounded": 0.5, "tender": 0.5
