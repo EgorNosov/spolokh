@@ -13,7 +13,7 @@ public static class HerdGoods
     // ----- Milk -----
 
     /// <summary>It has calved not long ago and somebody can milk it.</summary>
-    public static bool InMilk(GameWorld w, Animal a, double now) => a.Sex == Sex.Female && HerdRules.Def(w, a).Milk > 0 && now < a.MilkUntil;
+    public static bool InMilk(GameWorld w, Animal a, double now) => a is { Sex: Sex.Female, Sick: <= 0 } && HerdRules.Def(w, a).Milk > 0 && now < a.MilkUntil;
 
     /// <summary>What an udder holds at most.</summary>
     public static double Udder(GameWorld w, Animal a) => HerdRules.Def(w, a).Milk * Settings(w).Milk.Holds;
@@ -56,14 +56,18 @@ public static class HerdGoods
     public static HashSet<int> AllSurplus(GameWorld w, double now) =>
         [.. w.Buildings.Where(b => w.Defs.Building(b.DefId).Herding is not null).SelectMany(b => Surplus(w, b.Id, now)).Select(a => a.Id)];
 
+    /// <summary>It is sick, and the player has the sick ones killed (Х6).</summary>
+    public static bool IsCulled(GameWorld w, Animal a) => MurrainRules.IsSick(a) && a.Pen is { } pen && w.GetState(pen) is { CullSick: true };
+
     /// <summary>The knife waits for this one now.</summary>
-    public static bool IsDoomed(GameWorld w, Animal a, double now) =>
+    public static bool IsDoomed(GameWorld w, Animal a, double now) => IsCulled(w, a) ||
         IsSlaughterTime(w) && a.Pen is { } home && (HerdRules.Def(w, a).Yard > 0 ? YardRules.Doomed(w, now).Contains(a) : Surplus(w, home, now).Contains(a));
 
     /// <summary>What slaughtering it gives: less of a young or a wasted one.</summary>
     public static (int Meat, int Hides, int Tallow) Yield(GameWorld w, Animal a, double now)
     {
         var def = HerdRules.Def(w, a);
+        if (MurrainRules.IsSick(a)) return (0, HerdRules.IsAdult(w, a, now) ? def.Hides : Math.Min(def.Hides, 1), 0); // nobody eats it
         var share = HerdRules.Size(w, a, now) * (0.5 + 0.5 * a.Health);
         return ((int)Math.Round(def.Meat * share), HerdRules.IsAdult(w, a, now) ? def.Hides : Math.Min(def.Hides, 1), (int)Math.Round(def.Tallow * share));
     }

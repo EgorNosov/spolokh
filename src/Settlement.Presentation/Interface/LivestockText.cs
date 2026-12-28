@@ -25,7 +25,7 @@ public static class LivestockText
         return days < year ? $"{days} дн." : AgeWords.Years(days / year);
     }
 
-    public static string Doing(GameWorld w, Animal a) => a.Pen is null && w.Livestock.Animals.ContainsKey(a.Id) ? YardRules.IsYard(w, a) ? "лишилось без двору" : "загубилась, шукає загін" : a.Activity switch
+    public static string Doing(GameWorld w, Animal a) => a.Pen is null && w.Livestock.Animals.ContainsKey(a.Id) ? YardRules.IsYard(w, a) ? "лишилось без двору" : "загубилась, шукає загін" : a.DrivenBy is not null ? "її женуть грабіжники!" : a.Rooting is not null ? "риє поле з голоду" : a.Activity switch
     {
         AnimalActivity.Grazing => YardRules.IsYard(w, a) ? "порпається у дворі" : "пасеться",
         AnimalActivity.Walking => "іде",
@@ -51,8 +51,18 @@ public static class LivestockText
             text.AppendLine($"Під ніж: м'ясо {meat}, шкури {hides}" + (tallow > 0 ? $", лій {tallow}" : ""));
         if (YardRules.IsYard(w, a) && YardText.Animal(w, a, now) is { Length: > 0 } yard) text.AppendLine(yard);
         if (a.Pen is { } home && HerdGoods.Surplus(w, home, now).Contains(a)) text.AppendLine(HerdGoods.IsSlaughterTime(w) ? "Зайва: скоро заріжуть." : "Зайва: заріжуть восени.");
+        if (MurrainRules.IsSick(a)) text.AppendLine($"Хвора на мор, ще ≈{Math.Ceiling(a.Sick):0} дн. Молока, приплоду й роботи від неї не буде." + (HerdGoods.IsCulled(w, a) ? " Пастух її заб'є." : ""));
         if (a.Satiety <= 0.05) text.AppendLine("Голодує!");
         return text.ToString().TrimEnd();
+    }
+
+    /// <summary>The sick of a pen, or what may bring the murrain there; null when there is nothing to fear.</summary>
+    public static string? Murrain(GameWorld w, BuildingId pen)
+    {
+        if (!HerdRules.HerdOf(w, pen).Any()) return null;
+        var why = string.Join(" і ", new[] { MurrainRules.IsCrowded(w, pen) ? "тісно" : "", MurrainRules.IsDirty(w, pen) ? "брудно" : "" }.Where(x => x.Length > 0));
+        if (MurrainRules.SickIn(w, pen) is > 0 and var sick) return $"Мор! Хворих: {sick}." + (why.Length > 0 ? $" У загоні {why}, тож він поширюється швидше." : "");
+        return why.Length == 0 ? null : $"У загоні {why}: може початися мор. " + (MurrainRules.IsCrowded(w, pen) ? "Лишіть менше голів або поставте ще загін." : "Пастух вигребе гній, коли матиме час.");
     }
 
     public static string Price(GameWorld w, AnimalOffer offer) =>
@@ -98,6 +108,7 @@ public static class LivestockText
                 text.AppendLine($"Зайвих голів: {spare.Count} ({(HerdGoods.IsSlaughterTime(w) ? "ріжуть зараз" : "заріжуть восени")}), це м'ясо {spare.Sum(a => HerdGoods.Yield(w, a, now).Meat)} і шкури {spare.Sum(a => HerdGoods.Yield(w, a, now).Hides)}");
             text.AppendLine($"Сіно в яслах: {w.GetState(pen.Id)?.Input?.Amount(hay) ?? 0}; узимку з'їдають {HayRules.PerDay(w, pen.Id, now):0} на день");
         }
+        if (Murrain(w, pen.Id) is { } murrain) text.AppendLine(murrain);
         text.AppendLine(OxText.Pen(w, pen.Id, def));
         text.AppendLine(w.BarnOf(pen.Id) > 0 ? "Є хлів: узимку тут тепло." : "Хліва немає: узимку худоба мерзне й більше їсть. Покращте загін.");
         text.Append(Around(w, pen.Position, def.Radius));

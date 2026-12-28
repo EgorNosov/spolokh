@@ -73,6 +73,19 @@ public sealed partial class DefDatabase
             if (k.Meat + k.Hides + k.Tallow > y.Larder) errors.Add($"livestock '{k.Id}': the larder of a yard is too small for one");
         }
         foreach (var k in l.Herded.Where(k => k.Eggs > 0 || k.Guards > 0 || k.Breeders.Length > 0)) errors.Add($"livestock '{k.Id}': eggs, guards and breeders are for yards");
+        foreach (var k in l.Kinds.Where(k => k.Hp <= 0 || k.Roots && k.Yard == 0)) errors.Add($"livestock '{k.Id}': hp must be positive; only kinds of the yards root");
+        foreach (var e in s.Threats.Enemies)
+        {
+            foreach (var id in e.Preys.Concat(e.Drives).Where(id => l.Kinds.All(k => k.Id != id))) errors.Add($"enemy '{e.Id}': unknown livestock '{id}'");
+            if (e.Preys.Count > 0 && e.Behavior != EnemyBehavior.Predator || e.Drives.Count > 0 && e.Behavior is not (EnemyBehavior.Raider or EnemyBehavior.Thief)) errors.Add($"enemy '{e.Id}': predators have preys, raiders and thieves drive");
+        }
+        if (l.Beasts.Radius < 0 || l.Beasts.Dog < 0 || l.Beasts.Safe <= 0 || l.Beasts.Fill <= 0 || l.Beasts.Flight < 0 || l.Beasts.Panic < 1 || l.Driving.Most < 0 || l.Driving.Speed is <= 0 or > 1)
+            errors.Add("livestock: beasts need safe and fill > 0, panic >= 1, no negative numbers; driving a speed 0<..1");
+        var m = l.Murrain;
+        if (m.Chance is < 0 or > 1 || m.Spread is < 0 or > 1 || m.Crowd is < 0 or >= 1 || m.Dirt is < 0 or >= 1 || m.Days <= 0 || m.Harm < 0 || m.ImmuneDays < 0 || m.Muck < 1 || m.MuckTime < 0) errors.Add("livestock: murrain needs chances 0..1, crowd and dirt 0..<1, days > 0, muck >= 1");
+        if (l.Fox is { Kind.Length: > 0 } fox && (l.Yarded.All(k => k.Id != fox.Kind) || fox.Chance is < 0 or > 1 || fox.From <= 0 || fox.Speed <= 0 || fox.Fears < 0 || fox.Time < 0)) errors.Add("livestock: the fox needs a kind of the yards, a chance 0..1, from and speed > 0");
+        if (l.Rooting.Below is < 0 or >= 1 || l.Rooting.Reach < 0 || l.Rooting.Harm < 0 || l.Crow.Reach < 0 || l.Crow.Earlier is < 0 or > 0.2) errors.Add("livestock: rooting or crow out of range");
+        if (l.Pup is { Need.Length: > 0 } pup && (s.Needs.Needs.All(n => n.Id != pup.Need) || pup.Chance is < 0 or > 1 || pup.Follow < 0)) errors.Add("livestock: the pup needs a known need, a chance 0..1 and follow >= 0");
         var d = l.Drover;
         if (d.Offers.Count > 0)
         {

@@ -20,6 +20,8 @@ public partial class WorldView
     private GrazedView _grazed = null!;
     private PartyView? _drover;
     private int? _selectedAnimal;
+    private AnimalView? _fox;
+    public AnimalView? FoxView => _fox;
 
     public int AnimalViewCount => _animals.Count;
     public AnimalView? GetAnimalView(int id) => _animals.GetValueOrDefault(id);
@@ -90,6 +92,8 @@ public partial class WorldView
         _animals.Clear();
         _drover?.QueueFree();
         _drover = null;
+        _fox?.QueueFree();
+        _fox = null;
         _selectedAnimal = null;
         _grazed.Clear();
         _animalLayer.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
@@ -132,6 +136,7 @@ public partial class WorldView
             }
         }
         PoseDrover(world, drover, alpha, gameTime);
+        PoseFox(world, alpha, gameTime);
         SyncHaycocks(world);
         SyncTeams(world, alpha);
         _grazed.Show(world, delta, (float)Season.Snow);
@@ -165,6 +170,37 @@ public partial class WorldView
             view.Show(figure, index, PersonAnimator.Frame(steps.Frames.Count, steps.Stride * figure.Size, steps.Fps, moving, view.Walked, gameTime, figure.Phase),
                 BeastLooks.FacingOf(a.Position - a.PreviousPosition, view.Facing));
         }
+    }
+
+    private void PoseFox(GameWorld world, double alpha, double gameTime)
+    {
+        if (world.Livestock.Fox is not { } fox || BeastSprites.Looks.Beast(BeastLooks.Fox) is not { } look)
+        {
+            _fox?.QueueFree();
+            _fox = null;
+            return;
+        }
+        var figure = BeastLooks.Figure(look, world.Seed, world.Day);
+        if (_fox is null)
+        {
+            _fox = AnimalView.Create(figure, 0);
+            _fox.Name = "Fox";
+            _animalLayer.AddChild(_fox);
+        }
+        if (fox.Carries && _fox.Carried is null && BeastSprites.Looks.Beast(world.Defs.Livestock.Fox.Kind) is { } hen)
+        {
+            _fox.Carried = BeastLooks.Figure(hen, world.Seed, 1_000_000L + fox.Prey);
+            _fox.QueueRedraw();
+        }
+        var ground = fox.PreviousPosition + (fox.Position - fox.PreviousPosition) * alpha;
+        _fox.Position = Units.ToScreen(ground);
+        if (_fox.LastGround is { } last) _fox.Walked += ground.DistanceTo(last);
+        _fox.LastGround = ground;
+        var moving = fox.Position.DistanceTo(fox.PreviousPosition) > 1e-6;
+        var index = look.AnimationIndex(moving ? "walk" : "idle");
+        var steps = look.Animations[index];
+        _fox.Show(figure, index, PersonAnimator.Frame(steps.Frames.Count, steps.Stride * figure.Size, steps.Fps, moving, _fox.Walked, gameTime, figure.Phase),
+            BeastLooks.FacingOf(fox.Position - fox.PreviousPosition, _fox.Facing));
     }
 
     private void PoseDrover(GameWorld world, Drover? drover, double alpha, double gameTime)

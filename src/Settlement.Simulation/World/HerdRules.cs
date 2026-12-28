@@ -63,7 +63,7 @@ public static class HerdRules
 
     /// <summary>Where the herd of a pen is out now; null = it stays at home.</summary>
     public static Pasture? Out(GameWorld w, BuildingId pen, double seconds) =>
-        w.Livestock.Pastures.GetValueOrDefault(pen.Value) is { } p && p.Until > seconds && MayGraze(w, seconds) ? p : null;
+        w.Livestock.Pastures.GetValueOrDefault(pen.Value) is { } p && p.Until > seconds && MayGraze(w, seconds) && !HerdThreats.IsDanger(w, p.Place) ? p : null;
 
     // ----- Grass -----
 

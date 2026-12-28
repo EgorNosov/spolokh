@@ -146,13 +146,14 @@ public static partial class Snapshot
                 Id = e.Id, Def = e.DefId, Raid = e.Raid, Position = e.Position, PreviousPosition = e.PreviousPosition, Hp = e.Hp,
                 Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex, PathGoal = e.PathGoal,
                 RepathTimer = e.RepathTimer, Leaving = e.Leaving, Stealing = e.Stealing, LootResource = e.LootResource,
-                LootAmount = e.LootAmount, TargetSettler = e.TargetSettler?.Value, TargetBuilding = e.TargetBuilding?.Value,
+                LootAmount = e.LootAmount, Driving = e.Driving, TargetAnimal = e.TargetAnimal, TargetSettler = e.TargetSettler?.Value, TargetBuilding = e.TargetBuilding?.Value,
             }).ToList(),
             Raids = w.Raids.Select(r => new RaidData
             {
                 Id = r.Id, EventId = r.EventId, Enemy = r.Enemy, Exit = r.Exit, StartSeconds = r.StartSeconds,
                 Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount,
                 Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction, Unseen = r.Unseen,
+                Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed,
             }).ToList(),
             Squads = w.Squads.Values.Select(q => new SquadData
             {
@@ -233,7 +234,7 @@ public static partial class Snapshot
         AutoLimit = s.AutoLimit,
         Dung = s.Dung,
         Keep = s.Keep.Count > 0 ? new(s.Keep) : null,
-        Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps,
+        Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps, CullSick = s.CullSick, HearsCock = s.HearsCock,
         RepairPriority = s.RepairPriority,
     };
 
@@ -447,7 +448,7 @@ public static partial class Snapshot
                 Paused = b.Paused,
                 StockLimit = b.StockLimit,
                 AutoLimit = b.AutoLimit,
-                Replant = b.Replant, NightShift = b.NightShift, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil, Candlelight = b.Candlelight, Scraps = b.Scraps is >= 0 and < 1e6 ? b.Scraps : throw new InvalidDataException("Scraps out of range."),
+                Replant = b.Replant, NightShift = b.NightShift, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil, Candlelight = b.Candlelight, Scraps = b.Scraps is >= 0 and < 1e6 ? b.Scraps : throw new InvalidDataException("Scraps out of range."), CullSick = b.CullSick, HearsCock = b.HearsCock,
                 RepairPriority = Enum.IsDefined(b.RepairPriority) ? b.RepairPriority : throw new InvalidDataException("Repair priority out of range."),
             };
             // Saved when storehouses were smaller: as big as the rules say now. Never smaller than saved (creative mode).
@@ -657,16 +658,17 @@ public static partial class Snapshot
             {
                 PreviousPosition = e.PreviousPosition, Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex,
                 PathGoal = e.PathGoal, RepathTimer = e.RepathTimer, Leaving = e.Leaving, Stealing = e.Stealing,
-                LootResource = e.LootResource, LootAmount = e.LootAmount,
+                LootResource = e.LootResource, LootAmount = e.LootAmount, Driving = e.Driving, TargetAnimal = e.TargetAnimal,
                 TargetSettler = e.TargetSettler is { } ts ? new SettlerId(ts) : null,
                 TargetBuilding = e.TargetBuilding is { } tb ? new BuildingId(tb) : null,
             });
         }
         foreach (var r in d.Raids)
         {
-            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, Faction = r.Faction, Unseen = r.Unseen };
+            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed };
             raid.Members.AddRange(r.Members);
             foreach (var (k, v) in r.Stolen) raid.Stolen[k] = v;
+            foreach (var (k, v) in r.Driven) raid.Driven[k] = v;
             w.Raids.Add(raid);
         }
         foreach (var q in d.Squads)

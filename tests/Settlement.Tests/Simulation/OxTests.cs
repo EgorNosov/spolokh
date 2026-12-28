@@ -68,6 +68,7 @@ public class OxTests
     public void DungGathersWhileTheHerdIsAtHomeUpToAFullHeap()
     {
         var (f, pen) = Farm("winter", settlers: 0);
+        NoHerder(f, pen); // one would throw some of it out (Х6)
         for (var i = 0; i < 4; i++) Add(f, pen);
         f.World.GetState(pen)!.Input!.Add("hay", 60);
         f.Run(Day * 2);

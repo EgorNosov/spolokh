@@ -80,9 +80,11 @@ public static class PersonText
         var def = defs.Enemy(enemy.DefId);
         var text = new StringBuilder();
         text.AppendLine(enemy.Leaving ? "Тікає з карти" : enemy.TargetSettler is not null ? "Нападає на мешканця"
+            : enemy.TargetAnimal is { } ta && w.Livestock.Animals.GetValueOrDefault(ta) is { } beast ? $"Ціль: {LivestockText.Title(w, beast, w.Livestock.Day)}"
             : enemy.TargetBuilding is { } tb ? $"Ціль: {Names.Building(w, tb)}" : "Шукає здобич");
         text.AppendLine($"Атака {w.EnemyAttack(enemy):0}, захист {def.Defense:0}");
         if (enemy.LootResource is { } loot && enemy.LootAmount > 0) text.AppendLine($"Несе: {defs.Resource(loot).Name} × {enemy.LootAmount}");
+        if (enemy.Driving is { } led && w.Livestock.Animals.GetValueOrDefault(led) is { } herded) text.AppendLine($"Жене з собою: {LivestockText.Title(w, herded, w.Livestock.Day)}");
         return new PanelInfo(Settlement.Presentation.People.EnemyLooks.NameOf(View.PeopleSprites.Look, w, enemy), text.Tidy(), [Strength(enemy.Hp, w.EnemyMaxHp(enemy))], []);
     }
 

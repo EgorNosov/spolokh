@@ -33,10 +33,105 @@ public sealed record LivestockSettings
     public CartSettings Cart { get; init; } = new();
     public DowrySettings Dowry { get; init; } = new();
     public YardSettings Yard { get; init; } = new();
+    public BeastSettings Beasts { get; init; } = new();
+    public DrivingSettings Driving { get; init; } = new();
+    public MurrainSettings Murrain { get; init; } = new();
+    public FoxSettings Fox { get; init; } = new();
+    public RootingSettings Rooting { get; init; } = new();
+    public CrowSettings Crow { get; init; } = new();
+    public PupSettings Pup { get; init; } = new();
 
     /// <summary>The kinds that live in pens, and those that live about the houses (Х5).</summary>
     public IEnumerable<AnimalDef> Herded => Kinds.Where(k => k.Yard == 0);
     public IEnumerable<AnimalDef> Yarded => Kinds.Where(k => k.Yard > 0);
+}
+
+/// <summary>Wolves among the animals (Х6).</summary>
+public sealed record BeastSettings
+{
+    /// <summary>People within so many metres and dogs that hear the beast guard an animal; a dog counts for so many people, and "safe" of them keep beasts off.</summary>
+    public double Radius { get; init; }
+    public double Dog { get; init; }
+    public double Safe { get; init; } = 1;
+    /// <summary>Meat one beast wants before it goes.</summary>
+    public double Fill { get; init; } = 1;
+    /// <summary>A herd is driven home, and runs so many times faster, when an enemy is seen within so many metres.</summary>
+    public double Flight { get; init; }
+    public double Panic { get; init; } = 1;
+}
+
+/// <summary>Raiders and thieves drive animals away (Х6).</summary>
+public sealed record DrivingSettings
+{
+    /// <summary>Heads one band takes at most.</summary>
+    public int Most { get; init; }
+    /// <summary>Pace of a robber with an animal, a share of the usual.</summary>
+    public double Speed { get; init; } = 1;
+}
+
+/// <summary>A sickness of the herds that comes of crowding and dirt (Х6).</summary>
+public sealed record MurrainSettings
+{
+    /// <summary>Shares of the places and of the dung heap from which the danger grows, and the chance a day when both are full. 0 = there is no such sickness.</summary>
+    public double Crowd { get; init; }
+    public double Dirt { get; init; }
+    public double Chance { get; init; }
+    public double Days { get; init; } = 1;
+    /// <summary>Health lost a day, on the average.</summary>
+    public double Harm { get; init; }
+    /// <summary>Chance a day that a sick one infects another of its pen, when the pen is crowded and dirty.</summary>
+    public double Spread { get; init; }
+    public double ImmuneDays { get; init; }
+    /// <summary>A herder throws out so much dung at a time when no field waits for it; seconds it takes.</summary>
+    public int Muck { get; init; } = 1;
+    public double MuckTime { get; init; }
+}
+
+/// <summary>A fox comes for a hen by night (Х6).</summary>
+public sealed record FoxSettings
+{
+    /// <summary>The kind it takes; empty = there are no foxes.</summary>
+    public string Kind { get; init; } = "";
+    /// <summary>Chance a night.</summary>
+    public double Chance { get; init; }
+    /// <summary>Metres from the house it comes out of the dark.</summary>
+    public double From { get; init; }
+    public double Speed { get; init; } = 1;
+    /// <summary>Runs from people on their feet so near.</summary>
+    public double Fears { get; init; }
+    /// <summary>Seconds it takes to get into the hen house.</summary>
+    public double Time { get; init; }
+}
+
+/// <summary>Hungry pigs root up the fields (Х6).</summary>
+public sealed record RootingSettings
+{
+    /// <summary>Hungrier than this they go for a field within so many metres of the house.</summary>
+    public double Below { get; init; }
+    public double Reach { get; init; }
+    /// <summary>Health of the crop one full belly costs.</summary>
+    public double Harm { get; init; }
+}
+
+/// <summary>A cock gets those who hear it up earlier (Х6).</summary>
+public sealed record CrowSettings
+{
+    public double Reach { get; init; }
+    /// <summary>Share of a day.</summary>
+    public double Earlier { get; init; }
+}
+
+/// <summary>A pup for a child: of a litter in the village, or from a friendly faction once a year (Х6).</summary>
+public sealed record PupSettings
+{
+    /// <summary>Empty = no such custom.</summary>
+    public string Need { get; init; } = "";
+    public double Value { get; init; }
+    /// <summary>A faction that thinks so well of us sends one, with this chance a day.</summary>
+    public double Attitude { get; init; }
+    public double Chance { get; init; }
+    /// <summary>The dog goes about with its child so far from home, metres.</summary>
+    public double Follow { get; init; }
 }
 
 /// <summary>Pigs, hens and dogs about the houses live on what people leave (Х5).</summary>
@@ -278,6 +373,10 @@ public sealed record AnimalDef
     public double Eggs { get; init; }
     /// <summary>By night it hears strangers from so far, metres; 0 = it does not care.</summary>
     public double Guards { get; init; }
+    /// <summary>What it stands up to, against the attack of a beast.</summary>
+    public double Hp { get; init; } = 1;
+    /// <summary>When hungry it goes for the fields (Х6).</summary>
+    public bool Roots { get; init; }
     /// <summary>The house grieves for it.</summary>
     public bool Mourned { get; init; }
     /// <summary>Names; empty = nobody names them.</summary>

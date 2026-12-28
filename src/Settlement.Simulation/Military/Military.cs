@@ -67,6 +67,9 @@ public sealed class Raid(int id, string eventId, string enemy, Vec2 exit, double
     public string? Faction { get; set; }
     /// <summary>They came by night and nobody has noticed them yet (С4).</summary>
     public bool Unseen { get; set; }
+    /// <summary>Livestock driven away, by kind, and meat the beasts have had (Х6).</summary>
+    public SortedDictionary<string, int> Driven { get; } = new(StringComparer.Ordinal);
+    public double Fed { get; set; }
 }
 
 public sealed class Enemy(int id, string defId, int raid, Vec2 position, double hp)
@@ -87,6 +90,11 @@ public sealed class Enemy(int id, string defId, int raid, Vec2 position, double 
     public double Stealing { get; set; }
     public string? LootResource { get; set; }
     public int LootAmount { get; set; }
+    /// <summary>The animal it drives away (Х6).</summary>
+    public int? Driving { get; set; }
+    public bool Laden => LootAmount > 0 || Driving is not null;
+    /// <summary>The animal it goes for now.</summary>
+    public int? TargetAnimal { get; set; }
     /// <summary>What it attacks now (for the renderer and tests).</summary>
     public SettlerId? TargetSettler { get; set; }
     public BuildingId? TargetBuilding { get; set; }

@@ -66,7 +66,7 @@ public static class EnemyLooks
     }
 
     public static bool IsMoving(Enemy e) => e.Position.DistanceTo(e.PreviousPosition) > 1e-6;
-    public static bool IsFighting(Enemy e) => !IsMoving(e) && e.Stealing <= 0 && (e.TargetSettler is not null || e.TargetBuilding is not null);
+    public static bool IsFighting(Enemy e) => !IsMoving(e) && e.Stealing <= 0 && (e.TargetSettler is not null || e.TargetBuilding is not null || e.TargetAnimal is not null);
 
     /// <summary>
     /// Frame of a blow (ready, strike, recover): the strike is shown at the very moment the

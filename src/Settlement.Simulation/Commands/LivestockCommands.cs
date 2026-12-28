@@ -35,6 +35,18 @@ public sealed record SetHerdKeepCommand(Buildings.BuildingId Pen, string Kind, i
     }
 }
 
+/// <summary>The sick animals of a pen are killed at once, or nursed on (Х6).</summary>
+public sealed record SetCullSickCommand(Buildings.BuildingId Pen, bool On) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetState(Pen) is not { } state || w.Defs.Building(w.GetBuilding(Pen)!.DefId).Herding is null) { c.Reject(this, PlacementError.NotFound); return; }
+        state.CullSick = On;
+        c.Events.Publish(new BuildingSettingsChanged(Pen));
+    }
+}
+
 /// <summary>A bull is broken to the yoke from now on; there is no way back.</summary>
 public sealed record TrainOxCommand(int Animal) : IGameCommand
 {
@@ -49,6 +61,32 @@ public sealed record TrainOxCommand(int Animal) : IGameCommand
 }
 
 /// <summary>Creative mode: the wandering herder sets out now, whatever the season.</summary>
+/// <summary>Creative mode: a fox comes for a hen at once, or a pen's first healthy animal falls sick (Х6).</summary>
+public sealed record CallFoxCommand : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        var w = c.World;
+        var hen = YardRules.All(w).FirstOrDefault(a => a.Kind == w.Defs.Livestock.Fox.Kind);
+        if (w.Livestock.Fox is not null || hen is null || !Systems.LivestockSystem.StartFox(w, hen)) { c.Reject(this, PlacementError.NotAvailable); return; }
+        CreativeGuard.Changed(c);
+    }
+}
+
+public sealed record StartMurrainCommand : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        var w = c.World;
+        if (w.Livestock.Animals.Values.FirstOrDefault(a => a.Pen is not null && !YardRules.IsYard(w, a) && !MurrainRules.IsSick(a)) is not { } a) { c.Reject(this, PlacementError.NotAvailable); return; }
+        a.Sick = MurrainRules.Settings(w).Days;
+        c.Events.Publish(new Livestock.MurrainBroke(a.Pen!.Value, a.Id, MurrainRules.IsCrowded(w, a.Pen.Value), MurrainRules.IsDirty(w, a.Pen.Value)));
+        CreativeGuard.Changed(c);
+    }
+}
+
 public sealed record CallDroverCommand : IGameCommand
 {
     public void Execute(CommandContext c)

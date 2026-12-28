@@ -948,7 +948,8 @@ public partial class WorldView : Node2D
     {
         if (view.LastGround is { } last) view.Walked += ground.DistanceTo(last);
         view.LastGround = ground;
-        var target = e.TargetSettler is { } s ? world.GetSettler(s)?.Position : e.TargetBuilding is { } b ? world.GetBuilding(b)?.Position : null;
+        var target = e.TargetSettler is { } s ? world.GetSettler(s)?.Position : e.TargetBuilding is { } b ? world.GetBuilding(b)?.Position
+            : e.TargetAnimal is { } a ? world.Livestock.Animals.GetValueOrDefault(a)?.Position : null;
         var moving = EnemyLooks.IsMoving(e);
         var towards = moving || target is null ? e.Position - e.PreviousPosition : target.Value - e.Position;
         var gameTime = (_sim!.Clock.CurrentTick + alpha) * _sim.Clock.TickDuration;
@@ -1301,18 +1302,19 @@ public partial class WorldView : Node2D
     public bool Halted { get; set; }
 
     /// <summary>
-    /// The cock crows when the village gets up (С4), by the house of the oldest family; nobody keeps it yet:
-    /// poultry comes with livestock (С5). At once after a load nothing is heard, whatever the hour.
+    /// The cock crows when the village gets up (С4): at the house it lives by, a little earlier (С5, Х6),
+    /// or, while nobody has one, by the house of the oldest family. At once after a load nothing is heard, whatever the hour.
     /// </summary>
     private void CrowAtDawn(GameWorld world)
     {
         var (before, now) = (_lastHour, world.DayPosition(GameTime));
         _lastHour = now;
         if (Sounds is null || before is not { } was || !SleepRules.Settings(world).Enabled) return;
-        var wake = SleepRules.Hours(world, GameTime).Wake;
+        var cock = YardRules.Cocks(world, GameTime / world.Defs.Calendar.SecondsPerDay).FirstOrDefault();
+        var wake = SleepRules.Hours(world, GameTime).Wake - (cock is null ? 0 : world.Defs.Livestock.Crow.Earlier);
         if (was >= wake || now < wake || now > wake + 0.1) return;
         foreach (var b in world.Buildings)
-            if (world.IsComplete(b.Id) && world.GetState(b.Id) is { Residents.Count: > 0 })
+            if (cock is null ? world.IsComplete(b.Id) && world.GetState(b.Id) is { Residents.Count: > 0 } : b.Id == cock.Pen)
             {
                 Sounds.Frame.Cues.Add(new SoundCue("rooster", b.Position, b.Id.Value));
                 return;

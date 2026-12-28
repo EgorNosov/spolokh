@@ -9,7 +9,7 @@ namespace Settlement.Simulation.Systems;
 /// <summary>Work in the pen (stage С5, Х3): milking, shearing and, in autumn, slaughter. What it gives waits there to be carried off.</summary>
 public sealed partial class SettlerSystem
 {
-    private static bool IsYardWork(StepKind kind) => kind is StepKind.Milk or StepKind.Shear or StepKind.Slaughter or StepKind.TrainOx;
+    private static bool IsYardWork(StepKind kind) => kind is StepKind.Milk or StepKind.Shear or StepKind.Slaughter or StepKind.TrainOx or StepKind.MuckOut;
 
     /// <summary>Somebody else works among the animals of this pen, or is on the way to.</summary>
     private static bool YardIsBusy(GameWorld w, Settler s, BuildingId pen) =>
@@ -24,6 +24,8 @@ public sealed partial class SettlerSystem
         var now = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay;
         var herd = HerdRules.HerdOf(w, pen.Id).Where(a => HerdGoods.IsAtHome(w, a) && w.Nav.RegionOf(a.Position) == w.Nav.RegionOf(s.Position)).ToList();
         if (herd.Count == 0) return false;
+
+        if (herd.FirstOrDefault(a => HerdGoods.IsCulled(w, a)) is { } ill && HerdGoods.Yield(w, ill, now).Hides <= larder.FreeSpace) { Go(ill, StepKind.Slaughter, rules.Slaughter.Time, SettlerActivity.Slaughtering); return true; }
 
         if (HerdGoods.IsSlaughterTime(w) && HerdGoods.Surplus(w, pen.Id, now).FirstOrDefault(herd.Contains) is { } doomed)
         {
@@ -44,6 +46,12 @@ public sealed partial class SettlerSystem
         if (woolly.Count > 0 && larder.FreeSpace >= HerdRules.Def(w, woolly[0]).Wool)
         {
             Go(woolly[0], StepKind.Shear, rules.Wool.Time, SettlerActivity.Shearing);
+            return true;
+        }
+
+        if (MurrainRules.WantsMucking(w, pen.Id))
+        {
+            Go(herd[0], StepKind.MuckOut, rules.Murrain.MuckTime, SettlerActivity.SpreadingDung);
             return true;
         }
 
@@ -88,6 +96,10 @@ public sealed partial class SettlerSystem
                 break;
             case StepKind.TrainOx when one is { Ox: true }:
                 Teach(c, one);
+                break;
+            case StepKind.MuckOut:
+                var heap = w.GetState(pen)!;
+                if (OxRules.DungReady(w, pen) >= rules.Murrain.Muck) heap.Dung -= rules.Murrain.Muck;
                 break;
             case StepKind.Slaughter when one is not null:
                 var now = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay;

@@ -115,6 +115,10 @@ public sealed class BuildingState
     public double Dung { get; set; }
     /// <summary>A house: what its people have left for the animals of the yard (С5).</summary>
     public double Scraps { get; set; }
+    /// <summary>Of a pen: its sick animals are killed at once, for their hides only (Х6).</summary>
+    public bool CullSick { get; set; }
+    /// <summary>Of a house: a cock is heard here, as of this morning.</summary>
+    public bool HearsCock { get; set; }
     /// <summary>Its workers plant a new forest where they felled the last tree of a cell (Ф4).</summary>
     public bool Replant { get; set; }
     /// <summary>Whether and how urgently the building is repaired (stage R9c).</summary>

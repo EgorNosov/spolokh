@@ -41,6 +41,9 @@ public sealed partial class CreativePanel : SidePanel
         AddButton(crRow4, "cr:pop_add", "Мешканці +5", () => Send(new ChangePopulationCommand(5)));
         AddButton(crRow4, "cr:pop_remove", "Мешканці −5", () => Send(new ChangePopulationCommand(-5)));
         AddButton(crRow4, "cr:drover", "Мандрівний пастух", () => Send(new CallDroverCommand()));
+        var crHerd = AddRow(column);
+        AddButton(crHerd, "cr:fox", "Лис до курей", () => Send(new CallFoxCommand()));
+        AddButton(crHerd, "cr:murrain", "Мор у загоні", () => Send(new StartMurrainCommand()));
         var crRow5 = AddRow(column);
         AddButton(crRow5, "cr:research_all", "Усі технології", () => Send(new ResearchAllCommand()));
         AddButton(crRow5, "cr:finish_all", "Добудувати все", () => Send(new FinishAllConstructionCommand()));

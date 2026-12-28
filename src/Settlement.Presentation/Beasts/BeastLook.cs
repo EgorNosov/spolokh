@@ -53,6 +53,10 @@ public sealed class BeastLooks
     public static readonly IReadOnlyList<string> Required = ["idle", "walk", "strike"];
     /// <summary>What an animal of the settlement can do.</summary>
     public static readonly IReadOnlyList<string> RequiredOfLivestock = ["idle", "walk", "graze", "lie"];
+    /// <summary>The fox of the hen houses (С5, Х6): neither an enemy nor an animal of the settlement.</summary>
+    public const string Fox = "fox";
+    /// <summary>What a wild one that does not fight can do.</summary>
+    public static readonly IReadOnlyList<string> RequiredOfWild = ["idle", "walk"];
     /// <summary>What a giant may carry.</summary>
     public static readonly IReadOnlyList<string> WeaponKinds = ["tree", "rock"];
 
@@ -83,7 +87,7 @@ public sealed class BeastLooks
 
     /// <summary>What the beast is seen doing: striking, running down its prey, walking or standing.</summary>
     public static string Action(BeastLook look, Enemy e) => EnemyLooks.IsMoving(e)
-        ? look.AnimationIndex("run") >= 0 && (e.TargetSettler is not null || e.Leaving) ? "run" : "walk"
+        ? look.AnimationIndex("run") >= 0 && (e.TargetSettler is not null || e.TargetAnimal is not null || e.Leaving) ? "run" : "walk"
         : EnemyLooks.IsFighting(e) ? "strike" : "idle";
 
     /// <summary>An animal of the settlement: coat from its id, size by its age and sex.</summary>
@@ -92,6 +96,8 @@ public sealed class BeastLooks
         if (Beast(a.Kind) is not { } kind) return null;
         var male = a.Sex == Sex.Male;
         var figure = Figure(kind, w.Seed, 1_000_000L + a.Id);
+        // A sick one has a dull, greyish coat.
+        if (MurrainRules.IsSick(a)) figure = figure with { Coat = new Rgb(0.45 * figure.Coat.R + 0.28, 0.45 * figure.Coat.G + 0.3, 0.45 * figure.Coat.B + 0.26) };
         // Grows by steps, so that it is not drawn anew all the time.
         return figure with { Variant = male ? 1 : 0, Size = Math.Round(figure.Size * HerdRules.Size(w, a, now) * (male ? 1.1 : 1), 2) };
     }
@@ -138,7 +144,7 @@ public sealed class BeastLooks
                 catch (Exception e) when (e is FormatException or ArgumentException) { errors.Add($"{where}: bad colour '{hex}'"); return Rgb.White; }
             }
             var livestock = BeastLook.Tame(b.Shape);
-            if (livestock ? defs.Livestock.Kinds.All(k => k.Id != id) : defs.Threats.Enemies.All(e => e.Id != id)) errors.Add($"{where} is not in {(livestock ? "livestock" : "threats")}.json");
+            if (id != Fox && (livestock ? defs.Livestock.Kinds.All(k => k.Id != id) : defs.Threats.Enemies.All(e => e.Id != id))) errors.Add($"{where} is not in {(livestock ? "livestock" : "threats")}.json");
             if (b.Height is < 0.2 or > 4 || b.Length is < 0.2 or > 6 || b.Girth <= 0 || b.Girth > b.Height || b.Radius <= 0) errors.Add($"{where}: impossible size");
             if (b.SizeJitter is < 0 or > 0.3) errors.Add($"{where}: sizeJitter must be 0..0.3");
             if (b.Coats is not { Count: > 0 }) errors.Add($"{where}: needs at least one coat");
@@ -152,7 +158,7 @@ public sealed class BeastLooks
             }
             foreach (var weapon in b.Weapons ?? [])
                 if (!WeaponKinds.Contains(weapon)) errors.Add($"{where}: unknown weapon '{weapon}'");
-            foreach (var name in livestock ? RequiredOfLivestock : Required)
+            foreach (var name in livestock ? RequiredOfLivestock : id == Fox ? RequiredOfWild : Required)
                 if (animations.All(a => a.Name != name)) errors.Add($"{where}: animation '{name}' is required");
             beasts.Add(new(id, beasts.Count, b.Shape, b.Height, b.Length, b.Girth, b.Radius, b.SizeJitter, Colour(b.Fur), Colour(b.Back), Colour(b.Belly),
                 Colour(b.Nose), Colour(b.Eyes), Colour(b.Mouth), [.. (b.Coats ?? []).Select(Colour)], b.Weapons ?? [], b.EyesGlow, animations));

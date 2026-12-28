@@ -224,6 +224,8 @@ public sealed class BuildingData
     public long LightUntil { get; set; }
     public bool Candlelight { get; set; }
     public double Scraps { get; set; }
+    public bool CullSick { get; set; }
+    public bool HearsCock { get; set; }
     /// <summary>Missing in saves before stage R9c: normal.</summary>
     public Buildings.RepairPriority RepairPriority { get; set; } = Buildings.RepairPriority.Normal;
 }
@@ -511,6 +513,8 @@ public sealed class EnemyData
     public double Stealing { get; set; }
     public string? LootResource { get; set; }
     public int LootAmount { get; set; }
+    public int? Driving { get; set; }
+    public int? TargetAnimal { get; set; }
     public int? TargetSettler { get; set; }
     public int? TargetBuilding { get; set; }
 }
@@ -529,6 +533,8 @@ public sealed class RaidData
     public SortedDictionary<string, int> Stolen { get; set; } = new(StringComparer.Ordinal);
     public string? Faction { get; set; }
     public bool Unseen { get; set; }
+    public SortedDictionary<string, int> Driven { get; set; } = new(StringComparer.Ordinal);
+    public double Fed { get; set; }
 }
 
 public sealed class SquadData
@@ -556,6 +562,9 @@ public sealed class LivestockData
     public SortedDictionary<int, Pasture> Pastures { get; set; } = [];
     public SortedDictionary<int, TeamData> Teams { get; set; } = [];
     public DroverData? Drover { get; set; }
+    public FoxData? Fox { get; set; }
+    public long FoxDay { get; set; } = -1;
+    public long PupYear { get; set; } = -1;
     public SortedDictionary<int, double> Nibbled { get; set; } = [];
     public List<CockData> Cocks { get; set; } = [];
     public int NextCock { get; set; } = 1;
@@ -570,6 +579,19 @@ public sealed class LivestockData
     public double[] Grass { get; set; } = [];
     public double[] Room { get; set; } = [];
     public long Day { get; set; } = -1;
+}
+
+public sealed class FoxData
+{
+    public Vec2 Position { get; set; }
+    public Vec2 PreviousPosition { get; set; }
+    public Vec2 Exit { get; set; }
+    public int Prey { get; set; }
+    public bool Leaving { get; set; }
+    public bool Carries { get; set; }
+    public double Timer { get; set; }
+    public List<Vec2>? Path { get; set; }
+    public int PathIndex { get; set; }
 }
 
 public sealed class CockData
@@ -606,6 +628,10 @@ public sealed class AnimalData
     public double Bond { get; set; }
     public int? Owner { get; set; }
     public bool Retired { get; set; }
+    public double Sick { get; set; }
+    public double ImmuneUntil { get; set; }
+    public int? DrivenBy { get; set; }
+    public int? Rooting { get; set; }
     public AnimalActivity Activity { get; set; }
     public double Timer { get; set; }
     public List<Vec2>? Path { get; set; }

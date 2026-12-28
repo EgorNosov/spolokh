@@ -59,26 +59,43 @@
   // hungry animals get "grain" worth so many each, but only what is left over "grainKept" a person and the seed. "larder": eggs, meat and the like waiting at a house;
   // "carry": worth a walk to the stores.
   "yard": { "scraps": 0.3, "spoilt": 0.4, "holds": 3, "range": 7, "larder": 40, "grain": "grain", "grainWorth": 0.5, "grainKept": 6, "eggs": "eggs", "winterEggs": 0.35, "carry": 3 },
+  // Wolves (Х6) go for the animals first (threats.json "preys"). People within "radius" and dogs that hear the beast guard an animal; a dog is worth so many people,
+  // a torch as much as in threats.json; "safe" of them keep the beasts off. Under the roof of a barn nothing touches it. fill: meat a wolf wants before the pack goes.
+  // When an enemy is seen within "flight" metres the herd runs home, "panic" times faster.
+  "beasts": { "radius": 10, "dog": 2, "safe": 3, "fill": 10, "flight": 45, "panic": 1.6 },
+  // Raiders and thieves drive away what is nearer than the stores ("drives"): at most so many heads a band, and slower than without them. Killed or scared, they let the animal go home.
+  "driving": { "most": 3, "speed": 0.75 },
+  // Murrain: the danger grows from such a share of the places taken and of the dung heap; "chance" a day when both are full. "harm": health lost a day. Those that get over it are safe for immuneDays.
+  // A herder throws out "muck" of dung at a time when the village has no fields for it.
+  "murrain": { "crowd": 0.75, "dirt": 0.6, "chance": 0.04, "days": 6, "harm": 0.14, "spread": 0.3, "immuneDays": 96, "muck": 10, "muckTime": 10 },
+  // A fox takes a hen by night where neither a dog nor anybody awake is about.
+  "fox": { "kind": "hen", "chance": 0.12, "from": 40, "speed": 1.6, "fears": 14, "time": 6 },
+  // Pigs hungrier than "below" root up a growing field within "reach": a full belly costs so much of the crop.
+  "rooting": { "below": 0.3, "reach": 45, "harm": 0.12 },
+  // A grown cock within "reach" of a house gets its people up so much earlier (0.02 of a day = half an hour).
+  "crow": { "reach": 60, "earlier": 0.02 },
+  // A pup for a child without a dog: of a litter in the village, or from a faction that thinks so well of us, once a year.
+  "pup": { "need": "leisure", "value": 0.4, "attitude": 40, "chance": 0.08, "follow": 40 },
   "kinds": [
     // breedSeason and gestation: the young are born at the end of winter and grow up over the summer.
-    { "id": "cow", "name": "Корова", "male": "Бик", "young": "Теля", "many": "корів", "room": 1, "eats": 0.2, "hungerDays": 2.5, "speed": 1.1,
+    { "id": "cow", "name": "Корова", "male": "Бик", "young": "Теля", "many": "корів", "hp": 110, "room": 1, "eats": 0.2, "hungerDays": 2.5, "speed": 1.1,
       "adultDays": 40, "lifeDays": 240, "breedSeason": "summer", "conceive": 0.2, "gestation": 30, "twins": 0.02,
       "milk": 3, "meat": 30, "hides": 3, "tallow": 4, "dung": 0.6, "ox": "Віл",
       "oxNames": [ "Половий", "Мурий", "Круторіг", "Чабан", "Гейко", "Лисько", "Ярмаш", "Вернигора", "Дубок", "Лебедик" ],
       "names": [ "Лиска", "Калина", "Зірка", "Ромашка", "Квітка", "Ласуня", "Маківка", "Білянка", "Рябушка", "Красуля", "Чорнушка", "Медунка", "Вишня", "Смородина", "Берізка", "Горличка" ],
       "maleNames": [ "Буян", "Дунай", "Гнідко", "Грім", "Сірко", "Богатир", "Орлик", "Явір" ] },
-    { "id": "sheep", "name": "Вівця", "male": "Баран", "young": "Ягня", "many": "овець", "room": 0.4, "eats": 0.07, "hungerDays": 2.5, "speed": 1.15,
+    { "id": "sheep", "name": "Вівця", "male": "Баран", "young": "Ягня", "many": "овець", "hp": 40, "room": 0.4, "eats": 0.07, "hungerDays": 2.5, "speed": 1.15,
       "adultDays": 30, "lifeDays": 190, "breedSeason": "autumn", "conceive": 0.25, "gestation": 20, "twins": 0.3,
       "wool": 4, "meat": 10, "hides": 1, "tallow": 1, "dung": 0.2 },
     // yard: so many of them at a house. everyHomes: one for so many houses. litter: most young at a time. breeders: [males, females] kept over the winter.
-    { "id": "hen", "name": "Курка", "male": "Півень", "young": "Курча", "many": "курей", "room": 0.1, "eats": 0.05, "hungerDays": 3, "speed": 0.7,
+    { "id": "hen", "name": "Курка", "male": "Півень", "young": "Курча", "many": "курей", "hp": 5, "room": 0.1, "eats": 0.05, "hungerDays": 3, "speed": 0.7,
       "adultDays": 10, "lifeDays": 150, "breedSeason": "spring", "conceive": 0.2, "gestation": 3, "litter": 3, "eggs": 0.7, "meat": 1,
       "yard": 4, "breeders": [ 3, 60 ], "forage": { "spring": 0.7, "summer": 0.8, "autumn": 0.5 } },
-    { "id": "pig", "name": "Свиня", "male": "Кнур", "young": "Порося", "many": "свиней", "room": 0.4, "eats": 0.3, "hungerDays": 5, "speed": 0.9,
+    { "id": "pig", "name": "Свиня", "male": "Кнур", "young": "Порося", "many": "свиней", "hp": 60, "roots": true, "room": 0.4, "eats": 0.3, "hungerDays": 5, "speed": 0.9,
       "adultDays": 22, "lifeDays": 190, "breedSeason": "winter", "conceive": 0.3, "gestation": 9, "litter": 4, "meat": 16, "hides": 1, "tallow": 6,
       "yard": 2, "breeders": [ 1, 2 ], "forage": { "spring": 0.3, "summer": 0.3, "autumn": 0.7 } },
     // guards: metres from which it hears strangers by night.
-    { "id": "dog", "name": "Собака", "male": "Пес", "young": "Щеня", "many": "собак", "room": 0.2, "eats": 0.12, "hungerDays": 6, "speed": 1.6,
+    { "id": "dog", "name": "Собака", "male": "Пес", "young": "Щеня", "many": "собак", "hp": 40, "room": 0.2, "eats": 0.12, "hungerDays": 6, "speed": 1.6,
       "adultDays": 14, "lifeDays": 420, "breedSeason": "spring", "conceive": 0.08, "gestation": 8, "litter": 2, "yard": 1, "everyHomes": 3, "guards": 26, "mourned": true,
       "forage": { "spring": 0.2, "summer": 0.2, "autumn": 0.2 },
       "names": [ "Найда", "Мушка", "Ласка", "Жучка", "Білка", "Куна" ],

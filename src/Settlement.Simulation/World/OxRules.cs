@@ -58,7 +58,7 @@ public static class OxRules
     public static IEnumerable<(Animal A, Animal B)> Pairs(GameWorld w) =>
         w.Livestock.Animals.Values.Where(a => IsReady(a) && a.Mate > a.Id).Select(a => (a, MateOf(w, a)!)).Where(p => p.Item2 is not null);
 
-    private static bool IsFit(GameWorld w, Animal a) => a.Health >= 0.5 && a.Satiety >= Settings(w).Satiety;
+    private static bool IsFit(GameWorld w, Animal a) => a.Health >= 0.5 && !MurrainRules.IsSick(a) && a.DrivenBy is null && a.Satiety >= Settings(w).Satiety;
 
     /// <summary>The nearest pair fit for work that nobody drives or is going for.</summary>
     public static (Animal A, Animal B)? Free(GameWorld w, Settler s, double reach)

@@ -42,8 +42,8 @@ public sealed class EnemySystem : ISimulationSystem
                 var escaped = raid.InitialCount - raid.Killed;
                 if (w.Defs.Enemy(raid.Enemy).Behavior == EnemyBehavior.Thief) { TheftOver(c, raid); continue; }
                 if (raid.Unseen) { NightOver(c, raid, escaped); continue; }
-                var stolen = raid.Stolen.Count == 0 ? "нічого" : string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"));
-                w.Log(raid.EventId, $"Напад відбито: вбито {raid.Killed}, втекло {escaped}, вкрадено: {stolen}.");
+                var stolen = raid.Stolen.Count == 0 ? raid.Driven.Count > 0 ? "самої худоби" : "нічого" : string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"));
+                w.Log(raid.EventId, $"Напад відбито: вбито {raid.Killed}, втекло {escaped}, вкрадено: {stolen}.{Herded(w, raid)}", bad: raid.Driven.Count > 0);
                 c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen));
                 continue;
             }
@@ -51,7 +51,7 @@ public sealed class EnemySystem : ISimulationSystem
             var def = w.Defs.Enemy(raid.Enemy);
             if (def.Behavior == EnemyBehavior.Thief && raid.StartSeconds + (def.MaxStaySeconds > 0 ? def.MaxStaySeconds : w.Defs.Threats.MaxStaySeconds) >= now) continue; // each goes home by itself
             var strength = alive.Sum(e => e.Hp) / (raid.InitialCount * w.EnemyMaxHp(alive[0]));
-            var looted = def.Loot > 0 && alive.All(e => e.LootAmount > 0);
+            var looted = def.Loot > 0 && alive.All(e => e.Laden);
             var maxStay = def.MaxStaySeconds > 0 ? def.MaxStaySeconds : w.Defs.Threats.MaxStaySeconds;
             if (strength < def.FleeBelow || now - raid.StartSeconds > maxStay || looted)
             {
@@ -66,14 +66,16 @@ public sealed class EnemySystem : ISimulationSystem
     private const string Advice = " Уночі ніхто не вартує: призначте сторожу в дзвіниці.";
     private static bool Guarded(GameWorld w) => w.Settlers.Any(s => WatchRules.Keeps(w, s));
 
+    private static string Herded(GameWorld w, Raid raid) => raid.Driven.Count == 0 ? "" : $" Погнали з собою худобу: {HerdThreats.Heads(w, raid)}.";
+
     /// <summary>They came and went by night and nobody saw them: only what is missing tells of it.</summary>
     private static void NightOver(SimContext c, Raid raid, int escaped)
     {
         var w = c.World;
-        w.Log(raid.EventId, raid.Stolen.Count > 0
-            ? $"Уночі непомічені вороги винесли зі складу: {string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"))}."
+        w.Log(raid.EventId, raid.Stolen.Count == 0 && raid.Driven.Count > 0 ? $"Уночі непомічені вороги побували в селі.{Herded(w, raid)}{(Guarded(w) ? "" : Advice)}" : raid.Stolen.Count > 0
+            ? $"Уночі непомічені вороги винесли зі складу: {string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"))}.{Herded(w, raid)}"
             + (Guarded(w) ? "" : Advice)
-            : $"Уранці біля хат знайшли сліди: {w.Defs.Enemy(raid.Enemy).Name} ×{raid.InitialCount}.", new EventPlace(raid.Exit), bad: true, major: raid.Stolen.Count > 0);
+            : $"Уранці біля хат знайшли сліди: {w.Defs.Enemy(raid.Enemy).Name} ×{raid.InitialCount}.", new EventPlace(raid.Exit), bad: true, major: raid.Stolen.Count + raid.Driven.Count > 0);
         c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen));
     }
 
@@ -84,7 +86,9 @@ public sealed class EnemySystem : ISimulationSystem
         var gang = raid.Faction is { } id ? DiplomacyRules.Name(w, id) : "";
         if (raid.Stolen.Count > 0 && raid.Faction is { } robbed && w.Diplomacy.Get(robbed) is { } rich)
             rich.Wealth += raid.Stolen.Sum(kv => kv.Value * (kv.Key == w.Defs.Trade.Currency ? 1 : w.Defs.Resource(kv.Key).Price));
-        if (raid.Stolen.Count > 0)
+        if (raid.Driven.Count > 0)
+            w.Log(LogEntry.Theft, $"{(raid.Unseen ? "Уночі в селі побував злодій, ніхто його не бачив" : "Злодій утік")} ({gang}).{Herded(w, raid)}{(raid.Stolen.Count > 0 ? " Обікрали склад: " + string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}")) + "." : "")}{(raid.Unseen && !Guarded(w) ? Advice : "")}", new EventPlace(raid.Exit), bad: true, major: true);
+        else if (raid.Stolen.Count > 0)
             w.Log(LogEntry.Theft, $"{(raid.Unseen ? "Уночі злодій побував у селі, ніхто його не бачив" : "Злодій утік")}. Обікрали склад: {string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"))} ({gang}).{(raid.Unseen && !Guarded(w) ? Advice : "")}", new EventPlace(raid.Exit), bad: true, major: true);
         else if (raid.Killed > 0)
         {
@@ -105,6 +109,7 @@ public sealed class EnemySystem : ISimulationSystem
         e.Cooldown = Math.Max(0, e.Cooldown - c.Dt);
         e.TargetSettler = null;
         e.TargetBuilding = null;
+        e.TargetAnimal = null;
 
         if (e.Leaving || raid is null)
         {
@@ -113,6 +118,12 @@ public sealed class EnemySystem : ISimulationSystem
             {
                 if (raid is not null && e.LootResource is { } res)
                     raid.Stolen[res] = raid.Stolen.GetValueOrDefault(res) + e.LootAmount;
+                if (raid is not null && e.Driving is { } taken && w.Livestock.Animals.GetValueOrDefault(taken) is { } gone)
+                {
+                    raid.Driven[gone.Kind] = raid.Driven.GetValueOrDefault(gone.Kind) + 1;
+                    HerdGoods.Lose(w, gone, leavesHide: false);
+                    c.Events.Publish(new Livestock.AnimalLost(gone, Livestock.AnimalLost.Stolen));
+                }
                 w.RemoveEnemy(e.Id);
                 c.Events.Publish(new EnemyRemoved(e.Id));
                 return;
@@ -132,6 +143,15 @@ public sealed class EnemySystem : ISimulationSystem
             .OrderBy(s => FamilyRules.IsChild(w, s)) // children are never the first they go for (С3)
             .ThenBy(s => s.Position.DistanceTo(e.Position)).ThenBy(s => s.Id.Value)
             .FirstOrDefault();
+        // A beast rather takes an animal than a man, unless he is much nearer.
+        if (hunts && HerdThreats.Prey(w, e, def, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay) is { } prey && (victim is null || prey.Position.DistanceTo(e.Position) < 2 * victim.Position.DistanceTo(e.Position)))
+        {
+            e.TargetAnimal = prey.Id;
+            e.Stealing = 0;
+            if (prey.Position.DistanceTo(e.Position) <= def.Range + 0.3) HitAnimal(c, e, def, raid, prey);
+            else MoveTo(c, e, def, prey.Position);
+            return;
+        }
         // Everybody out there keeps together: the beast prowls and waits for a lonely one.
         if (victim is null && hunts && w.Settlers.Any(s => !EmbassyRules.LetsPass(w, e, s) && !s.Sheltered && w.EnemyNav.RegionOf(s.Position) == region))
         {
@@ -161,6 +181,16 @@ public sealed class EnemySystem : ISimulationSystem
                 .FirstOrDefault(),
             _ => null,
         };
+        // Cattle on the way are as good as a full sack.
+        if (def.Drives.Count > 0 && HerdThreats.Booty(w, e, def, raid) is { } beast && (goal is null || beast.Position.DistanceTo(e.Position) < goal.Position.DistanceTo(e.Position)))
+        {
+            e.TargetAnimal = beast.Id;
+            if (beast.Position.DistanceTo(e.Position) > def.Range + 0.5) { e.Stealing = 0; MoveTo(c, e, def, beast.Position); return; }
+            e.Stealing += c.Dt;
+            if (e.Stealing < (def.StealTime > 0 ? def.StealTime : w.Defs.Threats.StealTime)) return;
+            (e.Driving, e.Leaving, beast.DrivenBy, beast.Path) = (beast.Id, true, e.Id, null);
+            return;
+        }
         if (goal is null)
         {
             // Beasts prowl about the sleeping houses till dawn.
@@ -229,6 +259,26 @@ public sealed class EnemySystem : ISimulationSystem
         }
     }
 
+    /// <summary>Tears an animal; the pack goes when it has had its fill. The cries of the herd give it away.</summary>
+    private static void HitAnimal(SimContext c, Enemy e, EnemyDef def, Raid raid, Livestock.Animal prey)
+    {
+        if (e.Cooldown > 0) return;
+        var w = c.World;
+        e.Cooldown = def.Cooldown;
+        Noise(w, e);
+        var kind = HerdRules.Def(w, prey);
+        var size = HerdRules.Size(w, prey, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
+        prey.Health -= Combat.Damage(w.EnemyAttack(e), 0, 1, w.Defs.Military.MinDamage) / (kind.Hp * size);
+        if (prey.Health > 0) return;
+        HerdGoods.Lose(w, prey, leavesHide: false);
+        c.Events.Publish(new Livestock.AnimalLost(prey, Livestock.AnimalLost.Beasts));
+        raid.Fed += kind.Meat * size;
+        var pack = raid.Members.Select(w.GetEnemy).OfType<Enemy>().ToList();
+        if (raid.Fed < w.Defs.Livestock.Beasts.Fill * pack.Count) return;
+        raid.Phase = RaidPhase.Leaving;
+        foreach (var one in pack) one.Leaving = true;
+    }
+
     /// <summary>A fight or the crash of a wall gives them away.</summary>
     private static void Noise(GameWorld w, Enemy e)
     {
@@ -280,7 +330,7 @@ public sealed class EnemySystem : ISimulationSystem
             e.RepathTimer = RepathSeconds;
             if (e.Path is null) return;
         }
-        var budget = w.Defs.Population.WalkSpeed * w.EnemySpeed(e) * w.WalkSpeedFactor * c.Dt;
+        var budget = w.Defs.Population.WalkSpeed * w.EnemySpeed(e) * w.WalkSpeedFactor * (e.Driving is null ? 1 : w.Defs.Livestock.Driving.Speed) * c.Dt;
         (e.Position, e.PathIndex) = Walker.Walk(w.EnemyNav, e.Position, e.Path, e.PathIndex, budget);
     }
 }

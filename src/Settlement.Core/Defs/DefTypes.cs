@@ -1410,6 +1410,9 @@ public sealed record EnemyDef : ICombatStats
     public double NoticedFrom { get; init; }
     /// <summary>A predator that kills someone carries the prey off and leaves.</summary>
     public bool LeavesAfterKill { get; init; }
+    /// <summary>Kinds of livestock a predator kills, and those a robber drives away (Х6).</summary>
+    public List<string> Preys { get; init; } = [];
+    public List<string> Drives { get; init; } = [];
 }
 
 public sealed record DiseaseDef

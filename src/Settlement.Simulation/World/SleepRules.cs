@@ -24,6 +24,8 @@ public static class SleepRules
     {
         var (bed, wake) = Hours(w, seconds);
         var habit = Habit(w, s);
+        // A cock gets them up earlier (С5, Х6); they go to bed as ever.
+        if (s.Home is { } home && w.GetState(home) is { HearsCock: true }) wake -= w.Defs.Livestock.Crow.Earlier;
         var now = w.DayPosition(seconds);
         if (SleepsByDay(w, s)) return now >= wake + habit && now < wake + habit + (1 - bed + wake);
         return now >= bed + habit || now < wake + habit;

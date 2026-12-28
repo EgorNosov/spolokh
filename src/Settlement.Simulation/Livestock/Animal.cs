@@ -47,7 +47,14 @@ public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 posit
     public double Bond { get; set; }
     /// <summary>It has worked enough: no yoke, no knife (Х5).</summary>
     public bool Retired { get; set; }
-    /// <summary>Settler id of the bride it was given to.</summary>
+    /// <summary>Days the murrain will last yet, 0 = it is well; until when it cannot fall sick again (Х6).</summary>
+    public double Sick { get; set; }
+    public double ImmuneUntil { get; set; }
+    /// <summary>The robber who drives it away.</summary>
+    public int? DrivenBy { get; set; }
+    /// <summary>The field it roots up, hungry as it is.</summary>
+    public BuildingId? Rooting { get; set; }
+    /// <summary>Settler id of the bride it was given to; of a dog: the child it grows up with (Х6).</summary>
     public int? Owner { get; set; }
 
     public AnimalActivity Activity { get; set; }
@@ -90,6 +97,23 @@ public sealed class OxTeam(int left, int right)
     public double Idle { get; set; }
 }
 
+/// <summary>A fox on its way to a hen house, or home (Х6).</summary>
+public sealed class Fox(Vec2 position, int prey)
+{
+    public Vec2 Position { get; set; } = position;
+    public Vec2 PreviousPosition { get; set; } = position;
+    public Vec2 Exit { get; init; } = position;
+    /// <summary>Id of the animal it comes for.</summary>
+    public int Prey { get; } = prey;
+    public bool Leaving { get; set; }
+    /// <summary>It has the hen in its teeth.</summary>
+    public bool Carries { get; set; }
+    /// <summary>Seconds it has been at the hen house.</summary>
+    public double Timer { get; set; }
+    public List<Vec2>? Path { get; set; }
+    public int PathIndex { get; set; }
+}
+
 public enum DroverPhase { Arriving, Staying, Leaving }
 
 /// <summary>An animal for sale: for so many coins, or for so much grain.</summary>
@@ -123,6 +147,11 @@ public sealed class LivestockState
     public bool DroverCalled { get; internal set; }
     /// <summary>The year the first outing of the spring was celebrated.</summary>
     public long LastOutingYear { get; internal set; } = -1;
+
+    public Fox? Fox { get; internal set; }
+    /// <summary>The last night it was drawn whether a fox comes, and the year a faction sent a pup last.</summary>
+    internal long FoxDay { get; set; } = -1;
+    internal long PupYear { get; set; } = -1;
 
     public SortedDictionary<int, HayCock> Cocks { get; } = [];
     internal int NextCock { get; set; } = 1;
@@ -160,7 +189,7 @@ public sealed record AnimalBorn(int Id, int Mother) : IDomainEvent;
 /// <summary>Cause: one of <see cref="Hunger"/>, <see cref="Cold"/>, <see cref="Age"/>, <see cref="Strayed"/>.</summary>
 public sealed record AnimalLost(Animal Animal, string Cause) : IDomainEvent
 {
-    public const string Hunger = "hunger", Cold = "cold", Age = "age", Strayed = "strayed";
+    public const string Hunger = "hunger", Cold = "cold", Age = "age", Strayed = "strayed", Beasts = "beasts", Stolen = "stolen", Murrain = "murrain", Fox = "fox";
 }
 /// <summary>An ox has learnt all there is to learn.</summary>
 public sealed record OxTrained(int Id) : IDomainEvent;
@@ -171,5 +200,13 @@ public sealed record AnimalSlaughtered(Animal Animal, int Meat, int Hides, int T
 public sealed record OxRetired(int Id) : IDomainEvent;
 /// <summary>A dog has heard strangers in the night.</summary>
 public sealed record DogBarked(int Dog, Vec2 Place) : IDomainEvent;
+/// <summary>The murrain has broken out in a pen that had been well.</summary>
+public sealed record MurrainBroke(BuildingId Pen, int Animal, bool Crowded, bool Dirty) : IDomainEvent;
+/// <summary>A fox ran away; from a dog, or from people (null).</summary>
+public sealed record FoxScared(int? Dog, Vec2 Place) : IDomainEvent;
+/// <summary>A hungry pig has got into a field.</summary>
+public sealed record FieldRooted(int Animal, BuildingId Field) : IDomainEvent;
+/// <summary>A child has a pup of its own; of a litter in the village, or from a faction.</summary>
+public sealed record PupGiven(int Animal, int Child, string? Faction) : IDomainEvent;
 /// <summary>The herd goes out for the first time this spring, and the village makes a feast of it.</summary>
 public sealed record SpringOuting(BuildingId Pen, Vec2 Place) : IDomainEvent;

@@ -32,6 +32,7 @@ public sealed partial class SettlerSystem
             && ReachableAccess(w, s, pen.Id) is { } yard && PlanCarryOut(c, s, pen, state, yard)) { state.Status = WorkStatus.Ok; return; }
         if (minded || atHome && busy) { state.Status = WorkStatus.Ok; Wait(c, s, SettlerActivity.Waiting); return; }
         var trough = state.Input?.Amount(HayRules.Resource(w)) ?? 0;
+        if (HerdThreats.IsDanger(w, pen.Position)) { state.Status = WorkStatus.Ok; Wait(c, s, SettlerActivity.Waiting); return; } // the herd stays in
         if (!HerdRules.MayGraze(w, seconds))
         {
             state.Status = trough == 0 && HayRules.IsFeedingTime(w) ? WorkStatus.NoHay : HerdRules.IsSnowedIn(w) ? WorkStatus.OutOfSeason : WorkStatus.Ok;
@@ -40,9 +41,9 @@ public sealed partial class SettlerSystem
         }
         var now = HerdRules.Out(w, pen.Id, seconds)?.Place;
         var place = now is { } here && HerdRules.IsWorthStaying(w, here) && w.Nav.RegionOf(here) == w.Nav.RegionOf(s.Position) ? here : HerdRules.BestPasture(w, pen.Position, herding.Radius);
-        if (place is not { } to || w.Nav.RegionOf(to) != w.Nav.RegionOf(s.Position))
+        if (place is not { } to || w.Nav.RegionOf(to) != w.Nav.RegionOf(s.Position) || HerdThreats.IsDanger(w, to))
         {
-            state.Status = trough > 0 ? WorkStatus.Ok : HayRules.IsFeedingTime(w) ? WorkStatus.NoHay : WorkStatus.NoGrass;
+            state.Status = trough > 0 || w.EnemyCount > 0 ? WorkStatus.Ok : HayRules.IsFeedingTime(w) ? WorkStatus.NoHay : WorkStatus.NoGrass;
             Wait(c, s, SettlerActivity.Waiting);
             return;
         }
@@ -212,12 +213,14 @@ public sealed partial class SettlerSystem
                 (s.Path, s.PathIndex, s.StepStarted) = (Navigation.Pathfinder.FindPath(w.Nav, s.Position, step.Point), 0, false);
                 if (s.Path is null) return Fail(c, s);
             }
+            if (HerdThreats.IsDanger(w, step.Point)) return Fail(c, s);
             Pasture(c, pen, step);
             var budget = Math.Min(w.Defs.Population.WalkSpeed, 1.2) * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * AgeRules.WalkSpeed(w, s) * c.Dt; // at the pace of the herd
             (s.Position, s.PathIndex) = Navigation.Walker.Walk(w.Nav, s.Position, s.Path, s.PathIndex, budget);
             if (s.PathIndex < s.Path.Count) return false;
         }
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
+        if (HerdThreats.IsDanger(w, step.Point)) return Advance(s);
         Pasture(c, pen, step);
         s.Timer -= WorkProgress(c, s, pen);
         return s.Timer <= 1e-9 && Advance(s);

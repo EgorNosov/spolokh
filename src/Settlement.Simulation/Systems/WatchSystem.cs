@@ -48,7 +48,7 @@ public sealed class WatchSystem : ISimulationSystem
     {
         foreach (var e in w.Enemies)
         {
-            if (!WatchRules.IsThief(w, e) || e.Leaving && e.LootAmount == 0 || WatchRules.IsUnseen(w, e)) continue;
+            if (!WatchRules.IsThief(w, e) || e.Leaving && !e.Laden || WatchRules.IsUnseen(w, e)) continue;
             var by = w.Settlers.FirstOrDefault(s => WatchRules.IsOnWatch(w, s) && s.Position.DistanceTo(e.Position) <= WatchRules.Settings(w).Scares);
             if (by is null) continue;
             e.Leaving = true;
@@ -58,7 +58,12 @@ public sealed class WatchSystem : ISimulationSystem
                 w.Log(LogEntry.Theft, $"Сторожа наздогнала злодія: {w.Defs.Resource(loot).Name} {e.LootAmount} повернуто ({by.Name}).", new EventPlace(e.Position));
                 SkillRules.Did(w, by, "thief");
             }
-            (e.LootResource, e.LootAmount) = (null, 0);
+            if (e.Driving is { } led && w.Livestock.Animals.GetValueOrDefault(led) is { } saved)
+            {
+                w.Log(LogEntry.Theft, $"Сторожа наздогнала злодія й відбила худобу: {HerdRules.Def(w, saved).Name} ({by.Name}).", new EventPlace(e.Position));
+                SkillRules.Did(w, by, "thief");
+            }
+            (e.LootResource, e.LootAmount, e.Driving) = (null, 0, null);
         }
     }
 }

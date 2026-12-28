@@ -292,13 +292,15 @@ public partial class AutoTest
             await CancelTool();
             var fishing = await StepUntil(() => world.Settlers.Any(s => s is { Activity: SettlerActivity.Fishing, StepStarted: true }), ticksPerDay * 3, 5);
             Check("fishers fish", fishing, $"{world.GetState(hut.Id)!.Status}, {Activities(world)}");
-            await Step(2); // who has just come is still drawn walking
-            if (world.Settlers.FirstOrDefault(s => s is { Activity: SettlerActivity.Fishing, StepStarted: true }) is { } fisher)
+            // Who has just come is still drawn walking.
+            bool Fishes(Settler s) => s is { Activity: SettlerActivity.Fishing, StepStarted: true } && s.Position == s.PreviousPosition;
+            await StepUntil(() => world.Settlers.Any(Fishes), 600, 1);
+            if (world.Settlers.FirstOrDefault(Fishes) is { } fisher)
             {
                 cam.CenterOn(Units.ToScreen(fisher.Position));
                 await Frames(20);
                 var person = view.GetSettlerView(fisher.Id);
-                Check("the fisher holds a rod", person is not null && PeopleSprites.Look.AnimationNames[person.Action.Anim] == "fish");
+                Check("the fisher holds a rod", person is not null && PeopleSprites.Look.AnimationNames[person.Action.Anim] == "fish", person is null ? "no view" : PeopleSprites.Look.AnimationNames[person.Action.Anim]);
                 await Shot("67_fishing");
             }
         }
@@ -596,6 +598,84 @@ public partial class AutoTest
         await Frames(20);
         Check("by night they are in and only the dog lies outside", roost && hens.All(a => !view.GetAnimalView(a.Id)!.Visible) && view.GetAnimalView(own[^1].Id)!.Visible, string.Join(", ", own.Select(a => a.Activity)));
         await Shot("80_yard_night");
+        await TroubleScene(home, own[^1], ticksPerDay);
+    }
+
+    /// <summary>What befalls the animals (Х6): the fox and the dog, the murrain and its button, wolves among the herd.</summary>
+    private async Task TroubleScene(Settlement.Simulation.Buildings.Building home, Animal dog, int ticksPerDay)
+    {
+        var (world, view, hud, cam) = (_main.Sim.World, _main.WorldView, _main.Hud, _main.Camera);
+        var l = world.Livestock;
+        if (!hud.CreativePanel.Visible) await ClickButton("creative");
+        await StepUntil(() => world.DayPosition(_main.Sim.GameSeconds) is > 0.02 and < 0.08, ticksPerDay * 2, 5);
+
+        // ---- The dog smells the fox; without it a hen is gone ----
+        await ClickButton("cr:fox");
+        await Step(5);
+        await Frames(5);
+        Check("a fox comes out of the dark", l.Fox is not null && view.FoxView is { Visible: true, Figure.Look.Id: "fox" });
+        await StepUntil(() => l.Fox is null or { Leaving: true }, 1200, 2);
+        if (l.Fox is { } runs) cam.CenterOn(Units.ToScreen(runs.Position));
+        await Frames(10);
+        await Shot("81_fox_flees");
+        Check("the dog drives it away", l.Fox is { Leaving: true, Carries: false } && world.EventLog.Any(e => e.Text.Contains("прогнано лиса")), string.Join(" | ", world.EventLog.TakeLast(3).Select(e => e.Text)));
+        await StepUntil(() => l.Fox is null, 1500, 5);
+        var guards = l.Animals.Values.Where(a => a.Kind == "dog").ToList();
+        foreach (var d in guards) l.Animals.Remove(d.Id);
+        await StepUntil(() => world.DayPosition(_main.Sim.GameSeconds) is > 0.01 and < 0.03, ticksPerDay * 2, 5);
+        var hens = l.Animals.Values.Count(a => a.Kind == "hen");
+        await ClickButton("cr:fox");
+        var got = await StepUntil(() => l.Fox is { Carries: true }, 1500, 2);
+        await Step(60);
+        if (l.Fox is { } thief) cam.CenterOn(Units.ToScreen(thief.Position));
+        await Frames(10);
+        Check("without a dog the fox carries a hen away", got && view.FoxView?.Carried is not null && l.Animals.Values.Count(a => a.Kind == "hen") < hens && world.EventLog.Any(e => e.Text.Contains("Лис украв")), $"{hens} hens, fox {l.Fox is not null}");
+        await Shot("82_fox_hen");
+        foreach (var d in guards) l.Animals[d.Id] = d;
+
+        // ---- The murrain ----
+        if (world.Buildings.FirstOrDefault(b => b.DefId == "pen" && world.IsComplete(b.Id)) is not { } pen) { Check("a pen for the murrain", false); return; }
+        var next = 97_000;
+        while (HerdRules.HerdOf(world, pen.Id).Count() < 6)
+        {
+            var a = new Animal(next++, "sheep", Sex.Female, world.Day - 60, pen.Position) { Pen = pen.Id, Satiety = 0.8 };
+            l.Animals[a.Id] = a;
+        }
+        await StepUntil(() => world.DayPosition(_main.Sim.GameSeconds) is > 0.2 and < 0.3, ticksPerDay * 2, 5);
+        await ClickButton("cr:murrain");
+        await Step(20);
+        var sick = l.Animals.Values.FirstOrDefault(MurrainRules.IsSick);
+        Check("an animal falls sick", sick is not null && world.EventLog.Any(e => e.Text.Contains("мор")));
+        if (sick is null) return;
+        _main.Tools.ShowBuilding(sick.Pen!.Value);
+        cam.CenterOn(Units.ToScreen(sick.Position));
+        await Frames(18);
+        Check("the pen tells of the murrain and offers to kill the sick", hud.InfoText.Contains("Мор! Хворих: 1") && hud.Buttons["cull_sick"].IsVisibleInTree(), hud.InfoText);
+        await Shot("83_murrain");
+        await ClickButton("cull_sick");
+        await Step(3);
+        await Frames(18);
+        Check("the button is pressed in", world.GetState(sick.Pen!.Value)!.CullSick && hud.Buttons["cull_sick"].ButtonPressed);
+        _main.Sim.Enqueue(new Settlement.Simulation.Commands.SetCullSickCommand(sick.Pen!.Value, false));
+        await CancelTool();
+        foreach (var a in l.Animals.Values) a.Sick = 0;
+
+        // ---- Wolves go for the herd ----
+        if (!hud.DebugPanel.Visible) await TapKey(Key.F9);
+        await Frames(3);
+        await ClickButton("event:wolves");
+        await TapKey(Key.F9);
+        await Step(5);
+        var hunted = await StepUntil(() => world.Enemies.Any(e => e.TargetAnimal is { } t && l.Animals.TryGetValue(t, out var prey) && prey.Position.DistanceTo(e.Position) < 5), ticksPerDay, 2);
+        if (world.Enemies.Where(e => e.TargetAnimal is not null).OrderBy(e => l.Animals.TryGetValue(e.TargetAnimal!.Value, out var x) ? x.Position.DistanceTo(e.Position) : 1000).FirstOrDefault() is { } wolf)
+        {
+            cam.CenterOn(Units.ToScreen(wolf.Position));
+            if (hud.CreativePanel.Visible) await ClickButton("creative");
+            await Frames(10);
+        }
+        await Shot("84_wolves_herd");
+        Check("wolves go for the animals", hunted || world.EventLog.Any(e => e.Text.Contains("Вовки задерли")), $"{world.EnemyCount} wolves, {l.Animals.Count} animals, targets {string.Join(",", world.Enemies.Select(e => e.TargetAnimal))}");
+        await StepUntil(() => world.EnemyCount == 0, ticksPerDay * 2, 10);
     }
 
     /// <summary>All the words of the labels in a panel.</summary>

@@ -188,8 +188,20 @@ public sealed class Chronicle
                 AnimalLost.Cold => $"Худоба замерзла без хліва: {what}",
                 AnimalLost.Age when HerdRules.IsNurse(_w, a) => $"Не стало годувальниці: {what}. У хаті пастуха сумують",
                 AnimalLost.Age => $"Віджила свій вік: {what}",
+                AnimalLost.Beasts => $"Вовки задерли худобу: {what}",
+                AnimalLost.Stolen => $"Грабіжники погнали худобу: {what}",
+                AnimalLost.Murrain => $"Мор забрав худобу: {what}",
+                AnimalLost.Fox => $"Лис украв із двору: {what}. Собака не підпустив би",
                 _ => $"Загубилась без {(YardRules.IsYard(_w, a) ? "двору" : "загону")}: {what}",
             }, new EventPlace(a.Position, a.Pen));
+        });
+        events.Subscribe<MurrainBroke>(e => _w.Log("murrain", "У загоні мор: худоба хворіє. " + (e.Crowded && e.Dirty ? "Там тісно й брудно. " : e.Crowded ? "Там затісно. " : e.Dirty ? "Там брудно. " : "") + "Хворих можна лишити або забивати, доки не заразились інші", At(e.Pen), bad: true, major: true));
+        events.Subscribe<FoxScared>(e => Good("fox_scared", e.Dog is { } id && _w.Livestock.Animals.GetValueOrDefault(id) is { } dog ? $"{(dog.Sex == Sex.Male ? HerdRules.Def(_w, dog).Male : HerdRules.Def(_w, dog).Name)}{(dog.Name is null ? "" : " " + dog.Name)}: уночі від двору прогнано лиса" : "Уночі люди сполохали лиса біля хат", new EventPlace(e.Place)));
+        events.Subscribe<FieldRooted>(e => Bad("field_rooted", $"Голодна свиня риє поле. Їй бракує решток: зменшіть свиней або дайте зерна", At(e.Field)));
+        events.Subscribe<PupGiven>(e =>
+        {
+            if (_w.Livestock.Animals.GetValueOrDefault(e.Animal) is not { } pup || _w.GetSettler(new SettlerId(e.Child)) is not { } child) return;
+            Good("pup_given", (e.Faction is { } f ? $"{DiplomacyRules.Name(_w, f)} дарує цуценя: " : "Дитина має цуценя: ") + $"{child.Name} і {pup.Name ?? "песик"} ростимуть разом", new EventPlace(pup.Position, pup.Pen));
         });
         events.Subscribe<OxTrained>(e =>
         {

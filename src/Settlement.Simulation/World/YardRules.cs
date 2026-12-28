@@ -89,6 +89,9 @@ public static class YardRules
     /// <summary>They have gone to roost, or shelter from the weather; a dog lies before the door.</summary>
     public static bool IsIndoors(GameWorld w, Animal a) => a.Activity == AnimalActivity.Lying && a.Pen is not null && HerdRules.Def(w, a) is { Yard: > 0, Guards: <= 0 };
 
+    /// <summary>Grown cocks (Х6).</summary>
+    public static IEnumerable<Animal> Cocks(GameWorld w, double now) => All(w).Where(a => a.Sex == Sex.Male && HerdRules.Def(w, a).Eggs > 0 && HerdRules.IsAdult(w, a, now));
+
     /// <summary>A grown dog that hears somebody here.</summary>
     public static Animal? Guard(GameWorld w, Vec2 stranger, double now)
     {

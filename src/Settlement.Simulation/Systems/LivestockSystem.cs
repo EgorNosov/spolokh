@@ -35,13 +35,14 @@ public sealed partial class LivestockSystem : ISimulationSystem
         {
             a.PreviousPosition = a.Position;
             if (a.Pen is { } pen && !w.IsComplete(pen)) Stray(c, a);
-            if (Lives(c, a) && !(w.Livestock.Teams.Count > 0 && OxRules.IsYoked(w, a)))
+            if (!IsDriven(c, a) && Lives(c, a) && !(w.Livestock.Teams.Count > 0 && OxRules.IsYoked(w, a)))
             {
                 if (YardRules.IsYard(w, a)) Potter(c, a);
                 else Move(c, a);
             }
         }
         DriveTeams(w);
+        Prowl(c);
         Drove(c);
     }
 
@@ -152,11 +153,14 @@ public sealed partial class LivestockSystem : ISimulationSystem
                 continue;
             }
             // In season, fed and healthy, with a grown male in the same pen and room for the young.
-            if (a.Pen is not { } pen || w.Season.Id != def.BreedSeason || !HerdRules.IsAdult(w, a, now) || a.Health < rules.BreedHealth || a.Satiety < rules.BreedSatiety) continue;
+            if (a.Pen is not { } pen || w.Season.Id != def.BreedSeason || !HerdRules.IsAdult(w, a, now) || a.Health < rules.BreedHealth || a.Satiety < rules.BreedSatiety || MurrainRules.IsSick(a)) continue;
             var expected = HerdRules.HerdOf(w, pen).Where(x => x.Due is not null).Sum(x => HerdRules.Def(w, x).Room);
             if (!HerdRules.HasRoom(w, pen, def with { Room = def.Room + expected })) continue;
             if (HerdRules.HerdOf(w, pen).Any(x => x.Kind == a.Kind && OxRules.IsSire(w, x, now)) && rng.NextDouble() < def.Conceive) a.Due = now + def.Gestation;
         }
+        Murrain(c);
+        SendPup(c);
+        HearCocks(c);
         OxRules.MatchUp(w); // after the old ones have left the yoke
     }
 
@@ -174,7 +178,7 @@ public sealed partial class LivestockSystem : ISimulationSystem
     private static void Lose(SimContext c, Animal a, string cause)
     {
         var w = c.World;
-        HerdGoods.Lose(w, a, leavesHide: cause != AnimalLost.Strayed);
+        HerdGoods.Lose(w, a, leavesHide: cause is AnimalLost.Hunger or AnimalLost.Cold or AnimalLost.Age);
         c.Events.Publish(new AnimalLost(a, cause));
     }
 
@@ -198,8 +202,9 @@ public sealed partial class LivestockSystem : ISimulationSystem
         if (!yarded && a.Satiety > 0 && a.Pen is { } yard && w.GetState(yard) is { } heap && HerdGoods.IsAtHome(w, a)) heap.Dung = Math.Min(w.Defs.Building(w.GetBuilding(yard)!.DefId).Herding!.Heap, heap.Dung + days * OxRules.DungPerDay(w, a, Now(c)));
         if (freezes) a.Health -= days * rules.Cold.Harm;
         if (a.Satiety <= 0) a.Health -= days / rules.StarveDays;
+        if (MurrainRules.IsSick(a)) Ail(c, a, days);
         else if (a.Satiety > 0.2 && !freezes) a.Health = Math.Min(1, a.Health + days / rules.RecoverDays);
-        if (a.Health <= 0) { Lose(c, a, freezes && a.Satiety > 0 ? AnimalLost.Cold : AnimalLost.Hunger); return false; }
+        if (a.Health <= 0) { Lose(c, a, a.Sick > 0 || a.ImmuneUntil > Now(c) + MurrainRules.Settings(w).ImmuneDays - 0.01 ? AnimalLost.Murrain : freezes && a.Satiety > 0 ? AnimalLost.Cold : AnimalLost.Hunger); return false; }
         if (a.Satiety > 0.2 && HerdRules.IsAdult(w, a, Now(c)))
         {
             // Milk by how well it is fed; an udder that is not emptied holds no more.
@@ -227,7 +232,8 @@ public sealed partial class LivestockSystem : ISimulationSystem
         var dark = w.DayPosition(seconds) is var hour && w.Defs.SunTimes(w.YearPosition(seconds / w.Defs.Calendar.SecondsPerDay - w.Day)) is var (rise, set) && (hour < rise || hour > set);
         // Under the roof by night and in the cold and wet; before it, by the trough, at other times.
         var barn = home is null ? 0 : w.BarnOf(home.Id);
-        var inside = barn > 0 && (dark || rules.IndoorWeather.Contains(w.Weather.Id) || rules.Cold.Weather.Contains(w.Weather.Id));
+        var flees = home is not null && (HerdThreats.IsDanger(w, a.Position) || HerdThreats.IsDanger(w, home.Position));
+        var inside = barn > 0 && (dark || flees || rules.IndoorWeather.Contains(w.Weather.Id) || rules.Cold.Weather.Contains(w.Weather.Id));
         var away = pasture is not null ? a.Position.DistanceTo(centre) > spread * 1.3 : home is not null && (!home.Footprint.Contains(a.Position) || barn > 0 && HerdRules.IsUnderRoof(w, a) != inside);
         // On its way out when the herd is called home, or the other way round: it turns.
         if (home is not null && a.Path is { Count: > 0 } way && home.Footprint.Contains(way[^1]) != (pasture is null)) (a.Path, a.Timer) = (null, 0);
@@ -235,7 +241,7 @@ public sealed partial class LivestockSystem : ISimulationSystem
         if (a.Path is null && a.Timer <= 0) SetOut(c, a, centre, spread, away, inside);
         if (a.Path is { } path)
         {
-            var budget = HerdRules.Def(w, a).Speed * w.WalkSpeedFactor * (0.6 + 0.4 * a.Health) * (away ? 1 : 0.55) * c.Dt;
+            var budget = HerdRules.Def(w, a).Speed * w.WalkSpeedFactor * (0.6 + 0.4 * a.Health) * (away ? flees ? w.Defs.Livestock.Beasts.Panic : 1 : 0.55) * c.Dt;
             (a.Position, a.PathIndex) = Walker.Walk(w.Nav, a.Position, path, a.PathIndex, budget);
             a.Activity = AnimalActivity.Walking;
             if (a.PathIndex < path.Count) return;
@@ -255,7 +261,7 @@ public sealed partial class LivestockSystem : ISimulationSystem
             if (bite <= 0) a.Timer = Math.Min(a.Timer, 1); // bare here: on it goes
         }
         else if (home is not null && pasture is null && a.Satiety < (dark ? 0.6 : 0.95) && home.Footprint.Contains(a.Position)) eats = EatsHay(c, a, home.Id) && !dark;
-        a.Activity = eats ? AnimalActivity.Grazing : dark ? AnimalActivity.Lying : AnimalActivity.Standing;
+        a.Activity = eats ? AnimalActivity.Grazing : dark || MurrainRules.IsSick(a) && (c.Tick / 100 + a.Id) % 4 != 0 ? AnimalActivity.Lying : AnimalActivity.Standing;
     }
 
     /// <summary>Eats of the hay in the trough of its pen, if there is any.</summary>

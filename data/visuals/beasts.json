@@ -46,6 +46,22 @@
           { "legs": [ 16, 8, -8, -14 ], "bend": [ 5, 5, 0, 0 ], "pitch": -3, "head": -24, "jaw": 0, "tail": 36, "reach": 0.14 } ] }
       }
     },
+    // Comes for the hens by night (С5, Х6); fights nobody.
+    "fox": {
+      "shape": "quadruped", "height": 0.42, "length": 0.42, "girth": 0.105, "radius": 0.28, "sizeJitter": 0.06,
+      "fur": "#e08a48", "back": "#b8602c", "belly": "#fbf2e4", "nose": "#201814", "eyes": "#ffe07a", "mouth": "#b0463c",
+      "coats": [ "#ffffff", "#f4e0d0" ],
+      "animations": {
+        "idle": { "fps": 1, "frames": [
+          { "legs": [ 0, 3, -2, 3 ], "head": 0, "tail": 40 },
+          { "legs": [ 0, 3, -2, 3 ], "head": 10, "tail": 46 } ] },
+        "walk": { "stride": 1.0, "frames": [
+          { "legs": [ 28, -26, -26, 28 ], "bend": [ 0, 8, 8, 0 ], "head": -10, "tail": 60 },
+          { "legs": [ 0, 0, 0, 0 ], "bend": [ 0, 38, 30, 0 ], "bob": 0.03, "head": -10, "tail": 66 },
+          { "legs": [ -26, 28, 28, -26 ], "bend": [ 8, 0, 0, 8 ], "head": -10, "tail": 60 },
+          { "legs": [ 0, 0, 0, 0 ], "bend": [ 38, 0, 0, 30 ], "bob": 0.03, "head": -10, "tail": 54 } ] }
+      }
+    },
     "troll": {
       "shape": "giant",
       "weapons": [ "tree", "rock" ],   // each troll carries one of them (looks only)

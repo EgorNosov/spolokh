@@ -25,6 +25,7 @@ public sealed partial class LivestockSystem
                 (young.Pen, young.Satiety, young.Health) = (home, 0.8, Math.Max(0.5, a.Health));
                 w.Livestock.Animals[young.Id] = young;
                 c.Events.Publish(new AnimalBorn(young.Id, a.Id));
+                if (def.Guards > 0 && ChildForPup(w, a.Position, young.Id) is { } child) Give(c, young, child, null);
             }
             return;
         }
@@ -45,13 +46,18 @@ public sealed partial class LivestockSystem
         var hour = w.DayPosition(seconds);
         var (rise, set) = w.Defs.SunTimes(w.YearPosition(seconds / w.Defs.Calendar.SecondsPerDay - w.Day));
         var rests = hour < rise || hour > set || rules.IndoorWeather.Contains(w.Weather.Id) || w.Season.Growth <= 0 && rules.Cold.Weather.Contains(w.Weather.Id);
+        // A hungry pig goes for the fields, a dog about with its child (Х6).
+        var field = Rooted(c, a, def, home, rests);
+        var friend = !rests && a.Owner is { } child && w.GetSettler(new Population.SettlerId(child)) is { Sheltered: false } pal && home is not null && pal.Position.DistanceTo(home.Position) <= rules.Pup.Follow && FamilyRules.IsChild(w, pal) && w.Nav.RegionOf(pal.Position) == w.Nav.RegionOf(a.Position) ? pal : null;
+        var (about, range) = field is not null ? (field.Position, 3.0) : friend is not null ? (friend.Position, 2.5) : (home?.Position ?? a.Position, rules.Yard.Range);
         var door = home is null ? a.Position : w.AccessPoint(home.Id) ?? a.Position;
-        var away = home is not null && (rests ? a.Position.DistanceTo(door) > 2.2 : a.Position.DistanceTo(home.Position) > rules.Yard.Range * 1.4);
+        var away = home is not null && (rests ? a.Position.DistanceTo(door) > 2.2 : field is not null ? !field.Footprint.Contains(a.Position) : a.Position.DistanceTo(about) > range * 1.4);
         if (a.Path is { Count: > 0 } way && home is not null && rests && way[^1].DistanceTo(door) > 2.2) (a.Path, a.Timer) = (null, 0);
         if (away) a.Timer = Math.Min(a.Timer, 1.5);
-        if (a.Path is null && a.Timer <= 0) Wander(c, a, home is null ? a.Position : rests || away ? door : home.Position, rests ? 1.8 : away ? 3 : rules.Yard.Range, rests && !away);
+        if (a.Path is null && a.Timer <= 0) Wander(c, a, home is null ? a.Position : rests || away && field is null && friend is null ? door : about, rests ? 1.8 : away && field is null && friend is null ? 3 : range, rests && !away);
 
-        Feed(c, a, def, rests);
+        if (field is not null) Root(c, a, field);
+        else Feed(c, a, def, rests);
         LayEggs(c, a, def);
 
         if (a.Path is { } path)

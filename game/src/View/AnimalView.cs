@@ -20,6 +20,8 @@ public partial class AnimalView : Node2D
     public int Beat = -1;
     public Settlement.Core.Geometry.Vec2? LastGround;
     public string Caption { get; set; } = "";
+    /// <summary>What a fox has in its teeth, lying.</summary>
+    public BeastFigure? Carried { get; set; }
     /// <summary>Its way in eighths of a circle.</summary>
     public int Facing { get; private set; } = 7;
     public BeastFigure Figure => _figure;
@@ -48,6 +50,12 @@ public partial class AnimalView : Node2D
         if (_anim < 0) return;
         PeopleSprites.Shadow(this, Vector2.Zero, _figure.Look.Radius * BeastSprites.ScaleOf(_figure), 1);
         BeastSprites.Draw(this, Vector2.Zero, _figure, _anim, _frame, Facing);
+        if (Carried is { } prey)
+        {
+            var ahead = Mathf.Tau * Facing / BeastLooks.Facings;
+            var mouth = Units.ToScreen(new Settlement.Core.Geometry.Vec2(Mathf.Cos(ahead), Mathf.Sin(ahead))) * (float)(_figure.Look.Length * 1.3 * BeastSprites.ScaleOf(_figure));
+            BeastSprites.Draw(this, mouth - new Vector2(0, FigureHeight * 0.3f), prey, prey.Look.AnimationIndex("lie"), 0, (Facing + 2) % BeastLooks.Facings);
+        }
         if (_marks is null)
         {
             if (!_selected) return;

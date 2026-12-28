@@ -22,6 +22,7 @@ public static class OxText
 
     /// <summary>"теля молодих: Оксана й Данило"; null when it is the village's.</summary>
     public static string? Owners(GameWorld w, Animal a) =>
+        HerdRules.Def(w, a).Guards > 0 ? OxRules.OwnersOf(w, a).FirstOrDefault() is { } friend ? $"Росте разом із дитиною: {friend.Name}. Удень ходить за нею слідом." : null :
         OxRules.OwnersOf(w, a).Select(s => s.Name).ToList() is { Count: > 0 } names ? "Весільний дарунок. Господарі: " + string.Join(" і ", names) : null;
 
     /// <summary>The lines of a pen: its heap and its oxen.</summary>

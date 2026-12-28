@@ -1219,7 +1219,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Herd => ExecuteHerd(c, s, step),
             StepKind.MindHerd => ExecuteMindHerd(c, s, step),
             StepKind.Mow => ExecuteMow(c, s, step),
-            StepKind.Milk or StepKind.Shear or StepKind.Slaughter or StepKind.TrainOx => ExecuteYard(c, s, step),
+            StepKind.Milk or StepKind.Shear or StepKind.Slaughter or StepKind.TrainOx or StepKind.MuckOut => ExecuteYard(c, s, step),
             StepKind.GatherHay => ExecuteGatherHay(c, s, step),
             StepKind.Fish => ExecuteFish(c, s, step),
             StepKind.Yoke => ExecuteYoke(c, s, step),

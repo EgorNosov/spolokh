@@ -80,6 +80,18 @@ public static class Advisor
         if (w.Livestock.Drover is { Phase: Settlement.Simulation.Livestock.DroverPhase.Staying } && food.Missing <= 0 && Count("pen") == 0)
             yield return new("pen", "Прийшов мандрівний пастух, а тримати худобу ніде. Поставте загін.", "Він приходить раз на рік і стоїть три дні.", "pen");
 
+        foreach (var b in w.Buildings.Where(b => w.Defs.Building(b.DefId).Herding is not null))
+            if (MurrainRules.SickIn(w, b.Id) > 0 && !w.GetState(b.Id)!.CullSick)
+            {
+                yield return new("murrain", $"У загоні мор, хворих: {MurrainRules.SickIn(w, b.Id)}. Вирішіть, чи забивати їх.", "Кнопка є в панелі загону. Хвора заражає інших, але може й одужати; з забитої лишиться тільки шкура.", null);
+                break;
+            }
+            else if (MurrainRules.IsCrowded(w, b.Id) && MurrainRules.IsDirty(w, b.Id))
+            {
+                yield return new("pen-dirty", "У загоні тісно й брудно: так починається мор.", "Лишіть менше голів, поставте ще загін і дайте пастухові час вигребти гній.", "pen");
+                break;
+            }
+
         if (Oxen(w) is { } oxen) yield return oxen;
         if (YardRules.All(w).Any(a => a.Satiety < 0.1)) yield return new("yard", "Свині й кури голодують: у дворах бракує решток, а зайвого зерна немає.", "Вони їдять те, що лишають люди. Восени зайвих заріжуть, а взимку стане в пригоді запас зерна.", null);
         if (w.StockTotal("tallow") >= 6 && Count("chandler") == 0 && w.Buildings.Any(b => NightWorkRules.IsOn(w, b.Id)))

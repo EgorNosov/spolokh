@@ -21,7 +21,7 @@ public sealed partial class SettlerSystem
             return;
         }
         var thief = w.EnemyCount == 0 ? null : w.Enemies
-            .Where(e => WatchRules.IsThief(w, e) && !WatchRules.IsUnseen(w, e) && !(e.Leaving && e.LootAmount == 0) && e.Position.DistanceTo(s.Position) <= rules.Chase
+            .Where(e => WatchRules.IsThief(w, e) && !WatchRules.IsUnseen(w, e) && !(e.Leaving && !e.Laden) && e.Position.DistanceTo(s.Position) <= rules.Chase
                 && w.Nav.RegionOf(e.Position) == w.Nav.RegionOf(s.Position))
             .OrderBy(e => e.Position.DistanceTo(s.Position)).ThenBy(e => e.Id).FirstOrDefault();
         if (thief is not null && thief.Position.DistanceTo(s.Position) > 1)

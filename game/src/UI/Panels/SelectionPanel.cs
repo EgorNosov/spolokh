@@ -92,6 +92,8 @@ public sealed partial class SelectionPanel : HudPanel
         _keep = new GridContainer { Columns = 4, Name = "Keep", Visible = false };
         _keep.AddThemeConstantOverride("h_separation", 6);
         info.AddChild(_keep);
+        AddButton(info, "cull_sick", "Забивати хворих", () => Labour((id, s) => new SetCullSickCommand(id, !s.CullSick)),
+            "Пастух одразу заб'є хворих на мор, щоб не заразились інші. М'ясо хворої не їдять, лишається тільки шкура").ToggleMode = true;
         AddButton(info, "train_ox", "Привчити вола", () =>
         {
             if (Tools.Selected is { } pen && OxRules.Candidate(World, pen, World.Livestock.Day) is { } bull) { Sim.Enqueue(new TrainOxCommand(bull.Id)); RequestRefresh(); }
@@ -345,7 +347,7 @@ public sealed partial class SelectionPanel : HudPanel
     {
         Show(info);
         ShowButtons(move: false, demolish: false, labour: false);
-        _keep.Visible = Buttons["train_ox"].Visible = false;
+        _keep.Visible = Buttons["train_ox"].Visible = Buttons["cull_sick"].Visible = false;
         Buttons["upgrade"].Visible = false;
         Buttons["crop_next"].Visible = false;
         Buttons["field_rest"].Visible = false;
@@ -370,6 +372,8 @@ public sealed partial class SelectionPanel : HudPanel
         ShowButtons(move: state.Site is not null, demolish: true, labour: state.Site is null && w.WorkersOf(id) > 0);
         _keep.Visible = def.Herding is not null && state.Site is null;
         if (_keep.Visible) foreach (var (kind, value) in _keepValues) value.Text = state.Keep.TryGetValue(kind, out var keep) ? keep.ToString() : "усіх";
+        Buttons["cull_sick"].Visible = _keep.Visible && (state.CullSick || MurrainRules.SickIn(w, id) > 0);
+        Buttons["cull_sick"].SetPressedNoSignal(state.CullSick);
         var bull = _keep.Visible ? OxRules.Candidate(w, id, w.Livestock.Day) : null;
         Buttons["train_ox"].Visible = bull is not null;
         if (bull is not null)
