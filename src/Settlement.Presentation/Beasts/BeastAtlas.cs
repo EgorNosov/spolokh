@@ -78,6 +78,8 @@ public sealed class BeastAtlas
                 {
                     BeastShape.Giant => BeastShapes.Giant(r, beast, pose, facing, variant),
                     BeastShape.Cow or BeastShape.Sheep => BeastShapes.Grazer(r, beast, pose, facing, variant == 1),
+                    BeastShape.Pig => BeastShapes.Pig(r, beast, pose, facing, variant == 1),
+                    BeastShape.Hen => BeastShapes.Hen(r, beast, pose, facing, variant == 1),
                     _ => BeastShapes.Quadruped(r, beast, pose, facing),
                 };
                 var body = r.Resolve();

@@ -14,6 +14,7 @@ public static class OxText
     public static string? Of(GameWorld w, Animal a)
     {
         if (!a.Ox) return null;
+        if (a.Retired) return "Старий віл на спочинку: відробив своє. Не працює, і під ніж його не дають.";
         if (!OxRules.IsReady(a)) return $"Привчається до ярма: {a.Trained * 100:0}%. Урок раз на день, ще ≈{Math.Ceiling((1 - a.Trained) * w.Defs.Livestock.Oxen.TrainDays - 1e-6):0} дн.";
         if (OxRules.MateOf(w, a) is not { } mate) return a.Pen is null ? "Привчений до ярма." : "Привчений до ярма. Потрібна пара: ще один віл у цьому загоні.";
         return $"У парі з волом {mate.Name}. Звикли одне до одного на {a.Bond * 100:0}%: орють у {OxRules.PloughPace(w, a.Bond):0.0} раза швидше, ніж сіяти руками.";
@@ -32,7 +33,8 @@ public static class OxText
         var pairs = OxRules.Pairs(w).Where(p => p.A.Pen == pen).ToList();
         text.Append($"\nВолів: {oxen.Count}");
         if (pairs.Count > 0) text.Append(", у парах: " + string.Join(", ", pairs.Select(p => $"{p.A.Name} і {p.B.Name} (звикли на {p.A.Bond * 100:0}%)")));
-        if (oxen.Count(a => !OxRules.IsReady(a)) is > 0 and var pupils) text.Append($", привчаються: {pupils}");
+        if (oxen.Count(a => !a.Retired && !OxRules.IsReady(a)) is > 0 and var pupils) text.Append($", привчаються: {pupils}");
+        if (oxen.Count(a => a.Retired) is > 0 and var old) text.Append($", на спочинку: {old}");
         return text.ToString();
     }
 
@@ -55,6 +57,6 @@ public static class OxText
     public static string Road(DefDatabase defs, RoadDef road)
     {
         var price = road.Cost.Count == 0 ? "нічого не коштує" : "на 10 м: " + string.Join(", ", road.Cost.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{defs.Resource(kv.Key).Name.ToLowerInvariant()} {kv.Value * 10:0.#}"));
-        return $"{road.Name}: ходять у {road.SpeedMultiplier:0.##} раза швидше, {price}. " + (road.Paved ? "Віз не грузне після дощу. Можна класти поверх ґрунтової." : "Після дощу розкисає, і віз грузне.");
+        return $"{road.Name}: ходять у {road.SpeedMultiplier:0.##} раза швидше, {price}. " + (road.Paved ? "Віз не грузне після дощу. Можна класти поверх ґрунтової. Камінь носять і викладають люди без роботи; доки не скінчать, це звичайна ґрунтова дорога." : "Після дощу розкисає, і віз грузне.");
     }
 }

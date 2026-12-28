@@ -67,7 +67,7 @@ public sealed class BuildingState
     public Stockpile? Storage { get; set; }
     /// <summary>Recipe inputs brought by workers (production buildings).</summary>
     public Stockpile? Input { get; set; }
-    /// <summary>Products waiting to be carried to storage (production buildings).</summary>
+    /// <summary>Products waiting to be carried to storage (production buildings, pens, and houses with a yard).</summary>
     public Stockpile? Output { get; set; }
     public List<SettlerId> Workers { get; } = [];
     public List<SettlerId> Residents { get; } = [];
@@ -89,6 +89,8 @@ public sealed class BuildingState
     public long HearthUntil { get; set; }
     /// <summary>Tick until which the night shift has light (С4).</summary>
     public long LightUntil { get; set; }
+    /// <summary>It is the light of candles, not of an open fire (Х5).</summary>
+    public bool Candlelight { get; set; }
     /// <summary>Soldiers inside a tower.</summary>
     public List<SettlerId> Garrison { get; } = [];
     public double DefenseCooldown { get; set; }
@@ -111,6 +113,8 @@ public sealed class BuildingState
     public SortedDictionary<string, int> Keep { get; } = new(StringComparer.Ordinal);
     /// <summary>A pen: units of dung in its heap (С5).</summary>
     public double Dung { get; set; }
+    /// <summary>A house: what its people have left for the animals of the yard (С5).</summary>
+    public double Scraps { get; set; }
     /// <summary>Its workers plant a new forest where they felled the last tree of a cell (Ф4).</summary>
     public bool Replant { get; set; }
     /// <summary>Whether and how urgently the building is repaired (stage R9c).</summary>

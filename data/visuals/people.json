@@ -235,7 +235,7 @@
     "default": "sack",
     "wood": "log", "stone": "stone", "berries": "basket", "meat": "sack", "dried_berries": "sack", "grain": "sack", "flour": "flour_sack", "bread": "bread",
     "firewood": "firewood", "flax": "flax", "hay": "hay", "clothes": "cloth_bundle", "iron_ore": "ore", "iron": "iron",
-    "fish": "basket", "smoked": "sack", "milk": "milk_pail", "cheese": "cheese", "wool": "wool", "hides": "hides", "salt": "flour_sack", "warm_clothes": "cloth_bundle",
+    "fish": "basket", "smoked": "sack", "milk": "milk_pail", "cheese": "cheese", "wool": "wool", "hides": "hides", "salt": "flour_sack", "eggs": "basket", "tallow": "milk_pail", "candles": "crate", "warm_clothes": "cloth_bundle",
     "tools": "crate", "weapons": "crate", "bows": "crate", "armor": "crate", "spears": "crate", "coins": "coins"
   },
 

@@ -216,7 +216,7 @@ public sealed partial class SelectionPanel : HudPanel
     {
         ClearButtons(_keep, "keep:");
         _keepValues.Clear();
-        foreach (var kind in Defs.Livestock.Kinds)
+        foreach (var kind in Defs.Livestock.Herded)
         {
             _keepValues[kind.Id] = Stepper(_keep, $"Лишити на зиму {kind.Many}", $"keep:{kind.Id}:down", $"keep:{kind.Id}:up", d => (id, s) => new SetHerdKeepCommand(id, kind.Id, NextKeep(id, s, kind.Id, d)));
             foreach (var end in new[] { "down", "up" }) Buttons[$"keep:{kind.Id}:{end}"].TooltipText = "Скільки голів лишити. Зайвих заріжуть восени на м'ясо й шкури; найкращого самця й дійних бережуть до останнього";

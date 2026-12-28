@@ -519,6 +519,18 @@
       { "at": [0, 0, 0], "size": [0.44, 0.36, 0.07], "material": "leather" },
       { "at": [0.01, 0, 0.07], "size": [0.4, 0.34, 0.07], "material": "wood_dark" },
       { "at": [-0.01, 0, 0.14], "size": [0.42, 0.34, 0.07], "material": "leather" } ] },
+    "eggs": { "size": [0.48, 0.4], "solids": [
+      { "at": [0, 0, 0], "size": [0.36, 0.32, 0.14], "top": 1.2, "round": true, "material": "hay" },
+      { "at": [-0.08, 0.03, 0.14], "size": [0.13, 0.12, 0.09], "top": 0.4, "round": true, "material": "linen" },
+      { "at": [0.07, -0.04, 0.14], "size": [0.13, 0.12, 0.09], "top": 0.4, "round": true, "material": "linen" } ] },
+    "tallow": { "size": [0.48, 0.4], "solids": [
+      { "at": [0, 0, 0], "size": [0.32, 0.32, 0.24], "round": true, "material": "wood_dark" },
+      { "at": [0, 0, 0.24], "size": [0.28, 0.28, 0.06], "top": 0.7, "round": true, "material": "linen" } ] },
+    "candles": { "size": [0.48, 0.4], "solids": [
+      { "at": [0, 0, 0], "size": [0.42, 0.3, 0.08], "material": "wood" },
+      { "at": [-0.13, 0, 0.08], "size": [0.07, 0.07, 0.26], "round": true, "material": "linen" },
+      { "at": [0, 0, 0.08], "size": [0.07, 0.07, 0.3], "round": true, "material": "linen" },
+      { "at": [0.13, 0, 0.08], "size": [0.07, 0.07, 0.24], "round": true, "material": "linen" } ] },
     "salt": { "size": [0.48, 0.4], "solids": [
       { "at": [0, 0, 0], "size": [0.36, 0.3, 0.2], "top": 0.9, "material": "sack" },
       { "at": [0, 0, 0.2], "size": [0.3, 0.26, 0.14], "top": 0.15, "round": true, "material": "linen" } ] },
@@ -792,6 +804,11 @@
       { "item": "goods_shelf", "goods": "output" },
       { "item": "low_pallet", "at": "near", "goods": "input" },
       { "item": "barrel", "at": "near" } ] },
+    "chandler": { "floor": "floor_boards", "furniture": [
+      { "item": "hearth", "at": "hearth" },
+      { "item": "goods_shelf", "goods": "output" },
+      { "item": "low_pallet", "at": "near", "goods": "input" },
+      { "item": "stool", "at": "near", "per": "worker" } ] },
     "dairy": { "floor": "floor_boards", "furniture": [
       { "item": "low_pallet", "at": "near", "goods": "output" },
       { "item": "low_pallet", "at": "near", "goods": "input" },

@@ -8,7 +8,7 @@ namespace Settlement.Presentation.Sound;
 public static class SoundSynth
 {
     public const int Rate = 22050;
-    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell", "song"];
+    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell", "song", "creak", "bark"];
 
     /// <summary>Mono samples −1..1.</summary>
     public static float[] Make(string name) => name switch
@@ -20,6 +20,8 @@ public static class SoundSynth
         "rooster" => Rooster(),
         "cowbell" => Cowbell(),
         "song" => Song(),
+        "creak" => Creak(),
+        "bark" => Bark(),
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "no such synth"),
     };
 
@@ -124,6 +126,66 @@ public static class SoundSynth
             }
         }
         return Finish(x, 0.6);
+    }
+
+    /// <summary>A wooden axle in dry hubs: at every turn of the wheels it sticks and slips, a groan that climbs and a shorter answer, over the rumble of the rims.</summary>
+    private static float[] Creak()
+    {
+        const double turn = 2.1;
+        const int turns = 3;
+        return Loop(turn * turns, (n, extra) =>
+        {
+            var dice = new Dice(53);
+            var x = new double[n + extra];
+            var (wood, box, rim) = (new Resonator(), new Resonator(), new Resonator());
+            var phase = 0.0;
+            for (var i = 0; i < x.Length; i++)
+            {
+                var t = (double)(i % n) / Rate;
+                var k = (int)(t / turn);
+                var u = t / turn - k;
+                // Each turn a little different: when it groans and how high.
+                var (tone, loud) = Groan(u, 0.06 + 0.03 * k, 0.42, 58 + 7 * (k * 2 % 3), 1) is { Loud: > 0 } first ? first : Groan(u, 0.6 - 0.03 * k, 0.24, 84 - 6 * k, 0.6);
+                phase += tone / Rate;
+                // Stick and slip: a train of sharp jerks, never quite even.
+                var jerk = loud <= 0 ? 0 : loud * (Math.Pow(1 - phase % 1, 6) - 0.14) * (1 + 0.3 * dice.Next());
+                var ground = dice.Next();
+                x[i] = 0.9 * wood.Pass(jerk, 760 + 5 * tone, 7) + 0.7 * box.Pass(jerk, 1480, 6) + 0.10 * rim.Pass(ground, 150, 1.5) * (0.7 + 0.3 * Math.Sin(Math.Tau * 4 * u));
+            }
+            return x;
+        }, 0.5);
+
+        static (double Tone, double Loud) Groan(double u, double from, double length, double tone, double loud)
+        {
+            var s = (u - from) / length;
+            return s is <= 0 or >= 1 ? (tone, 0) : (tone * (1 + 0.55 * Math.Sin(s * Math.PI * 0.6)), loud * Math.Pow(Math.Sin(s * Math.PI), 0.7));
+        }
+    }
+
+    /// <summary>«Гав, гав-гав»: short hoarse shouts from a deep chest.</summary>
+    private static float[] Bark()
+    {
+        var x = new double[(int)(Rate * 1.25)];
+        var dice = new Dice(67);
+        var (chest, muzzle) = (new Resonator(), new Resonator());
+        var (phase, rough) = (0.0, 0.0);
+        foreach (var (at, length, tone, loud) in new[] { (0.02, 0.17, 330.0, 1.0), (0.46, 0.13, 360.0, 0.85), (0.68, 0.18, 320.0, 1.0) })
+        {
+            var n = (int)(length * Rate);
+            for (var i = 0; i < n; i++)
+            {
+                var u = (double)i / n;
+                rough += 0.2 * (dice.Next() - rough);
+                var pitch = tone * (0.75 + 0.6 * Math.Sin(Math.PI * Math.Pow(u, 0.6))) * (1 + 0.25 * rough);
+                phase += pitch / Rate;
+                double voice = 0;
+                for (var h = 1; h <= 10; h++) voice += Math.Sin(Math.Tau * h * phase) / Math.Pow(h, 0.6);
+                voice += 0.9 * dice.Next();
+                var swell = Math.Min(1, u / 0.06) * Math.Pow(1 - u, 0.8);
+                x[(int)(at * Rate) + i] += loud * swell * (0.3 * voice + 0.7 * chest.Pass(voice, 620, 2.5) + 0.5 * muzzle.Pass(voice, 1350, 3));
+            }
+        }
+        return Finish(x, 0.75);
     }
 
     /// <summary>A slow song without words, hummed by the fire: women lead, men join on the second line, an octave and a third below.</summary>

@@ -81,7 +81,7 @@ public static partial class Snapshot
             Fish = new WildlifeData { Columns = w.Fish.Columns, Stock = [.. w.Fish.Stock], Room = [.. w.Fish.Room], Day = w.Fish.Day },
             Livestock = CaptureLivestock(w.Livestock),
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
-            Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End }).ToList(),
+            Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End, Laid = w.GetRoadWork(r.Id)?.Laid }).ToList(),
             Ruins = w.Ruins.Select(r => new RuinData
             {
                 Id = r.Id.Value, Def = r.DefId, Level = r.Level, Position = r.Position, Rotation = r.Rotation,
@@ -233,7 +233,7 @@ public static partial class Snapshot
         AutoLimit = s.AutoLimit,
         Dung = s.Dung,
         Keep = s.Keep.Count > 0 ? new(s.Keep) : null,
-        Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil,
+        Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps,
         RepairPriority = s.RepairPriority,
     };
 
@@ -447,7 +447,7 @@ public static partial class Snapshot
                 Paused = b.Paused,
                 StockLimit = b.StockLimit,
                 AutoLimit = b.AutoLimit,
-                Replant = b.Replant, NightShift = b.NightShift, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil,
+                Replant = b.Replant, NightShift = b.NightShift, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil, Candlelight = b.Candlelight, Scraps = b.Scraps is >= 0 and < 1e6 ? b.Scraps : throw new InvalidDataException("Scraps out of range."),
                 RepairPriority = Enum.IsDefined(b.RepairPriority) ? b.RepairPriority : throw new InvalidDataException("Repair priority out of range."),
             };
             // Saved when storehouses were smaller: as big as the rules say now. Never smaller than saved (creative mode).
@@ -463,7 +463,7 @@ public static partial class Snapshot
             foreach (var (kind, keep) in b.Keep ?? []) if (keep >= 0) state.Keep[kind] = keep;
             w.RestoreBuilding(b.Def, new BuildingId(b.Id), b.Position, b.Rotation, state);
         }
-        foreach (var r in d.Roads) w.RestoreRoad(r.Def, new RoadId(r.Id), r.Start, r.End);
+        foreach (var r in d.Roads) w.RestoreRoad(r.Def, new RoadId(r.Id), r.Start, r.End, r.Laid);
         foreach (var r in d.Ruins ?? [])
         {
             var def = w.Defs.Building(r.Def); // unknown building → KeyNotFoundException → DataMismatch

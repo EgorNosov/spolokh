@@ -32,6 +32,34 @@ public sealed record LivestockSettings
     public OxenSettings Oxen { get; init; } = new();
     public CartSettings Cart { get; init; } = new();
     public DowrySettings Dowry { get; init; } = new();
+    public YardSettings Yard { get; init; } = new();
+
+    /// <summary>The kinds that live in pens, and those that live about the houses (Х5).</summary>
+    public IEnumerable<AnimalDef> Herded => Kinds.Where(k => k.Yard == 0);
+    public IEnumerable<AnimalDef> Yarded => Kinds.Where(k => k.Yard > 0);
+}
+
+/// <summary>Pigs, hens and dogs about the houses live on what people leave (Х5).</summary>
+public sealed record YardSettings
+{
+    /// <summary>Scraps a meal leaves at home for every unit of the food need, and food gone bad in the stores for every unit it was worth.</summary>
+    public double Scraps { get; init; }
+    public double Spoilt { get; init; }
+    /// <summary>How many scraps a yard keeps.</summary>
+    public double Holds { get; init; } = 1;
+    /// <summary>Metres from the middle of the house they wander.</summary>
+    public double Range { get; init; } = 7;
+    /// <summary>Units of eggs, meat and the like that wait at a house to be carried off.</summary>
+    public int Larder { get; init; } = 1;
+    /// <summary>What hungry ones are given: worth so many scraps a unit, and only what is left over so much a person.</summary>
+    public string Grain { get; init; } = "";
+    public double GrainWorth { get; init; }
+    public double GrainKept { get; init; }
+    public string Eggs { get; init; } = "";
+    /// <summary>Share of the usual eggs in winter.</summary>
+    public double WinterEggs { get; init; }
+    /// <summary>So many units are worth a walk to the stores.</summary>
+    public int Carry { get; init; } = 1;
 }
 
 /// <summary>What the herd leaves in its pen gives the fields their strength back (Х4).</summary>
@@ -67,6 +95,8 @@ public sealed record OxenSettings
     public double Satiety { get; init; }
     /// <summary>Seconds without work until they are let go.</summary>
     public double Idle { get; init; } = 1;
+    /// <summary>The share of its life after which an ox has earned its rest: it works no more and nobody slaughters it.</summary>
+    public double Retire { get; init; } = 1;
 }
 
 public sealed record CartSettings
@@ -196,6 +226,7 @@ public sealed record SlaughterSettings
 {
     public string Meat { get; init; } = "";
     public string Hides { get; init; } = "";
+    public string Tallow { get; init; } = "";
     /// <summary>When the heads over the number to keep are slaughtered.</summary>
     public List<string> Seasons { get; init; } = [];
     public double Time { get; init; }
@@ -231,6 +262,24 @@ public sealed record AnimalDef
     /// <summary>What a grown one gives when slaughtered.</summary>
     public int Meat { get; init; }
     public int Hides { get; init; }
+    public int Tallow { get; init; }
+    // ----- About the houses (Х5) -----
+    /// <summary>How many of them one house keeps; 0 = the kind lives in pens. Such a kind eats "eats" scraps a day.</summary>
+    public int Yard { get; init; }
+    /// <summary>One for every so many houses at most; 0 = as many as the houses hold.</summary>
+    public int EveryHomes { get; init; }
+    /// <summary>By season: the share of its food it finds by itself.</summary>
+    public Dictionary<string, double> Forage { get; init; } = [];
+    /// <summary>Most young at a time.</summary>
+    public int Litter { get; init; } = 1;
+    /// <summary>[males, females] the village keeps over the winter; the other grown ones are slaughtered. Empty = nobody slaughters them.</summary>
+    public int[] Breeders { get; init; } = [];
+    /// <summary>Eggs a day of a well-fed hen.</summary>
+    public double Eggs { get; init; }
+    /// <summary>By night it hears strangers from so far, metres; 0 = it does not care.</summary>
+    public double Guards { get; init; }
+    /// <summary>The house grieves for it.</summary>
+    public bool Mourned { get; init; }
     /// <summary>Names; empty = nobody names them.</summary>
     public List<string> Names { get; init; } = [];
     public List<string> MaleNames { get; init; } = [];

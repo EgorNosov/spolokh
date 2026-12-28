@@ -115,4 +115,14 @@ public class RoadNetworkShapeTests
         var ex = Assert.Throws<InvalidDataException>(() => RoadLook.Parse(json));
         Assert.Contains(message, ex.Message);
     }
+
+    [Fact]
+    public void AnUnfinishedRoadIsCobbledFromItsStartBySteps()
+    {
+        var (a, b) = (new Vec2(0, 0), new Vec2(40, 0));
+        Assert.Null(RoadPaving.Laid(a, b, 3, 0.1));
+        var half = RoadPaving.Laid(a, b, 3, 0.55)!.Value;
+        Assert.True(half.Contains(new Vec2(19, 0)) && !half.Contains(new Vec2(21, 0)));
+        Assert.True(RoadPaving.Laid(a, b, 3, 1)!.Value.Contains(new Vec2(39, 0)));
+    }
 }

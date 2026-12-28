@@ -114,6 +114,72 @@
           { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": 0, "bob": -0.4 },
           { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": -8, "bob": -0.405 } ] }
       }
+    },
+    "pig": {
+      "shape": "pig", "height": 0.68, "length": 0.62, "girth": 0.26, "radius": 0.48, "sizeJitter": 0.06,
+      "fur": "#ecd0c4", "back": "#d8b4a8", "belly": "#f4ded4", "nose": "#d08a80", "eyes": "#2a1f1c", "mouth": "#f0e6d2",
+      "coats": [ "#f4d8cc", "#e8c4b4", "#a88874", "#f0dcd0", "#8a7468" ],
+      "animations": {
+        "idle": { "fps": 0.6, "frames": [
+          { "legs": [ 0, 3, -2, 3 ], "head": 0 },
+          { "legs": [ 0, 3, -2, 3 ], "head": 8 } ] },
+        "walk": { "stride": 0.8, "frames": [
+          { "legs": [ 22, -20, -20, 22 ], "bend": [ 0, 8, 4, 0 ], "head": -4 },
+          { "legs": [ 6, -4, -4, 8 ], "bend": [ 0, 34, 0, 30 ], "head": -8, "bob": 0.015 },
+          { "legs": [ -20, 22, 22, -20 ], "bend": [ 8, 0, 0, 4 ], "head": -4 },
+          { "legs": [ -4, 6, 8, -4 ], "bend": [ 34, 0, 30, 0 ], "head": -8, "bob": 0.015 } ] },
+        "graze": { "fps": 1.6, "frames": [
+          { "legs": [ 8, -4, -2, 4 ], "head": -34 },
+          { "legs": [ 8, -4, -2, 4 ], "head": -26 } ] },
+        "lie": { "fps": 0.3, "frames": [
+          { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": -8, "bob": -0.3 },
+          { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": -12, "bob": -0.305 } ] }
+      }
+    },
+    "hen": {
+      // Two legs: the first two numbers. mouth = beak and feet, nose = comb and wattles.
+      "shape": "hen", "height": 0.4, "length": 0.24, "girth": 0.13, "radius": 0.2, "sizeJitter": 0.08,
+      "fur": "#e8dccb", "back": "#c4b29c", "belly": "#f8f2e6", "nose": "#d8362a", "eyes": "#1e1812", "mouth": "#e8a83a",
+      "coats": [ "#f6efe2", "#c8783e", "#a85c30", "#e2b070", "#7a6a60" ],
+      "animations": {
+        "idle": { "fps": 1.4, "frames": [
+          { "legs": [ 0, 0, 0, 0 ], "head": 0 },
+          { "legs": [ 0, 0, 0, 0 ], "head": 6, "reach": 0.05 } ] },
+        "walk": { "stride": 0.34, "frames": [
+          { "legs": [ 30, -30, 0, 0 ], "reach": 0.08 },
+          { "legs": [ 0, 0, 0, 0 ], "bend": [ 0, 60, 0, 0 ], "bob": 0.03 },
+          { "legs": [ -30, 30, 0, 0 ], "reach": 0.08 },
+          { "legs": [ 0, 0, 0, 0 ], "bend": [ 60, 0, 0, 0 ], "bob": 0.03 } ] },
+        "graze": { "fps": 3, "frames": [
+          { "legs": [ 0, 6, 0, 0 ], "head": -95, "pitch": -28 },
+          { "legs": [ 0, 6, 0, 0 ], "head": -80, "pitch": -20 },
+          { "legs": [ 0, 6, 0, 0 ], "head": -95, "pitch": -28 },
+          { "legs": [ 0, 6, 0, 0 ], "head": -10 } ] },
+        "lie": { "fps": 0.4, "frames": [
+          { "legs": [ 70, 70, 0, 0 ], "bend": [ 140, 140, 0, 0 ], "head": -10, "bob": -0.26 },
+          { "legs": [ 70, 70, 0, 0 ], "bend": [ 140, 140, 0, 0 ], "head": -4, "bob": -0.26 } ] }
+      }
+    },
+    "dog": {
+      "shape": "dog", "height": 0.58, "length": 0.46, "girth": 0.14, "radius": 0.34, "sizeJitter": 0.1,
+      "fur": "#d8d0c4", "back": "#a89c8c", "belly": "#f6f0e4", "nose": "#201c1a", "eyes": "#1c1612", "mouth": "#b8544a",
+      "coats": [ "#c89058", "#8a7868", "#f0e8dc", "#6a5a50", "#d8b484" ],
+      "animations": {
+        "idle": { "fps": 2.4, "frames": [
+          { "legs": [ 0, 3, -2, 3 ], "head": 10, "tail": 115 },
+          { "legs": [ 0, 3, -2, 3 ], "head": 12, "tail": 135 } ] },
+        "walk": { "stride": 0.95, "frames": [
+          { "legs": [ 26, -24, -24, 26 ], "bend": [ 0, 8, 8, 0 ], "tail": 120 },
+          { "legs": [ 0, 0, 0, 0 ], "bend": [ 0, 38, 30, 0 ], "bob": 0.03, "tail": 128 },
+          { "legs": [ -24, 26, 26, -24 ], "bend": [ 8, 0, 0, 8 ], "tail": 120 },
+          { "legs": [ 0, 0, 0, 0 ], "bend": [ 38, 0, 0, 30 ], "bob": 0.03, "tail": 112 } ] },
+        "graze": { "fps": 1.2, "frames": [
+          { "legs": [ 8, -4, -2, 4 ], "head": -62, "tail": 100 },
+          { "legs": [ 8, -4, -2, 4 ], "head": -56, "tail": 118 } ] },
+        "lie": { "fps": 0.3, "frames": [
+          { "legs": [ 84, 80, 78, 82 ], "bend": [ 0, 0, 100, 100 ], "head": -6, "tail": 40, "bob": -0.52 },
+          { "legs": [ 84, 80, 78, 82 ], "bend": [ 0, 0, 100, 100 ], "head": -12, "tail": 34, "bob": -0.525 } ] }
+      }
     }
   }
 }

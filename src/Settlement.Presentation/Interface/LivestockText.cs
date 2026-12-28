@@ -25,9 +25,9 @@ public static class LivestockText
         return days < year ? $"{days} дн." : AgeWords.Years(days / year);
     }
 
-    public static string Doing(GameWorld w, Animal a) => a.Pen is null && w.Livestock.Animals.ContainsKey(a.Id) ? "загубилась, шукає загін" : a.Activity switch
+    public static string Doing(GameWorld w, Animal a) => a.Pen is null && w.Livestock.Animals.ContainsKey(a.Id) ? YardRules.IsYard(w, a) ? "лишилось без двору" : "загубилась, шукає загін" : a.Activity switch
     {
-        AnimalActivity.Grazing => "пасеться",
+        AnimalActivity.Grazing => YardRules.IsYard(w, a) ? "порпається у дворі" : "пасеться",
         AnimalActivity.Walking => "іде",
         AnimalActivity.Lying => "лежить",
         _ => "стоїть",
@@ -47,7 +47,9 @@ public static class LivestockText
         if (HerdGoods.InMilk(w, a, now)) text.AppendLine($"Дійна: молоко ще ≈{Math.Ceiling(a.MilkUntil - now):0} дн., у вимені {a.Milk:0.#}");
         else if (a.Sex == Sex.Female && HerdRules.Def(w, a).Milk > 0 && HerdRules.IsAdult(w, a, now)) text.AppendLine("Молока немає: буде після отелення.");
         if (HerdRules.Def(w, a).Wool > 0) text.AppendLine(HerdGoods.IsShorn(w, a) ? $"Вовна відросла на {a.Fleece * 100:0}%" : "Вовна відросла: стрижуть навесні й восени.");
-        if (HerdGoods.Yield(w, a, now) is var (meat, hides)) text.AppendLine($"Під ніж: м'ясо {meat}, шкури {hides}");
+        if (HerdGoods.Yield(w, a, now) is var (meat, hides, tallow) && meat + hides > 0 && !a.Retired)
+            text.AppendLine($"Під ніж: м'ясо {meat}, шкури {hides}" + (tallow > 0 ? $", лій {tallow}" : ""));
+        if (YardRules.IsYard(w, a) && YardText.Animal(w, a, now) is { Length: > 0 } yard) text.AppendLine(yard);
         if (a.Pen is { } home && HerdGoods.Surplus(w, home, now).Contains(a)) text.AppendLine(HerdGoods.IsSlaughterTime(w) ? "Зайва: скоро заріжуть." : "Зайва: заріжуть восени.");
         if (a.Satiety <= 0.05) text.AppendLine("Голодує!");
         return text.ToString().TrimEnd();
@@ -72,9 +74,9 @@ public static class LivestockText
     {
         var text = new StringBuilder();
         var herd = HerdRules.HerdOf(w, pen.Id).ToList();
-        text.AppendLine($"Місць зайнято: {HerdRules.PlacesTaken(w, pen.Id):0.#} з {w.PlacesOf(pen.Id):0.#} ({string.Join(", ", w.Defs.Livestock.Kinds.Select(k => $"{k.Name.ToLowerInvariant()} — {k.Room:0.#}"))})");
+        text.AppendLine($"Місць зайнято: {HerdRules.PlacesTaken(w, pen.Id):0.#} з {w.PlacesOf(pen.Id):0.#} ({string.Join(", ", w.Defs.Livestock.Herded.Select(k => $"{k.Name.ToLowerInvariant()} — {k.Room:0.#}"))})");
         if (herd.Count == 0) text.AppendLine("Порожньо. Худобу щоліта продає мандрівний пастух.");
-        foreach (var kind in w.Defs.Livestock.Kinds)
+        foreach (var kind in w.Defs.Livestock.Herded)
         {
             var own = herd.Where(a => a.Kind == kind.Id).ToList();
             if (own.Count == 0) continue;

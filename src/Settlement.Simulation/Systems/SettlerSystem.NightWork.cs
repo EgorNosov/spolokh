@@ -31,16 +31,16 @@ public sealed partial class SettlerSystem
             Wait(c, s, SettlerActivity.Waiting);
             return true;
         }
-        var rules = NightWorkRules.Settings(w);
+        var (light, amount) = NightWorkRules.Light(w);
         if (NightWorkRules.MayBurn(w) && ReachableAccess(w, s, shop.Id) is { } door
             && w.StoragesByDistance(shop.Position).Select(x => (x.Building, x.Storage, Access: ReachableAccess(w, s, x.Building.Id)))
-                .FirstOrDefault(x => x.Access is not null && x.Storage.Available(rules.Fuel) >= rules.Wood) is { Access: { } access } store)
+                .FirstOrDefault(x => x.Access is not null && x.Storage.Available(light) >= amount) is { Access: { } access } store)
         {
             if (state.Status == WorkStatus.NoLight) state.Status = WorkStatus.Ok;
-            store.Storage.ReserveOut(rules.Fuel, rules.Wood);
-            s.Reservations.Add(new Reservation(ReservationKind.StorageOut) { Building = store.Building.Id, Resource = rules.Fuel, Amount = rules.Wood });
+            store.Storage.ReserveOut(light, amount);
+            s.Reservations.Add(new Reservation(ReservationKind.StorageOut) { Building = store.Building.Id, Resource = light, Amount = amount });
             s.Plan.Add(Move(access, SettlerActivity.GettingSupplies));
-            s.Plan.Add(new TaskStep(StepKind.PickUp) { Building = store.Building.Id, Resource = rules.Fuel, Amount = rules.Wood, Activity = SettlerActivity.GettingSupplies });
+            s.Plan.Add(new TaskStep(StepKind.PickUp) { Building = store.Building.Id, Resource = light, Amount = amount, Activity = SettlerActivity.GettingSupplies });
             s.Plan.Add(Move(door, SettlerActivity.GoingToWork));
             s.Plan.Add(new TaskStep(StepKind.LightUp) { Building = shop.Id, Duration = w.Defs.Population.ConsumeTime, Activity = SettlerActivity.LightingUp });
             return true;
@@ -58,6 +58,7 @@ public sealed partial class SettlerSystem
         s.Timer -= c.Dt;
         if (s.Timer > 1e-9) return false;
         w.Stats.Consumed(s.CargoResource!, s.CargoAmount);
+        state.Candlelight = s.CargoResource == NightWorkRules.Settings(w).Candles.Resource;
         DropCargo(s, s.CargoAmount);
         state.LightUntil = c.Tick + (long)Math.Round(NightWorkRules.Settings(w).LightDays * w.Defs.Calendar.SecondsPerDay / c.Dt);
         return Advance(s);

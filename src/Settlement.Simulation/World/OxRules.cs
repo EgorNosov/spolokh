@@ -17,7 +17,10 @@ public static class OxRules
     // ----- One ox -----
 
     /// <summary>It has learnt to go in the yoke.</summary>
-    public static bool IsReady(Animal a) => a is { Ox: true, Trained: >= 1 - 1e-9 };
+    public static bool IsReady(Animal a) => a is { Ox: true, Retired: false, Trained: >= 1 - 1e-9 };
+
+    /// <summary>It is old enough to rest for good.</summary>
+    public static bool HasEarnedRest(GameWorld w, Animal a, double now) => a is { Ox: true, Retired: false } && HerdRules.AgeOf(a, now) >= Settings(w).Retire * HerdRules.LifeOf(w, a);
 
     /// <summary>The bull a pen can best spare for the yoke: a grown one, but never the only sire where there are cows; the youngest.</summary>
     public static Animal? Candidate(GameWorld w, BuildingId pen, double now) =>

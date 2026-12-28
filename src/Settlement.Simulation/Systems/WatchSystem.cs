@@ -17,11 +17,19 @@ public sealed class WatchSystem : ISimulationSystem
     {
         var w = c.World;
         w.Night = WatchRules.IsNight(w, c.Tick * c.Dt);
+        var now = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay;
         foreach (var raid in w.Raids.Where(r => r.Unseen).ToList())
         {
             if (!w.Night) { Sightings.See(w, raid, null, "На світанку помічено"); continue; }
             foreach (var id in raid.Members)
-                if (w.GetEnemy(id) is { } e && WatchRules.Spotter(w, e) is { } by) { Sightings.See(w, raid, by); break; }
+            {
+                if (w.GetEnemy(id) is not { } e) continue;
+                if (WatchRules.Spotter(w, e) is { } by) { Sightings.See(w, raid, by); break; }
+                if (YardRules.Guard(w, e.Position, now) is not { } dog) continue;
+                Sightings.See(w, raid, null, $"Загавкав {dog.Name}");
+                c.Events.Publish(new Livestock.DogBarked(dog.Id, dog.Position));
+                break;
+            }
         }
         foreach (var b in w.Buildings)
         {

@@ -65,6 +65,13 @@ public partial class WorldView
             view.Position = Units.ToScreen(ground);
             if (view.LastGround is { } last) view.Rolled += ground.DistanceTo(last);
             view.LastGround = ground;
+            if (team.Cart && team.Rig.DistanceTo(team.PreviousRig) > 1e-4 && Sounds?.Frame is { } heard)
+            {
+                // The nearest cart gives the tone.
+                var strain = Math.Clamp(OxRules.Mud(world, team.Rig) / 1.5, 0, 1);
+                if (heard.Sources.Where(x => x.Sound == "creak").All(x => x.At.DistanceTo(heard.Listener) > ground.DistanceTo(heard.Listener))) heard.Strain = strain;
+                heard.Sources.Add(("creak", ground, 0.6 + 0.4 * strain));
+            }
             var driver = world.GetSettler(new Settlement.Simulation.Population.SettlerId(id));
             var (amount, goods) = team.Dung > 0 ? (team.Dung, null) : (driver?.CargoAmount ?? 0, driver?.CargoResource);
             var loose = team.Dung > 0 || goods == world.Defs.Livestock.Hay.Resource;
@@ -140,7 +147,7 @@ public partial class WorldView
                 _animals[a.Id] = view;
                 view.Selected = _selectedAnimal == a.Id;
             }
-            view.Visible = !HerdRules.IsUnderRoof(world, a);
+            view.Visible = !HerdRules.IsUnderRoof(world, a) && !YardRules.IsIndoors(world, a);
             // Cows wear bells; they ring when one walks or shakes its head.
             if (a is { Kind: "cow", Activity: AnimalActivity.Walking or AnimalActivity.Grazing } && (int)(gameTime / 4 + a.Id * 0.37) is var beat && beat != view.Beat)
             {

@@ -10,10 +10,10 @@ using Settlement.Simulation.World;
 namespace Settlement.Simulation.Systems;
 
 /// <summary>
-/// Cows and sheep (stage С5): by day they graze around their herder, by night they lie in the pen; they eat, grow, breed, grow
+/// The animals of the pens (stage С5; those of the yards are in LivestockSystem.Yard.cs): by day they graze around their herder, by night they lie in the pen; they eat, grow, breed, grow
 /// old and starve. Also the grass, and the wandering herder who sells animals every summer.
 /// </summary>
-public sealed class LivestockSystem : ISimulationSystem
+public sealed partial class LivestockSystem : ISimulationSystem
 {
     public int Interval => 1;
 
@@ -35,7 +35,11 @@ public sealed class LivestockSystem : ISimulationSystem
         {
             a.PreviousPosition = a.Position;
             if (a.Pen is { } pen && !w.IsComplete(pen)) Stray(c, a);
-            if (Lives(c, a) && !(w.Livestock.Teams.Count > 0 && OxRules.IsYoked(w, a))) Move(c, a);
+            if (Lives(c, a) && !(w.Livestock.Teams.Count > 0 && OxRules.IsYoked(w, a)))
+            {
+                if (YardRules.IsYard(w, a)) Potter(c, a);
+                else Move(c, a);
+            }
         }
         DriveTeams(w);
         Drove(c);
@@ -121,7 +125,6 @@ public sealed class LivestockSystem : ISimulationSystem
         if (w.Livestock.HayRotted > 0) c.Events.Publish(new HaySpoilt(w.Livestock.HayRotted));
         w.Livestock.HayRotted = 0;
         CallToloka(c);
-        OxRules.MatchUp(w);
         var rules = w.Defs.Livestock;
         var now = Now(c);
         foreach (var pen in w.Livestock.Pastures.Keys.Where(id => w.GetBuilding(new BuildingId(id)) is null).ToList()) w.Livestock.Pastures.Remove(pen);
@@ -129,8 +132,10 @@ public sealed class LivestockSystem : ISimulationSystem
         {
             var def = HerdRules.Def(w, a);
             if (HerdRules.AgeOf(a, now) > HerdRules.LifeOf(w, a)) { Lose(c, a, AnimalLost.Age); continue; }
+            if (OxRules.HasEarnedRest(w, a, now)) { (a.Retired, a.Mate, a.Bond) = (true, null, 0); c.Events.Publish(new OxRetired(a.Id)); }
             if (a.Sex != Sex.Female) continue;
             var rng = Rng(c, a.Id, 0xB1_27_4UL);
+            if (def.Yard > 0) { BreedInYard(c, a, def, rng, now); continue; }
             if (a.Due is { } due)
             {
                 if (now < due) continue;
@@ -152,6 +157,7 @@ public sealed class LivestockSystem : ISimulationSystem
             if (!HerdRules.HasRoom(w, pen, def with { Room = def.Room + expected })) continue;
             if (HerdRules.HerdOf(w, pen).Any(x => x.Kind == a.Kind && OxRules.IsSire(w, x, now)) && rng.NextDouble() < def.Conceive) a.Due = now + def.Gestation;
         }
+        OxRules.MatchUp(w); // after the old ones have left the yoke
     }
 
     private static Animal Create(GameWorld w, AnimalDef def, Sex sex, double born, Vec2 at, bool ox = false)
@@ -185,10 +191,11 @@ public sealed class LivestockSystem : ISimulationSystem
         var rules = w.Defs.Livestock;
         var days = c.Dt / w.Defs.Calendar.SecondsPerDay;
         var winter = w.Season.Growth <= 0;
-        a.Satiety = Math.Max(0, a.Satiety - days / HerdRules.Def(w, a).HungerDays * (winter ? HayRules.ColdFactor(w, a.Pen) : 1));
-        var freezes = winter && rules.Cold.Weather.Contains(w.Weather.Id) && (a.Pen is not { } roof || w.BarnOf(roof) <= 0);
+        var yarded = YardRules.IsYard(w, a);
+        a.Satiety = Math.Max(0, a.Satiety - days / HerdRules.Def(w, a).HungerDays * (winter && !yarded ? HayRules.ColdFactor(w, a.Pen) : 1));
+        var freezes = winter && !yarded && rules.Cold.Weather.Contains(w.Weather.Id) && (a.Pen is not { } roof || w.BarnOf(roof) <= 0);
         // What it leaves at home gathers in the heap (Х4).
-        if (a.Satiety > 0 && a.Pen is { } yard && w.GetState(yard) is { } heap && HerdGoods.IsAtHome(w, a)) heap.Dung = Math.Min(w.Defs.Building(w.GetBuilding(yard)!.DefId).Herding!.Heap, heap.Dung + days * OxRules.DungPerDay(w, a, Now(c)));
+        if (!yarded && a.Satiety > 0 && a.Pen is { } yard && w.GetState(yard) is { } heap && HerdGoods.IsAtHome(w, a)) heap.Dung = Math.Min(w.Defs.Building(w.GetBuilding(yard)!.DefId).Herding!.Heap, heap.Dung + days * OxRules.DungPerDay(w, a, Now(c)));
         if (freezes) a.Health -= days * rules.Cold.Harm;
         if (a.Satiety <= 0) a.Health -= days / rules.StarveDays;
         else if (a.Satiety > 0.2 && !freezes) a.Health = Math.Min(1, a.Health + days / rules.RecoverDays);
@@ -200,7 +207,7 @@ public sealed class LivestockSystem : ISimulationSystem
             if (HerdRules.Def(w, a).Wool > 0) a.Fleece = Math.Min(1, a.Fleece + days / rules.Wool.Days);
         }
         if (a.Pen is not null) return true;
-        a.Pen = HerdRules.PenFor(w, HerdRules.Def(w, a));
+        a.Pen = HerdRules.PlaceFor(w, HerdRules.Def(w, a), a.Position);
         if (a.Pen is not null) a.Path = null;
         else if (Now(c) - a.StraysSince > rules.StrayDays) { Lose(c, a, AnimalLost.Strayed); return false; }
         return true;

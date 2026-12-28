@@ -13,7 +13,7 @@ public sealed record BuyAnimalCommand(int Animal, string Resource) : IGameComman
         if (HerdRules.CanBuy(w, offer, Resource) is not PlacementError.None and var error) { c.Reject(this, error); return; }
         if (!DiplomacyGuard.Pay(c, this, Resource, HerdRules.PriceIn(w, offer, Resource)!.Value)) return;
         w.Livestock.Drover.Offers.Remove(offer);
-        offer.Animal.Pen = HerdRules.PenFor(w, HerdRules.Def(w, offer.Animal));
+        offer.Animal.Pen = HerdRules.PlaceFor(w, HerdRules.Def(w, offer.Animal), offer.Animal.Position);
         offer.Animal.Path = null;
         // He sells cows in milk.
         if (offer.Animal.Sex == Core.Defs.Sex.Female && HerdRules.IsAdult(w, offer.Animal, w.Day)) offer.Animal.MilkUntil = w.Day + w.Defs.Livestock.Milk.BoughtDays;
@@ -28,7 +28,7 @@ public sealed record SetHerdKeepCommand(Buildings.BuildingId Pen, string Kind, i
     public void Execute(CommandContext c)
     {
         var w = c.World;
-        if (w.GetState(Pen) is not { } state || w.Defs.Building(w.GetBuilding(Pen)!.DefId).Herding is null || w.Defs.Livestock.Kinds.All(k => k.Id != Kind)) { c.Reject(this, PlacementError.NotFound); return; }
+        if (w.GetState(Pen) is not { } state || w.Defs.Building(w.GetBuilding(Pen)!.DefId).Herding is null || w.Defs.Livestock.Herded.All(k => k.Id != Kind)) { c.Reject(this, PlacementError.NotFound); return; }
         if (Keep is { } n) state.Keep[Kind] = Math.Max(0, n);
         else state.Keep.Remove(Kind);
         c.Events.Publish(new BuildingSettingsChanged(Pen));

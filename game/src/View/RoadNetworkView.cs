@@ -49,7 +49,8 @@ public partial class RoadNetworkView : Node2D
             .Where(b => visuals.Building(b.DefId).HasMass)
             .Select(b => b.Footprint)
             .ToList();
-        _paving = RoadPaving.Of(world.Roads.Where(r => world.Defs.Road(r.DefId).Paved).Select(r => r.Footprint).ToList(), footprints, look);
+        _paving = RoadPaving.Of(world.Roads.Where(r => world.Defs.Road(r.DefId).Paved)
+            .Select(r => world.GetRoadWork(r.Id) is { } work ? RoadPaving.Laid(r.Start, r.End, world.Defs.Road(r.DefId).Width, work.Share) : r.Footprint).OfType<OrientedRect>().ToList(), footprints, look);
         Shape = RoadNetworkShape.Build(segments, look, _paving);
         _mesh.Mesh = BuildMesh(Shape, look);
         Builds++;

@@ -9,7 +9,7 @@ public sealed partial class DefDatabase
         {
             if (b.Herding!.Radius <= 0 || b.Herding.Places <= 0 || b.Herding.Trough <= 0 || b.Herding.Larder <= 0 || b.Workers <= 0 || !b.Walkable) errors.Add($"building '{b.Id}': a pen is walkable and needs a positive radius, places, trough, larder and workers");
             if (b.Levels.Any(x => x.Places <= 0 || x.Barn is <= 0 || x.Barn >= b.Depth)) errors.Add($"building '{b.Id}': places must be positive and the barn smaller than the pen");
-            if (l.Kinds.Count == 0) errors.Add($"building '{b.Id}': a pen, but livestock.json has no animals");
+            if (!l.Herded.Any()) errors.Add($"building '{b.Id}': a pen, but livestock.json has no animals");
         }
         foreach (var b in s.Buildings)
         {
@@ -45,7 +45,7 @@ public sealed partial class DefDatabase
             if (k.Id.Length == 0 || k.Name.Length == 0 || k.Male.Length == 0 || k.Young.Length == 0 || k.Many.Length == 0) errors.Add($"livestock '{k.Id}': needs id, name, male, young and many");
             if (k.Room <= 0 || k.Eats <= 0 || k.HungerDays <= 0 || k.Speed <= 0 || k.AdultDays <= 0 || k.LifeDays <= k.AdultDays || k.Gestation <= 0) errors.Add($"livestock '{k.Id}': room, eats, hungerDays, speed, adultDays and gestation must be positive, lifeDays longer than adultDays");
             if (k.Milk < 0 || k.Wool < 0 || k.Meat < 0 || k.Hides < 0) errors.Add($"livestock '{k.Id}': milk, wool, meat and hides must not be negative");
-            foreach (var b in s.Buildings.Where(b => b.Herding is { } pen && Math.Max(k.Meat + k.Hides, Math.Max(k.Milk * l.Milk.Holds, k.Wool)) > pen.Larder)) errors.Add($"building '{b.Id}': its larder is too small for one '{k.Id}'");
+            foreach (var b in s.Buildings.Where(b => k.Yard == 0 && b.Herding is { } pen && Math.Max(k.Meat + k.Hides + k.Tallow, Math.Max(k.Milk * l.Milk.Holds, k.Wool)) > pen.Larder)) errors.Add($"building '{b.Id}': its larder is too small for one '{k.Id}'");
             if (k.Conceive is < 0 or > 1 || k.Twins is < 0 or > 1) errors.Add($"livestock '{k.Id}': conceive and twins are chances 0..1");
             if (!seasons.Contains(k.BreedSeason)) errors.Add($"livestock '{k.Id}': unknown breedSeason '{k.BreedSeason}'");
         }
@@ -58,6 +58,21 @@ public sealed partial class DefDatabase
             errors.Add("livestock: a cart needs a load above what a person carries, mud >= 0 and a kind that draws it");
         foreach (var b in s.Buildings.Where(b => b.Carting && b.Workers <= 0)) errors.Add($"building '{b.Id}': carting needs workers");
         if (l.Dowry.Kind.Length > 0 && (l.Kinds.All(k => k.Id != l.Dowry.Kind) || s.Needs.Needs.All(n => n.Id != l.Dowry.Need))) errors.Add("livestock: the dowry needs a known kind and need");
+        if (l.Oxen.Retire is <= 0 or > 1) errors.Add("livestock: oxen.retire is a share of their life, 0<..1");
+        if (l.Kinds.Any(k => k.Tallow > 0) && !resourceIds.Contains(l.Slaughter.Tallow)) errors.Add($"livestock: slaughter gives unknown tallow '{l.Slaughter.Tallow}'");
+        var y = l.Yard;
+        if (l.Yarded.Any() && (y.Scraps < 0 || y.Spoilt < 0 || y.Holds <= 0 || y.Range <= 0 || y.Larder <= 0 || y.Carry <= 0 || y.WinterEggs is < 0 or > 1
+            || y.Grain.Length > 0 && (!resourceIds.Contains(y.Grain) || y.GrainWorth <= 0 || y.GrainKept < 0)))
+            errors.Add("livestock: the yard needs holds, range, larder and carry > 0, a known grain worth something, winterEggs 0..1");
+        if (l.Kinds.Any(k => k.Eggs > 0) && !resourceIds.Contains(y.Eggs)) errors.Add($"livestock: hens lay unknown '{y.Eggs}'");
+        foreach (var k in l.Yarded)
+        {
+            if (k.Milk > 0 || k.Wool > 0 || k.Dung > 0 || k.Ox.Length > 0) errors.Add($"livestock '{k.Id}': milk, wool, dung and oxen come from pens, not from yards");
+            if (k.EveryHomes < 0 || k.Litter < 1 || k.Eggs < 0 || k.Guards < 0 || k.Tallow < 0 || k.Breeders is not ([] or [>= 0, >= 0])) errors.Add($"livestock '{k.Id}': everyHomes, eggs, guards must not be negative, litter >= 1, breeders [males, females]");
+            foreach (var (id, share) in k.Forage.Where(f => !seasons.Contains(f.Key) || f.Value is < 0 or > 1)) errors.Add($"livestock '{k.Id}': forage '{id}' {share} is no share of a known season");
+            if (k.Meat + k.Hides + k.Tallow > y.Larder) errors.Add($"livestock '{k.Id}': the larder of a yard is too small for one");
+        }
+        foreach (var k in l.Herded.Where(k => k.Eggs > 0 || k.Guards > 0 || k.Breeders.Length > 0)) errors.Add($"livestock '{k.Id}': eggs, guards and breeders are for yards");
         var d = l.Drover;
         if (d.Offers.Count > 0)
         {

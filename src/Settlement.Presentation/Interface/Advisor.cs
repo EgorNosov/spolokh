@@ -81,6 +81,9 @@ public static class Advisor
             yield return new("pen", "Прийшов мандрівний пастух, а тримати худобу ніде. Поставте загін.", "Він приходить раз на рік і стоїть три дні.", "pen");
 
         if (Oxen(w) is { } oxen) yield return oxen;
+        if (YardRules.All(w).Any(a => a.Satiety < 0.1)) yield return new("yard", "Свині й кури голодують: у дворах бракує решток, а зайвого зерна немає.", "Вони їдять те, що лишають люди. Восени зайвих заріжуть, а взимку стане в пригоді запас зерна.", null);
+        if (w.StockTotal("tallow") >= 6 && Count("chandler") == 0 && w.Buildings.Any(b => NightWorkRules.IsOn(w, b.Id)))
+            yield return new("chandler", "Є лій, а нічна зміна світить дровами. Поставте свічкарню.", "Зі свічками вночі працюють швидше, і пожежі рідші.", "chandler");
 
         if (food.Missing <= 0 && FamilyRules.FreeBeds(w) <= 0 && w.Day > 3)
             yield return new("grow", "Їжі досить, а вільних ліжок немає. Поставте ще хату.", "Новачки приходять, лише коли є де спати.", "house");

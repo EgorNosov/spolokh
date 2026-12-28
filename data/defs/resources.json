@@ -25,6 +25,7 @@
     { "id": "smoked",   "name": "Копченина",   "category": "food",      "color": "#8a4a2c", "price": 4, "needs": { "food": 0.45 }, "spoilPerDay": 0.004 },
     { "id": "milk",     "name": "Молоко",      "category": "food",      "color": "#efe9da", "price": 1, "needs": { "food": 0.25 }, "spoilPerDay": 0.35 },
     { "id": "cheese",   "name": "Сир",         "category": "food",      "color": "#e3c25c", "price": 4, "needs": { "food": 0.5 }, "spoilPerDay": 0.004 },
+    { "id": "eggs",     "name": "Яйця",        "category": "food",      "color": "#e8d2ae", "price": 1, "needs": { "food": 0.25 }, "spoilPerDay": 0.05 },
     { "id": "grain",    "name": "Зерно",       "category": "food",      "color": "#d8b65a", "price": 1.5, "spoilPerDay": 0.003 },
     { "id": "flour",    "name": "Борошно",     "category": "food",      "color": "#ece3cf", "price": 2.5, "spoilPerDay": 0.01 },
     { "id": "bread",    "name": "Хліб",        "category": "food",      "color": "#c48a3f", "price": 3, "needs": { "food": 0.5 }, "spoilPerDay": 0.025 },
@@ -35,6 +36,9 @@
     { "id": "warm_clothes", "name": "Теплий одяг", "category": "household", "color": "#8a6a4a", "price": 14, "needs": { "clothing": 1.0 }, "slows": { "warmth": 0.6, "clothing": 0.5 } },
     { "id": "wool",     "name": "Вовна",       "category": "materials", "color": "#ddd6c6", "price": 2.5 },
     { "id": "hides",    "name": "Шкури",       "category": "materials", "color": "#96683f", "price": 4 },
+    { "id": "tallow",   "name": "Лій",         "category": "materials", "color": "#e9dfc0", "price": 2.5, "spoilPerDay": 0.005 },
+    // They light the night shifts (population.json nightWork).
+    { "id": "candles",  "name": "Свічки",      "category": "household", "color": "#f0c96a", "price": 3 },
     // Nobody makes salt here: it is bought.
     { "id": "salt",     "name": "Сіль",        "category": "materials", "color": "#eef0f2", "price": 3 },
     { "id": "iron_ore", "name": "Залізна руда", "category": "materials", "color": "#8a5a4a", "price": 2 },

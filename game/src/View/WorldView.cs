@@ -308,6 +308,8 @@ public partial class WorldView : Node2D
         _subscriptions.Add(sim.Events.Subscribe<RuinAppeared>(e => { if (_sim!.World.GetRuin(e.Id) is { } r) AddRuin(r); _roadsDirty = true; }));
         _subscriptions.Add(sim.Events.Subscribe<RuinRemoved>(e => { RemoveBuilding(e.Id); _roadsDirty = true; }));
         _subscriptions.Add(sim.Events.Subscribe<RoadPlaced>(e => { _roadIds.Add(e.Road.Id.Value); _roadsDirty = true; }));
+        _subscriptions.Add(sim.Events.Subscribe<RoadPaved>(_ => _roadsDirty = true));
+        _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Livestock.DogBarked>(e => Sounds?.Frame.Cues.Add(new SoundCue("bark", e.Place, 1_000_000 + e.Dog))));
         _subscriptions.Add(sim.Events.Subscribe<RoadRemoved>(e => { _roadIds.Remove(e.Id.Value); _roadsDirty = true; }));
         _subscriptions.Add(sim.Events.Subscribe<SettlerSpawned>(e => AddSettler(e.Settler)));
         _subscriptions.Add(sim.Events.Subscribe<SettlerDied>(e =>

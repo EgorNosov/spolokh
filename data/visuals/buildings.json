@@ -405,6 +405,20 @@
         { "prop": "chopping_block", "at": "front", "count": [0, 1] }
       ]
     },
+    "chandler": {
+      "variants": [
+        { "name": "whitewashed chandlery", "parts": [
+          { "box": [0, -0.04, 0.82, 0.76], "wall": "whitewash", "roof": "shingles", "wallHeight": 2.2, "roofHeight": 2.0, "windows": [1, 0] },
+          { "kind": "chimney", "box": [0.2, -0.14, 0.13, 0.13], "wallHeight": 4.4, "wall": "stone_dark" } ] },
+        { "name": "log chandlery", "parts": [
+          { "box": [0, -0.04, 0.82, 0.76], "wall": "logs", "roof": "thatch", "wallHeight": 2.2, "roofHeight": 2.2, "windows": [1, 0] },
+          { "kind": "chimney", "box": [-0.2, -0.14, 0.13, 0.13], "wallHeight": 4.5, "wall": "stone_dark" } ] }
+      ],
+      "decor": [
+        { "prop": "barrel", "at": "side", "count": [1, 2] },
+        { "prop": "woodpile", "at": "side", "count": [1, 1] }
+      ]
+    },
     "dairy": {
       "variants": [
         { "name": "whitewashed dairy", "parts": [

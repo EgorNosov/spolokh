@@ -7,7 +7,7 @@ namespace Settlement.Simulation.Livestock;
 
 public enum AnimalActivity { Standing, Walking, Grazing, Lying }
 
-/// <summary>One cow or sheep (stage С5). Plain data; <c>LivestockSystem</c> moves it.</summary>
+/// <summary>One animal of a pen or a yard (stage С5). Plain data; <c>LivestockSystem</c> moves it.</summary>
 public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 position)
 {
     public int Id { get; } = id;
@@ -20,7 +20,7 @@ public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 posit
     public string? Name { get; init; }
     public Vec2 Position { get; set; } = position;
     public Vec2 PreviousPosition { get; set; } = position;
-    /// <summary>The pen it belongs to; null = it strays since <see cref="StraysSince"/>.</summary>
+    /// <summary>The pen or, for those of the yards, the house it belongs to; null = it strays since <see cref="StraysSince"/>.</summary>
     public BuildingId? Pen { get; set; }
     public double StraysSince { get; set; }
     /// <summary>How full it is, 0..1.</summary>
@@ -31,7 +31,7 @@ public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 posit
     public double? Due { get; set; }
     /// <summary>How many it has borne here.</summary>
     public int Young { get; set; }
-    /// <summary>Game day it runs dry; what is in its udder, in units of milk.</summary>
+    /// <summary>Game day it runs dry; what is in its udder, in units of milk (of a hen: the egg on its way).</summary>
     public double MilkUntil { get; set; }
     public double Milk { get; set; }
     /// <summary>How far its wool has grown, 0..1.</summary>
@@ -45,6 +45,8 @@ public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 posit
     /// <summary>The ox it works with, and how used they are to each other, 0..1.</summary>
     public int? Mate { get; set; }
     public double Bond { get; set; }
+    /// <summary>It has worked enough: no yoke, no knife (Х5).</summary>
+    public bool Retired { get; set; }
     /// <summary>Settler id of the bride it was given to.</summary>
     public int? Owner { get; set; }
 
@@ -164,6 +166,10 @@ public sealed record AnimalLost(Animal Animal, string Cause) : IDomainEvent
 public sealed record OxTrained(int Id) : IDomainEvent;
 /// <summary>The village gave a calf to a newly wed couple.</summary>
 public sealed record CalfGiven(int Animal, int Bride) : IDomainEvent;
-public sealed record AnimalSlaughtered(Animal Animal, int Meat, int Hides) : IDomainEvent;
+public sealed record AnimalSlaughtered(Animal Animal, int Meat, int Hides, int Tallow = 0) : IDomainEvent;
+/// <summary>An old ox has earned its rest.</summary>
+public sealed record OxRetired(int Id) : IDomainEvent;
+/// <summary>A dog has heard strangers in the night.</summary>
+public sealed record DogBarked(int Dog, Vec2 Place) : IDomainEvent;
 /// <summary>The herd goes out for the first time this spring, and the village makes a feast of it.</summary>
 public sealed record SpringOuting(BuildingId Pen, Vec2 Place) : IDomainEvent;

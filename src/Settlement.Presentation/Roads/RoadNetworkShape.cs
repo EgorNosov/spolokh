@@ -257,6 +257,13 @@ public static class RoadPaving
         return p => cobbled.Any(r => Distance(r, p) < 0.3) ? 1 : near(p) * Stray;
     }
 
+    /// <summary>The part of an unfinished road that has its stones: steps of an eighth, from its start; null = none yet.</summary>
+    public static OrientedRect? Laid(Vec2 start, Vec2 end, double width, double share)
+    {
+        var part = Math.Floor(share * 8 + 1e-9) / 8;
+        return part <= 0 ? null : OrientedRect.FromSegment(start, start + (end - start) * part, width);
+    }
+
     /// <summary>Distance from a point to a rectangle (0 inside).</summary>
     public static double Distance(OrientedRect rect, Vec2 p)
     {

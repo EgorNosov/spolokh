@@ -38,10 +38,10 @@ public static class HerdGoods
     {
         if (w.GetState(pen) is not { Keep.Count: > 0 } state) return [];
         List<Animal>? list = null;
-        foreach (var kind in Settings(w).Kinds)
+        foreach (var kind in Settings(w).Herded)
         {
             if (!state.Keep.TryGetValue(kind.Id, out var keep)) continue;
-            var own = HerdRules.HerdOf(w, pen).Where(a => a.Kind == kind.Id).ToList();
+            var own = HerdRules.HerdOf(w, pen).Where(a => a.Kind == kind.Id && !a.Retired).ToList(); // an old ox lives out its days
             if (own.Count <= keep) continue;
             // The male that stays: a grown one before a young, the younger of two grown.
             var sire = own.Where(a => a is { Sex: Sex.Male, Ox: false }).OrderByDescending(a => HerdRules.IsAdult(w, a, now)).ThenByDescending(a => a.Born).ThenBy(a => a.Id).FirstOrDefault();
@@ -56,12 +56,16 @@ public static class HerdGoods
     public static HashSet<int> AllSurplus(GameWorld w, double now) =>
         [.. w.Buildings.Where(b => w.Defs.Building(b.DefId).Herding is not null).SelectMany(b => Surplus(w, b.Id, now)).Select(a => a.Id)];
 
+    /// <summary>The knife waits for this one now.</summary>
+    public static bool IsDoomed(GameWorld w, Animal a, double now) =>
+        IsSlaughterTime(w) && a.Pen is { } home && (HerdRules.Def(w, a).Yard > 0 ? YardRules.Doomed(w, now).Contains(a) : Surplus(w, home, now).Contains(a));
+
     /// <summary>What slaughtering it gives: less of a young or a wasted one.</summary>
-    public static (int Meat, int Hides) Yield(GameWorld w, Animal a, double now)
+    public static (int Meat, int Hides, int Tallow) Yield(GameWorld w, Animal a, double now)
     {
         var def = HerdRules.Def(w, a);
         var share = HerdRules.Size(w, a, now) * (0.5 + 0.5 * a.Health);
-        return ((int)Math.Round(def.Meat * share), HerdRules.IsAdult(w, a, now) ? def.Hides : Math.Min(def.Hides, 1));
+        return ((int)Math.Round(def.Meat * share), HerdRules.IsAdult(w, a, now) ? def.Hides : Math.Min(def.Hides, 1), (int)Math.Round(def.Tallow * share));
     }
 
     /// <summary>It is within its pen, where hands can reach it.</summary>
@@ -78,6 +82,9 @@ public static class HerdGoods
         foreach (var s in OxRules.OwnersOf(w, a))
             if (s.Grief < Settings(w).Nurse.GriefDays) (s.Grief, s.GriefFor) = (Settings(w).Nurse.GriefDays, null);
         if (a.Pen is not { } pen || w.GetState(pen) is not { } state) return;
+        if (HerdRules.Def(w, a).Mourned)
+            foreach (var s in state.Residents.Select(w.GetSettler).OfType<Population.Settler>())
+                if (s.Grief < Settings(w).Nurse.GriefDays) (s.Grief, s.GriefFor) = (Settings(w).Nurse.GriefDays, null);
         if (HerdRules.IsNurse(w, a))
         {
             var homes = state.Workers.Select(w.GetSettler).OfType<Population.Settler>().Select(s => s.Home).Where(h => h is not null).ToList();

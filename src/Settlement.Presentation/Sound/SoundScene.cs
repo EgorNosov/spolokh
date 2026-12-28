@@ -32,6 +32,8 @@ public sealed class SoundFrame
 
     /// <summary>Sources of lasting sounds: a fire, a mill at work.</summary>
     public readonly List<(string Sound, Vec2 At, double Strength)> Sources = [];
+    /// <summary>Of a cart on its way: 0 = it rolls on firm ground, 1 = it is stuck in the mud (its creak is deeper and slower).</summary>
+    public double Strain;
     /// <summary>People awake and about (their hum).</summary>
     public readonly List<Vec2> People = [];
     public readonly List<SoundCue> Cues = [];
@@ -41,6 +43,7 @@ public sealed class SoundFrame
         Sources.Clear();
         People.Clear();
         Cues.Clear();
+        Strain = 0;
     }
 }
 
@@ -162,7 +165,7 @@ public sealed class SoundScene(SoundLook look)
             if (gain <= best) continue;
             (best, loudest) = (gain, at);
         }
-        return (1 - silent, 1, loudest);
+        return (1 - silent, s.Id == "creak" ? 1 - 0.3 * Math.Clamp(f.Strain, 0, 1) : 1, loudest);
     }
 
     private void AdvanceShots(SoundFrame f, double delta)

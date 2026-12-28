@@ -27,8 +27,8 @@ public sealed partial class SettlerSystem
 
         if (HerdGoods.IsSlaughterTime(w) && HerdGoods.Surplus(w, pen.Id, now).FirstOrDefault(herd.Contains) is { } doomed)
         {
-            var (meat, hides) = HerdGoods.Yield(w, doomed, now);
-            if (larder.FreeSpace >= meat + hides) { Go(doomed, StepKind.Slaughter, rules.Slaughter.Time, SettlerActivity.Slaughtering); return true; }
+            var (meat, hides, tallow) = HerdGoods.Yield(w, doomed, now);
+            if (larder.FreeSpace >= meat + hides + tallow) { Go(doomed, StepKind.Slaughter, rules.Slaughter.Time, SettlerActivity.Slaughtering); return true; }
             if (ReachableAccess(w, s, pen.Id) is { } gate && PlanCarryOut(c, s, pen, state, gate)) return true;
         }
 
@@ -92,13 +92,14 @@ public sealed partial class SettlerSystem
             case StepKind.Slaughter when one is not null:
                 var now = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay;
                 // The player may have changed their mind meanwhile.
-                if (!HerdGoods.IsSlaughterTime(w) || !HerdGoods.Surplus(w, pen, now).Contains(one)) break;
-                var (meat, hides) = HerdGoods.Yield(w, one, now);
-                if (larder.FreeSpace < meat + hides) break;
+                if (!HerdGoods.IsDoomed(w, one, now)) break;
+                var (meat, hides, tallow) = HerdGoods.Yield(w, one, now);
+                if (larder.FreeSpace < meat + hides + tallow) break;
                 HerdGoods.Lose(w, one, leavesHide: false);
                 Give(rules.Slaughter.Meat, meat);
                 Give(rules.Slaughter.Hides, hides);
-                c.Events.Publish(new AnimalSlaughtered(one, meat, hides));
+                Give(rules.Slaughter.Tallow, tallow);
+                c.Events.Publish(new AnimalSlaughtered(one, meat, hides, tallow));
                 break;
         }
         return Advance(s);

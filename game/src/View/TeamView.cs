@@ -92,7 +92,7 @@ public partial class TeamView : Node2D
     private void DrawPlough()
     {
         PeopleSprites.Shadow(this, Vector2.Zero, 0.4, 1);
-        DrawColoredPolygon([P(0.35, 0, 0.02), P(-0.15, -0.16, 0.02), P(-0.2, 0.16, 0.05), P(-0.1, 0, 0.36)], Iron);
+        DrawColoredPolygon(Hull([P(0.35, 0, 0.02), P(-0.15, -0.16, 0.02), P(-0.2, 0.16, 0.05), P(-0.1, 0, 0.36)]), Iron);
         DrawLine(P(0.3, 0, 0.35), P(-0.25, 0, 0.3), Wood, Units.ToPixels(0.13), true);
         foreach (var left in new[] { -0.24, 0.24 }) DrawLine(P(-0.1, 0, 0.2), P(-0.75, left, 0.82), Wood, Units.ToPixels(0.08), true);
     }
@@ -116,7 +116,7 @@ public partial class TeamView : Node2D
     private void Board(Vector2 a, Vector2 b, Color colour)
     {
         var up = new Vector2(0, -Units.ToPixels(Side * Figure * Units.Iso.HeightScale));
-        DrawColoredPolygon([a, b, b + up, a + up], colour);
+        if (Math.Abs(a.X - b.X) > 0.2f) DrawColoredPolygon([a, b, b + up, a + up], colour); // seen edge-on it has no face to fill
         DrawLine(a + up * 0.5f, b + up * 0.5f, colour.Darkened(0.25f), Units.ToPixels(0.03), true);
         DrawLine(a + up, b + up, colour.Lightened(0.15f), Units.ToPixels(0.06), true);
     }

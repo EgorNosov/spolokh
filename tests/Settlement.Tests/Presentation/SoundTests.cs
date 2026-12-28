@@ -142,6 +142,26 @@ public class SoundTests
     }
 
     [Fact]
+    public void ACartInTheMudCreaksDeeperAndIsHeardFromAfar()
+    {
+        double Pitch(double strain)
+        {
+            var f = Frame();
+            f.Sources.Add(("creak", new Vec2(40, 0), 1));
+            f.Strain = strain;
+            var creak = Loop(Settled(f), "creak")!.Value;
+            Assert.True(creak.Volume > 0.02);
+            return creak.Pitch;
+        }
+        Assert.Equal(1, Pitch(0), 3);
+        Assert.True(Pitch(1) < 0.75);
+        var empty = Frame();
+        empty.Strain = 1;
+        empty.Clear();
+        Assert.Equal(0, empty.Strain);
+    }
+
+    [Fact]
     public void APauseSilencesTheSettlementAndHushesNature()
     {
         var f = Frame();

@@ -48,7 +48,7 @@ public static class HayRules
         while (days < year && Growth(from + days) <= 0) days++;
         var middle = w.Day + from + days / 2.0;
         var doomed = HerdGoods.AllSurplus(w, middle); // slaughtered before they eat much of it
-        var perDay = w.Livestock.Animals.Values.Where(a => !doomed.Contains(a.Id)).Sum(a => OfAnimal(w, a, middle)) + Horses(w) * defs.Livestock.Horses.Hay;
+        var perDay = w.Livestock.Animals.Values.Where(a => HerdRules.Def(w, a).Yard == 0 && !doomed.Contains(a.Id)).Sum(a => OfAnimal(w, a, middle)) + Horses(w) * defs.Livestock.Horses.Hay;
         var have = w.StockTotal(hay) + w.Buildings.Sum(b => defs.Building(b.DefId).Herding is null ? 0 : w.GetState(b.Id)?.Input?.Amount(hay) ?? 0);
         return new(have, (int)Math.Ceiling(perDay * days), from, Drying(w));
 

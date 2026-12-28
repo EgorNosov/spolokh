@@ -131,6 +131,10 @@
       "category": "agricultural", "width": 9, "depth": 7, "color": "#a8924a", "label": "Сі",
       "cost": { "wood": 22 }, "buildWork": 16, "workers": 2, "autoLimit": true, "storageCapacity": 300, "stores": [ "hay" ], "spoilFactor": 1,
       "harvest": { "resource": "hay", "radius": 60, "workTime": 20, "amountPerTrip": 10, "mowing": true } },
+    { "id": "chandler", "name": "Свічкарня",
+      "about": "Робить свічки з лою. Зі свічками нічна зміна працює майже як удень, і пожежа від них рідша, ніж від вогнища.",
+      "category": "production", "width": 4, "depth": 4, "color": "#c8a04a", "label": "Св",
+      "cost": { "wood": 14, "stone": 4 }, "buildWork": 12, "workers": 1, "stockLimit": 60 },
     // A cart for a pair of oxen (livestock.json "cart").
     { "id": "cart_shed", "name": "Возівня",
       "about": "Візник запрягає пару волів і возить великі вантажі: матеріали на будови, сіно, вироби, гній на поля. У багні віз грузне, на бруківці ні.",
@@ -218,9 +222,9 @@
       "cost": { "wood": 10 }, "buildWork": 10, "walkable": true, "flammable": false, "wearDays": 0, "stormFactor": 0, "graves": 20 }
   ],
   "roads": [
-    // TEMP: roads are laid at once, nobody builds them; dirt ones are free.
+    // TEMP: dirt roads are free and there at once, nobody builds them.
     { "id": "dirt_road", "name": "Ґрунтова дорога", "width": 3, "minLength": 2, "maxLength": 80, "color": "#8b6b45", "speedMultiplier": 1.5 },
-    // cost: goods a metre takes. paved: rain does not turn it to mud, carts go as in the dry.
-    { "id": "cobbled_road", "name": "Бруківка", "width": 3, "minLength": 2, "maxLength": 80, "color": "#a09a8c", "speedMultiplier": 1.65, "paved": true, "cost": { "stone": 0.5 } }
+    // cost: goods a metre takes, brought and laid by people, layTime seconds a unit. paved: rain does not turn it to mud, carts go as in the dry.
+    { "id": "cobbled_road", "name": "Бруківка", "width": 3, "minLength": 2, "maxLength": 80, "color": "#a09a8c", "speedMultiplier": 1.65, "paved": true, "cost": { "stone": 0.5 }, "layTime": 1.2 }
   ]
 }

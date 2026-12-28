@@ -7,7 +7,7 @@
 
   // group: nature | settlement | events | interface (each has its volume in the settings).
   // files: recordings in data/sounds (.ogg), one is drawn each time; synth: made by the game itself
-  //   (SoundSynth: wind, rain, bell, chime, rooster, cowbell, song).
+  //   (SoundSynth: wind, rain, bell, chime, rooster, cowbell, song, creak, bark).
   // loop: lasts as long as its cause; volume 0..1; reach: metres from the middle of the screen to
   //   silence (0 = heard everywhere); most: how many at once, the loudest win;
   // pitch, spread: how much the tone and the loudness vary; gap: least real seconds between two of
@@ -30,6 +30,8 @@
     "bell":     { "group": "events", "synth": "bell", "volume": 0.6, "reach": 260, "most": 3, "pitch": 0.0, "spread": 0.15, "gap": 0.75 },
     "rooster":  { "group": "settlement", "synth": "rooster", "volume": 0.4, "reach": 160, "most": 1, "pitch": 0.05, "spread": 0.1, "gap": 5 },
     "cowbell":  { "group": "settlement", "synth": "cowbell", "volume": 0.22, "reach": 55, "most": 2, "pitch": 0.12, "spread": 0.5, "gap": 2.5 },
+    "creak":    { "group": "settlement", "synth": "creak", "loop": true, "volume": 0.3, "reach": 85 },
+    "bark":     { "group": "events", "synth": "bark", "volume": 0.5, "reach": 150, "most": 2, "pitch": 0.12, "spread": 0.2, "gap": 1.6 },
     "song":     { "group": "settlement", "synth": "song", "loop": true, "volume": 0.4, "reach": 90 },
     "fire":     { "group": "events", "files": ["fire"], "loop": true, "volume": 0.7, "reach": 80 },
     "news":     { "group": "events", "synth": "chime", "volume": 0.35, "most": 1, "gap": 6 },

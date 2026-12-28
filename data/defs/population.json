@@ -69,7 +69,9 @@
   // sleep by day and work from the evening to the morning. "wood" of the "fuel" gives light for "lightDays" of a day;
   // "fuelKept" a person stays in the stores for the homes. A worker sets the workshop on fire with "firePerDay" in a whole
   // day of such work, "tiredFire" times as often when it can hardly stand.
-  "nightWork": { "fuel": "firewood", "wood": 3, "lightDays": 0.5, "fuelKept": 2, "workSpeed": 0.8, "firePerDay": 0.04, "tiredFire": 4 },
+  "nightWork": { "fuel": "firewood", "wood": 3, "lightDays": 0.5, "fuelKept": 2, "workSpeed": 0.8, "firePerDay": 0.04, "tiredFire": 4,
+    // Candles are taken first: "amount" of them last as long as the wood; "fire": the danger against that of open fire.
+    "candles": { "resource": "candles", "amount": 1, "workSpeed": 0.95, "fire": 0.25 } },
   // Old age (stage С3). From "from" on people walk and work slower, evenly down to these speeds at "full" years.
   // Trades marked "light" in skills.json suit them; the old are given such work first and take no arms.
   "oldAge": {

@@ -88,6 +88,7 @@ public static class BuildingText
             Section("defence", "Оборона", t => Defence(t, w, def, id, state));
             if (w.BedsOf(id) > 0)
                 Section("people", $"Мешканці: {state.Residents.Count}/{w.BedsOf(id)}", t => t.AppendLine(state.Residents.Count == 0 ? "нікого" : string.Join(", ", state.Residents.Select(r => w.GetSettler(r)?.Name))));
+            if (w.BedsOf(id) > 0 && YardText.Of(w, id, w.Livestock.Day) is { Length: > 0 } yard) Section("yard", "Двір", t => t.AppendLine(yard));
             if (state.Storage is { } storage)
                 Section("store", "Запаси", t =>
                 {

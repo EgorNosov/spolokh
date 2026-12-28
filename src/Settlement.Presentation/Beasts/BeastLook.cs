@@ -19,14 +19,16 @@ public sealed record BeastPose(IReadOnlyList<double> Legs, IReadOnlyList<double>
 public sealed record BeastAnimation(string Name, double Stride, double Fps, IReadOnlyList<BeastPose> Frames);
 
 /// <summary>How a beast's body is put together.</summary>
-public enum BeastShape { Quadruped, Giant, Cow, Sheep }
+public enum BeastShape { Quadruped, Giant, Cow, Sheep, Pig, Hen, Dog }
 
 /// <summary>How one kind of beast is built and coloured. Weapons: what it may carry (one of them each), empty = nothing.</summary>
 public sealed record BeastLook(string Id, int Index, BeastShape Shape, double Height, double Length, double Girth, double Radius, double SizeJitter,
     Rgb Fur, Rgb Back, Rgb Belly, Rgb Nose, Rgb Eyes, Rgb Mouth, IReadOnlyList<Rgb> Coats, IReadOnlyList<string> Weapons, bool EyesGlow, IReadOnlyList<BeastAnimation> Animations)
 {
     /// <summary>An animal of the settlement (livestock.json); its variants: 0 = female, 1 = male.</summary>
-    public bool IsLivestock => Shape is BeastShape.Cow or BeastShape.Sheep;
+    public bool IsLivestock => Tame(Shape);
+
+    internal static bool Tame(BeastShape shape) => shape is not (BeastShape.Quadruped or BeastShape.Giant);
 
     /// <summary>Different bodies painted: one per weapon.</summary>
     public int Variants => IsLivestock ? 2 : Math.Max(1, Weapons.Count);
@@ -135,7 +137,7 @@ public sealed class BeastLooks
                 try { return Rgb.Parse(hex ?? ""); }
                 catch (Exception e) when (e is FormatException or ArgumentException) { errors.Add($"{where}: bad colour '{hex}'"); return Rgb.White; }
             }
-            var livestock = b.Shape is BeastShape.Cow or BeastShape.Sheep;
+            var livestock = BeastLook.Tame(b.Shape);
             if (livestock ? defs.Livestock.Kinds.All(k => k.Id != id) : defs.Threats.Enemies.All(e => e.Id != id)) errors.Add($"{where} is not in {(livestock ? "livestock" : "threats")}.json");
             if (b.Height is < 0.2 or > 4 || b.Length is < 0.2 or > 6 || b.Girth <= 0 || b.Girth > b.Height || b.Radius <= 0) errors.Add($"{where}: impossible size");
             if (b.SizeJitter is < 0 or > 0.3) errors.Add($"{where}: sizeJitter must be 0..0.3");

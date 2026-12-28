@@ -242,8 +242,9 @@ public sealed partial class DefDatabase
         {
             if (Livestock.Kinds.Any(k => k.Milk > 0)) all.Add(Livestock.Milk.Resource);
             if (Livestock.Kinds.Any(k => k.Wool > 0)) all.Add(Livestock.Wool.Resource);
-            if (Livestock.Kinds.Any(k => k.Meat > 0)) all.Add(Livestock.Slaughter.Meat);
-            if (Livestock.Kinds.Any(k => k.Hides > 0)) all.Add(Livestock.Slaughter.Hides);
+            if (Livestock.Herded.Any(k => k.Meat > 0)) all.Add(Livestock.Slaughter.Meat);
+            if (Livestock.Herded.Any(k => k.Hides > 0)) all.Add(Livestock.Slaughter.Hides);
+            if (Livestock.Herded.Any(k => k.Tallow > 0)) all.Add(Livestock.Slaughter.Tallow);
         }
         return all.Distinct();
     }
@@ -451,6 +452,7 @@ public sealed partial class DefDatabase
 
         foreach (var r in s.Roads)
         {
+            if (r.Cost.Count > 1 || r.Cost.Count == 1 && r.LayTime <= 0) errors.Add($"road '{r.Id}': costs one kind of goods at most, with a layTime > 0");
             if (r.Width <= 0) errors.Add($"road '{r.Id}': width must be positive");
             if (r.MinLength <= 0 || r.MaxLength < r.MinLength) errors.Add($"road '{r.Id}': need 0 < minLength <= maxLength");
             if (!colour.IsMatch(r.Color)) errors.Add($"road '{r.Id}': colour '{r.Color}' is not #RRGGBB");
@@ -592,6 +594,8 @@ public sealed partial class DefDatabase
             if (shift.Wood < 1 || shift.Wood > p.CarryCapacity || shift.LightDays is <= 0 or > 1 || shift.FuelKept < 0 || shift.WorkSpeed is <= 0 or > 1 || shift.FirePerDay is < 0 or > 1 || shift.TiredFire < 1)
                 errors.Add("population: a nightWork number is out of range");
             if (s.Resources.All(r => r.Id != shift.Fuel)) errors.Add($"population: nightWork.fuel: unknown resource '{shift.Fuel}'");
+            if (shift.Candles is { Resource.Length: > 0 } light && (s.Resources.All(r => r.Id != light.Resource) || light.Amount < 1 || light.Amount > p.CarryCapacity || light.WorkSpeed is <= 0 or > 1 || light.Fire is < 0 or > 1))
+                errors.Add("population: nightWork.candles need a known resource and numbers in range");
             foreach (var b in s.Buildings.Where(b => b.NightShift && s.Recipes.All(r => r.Building != b.Id))) errors.Add($"building '{b.Id}': only a workshop with a recipe can have a nightShift");
         }
         var sleep = p.Sleep;

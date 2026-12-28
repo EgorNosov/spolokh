@@ -68,12 +68,8 @@ public sealed record PlaceRoadCommand(string DefId, Vec2 Start, Vec2 End) : IGam
     {
         var error = c.World.CheckRoadPlacement(DefId, Start, End);
         if (error != PlacementError.None) { c.Reject(this, error); return; }
-        foreach (var (resource, amount) in GameWorld.RoadCost(c.World.Defs.Road(DefId), Start.DistanceTo(End)))
-        {
-            c.World.TakeFromStorages(resource, amount, Start);
-            c.World.Stats.Consumed(resource, amount);
-        }
-        c.Events.Publish(new RoadPlaced(c.World.AddRoad(DefId, Start, End)));
+        // Cobbles are brought and laid by people; in creative mode they lie at once.
+        c.Events.Publish(new RoadPlaced(c.World.AddRoad(DefId, Start, End, complete: c.World.Creative.Enabled)));
     }
 }
 
@@ -83,9 +79,10 @@ public sealed record DemolishRoadCommand(RoadId Id) : IGameCommand
     {
         var w = c.World;
         var road = w.Roads.FirstOrDefault(r => r.Id == Id);
+        var laid = w.GetRoadWork(Id)?.Laid;
         if (road is null || !w.RemoveRoad(Id)) { c.Reject(this, PlacementError.NotFound); return; }
         foreach (var (resource, amount) in GameWorld.RoadCost(w.Defs.Road(road.DefId), road.Start.DistanceTo(road.End)))
-            w.AddToStorages(resource, (int)(amount * w.Defs.Population.DemolishRefund), road.Start);
+            w.AddToStorages(resource, (int)((laid ?? amount) * w.Defs.Population.DemolishRefund), road.Start);
         c.Events.Publish(new RoadRemoved(Id));
     }
 }

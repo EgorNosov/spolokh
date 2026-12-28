@@ -235,8 +235,10 @@ public sealed record RoadDef
     public double SpeedMultiplier { get; init; } = 1;
     /// <summary>Rain does not turn it to mud.</summary>
     public bool Paved { get; init; }
-    /// <summary>Goods a metre of it takes; empty = it is free.</summary>
+    /// <summary>Goods a metre of it takes (one kind at most), which people bring and lay; empty = it is free and there at once.</summary>
     public Dictionary<string, double> Cost { get; init; } = [];
+    /// <summary>Seconds to lay one unit of them.</summary>
+    public double LayTime { get; init; }
 }
 
 public sealed record RaceDef
@@ -512,6 +514,19 @@ public sealed record NightWorkSettings
     /// <summary>Chance that a worker sets the workshop on fire in a whole day of such work, and how many times greater it is for one who can hardly stand.</summary>
     public double FirePerDay { get; init; }
     public double TiredFire { get; init; } = 1;
+    public CandleSettings Candles { get; init; } = new();
+}
+
+/// <summary>Candles for the night shift (С5, Х5): taken before the wood when there are any.</summary>
+public sealed record CandleSettings
+{
+    /// <summary>Empty = there are no candles.</summary>
+    public string Resource { get; init; } = "";
+    /// <summary>So many give light for as long as the wood does.</summary>
+    public int Amount { get; init; } = 1;
+    public double WorkSpeed { get; init; } = 1;
+    /// <summary>The danger of fire against that of an open one.</summary>
+    public double Fire { get; init; } = 1;
 }
 
 /// <summary>A nickname people may get (population.json); what earns it is told by the id.</summary>

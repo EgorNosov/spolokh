@@ -34,6 +34,9 @@ public static class HerdRules
     /// <summary>The pen a new animal goes to: the oldest with room for it.</summary>
     public static BuildingId? PenFor(GameWorld w, AnimalDef kind) => w.Buildings.Where(b => HasRoom(w, b.Id, kind)).Select(b => (BuildingId?)b.Id).FirstOrDefault();
 
+    /// <summary>Where a new animal would live: in a pen, or by a house (Х5); null = there is no room.</summary>
+    public static BuildingId? PlaceFor(GameWorld w, AnimalDef kind, Vec2 near) => kind.Yard > 0 ? YardRules.HomeFor(w, kind, near) : PenFor(w, kind);
+
     /// <summary>It stands under the roof of its pen's barn.</summary>
     public static bool IsUnderRoof(GameWorld w, Animal a) =>
         a.Pen is { } id && w.BarnOf(id) is > 0 and var barn && w.GetBuilding(id) is { } pen && pen.Footprint.Contains(a.Position) && pen.Footprint.ToLocal(a.Position).Y < barn - pen.Footprint.Depth / 2;
@@ -43,7 +46,7 @@ public static class HerdRules
         w.Settlers.Any(s => s is { StepStarted: true, CurrentStep: { Kind: Population.StepKind.MindHerd } step } && step.Building == pen);
 
     /// <summary>A cow with a name that has given calves.</summary>
-    public static bool IsNurse(GameWorld w, Animal a) => a is { Sex: Sex.Female, Name: not null } && a.Young >= Settings(w).Nurse.Calves;
+    public static bool IsNurse(GameWorld w, Animal a) => a is { Sex: Sex.Female, Name: not null } && Def(w, a).Milk > 0 && a.Young >= Settings(w).Nurse.Calves;
 
     // ----- Time -----
 
@@ -174,7 +177,7 @@ public static class HerdRules
     {
         if (w.Livestock.Drover is not { Phase: DroverPhase.Staying }) return PlacementError.NotAvailable;
         if (PriceIn(w, offer, resource) is not { } price) return PlacementError.UnknownDefinition;
-        if (PenFor(w, Def(w, offer.Animal)) is null) return PlacementError.NotAvailable;
+        if (PlaceFor(w, Def(w, offer.Animal), offer.Animal.Position) is null) return PlacementError.NotAvailable;
         return DiplomacyRules.HasGoods(w, resource, price) ? PlacementError.None : PlacementError.NotEnoughResources;
     }
 

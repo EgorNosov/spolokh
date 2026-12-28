@@ -222,6 +222,8 @@ public sealed class BuildingData
     public bool Replant { get; set; }
     public bool NightShift { get; set; }
     public long LightUntil { get; set; }
+    public bool Candlelight { get; set; }
+    public double Scraps { get; set; }
     /// <summary>Missing in saves before stage R9c: normal.</summary>
     public Buildings.RepairPriority RepairPriority { get; set; } = Buildings.RepairPriority.Normal;
 }
@@ -244,6 +246,8 @@ public sealed class RoadData
     public string Def { get; set; } = "";
     public Vec2 Start { get; set; }
     public Vec2 End { get; set; }
+    /// <summary>Stones laid on an unfinished road (format 39); null = it is finished.</summary>
+    public int? Laid { get; set; }
 }
 
 public sealed class SoldierData
@@ -601,6 +605,7 @@ public sealed class AnimalData
     public int? Mate { get; set; }
     public double Bond { get; set; }
     public int? Owner { get; set; }
+    public bool Retired { get; set; }
     public AnimalActivity Activity { get; set; }
     public double Timer { get; set; }
     public List<Vec2>? Path { get; set; }

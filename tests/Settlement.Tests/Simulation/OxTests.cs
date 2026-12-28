@@ -300,26 +300,6 @@ public class OxTests
         Assert.Equal(L.Oxen.Speed, At(50), 6);
     }
 
-    [Fact]
-    public void CobblesTakeStoneAndCoverADirtRoad()
-    {
-        var f = new EconomyFixture(settlers: 0, wood: 0, stone: 25, forest: false);
-        var w = f.World;
-        var (a, b) = (new Vec2(60, 30), new Vec2(100, 30));
-        f.Sim.Enqueue(new PlaceRoadCommand("dirt_road", a, b));
-        f.Run(1);
-        Assert.Equal((1, 25), (w.RoadCount, f.Stock("stone")));
-        f.Sim.Enqueue(new PlaceRoadCommand("cobbled_road", a, b));
-        f.Run(1);
-        Assert.Equal((2, 5), (w.RoadCount, f.Stock("stone")));
-        Assert.True(w.RoadUnder(new Vec2(80, 30))!.Paved);
-        Assert.Equal(PlacementError.NotEnoughResources, w.CheckRoadPlacement("cobbled_road", a, b));
-        f.Sim.Enqueue(new DemolishRoadCommand(w.Roads.Last().Id));
-        f.Run(1);
-        Assert.Equal((1, 5 + (int)(20 * D.Population.DemolishRefund)), (w.RoadCount, f.Stock("stone")));
-        Assert.False(w.RoadUnder(new Vec2(80, 30))!.Paved);
-    }
-
     // ----- A calf for the newly wed -----
 
     [Fact]

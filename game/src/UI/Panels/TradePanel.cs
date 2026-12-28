@@ -64,11 +64,12 @@ public sealed partial class TradePanel : SidePanel
         _drover.Visible = w.Livestock.Drover is { Phase: not DroverPhase.Leaving };
         if (Offer is not { } offer) { _drover.Text = "Мандрівний пастух жене худобу на продаж, скоро буде тут."; return; }
         var a = offer.Animal;
-        var pen = HerdRules.PenFor(w, HerdRules.Def(w, a)) is not null;
+        var (def, pen) = (HerdRules.Def(w, a), HerdRules.PlaceFor(w, HerdRules.Def(w, a), a.Position) is not null);
         _drover.Text = $"Мандрівний пастух продає худобу, ще ≈{Math.Max(0, w.Livestock.Drover!.LeavesAt - now):0.#} дн.\n"
             + $"{LivestockText.Title(w, a, now)}, {LivestockText.Age(w, a, now)}: {LivestockText.Price(w, offer)}"
             + (a.Ox ? $"\nПривчений до ярма на {a.Trained * 100:0}%" : "")
-            + (pen ? "" : "\nНемає місця: потрібен загін для худоби (з вільним місцем).");
+            + (def.Yard > 0 ? $"\nЖивиме біля хати на рештках (на хату до {def.Yard})" : "")
+            + (pen ? "" : def.Yard > 0 ? "\nНемає місця: потрібна хата з вільним двором." : "\nНемає місця: потрібен загін для худоби (з вільним місцем).");
         foreach (var (key, resource) in new[] { ("drover_coins", w.Defs.Trade.Currency), ("drover_barter", w.Defs.Livestock.Drover.Barter) })
         {
             Buttons[key].Text = $"Купити: {w.Defs.Resource(resource).Name} {HerdRules.PriceIn(w, offer, resource)}";

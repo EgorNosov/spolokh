@@ -235,7 +235,7 @@ public sealed partial class SettlerSystem
     // ----- Lessons -----
 
     /// <summary>The ox of a pen that has had no lesson today.</summary>
-    private static Animal? Pupil(GameWorld w, IEnumerable<Animal> herd) => herd.FirstOrDefault(a => a.Ox && !OxRules.IsReady(a) && a.LessonDay != w.Day);
+    private static Animal? Pupil(GameWorld w, IEnumerable<Animal> herd) => herd.FirstOrDefault(a => a is { Ox: true, Retired: false } && !OxRules.IsReady(a) && a.LessonDay != w.Day);
 
     private static void Teach(SimContext c, Animal a)
     {

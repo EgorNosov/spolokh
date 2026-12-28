@@ -55,6 +55,7 @@ public sealed class GameWorld
     private readonly SortedDictionary<int, Building> _buildings = new();
     private readonly SortedDictionary<int, BuildingState> _states = new();
     private readonly SortedDictionary<int, Road> _roads = new();
+    private readonly SortedDictionary<int, RoadWork> _roadWorks = new();
     private readonly SortedDictionary<int, Settler> _settlers = new();
     private readonly SortedDictionary<int, Settler> _away = new();
     private readonly SortedDictionary<int, Ruin> _ruins = new();
@@ -233,6 +234,9 @@ public sealed class GameWorld
 
     public IEnumerable<Building> Buildings => _buildings.Values;
     public IEnumerable<Road> Roads => _roads.Values;
+    /// <summary>Roads people are still laying stones on; till they are done they are dirt ones.</summary>
+    public IEnumerable<(Road Road, RoadWork Work)> RoadWorks() => _roadWorks.Select(kv => (_roads[kv.Key], kv.Value));
+    public RoadWork? GetRoadWork(RoadId id) => _roadWorks.GetValueOrDefault(id.Value);
     public IEnumerable<Settler> Settlers => _settlers.Values;
     public int BuildingCount => _buildings.Count;
     public int RoadCount => _roads.Count;
@@ -305,19 +309,22 @@ public sealed class GameWorld
             if (ruin.Footprint.Intersects(rect)) return PlacementError.OverlapsRuin;
 
         // Roads may cross and join other roads.
-        return RoadCost(def, length).All(x => DiplomacyRules.HasGoods(this, x.Resource, x.Amount)) ? PlacementError.None : PlacementError.NotEnoughResources;
+        return PlacementError.None;
     }
 
-    /// <summary>What so many metres of a road take from the stores.</summary>
+    /// <summary>What so many metres of a road take.</summary>
     public static IEnumerable<(string Resource, int Amount)> RoadCost(RoadDef def, double length) =>
         def.Cost.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => (kv.Key, Math.Max(1, (int)Math.Round(kv.Value * length))));
+
+    /// <summary>What a road is good for now: an unfinished one no more than the plainest.</summary>
+    private RoadDef RoadAsIs(Road r) => _roadWorks.ContainsKey(r.Id.Value) ? Defs.Roads[0] : Defs.Road(r.DefId);
 
     /// <summary>The best road over a place, or null: cobbles laid along a dirt road cover it.</summary>
     public RoadDef? RoadUnder(Vec2 p)
     {
         RoadDef? best = null;
         foreach (var r in _roads.Values)
-            if (r.Footprint.Contains(p) && Defs.Road(r.DefId) is var def && (best is null || def.SpeedMultiplier > best.SpeedMultiplier)) best = def;
+            if (r.Footprint.Contains(p) && RoadAsIs(r) is var def && (best is null || def.SpeedMultiplier > best.SpeedMultiplier)) best = def;
         return best;
     }
 
@@ -779,11 +786,12 @@ public sealed class GameWorld
         return amount;
     }
 
-    internal Road AddRoad(string defId, Vec2 start, Vec2 end)
+    internal Road AddRoad(string defId, Vec2 start, Vec2 end, bool complete = true)
     {
         var def = Defs.Road(defId);
         var r = new Road(new RoadId(_nextRoadId++), defId, start, end, OrientedRect.FromSegment(start, end, def.Width));
         _roads.Add(r.Id.Value, r);
+        if (!complete) foreach (var (resource, amount) in RoadCost(def, start.DistanceTo(end))) _roadWorks[r.Id.Value] = new RoadWork(resource, amount);
         RecomputeNav(r.Footprint.Bounds());
         return r;
     }
@@ -791,7 +799,19 @@ public sealed class GameWorld
     internal bool RemoveRoad(RoadId id)
     {
         if (!_roads.Remove(id.Value, out var r)) return false;
+        _roadWorks.Remove(id.Value);
         RecomputeNav(r.Footprint.Bounds());
+        return true;
+    }
+
+    /// <summary>Lays stones on an unfinished road; true when it is done.</summary>
+    internal bool LayStones(RoadId id, int amount)
+    {
+        if (GetRoadWork(id) is not { } work) return true;
+        work.Laid = Math.Min(work.Needed, work.Laid + amount);
+        if (work.Laid < work.Needed) return false;
+        _roadWorks.Remove(id.Value);
+        RecomputeNav(_roads[id.Value].Footprint.Bounds());
         return true;
     }
 
@@ -1640,8 +1660,11 @@ public sealed class GameWorld
 
     internal void AddRuinFromSave(Ruin ruin) => _ruins.Add(ruin.Id.Value, ruin);
 
-    internal void RestoreRoad(string defId, RoadId id, Vec2 start, Vec2 end) =>
+    internal void RestoreRoad(string defId, RoadId id, Vec2 start, Vec2 end, int? laid)
+    {
         _roads.Add(id.Value, new Road(id, defId, start, end, OrientedRect.FromSegment(start, end, Defs.Road(defId).Width)));
+        if (laid is { } n) foreach (var (resource, amount) in RoadCost(Defs.Road(defId), start.DistanceTo(end))) if (n < amount) _roadWorks[id.Value] = new RoadWork(resource, amount) { Laid = Math.Max(0, n) };
+    }
 
     internal void RestoreSettler(Settler s) => _settlers.Add(s.Id.Value, s);
 

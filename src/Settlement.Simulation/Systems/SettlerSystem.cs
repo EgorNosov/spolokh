@@ -128,7 +128,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             return;
         }
 
-        if (s.Workplace is null && !s.IsSoldier && PlanConstruction(c, s)) return;
+        if (s.Workplace is null && !s.IsSoldier && (PlanConstruction(c, s) || PlanYardChores(c, s))) return;
         PlanIdle(c, s);
     }
 
@@ -740,7 +740,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             s.Plan.Add(new TaskStep(StepKind.Build) { Building = id, Activity = SettlerActivity.Building });
             return true;
         }
-        return false;
+        return PlanPaving(w, s);
     }
 
     private static void PlanIdle(SimContext c, Settler s, SettlerActivity activity = SettlerActivity.Resting)
@@ -1227,6 +1227,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.TakeDung or StepKind.SpreadDung => AtBuilding(c, s, step) && ExecuteDung(c, s, step),
             StepKind.PickUp => AtBuilding(c, s, step) && ExecutePickUp(c, s, step),
             StepKind.Store => AtBuilding(c, s, step) && ExecuteStore(c, s, step),
+            StepKind.Pave => ExecutePave(c, s, step),
             StepKind.Deliver => AtBuilding(c, s, step) && ExecuteDeliver(c, s, step),
             StepKind.Build => AtBuilding(c, s, step) && ExecuteBuild(c, s, step),
             StepKind.Produce => AtBuilding(c, s, step) && ExecuteProduce(c, s, step),
@@ -1649,6 +1650,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
     {
         var i = w.Defs.NeedIndex(need);
         s.Needs[i] = Math.Min(1, s.Needs[i] + value);
+        if (need == w.Defs.NeedSettings.FoodNeed) YardRules.LeaveScraps(w, s, value);
     }
 
     private static void DropCargo(Settler s, int amount)

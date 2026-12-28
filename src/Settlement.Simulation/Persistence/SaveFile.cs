@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 38;
+    public const int FormatVersion = 39;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -254,6 +254,10 @@ public static class SaveFile
                 break;
             case 37:
                 // v38 (С5, Х4) adds dung, oxen and their teams, calves given to couples. Older games have none of them.
+                break;
+            case 38:
+                // v39 (С5, Х5) adds the animals of the yards, scraps, candles, retired oxen and roads that are still being cobbled.
+                // Roads of older games are finished; there is nothing in the yards.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

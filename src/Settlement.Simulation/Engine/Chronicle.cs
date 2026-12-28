@@ -10,6 +10,7 @@ using Settlement.Simulation.Population;
 using Settlement.Simulation.Research;
 using Settlement.Simulation.Threats;
 using Settlement.Simulation.Trade;
+using Settlement.Simulation.Roads;
 using Settlement.Simulation.World;
 
 namespace Settlement.Simulation.Engine;
@@ -168,7 +169,7 @@ public sealed class Chronicle
         events.Subscribe<CropRipe>(e => Good("ripe:" + e.Crop, $"Дозріло: {_w.Defs.Crop(e.Crop).Name}", At(e.Field)));
         events.Subscribe<CropLost>(e => Bad("lost:" + e.Crop, $"Урожай загинув: {_w.Defs.Crop(e.Crop).Name}", At(e.Field)));
         events.Subscribe<TechResearched>(e => { if (!_w.Creative.Enabled) Good(Tech + e.Tech, $"Досліджено: {_w.Defs.Tech(e.Tech).Name}", null); });
-        events.Subscribe<DroverArrived>(e => _w.Log(DroverHere, "Прийшов мандрівний пастух: продає корів і овець"
+        events.Subscribe<DroverArrived>(e => _w.Log(DroverHere, "Прийшов мандрівний пастух: продає худобу, птицю й цуценят"
             + (_w.Buildings.Any(b => _w.Defs.Building(b.DefId).Herding is not null) ? "" : ". Щоб купити, потрібен загін"), new EventPlace(e.Place), major: true));
         events.Subscribe<DroverLeft>(_ => Good("drover_left", "Мандрівний пастух пішов далі", null));
         events.Subscribe<AnimalBorn>(e =>
@@ -187,7 +188,7 @@ public sealed class Chronicle
                 AnimalLost.Cold => $"Худоба замерзла без хліва: {what}",
                 AnimalLost.Age when HerdRules.IsNurse(_w, a) => $"Не стало годувальниці: {what}. У хаті пастуха сумують",
                 AnimalLost.Age => $"Віджила свій вік: {what}",
-                _ => $"Загубилась без загону: {what}",
+                _ => $"Загубилась без {(YardRules.IsYard(_w, a) ? "двору" : "загону")}: {what}",
             }, new EventPlace(a.Position, a.Pen));
         });
         events.Subscribe<OxTrained>(e =>
@@ -196,13 +197,21 @@ public sealed class Chronicle
             var mate = OxRules.MateOf(_w, a);
             Good("ox_trained", $"Віл {a.Name} привчений до ярма. " + (mate is null ? "Тепер йому потрібна пара" : $"Його пара — {mate.Name}: разом вони звикатимуть одне до одного"), new EventPlace(a.Position, a.Pen));
         });
+        events.Subscribe<OxRetired>(e =>
+        {
+            if (_w.Livestock.Animals.GetValueOrDefault(e.Id) is { } a) Good("ox_retired", $"Старий віл {a.Name} відробив своє. Більше не працює, і ніхто його не заріже", new EventPlace(a.Position, a.Pen));
+        });
+        events.Subscribe<RoadPaved>(e =>
+        {
+            if (e.Finished && _w.GetRoad(e.Id) is { } road) Good("road_paved", $"{_w.Defs.Road(road.DefId).Name} готова", new EventPlace((road.Start + road.End) * 0.5));
+        });
         events.Subscribe<CalfGiven>(e =>
         {
             if (_w.Livestock.Animals.GetValueOrDefault(e.Animal) is { } a && _w.GetSettler(new SettlerId(e.Bride)) is { } bride)
                 Good("calf_given", $"Громада дарує молодим теля{(a.Name is null ? "" : " " + a.Name)}: {bride.Name}{(_w.GetSettler(new SettlerId(bride.Spouse ?? 0)) is { } groom ? " і " + groom.Name : "")} починають своє господарство", new EventPlace(a.Position, a.Pen));
         });
         events.Subscribe<AnimalSlaughtered>(e => Good("slaughtered", $"Зарізано: {(e.Animal.Sex == Sex.Male ? HerdRules.Def(_w, e.Animal).Male : HerdRules.Def(_w, e.Animal).Name)}{(e.Animal.Name is null ? "" : " " + e.Animal.Name)}. "
-            + $"{_w.Defs.Resource(_w.Defs.Livestock.Slaughter.Meat).Name} {e.Meat}, {_w.Defs.Resource(_w.Defs.Livestock.Slaughter.Hides).Name.ToLowerInvariant()} {e.Hides}", At(e.Animal.Pen ?? default)));
+            + $"{_w.Defs.Resource(_w.Defs.Livestock.Slaughter.Meat).Name} {e.Meat}, {_w.Defs.Resource(_w.Defs.Livestock.Slaughter.Hides).Name.ToLowerInvariant()} {e.Hides}" + (e.Tallow > 0 ? $", {_w.Defs.Resource(_w.Defs.Livestock.Slaughter.Tallow).Name.ToLowerInvariant()} {e.Tallow}" : ""), At(e.Animal.Pen ?? default)));
         events.Subscribe<HorseLost>(_ => Bad("horse_lost", "Кінь загинув з голоду: немає ні сіна, ні зерна", null));
         events.Subscribe<TolokaCalled>(e => _w.Log("toloka", "Толока: сьогодні все село виходить косити сіно, а ввечері збереться біля вогнища", new EventPlace(e.Place, e.Barn), major: true));
         events.Subscribe<HaySpoilt>(e => Bad("hay_spoilt", $"Дощ зіпсував сіно в копицях: {e.Amount}", null));

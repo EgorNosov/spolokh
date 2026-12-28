@@ -21,7 +21,10 @@ public sealed class SpoilageSystem : ISimulationSystem
             var place = w.Defs.Building(building.DefId).SpoilFactor;
             foreach (var r in w.Defs.Resources)
                 if (r.SpoilPerDay > 0 && storage.Spoil(r.Id, SpoilRules.PerDay(w, r.Id, place) * days) is > 0 and var lost)
+                {
                     w.Stats.Spoiled(r.Id, lost);
+                    YardRules.ThrowOut(w, r.Id, lost);
+                }
         }
     }
 }

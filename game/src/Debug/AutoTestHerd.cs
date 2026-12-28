@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Settlement.Core.Defs;
@@ -66,16 +67,21 @@ public partial class AutoTest
         Check("an animal for sale tells its price", _main.Tools.SelectedAnimal == shown.Id && hud.InfoText.Contains("Продається") && hud.InfoText.Contains("Ситість"), hud.InfoText);
         await CancelTool();
         if (!hud.TradePanel.Visible) await ClickButton("trade");
-        for (var left = world.Livestock.Drover.Offers.Count; left > 0; left--)
+        // Those of the yards want a house, and there is none here yet.
+        int Left() => world.Livestock.Drover!.Offers.Count(o => world.Defs.Animal(o.Animal.Kind).Yard == 0);
+        for (int left = Left(), tries = 0; left > 0 && tries < 40; left = Left(), tries++)
         {
-            await WaitFor(() => !hud.Buttons["drover_coins"].Disabled, 3);
+            await WaitFor(() => !hud.Buttons["drover_coins"].Disabled, 1);
+            if (hud.Buttons["drover_coins"].Disabled) { await ClickButton("drover_next"); await Frames(8); continue; }
             if (left == 5) { await ClickButton("drover_next"); await ClickButton("drover_barter"); }
             else await ClickButton("drover_coins");
             await Step(2);
             await Frames(8);
         }
         var herd = world.Livestock.Animals.Values.ToList();
-        Check("all his animals are bought", herd.Count == world.Defs.Livestock.Drover.Offers.Count && herd.All(a => a.Pen == pen.Id), $"{herd.Count}");
+        Check("all his cows and sheep are bought", herd.Count == world.Defs.Livestock.Drover.Offers.Count(o => world.Defs.Animal(o.Kind).Yard == 0) && herd.All(a => a.Pen == pen.Id), $"{herd.Count}");
+        for (var tries = 0; tries < 12 && !Words(hud.TradePanel).Contains("потрібна хата"); tries++) { await ClickButton("drover_next"); await Frames(8); }
+        Check("a hen is not sold without a house", Words(hud.TradePanel).Contains("потрібна хата") && hud.Buttons["drover_coins"].Disabled, Words(hud.TradePanel));
         await ClickButton("trade");
 
         // ---- Out on the grass by day ----
@@ -505,12 +511,18 @@ public partial class AutoTest
         await CancelTool();
 
         // ---- Cobbles ----
+        // No command ends the creative mode of a game; only this check does.
+        void Creative(bool on) => world.Creative.GetType().GetProperty(nameof(world.Creative.Enabled))!.SetValue(world.Creative, on);
+        // People lay it: not in creative mode, where it lies at once.
+        Send(new Settlement.Simulation.Commands.AddResourceCommand("stone", 40));
+        await Step(2);
+        Creative(false);
         await ClickButton("tool:road:cobbled_road");
         var (from, to) = (default(Vec2), default(Vec2));
         for (var k = 0; k < 200 && from == to; k++)
         {
             var a = world.Map.StartPosition + new Vec2(Math.Cos(k * 0.6), Math.Sin(k * 0.6)) * (8 + k * 0.3);
-            var b = a + new Vec2(16, 0);
+            var b = a + new Vec2(24, 0);
             if (_main.Tools.SnapRoadPoint(a) == a && _main.Tools.SnapRoadPoint(b) == b && world.CheckRoadPlacement("cobbled_road", a, b) == PlacementError.None) (from, to) = (a, b);
         }
         cam.Zoom = new Vector2(2.5f, 2.5f);
@@ -521,12 +533,69 @@ public partial class AutoTest
         await Step(3);
         await CancelTool();
         Sky("rain");
-        await Step(200);
+        await Frames(20);
+        Check("the ordered cobbles lie not at once", world.RoadWorks().Any() && view.Roads.PavedNear((from + to) * 0.5) < 0.9 && !world.RoadUnder((from + to) * 0.5)!.Paved, $"{view.Roads.PavedNear((from + to) * 0.5)}");
+        foreach (var b in world.Buildings.Where(b => world.WorkersOf(b.Id) > 0)) Send(new Settlement.Simulation.Commands.SetBuildingPausedCommand(b.Id, true));
+        var mason = await StepUntil(() => world.Settlers.Any(s => s.CurrentStep is { Kind: StepKind.Pave } && s.StepStarted) || !world.RoadWorks().Any(), ticksPerDay * 2, 3);
+        var part = await StepUntil(() => !world.RoadWorks().Any() || world.RoadWorks().Any(x => x.Work.Laid > 0), ticksPerDay * 2, 1) && world.RoadWorks().Any();
+        if (hud.CreativePanel.Visible) await ClickButton("creative");
+        await Frames(20);
+        Check("people bring the stones and lay them bit by bit", mason && part, Activities(world));
+        await Shot("77_paving");
+        await StepUntil(() => !world.RoadWorks().Any(), ticksPerDay * 3, 10);
+        Creative(true);
         await Frames(20);
         Check("a cobbled road is laid and drawn so", world.Roads.Any(r => r.DefId == "cobbled_road") && view.Roads.PavedNear((from + to) * 0.5) > 0.9, $"{view.Roads.PavedNear((from + to) * 0.5)}");
         Check("a cart does not sink on it", OxRules.Mud(world, (from + to) * 0.5) == 0);
         await Shot("77_cobbles");
         Sky("clear");
+        await YardScene();
+    }
+
+    /// <summary>Hens, a pig and a dog about a house (Х5): seen by day, gone to roost by night, the panel of the house tells of them.</summary>
+    private async Task YardScene()
+    {
+        var (world, view, hud, cam) = (_main.Sim.World, _main.WorldView, _main.Hud, _main.Camera);
+        var l = world.Livestock;
+        var ticksPerDay = (int)(world.Defs.Calendar.SecondsPerDay * _main.Sim.Clock.TicksPerSecond);
+        if (!world.Buildings.Any(b => b.DefId == "house"))
+        {
+            if (!hud.Buttons.TryGetValue("build:house", out var button) || !button.IsVisibleInTree()) await ClickButton("cat:" + world.Defs.Building("house").Category);
+            await PlaceNear("house", world.Map.StartPosition);
+            await Step(100);
+        }
+        var home = world.Buildings.Where(b => b.DefId == "house" && world.IsComplete(b.Id)).OrderByDescending(b => world.GetState(b.Id)!.Residents.Count).ThenBy(b => b.Id.Value).FirstOrDefault();
+        if (home is null) { Check("a house for the yard", false); return; }
+        _main.Sim.Enqueue(new Settlement.Simulation.Commands.SetSeasonCommand(world.Defs.Seasons.ToList().FindIndex(s => s.Id == "summer")));
+        await StepUntil(() => world.DayPosition(_main.Sim.GameSeconds) is > 0.35 and < 0.5, ticksPerDay, 5);
+        var own = new List<Animal>();
+        var next = 95_000; // far from the numbers of the game itself
+        foreach (var (kind, sex, name) in new[] { ("hen", Sex.Female, null), ("hen", Sex.Female, null), ("hen", Sex.Female, null), ("hen", Sex.Male, null), ("pig", Sex.Female, null), ("pig", Sex.Male, null), ("dog", Sex.Male, "Рябко") })
+        {
+            var a = new Animal(next++, kind, sex, world.Day - 40, world.AccessPoint(home.Id) ?? home.Position) { Pen = home.Id, Name = name, Satiety = 0.7 };
+            l.Animals[a.Id] = a;
+            own.Add(a);
+        }
+        world.GetState(home.Id)!.Scraps = 2;
+        cam.Zoom = new Vector2(5f, 5f);
+        cam.CenterOn(Units.ToScreen(home.Position + new Vec2(1, 1)));
+        await Step(250);
+        await Frames(20);
+        Check("hens, pigs and a dog are about the house", own.All(a => view.GetAnimalView(a.Id) is { Visible: true } && a.Position.DistanceTo(home.Position) < 14), string.Join(", ", own.Select(a => $"{a.Kind} {a.Activity} {a.Position.DistanceTo(home.Position):0.0}")));
+        await Shot("78_yard");
+        _main.Tools.ShowBuilding(home.Id);
+        await Frames(18);
+        Check("the house tells of its yard", hud.InfoText.Contains("Двір") && hud.InfoText.Contains("Рябко") && hud.InfoText.Contains("Решток у дворі"), hud.InfoText);
+        await Shot("79_yard_panel");
+        await CancelTool();
+        var eggs = world.Stats.TotalProduced("eggs");
+        await StepUntil(() => world.Stats.TotalProduced("eggs") > eggs, ticksPerDay * 3, 10);
+        Check("hens lay eggs", world.Stats.TotalProduced("eggs") > eggs, string.Join(", ", own.Select(a => $"{a.Milk:0.00}")));
+        var hens = own.Where(a => a.Kind != "dog").ToList();
+        var roost = await StepUntil(() => world.Night && hens.All(a => YardRules.IsIndoors(world, a)), ticksPerDay * 2, 5);
+        await Frames(20);
+        Check("by night they are in and only the dog lies outside", roost && hens.All(a => !view.GetAnimalView(a.Id)!.Visible) && view.GetAnimalView(own[^1].Id)!.Visible, string.Join(", ", own.Select(a => a.Activity)));
+        await Shot("80_yard_night");
     }
 
     /// <summary>All the words of the labels in a panel.</summary>

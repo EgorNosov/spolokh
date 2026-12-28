@@ -30,21 +30,34 @@ public static class NightWorkRules
 
     public static bool HasLight(GameWorld w, BuildingId id, long tick) => w.GetState(id) is { } state && state.LightUntil > tick;
 
-    /// <summary>Wood to spare for light: the homes come first.</summary>
+    /// <summary>Candles for one light are in the stores (С5).</summary>
+    public static bool HasCandles(GameWorld w) =>
+        Settings(w).Candles is { Resource.Length: > 0 } candles && w.Storages().Any(x => x.Storage.Available(candles.Resource) >= candles.Amount);
+
+    /// <summary>What the next light is made with: candles while there are any, else wood.</summary>
+    public static (string Resource, int Amount) Light(GameWorld w) =>
+        HasCandles(w) ? (Settings(w).Candles.Resource, Settings(w).Candles.Amount) : (Settings(w).Fuel, Settings(w).Wood);
+
+    /// <summary>Candles, or wood to spare for light: the homes come first.</summary>
     public static bool MayBurn(GameWorld w) =>
-        w.Storages().Sum(x => x.Storage.Available(Settings(w).Fuel)) >= Settings(w).Wood + Settings(w).FuelKept * w.SettlerCount;
+        HasCandles(w) || w.Storages().Sum(x => x.Storage.Available(Settings(w).Fuel)) >= Settings(w).Wood + Settings(w).FuelKept * w.SettlerCount;
 
     /// <summary>Works by the fire now.</summary>
     public static bool IsWorking(GameWorld w, Settler s) => s is { CurrentStep.Kind: StepKind.Produce, StepStarted: true } && Keeps(w, s);
 
-    /// <summary>By a small fire work goes slower than by daylight.</summary>
-    public static double WorkSpeed(GameWorld w, Settler s) => Keeps(w, s) ? Settings(w).WorkSpeed : 1;
+    private static bool ByCandles(GameWorld w, Settler s) => s.Workplace is { } job && w.GetState(job) is { Candlelight: true };
+
+    /// <summary>By a small fire work goes slower than by daylight; by candles nearly as fast.</summary>
+    public static double WorkSpeed(GameWorld w, Settler s) => !Keeps(w, s) ? 1 : ByCandles(w, s) ? Settings(w).Candles.WorkSpeed : Settings(w).WorkSpeed;
 
     /// <summary>Chance, in so many days, that this worker's light sets the workshop on fire; the tired take less care.</summary>
     public static double FireChance(GameWorld w, Settler s, double days) =>
-        Settings(w).FirePerDay * days * (1 + (Settings(w).TiredFire - 1) * SleepRules.Burden(w, s));
+        Settings(w).FirePerDay * days * (ByCandles(w, s) ? Settings(w).Candles.Fire : 1) * (1 + (Settings(w).TiredFire - 1) * SleepRules.Burden(w, s));
 
     /// <summary>Wood one workshop burns in a night.</summary>
-    public static double WoodPerNight(GameWorld w, double seconds) =>
-        Math.Ceiling((1 - EveningRules.Begins(w, seconds) + SleepRules.Hours(w, seconds).Wake) / Settings(w).LightDays) * Settings(w).Wood;
+    public static double WoodPerNight(GameWorld w, double seconds) => LightsPerNight(w, seconds) * Settings(w).Wood;
+
+    /// <summary>How many times a night the light is made anew.</summary>
+    public static double LightsPerNight(GameWorld w, double seconds) =>
+        Math.Ceiling((1 - EveningRules.Begins(w, seconds) + SleepRules.Hours(w, seconds).Wake) / Settings(w).LightDays);
 }

@@ -29,7 +29,7 @@ public static partial class Snapshot
     {
         Id = a.Id, Kind = a.Kind, Sex = a.Sex, Born = a.Born, Name = a.Name, Position = a.Position, PreviousPosition = a.PreviousPosition,
         Pen = a.Pen?.Value, StraysSince = a.StraysSince, Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece,
-        Ox = a.Ox, Trained = a.Trained, LessonDay = a.LessonDay, Mate = a.Mate, Bond = a.Bond, Owner = a.Owner,
+        Ox = a.Ox, Trained = a.Trained, LessonDay = a.LessonDay, Mate = a.Mate, Bond = a.Bond, Owner = a.Owner, Retired = a.Retired,
         Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
     };
 
@@ -59,7 +59,7 @@ public static partial class Snapshot
         return new Animal(a.Id, a.Kind, a.Sex, a.Born, a.Position)
         {
             Name = a.Name, PreviousPosition = a.PreviousPosition, Pen = a.Pen is { } pen ? new BuildingId(pen) : null, StraysSince = a.StraysSince,
-            Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece, Ox = a.Ox, Trained = a.Trained, LessonDay = a.LessonDay, Mate = a.Mate, Bond = a.Bond, Owner = a.Owner, Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
+            Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece, Ox = a.Ox, Trained = a.Trained, LessonDay = a.LessonDay, Mate = a.Mate, Bond = a.Bond, Owner = a.Owner, Retired = a.Retired, Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
         };
     }
 }
