@@ -32,9 +32,7 @@ public partial class CaravanView : Node2D
     private void DrawMarks(Marks m)
     {
         var s = Units.PixelsPerMetre;
-        var font = ThemeDB.FallbackFont;
         var label = Merchant.Length > 0 ? "Караван · " + Merchant : "Караван";
-        var width = font.GetStringSize(label, HorizontalAlignment.Left, -1, 12).X;
-        m.DrawString(font, new Vector2(-width / 2, -1.4f * s), label, HorizontalAlignment.Left, -1, 12, Colors.White);
+        m.Caption(new Vector2(0, -1.4f * s), label, 12, Colors.White);
     }
 }

@@ -17,13 +17,16 @@ internal sealed class SpriteCanvas
     public readonly float[] R, G, B, A, Foliage, Up;
     /// <summary>
     /// Order in which foliage falls (0 = last to go, 1 = first), per leafy clump: a crown thins
-    /// clump by clump, not all at once. Written with the foliage.
+    /// clump by clump, not all at once. Written with the foliage; exactly 0 = never falls (wood).
     /// </summary>
     public readonly float[] Rank;
     /// <summary>Where blossom shows in spring (a share of the foliage pixels).</summary>
     public readonly float[] Bloom;
     /// <summary>Rank given to the foliage painted next (<see cref="Rank"/>).</summary>
     public double CurrentRank;
+    /// <summary>What is painted next hangs among the leaves and goes with them, though the seasons do not recolour it (berries).</summary>
+    public bool Falls;
+    private const double LastRank = 0.02;
     /// <summary>Painting the leafless drawing of a tree or bush: crowns become branches and twigs.</summary>
     public bool Bare;
     /// <summary>Canvas pixel of the foot (world origin of the object).</summary>
@@ -98,7 +101,9 @@ internal sealed class SpriteCanvas
         R[i] = (float)((c.R * a + R[i] * A[i] * keep) / outA);
         G[i] = (float)((c.G * a + G[i] * A[i] * keep) / outA);
         B[i] = (float)((c.B * a + B[i] * A[i] * keep) / outA);
-        if (foliage > 0) Rank[i] = (float)(CurrentRank * a + Rank[i] * keep);
+        var leaves = Rank[i];
+        if (foliage > 0 || Falls) Rank[i] = (float)Math.Max(LastRank, leaves > 0 ? CurrentRank * a + leaves * keep : CurrentRank);
+        else if (a > 0.5) Rank[i] = 0; // wood in front of the leaves
         Foliage[i] = (float)(foliage * a + Foliage[i] * keep);
         Up[i] = (float)(up * a + Up[i] * keep);
         A[i] = outA;
@@ -412,16 +417,23 @@ internal sealed class SpriteCanvas
     public void Outline(Rgb colour, double strength)
     {
         var add = new float[Width * Height];
+        var rank = new float[Width * Height]; // the contour of a clump falls with it
         for (var y = 0; y < Height; y++)
         for (var x = 0; x < Width; x++)
         {
             var i = y * Width + x;
             if (A[i] > 0.6) continue;
             var m = 0f;
-            if (x > 0) m = Math.Max(m, A[i - 1]);
-            if (x < Width - 1) m = Math.Max(m, A[i + 1]);
-            if (y > 0) m = Math.Max(m, A[i - Width]);
-            if (y < Height - 1) m = Math.Max(m, A[i + Width]);
+            void Look(int j)
+            {
+                if (A[j] <= m) return;
+                m = A[j];
+                rank[i] = Rank[j];
+            }
+            if (x > 0) Look(i - 1);
+            if (x < Width - 1) Look(i + 1);
+            if (y > 0) Look(i - Width);
+            if (y < Height - 1) Look(i + Width);
             add[i] = m;
         }
         for (var y = 0; y < Height; y++)
@@ -436,6 +448,7 @@ internal sealed class SpriteCanvas
             G[i] = (float)((G[i] * A[i] + colour.G * a) / outA);
             B[i] = (float)((B[i] * A[i] + colour.B * a) / outA);
             A[i] = outA;
+            Rank[i] = Math.Max(Rank[i], rank[i]);
         }
     }
 

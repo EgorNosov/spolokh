@@ -80,7 +80,7 @@ public partial class RoomPersonView : Node2D
     {
         if (_shown.Person is not { } person || Lying is not null || _shown.Alpha <= 0.01f) return;
         if (!Place.Seat) PeopleSprites.Shadow(this, Vector2.Zero, PeopleSprites.Look.RadiusOf(person) / PeopleSprites.Look.FigureScale * Size, _shown.Alpha * 0.6f);
-        PeopleSprites.Draw(this, Vector2.Zero, person, _layers.AsSpan(0, _layerCount), _shown.Alpha, Size);
+        PeopleSprites.Draw(this, Vector2.Zero, person, new PersonPose(_shown.Action, _shown.Frame, _shown.Facing), _layers.AsSpan(0, _layerCount), _shown.Alpha, Size);
     }
 
     private void DrawMarks(Marks m)
@@ -102,12 +102,7 @@ public partial class RoomPersonView : Node2D
         var at = Lying is null ? Vector2.Zero : Middle;
         m.DrawSetTransform(at, 0, new Vector2(1, 0.5f));
         m.DrawArc(Vector2.Zero, Lying is null ? HalfWidth * 1.8f : HalfWidth * 3, 0, Mathf.Tau, 24, SettlerView.SelectionColour, 0.8f);
-        // The name about as big on screen at any zoom: letters scaled with the room would cover it from close by.
-        var small = 1.5f / Mathf.Max(_marksShown.Zoom, 1f);
-        m.DrawSetTransform(top + new Vector2(0, -2), 0, new Vector2(small, small));
-        var font = ThemeDB.FallbackFont;
-        var width = font.GetStringSize(_name, HorizontalAlignment.Left, -1, 12).X;
-        m.DrawString(font, new Vector2(-width / 2, 0), _name, HorizontalAlignment.Left, -1, 12, Colors.White);
         m.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        m.Caption(top + new Vector2(0, -2), _name, 12, Colors.White);
     }
 }

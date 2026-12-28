@@ -219,7 +219,11 @@ public partial class Main : Node2D
         };
     }
 
-    public override void _ExitTree() => _session?.End();
+    public override void _ExitTree()
+    {
+        View.NearSprites.Clear();
+        _session?.End();
+    }
 
     public void StartNewGame(ulong seed, bool creative = false, string? race = null, string? difficulty = null, System.Collections.Generic.IReadOnlyCollection<string>? factions = null)
     {

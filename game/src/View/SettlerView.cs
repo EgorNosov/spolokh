@@ -219,7 +219,7 @@ public partial class SettlerView : Node2D
                 DrawSetTransform(_inArms ? new Vector2(-1, -1.5f) * (Units.ToPixels(radius) * 1.6f) : Vector2.Zero,
                     Mathf.DegToRad((float)pose.Angle), new Vector2(1, (float)pose.Height));
             }
-            PeopleSprites.Draw(this, Vector2.Zero, _person, _layers.AsSpan(0, _layerCount), _alpha);
+            PeopleSprites.Draw(this, Vector2.Zero, _person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), _alpha);
             if (_lying) DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             if (_torch) DrawTorch();
         }
@@ -230,7 +230,6 @@ public partial class SettlerView : Node2D
     {
         var radius = PeopleSprites.Look.RadiusOf(_person);
         var top = -FigureHeight;
-        var font = ThemeDB.FallbackFont;
         if (_sick)
         {
             var c = new Vector2(-Units.ToPixels(0.6), top - 3);
@@ -248,11 +247,10 @@ public partial class SettlerView : Node2D
         if (_selected)
         {
             m.DrawSetTransform(Vector2.Zero, 0, new Vector2(1, 0.5f));
-            m.DrawArc(Vector2.Zero, r + 3, 0, Mathf.Tau, 24, SelectionColour, 2f);
+            m.DrawArc(Vector2.Zero, r + 3, 0, Mathf.Tau, 24, SelectionColour, 2f * m.Small);
             m.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             var label = _soldier is { } letter ? $"{_name} [{letter}]" : _name;
-            var width = font.GetStringSize(label, HorizontalAlignment.Left, -1, 12).X;
-            m.DrawString(font, new Vector2(-width / 2, top - 6), label, HorizontalAlignment.Left, -1, 12, Colors.White);
+            m.Caption(new Vector2(0, top), label, 12, Colors.White, up: 6);
         }
     }
 }

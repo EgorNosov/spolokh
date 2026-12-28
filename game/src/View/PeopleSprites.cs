@@ -59,6 +59,16 @@ public static class PeopleSprites
         }
     }
 
+    /// <summary>Draws a person in a pose: the near picture from close by, else the atlas' layers.</summary>
+    public static void Draw(CanvasItem item, Vector2 foot, PersonLook person, PersonPose pose, ReadOnlySpan<PersonLayer> layers, float alpha, double scale = 0)
+    {
+        if (!NearSprites.Draw(item, foot, person, pose.Action, pose.Frame, pose.Facing, alpha, scale > 0 ? scale : Look.FigureScale))
+            Draw(item, foot, person, layers, alpha, scale);
+    }
+
+    /// <summary>The pose of a person who just stands.</summary>
+    public static PersonPose StandingPose => new(new PersonAction(Look.AnimationIndex("idle"), null, null, false), 0, Facing.SouthEast);
+
     /// <summary>The layers of a person who just stands (a body nobody saw fall, stage С2).</summary>
     public static PersonLayer[] Standing(PersonLook person)
     {
@@ -89,3 +99,6 @@ public static class PeopleSprites
         PersonLooks.For(Look, race, appearance, seed, key, gear,
             faction is { } f ? new Settlement.Presentation.Colour.Rgb(f.R, f.G, f.B) : null);
 }
+
+/// <summary>What a person does, at which frame, and which way they look.</summary>
+public readonly record struct PersonPose(PersonAction Action, int Frame, Facing Facing);

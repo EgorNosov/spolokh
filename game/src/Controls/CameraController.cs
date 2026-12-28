@@ -12,7 +12,7 @@ public partial class CameraController : Camera2D
 {
     [Export] public float PanSpeed = 900f;      // screen pixels per second
     [Export] public float MinZoom = 0.2f;
-    [Export] public float MaxZoom = 4f;
+    [Export] public float MaxZoom = 14f;        // a person fills most of the screen's height
     [Export] public float ZoomStep = 1.15f;
 
     /// <summary>Off while a menu is open: there the keys are typed, not steered with.</summary>

@@ -21,50 +21,45 @@ public sealed class Portraits(DefDatabase defs, string visuals)
         defs.Races.Select(r => $"race_{r.Id}").Concat(defs.Military.Units.Select(u => $"unit_{u.Id}")).Concat(defs.Threats.Enemies.Select(e => $"enemy_{e.Id}"))
             .Concat(defs.Livestock.Kinds.Select(k => $"animal_{k.Id}"));
 
+    // Pixels per metre of the pictures: 4 (the projection's) times these.
+    private const int PeopleScale = 18, BeastScale = 10;
+
     public IEnumerable<(string Name, IconImage Image)> All()
     {
-        var standing = PeopleAtlas.Paint(_people, new IsoProjection(24), only: ("idle", [Facing.SouthEast, Facing.SouthWest]));
-        var fighting = PeopleAtlas.Paint(_people, new IsoProjection(24), only: ("fight", [Facing.SouthEast]));
+        var people = new NearFigures(_people, _beasts, new IsoProjection(), PeopleScale);
+        var beasts = new NearFigures(_people, _beasts, new IsoProjection(), BeastScale);
         foreach (var race in defs.Races)
             yield return ($"race_{race.Id}", Row([
-                Person(standing, "idle", PersonLooks.For(_people, race.Id, Appearance.Masculine, Seed, 3)),
-                Person(standing, "idle", PersonLooks.For(_people, race.Id, Appearance.Feminine, Seed, 8), Facing.SouthWest)]));
+                Person(people, "idle", PersonLooks.For(_people, race.Id, Appearance.Masculine, Seed, 3)),
+                Person(people, "idle", PersonLooks.For(_people, race.Id, Appearance.Feminine, Seed, 8), Facing.SouthWest)]));
         foreach (var unit in defs.Military.Units)
-            yield return ($"unit_{unit.Id}", Row([Person(standing, "idle",
+            yield return ($"unit_{unit.Id}", Row([Person(people, "idle",
                 PersonLooks.For(_people, defs.Start.Race, Appearance.Masculine, Seed, 5, _people.Soldier(unit.Id), _people.SettlementColour))]));
-        var beasts = BeastAtlas.Paint(_beasts, new IsoProjection(10));
         foreach (var enemy in defs.Threats.Enemies)
             yield return ($"enemy_{enemy.Id}", Row(_beasts.Beast(enemy.Id) is { } beast
-                ? [Beast(beasts, beast)]
-                : [Person(fighting, "fight", Foe(_people.Enemy(enemy.Id)!))]));
-        foreach (var kind in defs.Livestock.Kinds) yield return ($"animal_{kind.Id}", Row(Pair(beasts, _beasts.Beast(kind.Id)!)));
+                ? [Beast(beasts, beast, 0, 0, BeastLooks.Figure(beast, Seed, EnemyLooks.Key(1)).Coat)]
+                : [Person(people, "fight", Foe(_people.Enemy(enemy.Id)!))]));
+        // The female and the male side by side.
+        foreach (var kind in defs.Livestock.Kinds)
+        {
+            var look = _beasts.Beast(kind.Id)!;
+            yield return ($"animal_{kind.Id}", Row([Beast(beasts, look, 0, 0, look.Coats[0]), Beast(beasts, look, 1, 2, look.Coats[1])]));
+        }
     }
-
-    /// <summary>The female and the male side by side.</summary>
-    private Layered[] Pair(BeastAtlas atlas, BeastLook look) => [.. new[] { 0, 1 }.Select(male =>
-    {
-        var picture = new Layered();
-        picture.Add(atlas.Rgba, atlas.Width, atlas.Sprite(look, male, look.AnimationIndex("idle"), 0, male == 0 ? 0 : 2), default, look.Coats[male]);
-        return picture;
-    })];
 
     private PersonLook Foe(EnemyLook e) =>
         PersonLooks.For(_people, e.Race ?? defs.Start.Race, e.Appearances[0], Seed, EnemyLooks.Key(1), e.Gear[0], e.Colours[0]);
 
-    private Layered Person(PeopleAtlas atlas, string anim, PersonLook look, Facing facing = Facing.SouthEast)
-    {
-        Span<PersonLayer> layers = new PersonLayer[PersonDrawList.MaxLayers];
-        var n = PersonDrawList.Build(atlas, _people, look, new PersonAction(_people.AnimationIndex(anim), null, null, false), 0, facing, layers);
-        var picture = new Layered();
-        foreach (var layer in layers[..n]) picture.Add(atlas.Rgba, atlas.Width, layer.Rect, layer.Offset, layer.Tint);
-        return picture;
-    }
+    private Layered Person(NearFigures painter, string anim, PersonLook look, Facing facing = Facing.SouthEast) =>
+        One(painter.Person(look, _people.AnimationIndex(anim), null, null, facing), Rgb.White);
 
-    private static Layered Beast(BeastAtlas atlas, BeastLook look)
+    private static Layered Beast(NearFigures painter, BeastLook look, int variant, int facing, Rgb coat) =>
+        One(painter.Beast(look, variant, look.AnimationIndex("idle"), facing), coat);
+
+    private static Layered One(FigureSheet sheet, Rgb tint)
     {
-        var figure = BeastLooks.Figure(look, Seed, EnemyLooks.Key(1));
         var picture = new Layered();
-        picture.Add(atlas.Rgba, atlas.Width, atlas.Sprite(look, 0, look.AnimationIndex("idle"), 0, 0), default, figure.Coat);
+        picture.Add(sheet.Rgba, sheet.Width, sheet.Frames[0], default, tint);
         return picture;
     }
 

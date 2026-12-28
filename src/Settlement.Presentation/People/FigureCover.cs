@@ -42,7 +42,7 @@ public static class FigureCover
     /// <summary>
     /// Opacity (0..1) of a plant's sprite at a canvas point, as the flora view draws it (foot at
     /// the projected position, scaled, mirrored when flipped), with <paramref name="leaf"/> of its
-    /// foliage on (stage R7: 1 = full crown, 0 = bare branches). Leafy pixels go in the order of
+    /// foliage on (stage R7: 1 = full crown, 0 = bare branches). Leaves, their contour and berries go in the order of
     /// their rank, as flora.gdshader blends the full and the leafless drawing. Wind sway is not included.
     /// </summary>
     public static double PlantAlphaAt(FloraAtlas atlas, FloraInstance p, IsoProjection iso, Vec2 canvas, double leaf = 1)
@@ -60,10 +60,9 @@ public static class FigureCover
         if (leaf >= 0.999 || !sprite.HasBare) return full;
         var b = (sprite.Bare.Y + (int)v) * atlas.Width + sprite.Bare.X + (int)u;
         var bare = atlas.Rgba[b * 4 + 3] / 255.0;
-        var foliage = atlas.Mask[i * 4] / 255.0;
         var rank = atlas.Mask[i * 4 + 2] / 255.0;
         var keep = SmoothStep(rank - 0.04, rank + 0.04, leaf);
-        var w = 1 - foliage * (1 - keep);
+        var w = 1 - SmoothStep(0, 0.06, rank) * (1 - keep);
         return bare + (full - bare) * w;
     }
 

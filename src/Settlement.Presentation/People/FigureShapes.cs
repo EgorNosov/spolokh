@@ -11,8 +11,8 @@ namespace Settlement.Presentation.People;
 internal static class FigureShapes
 {
     private static readonly Rgb Grey = new(0.96, 0.96, 0.96);
-    private static readonly Rgb Wood = Rgb.Parse("#7a5634");
-    private static readonly Rgb DarkWood = Rgb.Parse("#553a22");
+    internal static readonly Rgb Wood = Rgb.Parse("#7a5634");
+    internal static readonly Rgb DarkWood = Rgb.Parse("#553a22");
     private static readonly Rgb Steel = Rgb.Parse("#a9b0b8");
 
     public static readonly IReadOnlySet<string> ToolKinds = new HashSet<string>(StringComparer.Ordinal)
@@ -44,7 +44,7 @@ internal static class FigureShapes
     // =====================================================================
 
     /// <summary>The naked body in greys (multiplied by the skin colour): limbs, torso, head and the race's features.</summary>
-    public static void Body(FigureRaster r, FigureRig g, RaceLook race, bool head = true, bool torso = true)
+    public static void Body(FigureRaster r, FigureRig g, RaceLook race, bool head = true, bool torso = true, bool trunk = true)
     {
         var skin = Grey;
         if (torso)
@@ -57,9 +57,9 @@ internal static class FigureShapes
             Foot(r, g, g.AnkleL, 1, skin);
             Foot(r, g, g.AnkleR, 1, skin);
             // Hips, belly, chest.
-            r.Ellipsoid(g.Waist, g.Right * g.HipSide, g.Forward * g.HipFront, g.TorsoUp * g.HipUp, skin);
-            r.Ellipsoid(g.Chest, g.Right * g.ChestSide, g.Forward * g.ChestFront, g.TorsoUp * g.ChestUp, skin);
-            if (g.Build.Belly > 0)
+            if (trunk) r.Ellipsoid(g.Waist, g.Right * g.HipSide, g.Forward * g.HipFront, g.TorsoUp * g.HipUp, skin);
+            if (trunk) r.Ellipsoid(g.Chest, g.Right * g.ChestSide, g.Forward * g.ChestFront, g.TorsoUp * g.ChestUp, skin);
+            if (trunk && g.Build.Belly > 0)
                 r.Ellipsoid(g.Waist + g.TorsoUp * (g.TorsoLength * 0.18) + g.Forward * (g.HipFront * 0.25),
                     g.Right * (g.HipSide * 0.95), g.Forward * (g.HipFront * (1 + g.Build.Belly * 0.5)), g.TorsoUp * (g.HipUp * 1.1), skin);
             // Arms and hands.
@@ -182,7 +182,7 @@ internal static class FigureShapes
         }
     }
 
-    private static void Torso(FigureRaster r, FigureRig g, double inflate, double add, Rgb c)
+    internal static void Torso(FigureRaster r, FigureRig g, double inflate, double add, Rgb c)
     {
         r.Ellipsoid(g.Chest, g.Right * (g.ChestSide * inflate + add), g.Forward * (g.ChestFront * inflate + add), g.TorsoUp * (g.ChestUp * 1.02 + add), c);
         r.Ellipsoid(g.Waist, g.Right * (g.HipSide * inflate + add), g.Forward * (g.HipFront * inflate + add), g.TorsoUp * (g.HipUp * 1.02 + add), c);
@@ -191,7 +191,7 @@ internal static class FigureShapes
                 g.Right * (g.HipSide * 0.95 * inflate + add), g.Forward * (g.HipFront * (1 + g.Build.Belly * 0.5) * inflate + add), g.TorsoUp * (g.HipUp * 1.1), c);
     }
 
-    private static void Sleeves(FigureRaster r, FigureRig g, double sleeves, Rgb c)
+    internal static void Sleeves(FigureRaster r, FigureRig g, double sleeves, Rgb c)
     {
         if (sleeves <= 0) return;
         foreach (var (s, e, hnd) in new[] { (g.ShoulderL, g.ElbowL, g.HandL), (g.ShoulderR, g.ElbowR, g.HandR) })
@@ -201,16 +201,19 @@ internal static class FigureShapes
         }
     }
 
+    /// <summary>How long and wide a garment is and how far its sleeves reach (0 none, 1 the elbow, 2 the wrist).</summary>
+    internal static (double Length, double Flare, double Sleeves) CutOf(PartLook p) => p.Kind switch
+    {
+        "dress" => (p.Param("length", 0.92), p.Param("flare", 1.45), p.Param("sleeves", 2)),
+        "robe" => (p.Param("length", 0.95), p.Param("flare", 1.3), p.Param("sleeves", 2)),
+        "shirt" => (p.Param("length", 0.12), p.Param("flare", 1.0), p.Param("sleeves", 2)),
+        "mail" => (p.Param("length", 0.3), p.Param("flare", 1.15), p.Param("sleeves", 1)),
+        _ => (p.Param("length", 0.42), p.Param("flare", 1.15), p.Param("sleeves", 1)),
+    };
+
     private static void BodyGarment(FigureRaster r, FigureRig g, PartLook p, Rgb c, Rgb dark, double grow)
     {
-        var (length, flare, sleeves) = p.Kind switch
-        {
-            "dress" => (p.Param("length", 0.92), p.Param("flare", 1.45), p.Param("sleeves", 2)),
-            "robe" => (p.Param("length", 0.95), p.Param("flare", 1.3), p.Param("sleeves", 2)),
-            "shirt" => (p.Param("length", 0.12), p.Param("flare", 1.0), p.Param("sleeves", 2)),
-            "mail" => (p.Param("length", 0.3), p.Param("flare", 1.15), p.Param("sleeves", 1)),
-            _ => (p.Param("length", 0.42), p.Param("flare", 1.15), p.Param("sleeves", 1)),
-        };
+        var (length, flare, sleeves) = CutOf(p);
         var add = 0.012 * grow;
         Torso(r, g, 1.04 * grow, add, c);
         Sleeves(r, g, sleeves, c);
@@ -477,6 +480,14 @@ internal static class FigureShapes
         var hand = g.HandR;
         var perp = Vec3.Cross(dir, g.Right).Normalized();
         var len = p.Param("length", 0.7);
+        // Bent things: a row of balls; from close by a smooth line through them.
+        var last = (At: default(Vec3), R: 0.0);
+        void Bead(int i, Vec3 at, double radius, Rgb c)
+        {
+            if (!r.Fine) r.Sphere(at, radius, c);
+            else if (i > 0) r.Capsule(last.At, at, last.R, radius, c);
+            last = (at, radius);
+        }
         switch (p.Kind)
         {
             case "axe":
@@ -512,7 +523,7 @@ internal static class FigureShapes
                 for (var i = 0; i <= 10; i++)
                 {
                     var a = i / 10.0 * Math.PI * 0.95;
-                    r.Sphere(start + dir * (Math.Sin(a) * 0.14) + perp * ((1 - Math.Cos(a)) * 0.1), 0.012, tinted ? main : Steel);
+                    Bead(i, start + dir * (Math.Sin(a) * 0.14) + perp * ((1 - Math.Cos(a)) * 0.1), 0.012, tinted ? main : Steel);
                 }
                 break;
             }
@@ -536,7 +547,7 @@ internal static class FigureShapes
                 for (var i = 0; i <= 14; i++)
                 {
                     var a = i / 14.0;
-                    r.Sphere(heel - g.Right * (0.6 * a) + g.Forward * (0.16 * Math.Sin(a * Math.PI * 0.8)), 0.034 - 0.016 * a, tinted ? main : Steel);
+                    Bead(i, heel - g.Right * (0.6 * a) + g.Forward * (0.16 * Math.Sin(a * Math.PI * 0.8)), 0.034 - 0.016 * a, tinted ? main : Steel);
                 }
                 break;
             }
@@ -571,7 +582,13 @@ internal static class FigureShapes
                 for (var i = 0; i <= 16; i++)
                 {
                     var a = (i / 16.0 - 0.5) * Math.PI * 0.8;
-                    r.Sphere(at + g.Up * (Math.Sin(a) * len * 0.7) + g.Forward * ((Math.Cos(a) - 0.6) * 0.18), 0.015, tinted ? main : Wood);
+                    Bead(i, at + g.Up * (Math.Sin(a) * len * 0.7) + g.Forward * ((Math.Cos(a) - 0.6) * 0.18), 0.015, tinted ? main : Wood);
+                }
+                if (r.Fine)
+                {
+                    var end = Math.PI * 0.4;
+                    var tip = g.Forward * ((Math.Cos(end) - 0.6) * 0.18);
+                    r.Capsule(at + tip + g.Up * (Math.Sin(end) * len * 0.7), at + tip - g.Up * (Math.Sin(end) * len * 0.7), 0.006, 0.006, new Rgb(0.85, 0.82, 0.74));
                 }
                 break;
             }

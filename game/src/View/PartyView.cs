@@ -83,7 +83,7 @@ public partial class PartyView : Node2D
     {
         if (_anim < 0 || i >= _people.Count || i >= _count) return null;
         var n = PersonDrawList.Build(PeopleSprites.Atlas, PeopleSprites.Look, _people[i], new PersonAction(_anim, null, null, false), 0, _facing, _layers);
-        return FallenView.Create(Position + Slot(i), now, _facing is Facing.SouthEast or Facing.NorthEast, _people[i], _layers.AsSpan(0, n));
+        return FallenView.Create(Position + Slot(i), now, _facing is Facing.SouthEast or Facing.NorthEast, _people[i], new PersonPose(new PersonAction(_anim, null, null, false), 0, _facing), _layers.AsSpan(0, n));
     }
 
     private Vector2 Slot(int i)
@@ -109,7 +109,7 @@ public partial class PartyView : Node2D
                 var frame = _frame % anim.FrameCount;
                 var n = PersonDrawList.Build(PeopleSprites.Atlas, look, person, action, frame, _facing, _layers);
                 PeopleSprites.Shadow(this, Slot(i), PeopleSprites.Look.RadiusOf(person), 1);
-                PeopleSprites.Draw(this, Slot(i), person, _layers.AsSpan(0, n), 1);
+                PeopleSprites.Draw(this, Slot(i), person, new PersonPose(action, frame, _facing), _layers.AsSpan(0, n), 1);
             }
         }
         if (_marks is null)
@@ -129,12 +129,11 @@ public partial class PartyView : Node2D
         if (_fighting) m.DrawArc(Vector2.Zero, (_count / 2 + 1.5f) * spread, 0, Mathf.Tau, 28, new Color(0.9f, 0.2f, 0.1f, 0.8f), 1.5f);
 
         if (Far && !_selected) return;
-        var font = ThemeDB.FallbackFont;
-        var width = font.GetStringSize(_caption, HorizontalAlignment.Left, -1, 12).X;
         var y = (_count + 1) / 2 * spread / 2 + 1.4f * s;
-        m.DrawString(font, new Vector2(-width / 2, y + 10), _caption, HorizontalAlignment.Left, -1, 12, Colors.White);
+        var k = m.Small;
+        var width = m.Caption(new Vector2(0, y), _caption, 12, Colors.White, up: -10) * k;
         if (!ShowsStrength) return;
-        var bar = new Rect2(-width / 4, y + 13, width / 2, 3);
+        var bar = new Rect2(-width / 4, y + 13 * k, width / 2, 3 * k);
         m.DrawRect(bar, new Color(0.2f, 0.2f, 0.2f));
         m.DrawRect(new Rect2(bar.Position, new Vector2(bar.Size.X * _hp, bar.Size.Y)), new Color(0.3f, 0.85f, 0.3f));
     }

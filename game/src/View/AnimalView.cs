@@ -69,10 +69,8 @@ public partial class AnimalView : Node2D
     {
         if (!_selected) return;
         m.DrawSetTransform(Vector2.Zero, 0, new Vector2(1, 0.5f));
-        m.DrawArc(Vector2.Zero, HalfWidth + 3, 0, Mathf.Tau, 24, SelectionColour, 2f);
+        m.DrawArc(Vector2.Zero, HalfWidth + 3, 0, Mathf.Tau, 24, SelectionColour, 2f * m.Small);
         m.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
-        var font = ThemeDB.FallbackFont;
-        var width = font.GetStringSize(Caption, HorizontalAlignment.Left, -1, 12).X;
-        m.DrawString(font, new Vector2(-width / 2, -FigureHeight - 6), Caption, HorizontalAlignment.Left, -1, 12, Colors.White);
+        m.Caption(new Vector2(0, -FigureHeight), Caption, 12, Colors.White, up: 6);
     }
 }

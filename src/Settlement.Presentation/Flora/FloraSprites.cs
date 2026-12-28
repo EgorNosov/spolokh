@@ -25,7 +25,7 @@ public sealed record FloraSprite(int Species, int Variant, AtlasRect Body, Atlas
 /// <summary>
 /// All flora drawings packed into one texture (premultiplied RGBA) with a parallel four-channel
 /// mask: R = foliage (what the seasons recolour), G = up-facing (where snow settles), B = leaf
-/// rank (in which order the foliage falls: 1 first), A = blossom.
+/// rank (in which order the foliage falls: 1 first, 0 = stays: wood), A = blossom.
 /// </summary>
 public sealed class FloraAtlas
 {
@@ -59,7 +59,6 @@ public sealed class FloraAtlas
 /// </summary>
 public static partial class FloraSprites
 {
-    private const int AtlasWidth = 2048;
     private const int Padding = 2;
     /// <summary>Shadow length relative to the true one for the sun direction.</summary>
     private const double ShadowLength = 0.55;
@@ -74,6 +73,7 @@ public static partial class FloraSprites
         // Each drawing is independent: paint in parallel, pack in a fixed order. A leafless
         // drawing repeats the plan and the random draws of its leafy one, so trunk and branches
         // match pixel for pixel.
+        var width = look.SpriteScale > 3 ? 4096 : 2048;
         var bodies = new SpriteCanvas[jobs.Count];
         var bares = new SpriteCanvas?[jobs.Count];
         var shadows = new SpriteCanvas?[jobs.Count];
@@ -113,7 +113,7 @@ public static partial class FloraSprites
         int cx = Padding, cy = Padding, shelf = 0;
         foreach (var it in order)
         {
-            if (cx + it.Box.W + Padding > AtlasWidth)
+            if (cx + it.Box.W + Padding > width)
             {
                 cx = Padding;
                 cy += shelf + Padding;
@@ -126,13 +126,13 @@ public static partial class FloraSprites
         var height = 1;
         while (height < cy + shelf + Padding) height *= 2;
 
-        var rgba = new byte[AtlasWidth * height * 4];
-        var mask = new byte[AtlasWidth * height * 4];
+        var rgba = new byte[width * height * 4];
+        var mask = new byte[width * height * 4];
         var rects = new Dictionary<(int, int), AtlasRect>();
         foreach (var it in items)
         {
             var (px, py) = places[(it.Job, it.Kind)];
-            Blit(it.Canvas, it.Box, px, py, rgba, mask, it.Kind == 1);
+            Blit(it.Canvas, it.Box, px, py, width, rgba, mask, it.Kind == 1);
             var scale = it.Kind == 1 ? look.SpriteScale / 2.0 : look.SpriteScale;
             rects[(it.Job, it.Kind)] = new AtlasRect(px, py, it.Box.W, it.Box.H,
                 it.Canvas.Anchor.X - it.Box.X, it.Canvas.Anchor.Y - it.Box.Y, scale);
@@ -146,16 +146,16 @@ public static partial class FloraSprites
             if (v == 0) first[s] = k;
             sprites[k] = new FloraSprite(s, v, rects[(k, 0)], rects.GetValueOrDefault((k, 1)), rects.GetValueOrDefault((k, 2)));
         }
-        return new FloraAtlas(AtlasWidth, height, rgba, mask, sprites, first);
+        return new FloraAtlas(width, height, rgba, mask, sprites, first);
     }
 
-    private static void Blit(SpriteCanvas c, (int X, int Y, int W, int H) box, int px, int py, byte[] rgba, byte[] mask, bool shadow)
+    private static void Blit(SpriteCanvas c, (int X, int Y, int W, int H) box, int px, int py, int width, byte[] rgba, byte[] mask, bool shadow)
     {
         for (var y = 0; y < box.H; y++)
         for (var x = 0; x < box.W; x++)
         {
             var i = (box.Y + y) * c.Width + box.X + x;
-            var o = (py + y) * AtlasWidth + px + x;
+            var o = (py + y) * width + px + x;
             var a = Math.Clamp(c.A[i], 0, 1);
             if (shadow)
             {
@@ -168,11 +168,23 @@ public static partial class FloraSprites
             rgba[o * 4 + 3] = (byte)Math.Round(a * 255);
             mask[o * 4] = (byte)Math.Round(Math.Clamp(c.Foliage[i], 0, 1) * 255);
             mask[o * 4 + 1] = (byte)Math.Round(Math.Clamp(c.Up[i], 0, 1) * 255);
-            // Leaf rank: the clump's, roughened per pixel so a clump frays before it goes.
-            var grain = SpriteCanvas.Value((box.X + x) / 1.7, (box.Y + y) / 1.7, 0xFA11UL);
-            mask[o * 4 + 2] = (byte)Math.Round(Math.Clamp(c.Rank[i] * 0.8 + grain * 0.2, 0, 1) * 255);
+            // Leaf rank: by leaves all over the crown, some clumps earlier than others; 0 = never
+            // falls. Spread a little past the edge, so filtering does not take a leafy rim for wood.
+            var grain = SpriteCanvas.Value((box.X + x) / 2.6, (box.Y + y) / 2.6, 0xFA11UL);
+            var rank = c.A[i] > 0.01 ? c.Rank[i] : RankNear(c, box.X + x, box.Y + y);
+            if (rank > 0) mask[o * 4 + 2] = (byte)Math.Round(Math.Clamp(0.1 + rank * 0.34 + grain * 0.56, 0, 1) * 255);
             mask[o * 4 + 3] = (byte)Math.Round(Math.Clamp(c.Bloom[i], 0, 1) * 255);
         }
+    }
+
+    private static float RankNear(SpriteCanvas c, int x, int y)
+    {
+        var rank = 0f;
+        for (var dy = -2; dy <= 2; dy++)
+        for (var dx = -2; dx <= 2; dx++)
+            if ((uint)(x + dx) < (uint)c.Width && (uint)(y + dy) < (uint)c.Height)
+                rank = Math.Max(rank, c.Rank[(y + dy) * c.Width + x + dx]);
+        return rank;
     }
 
     // ----- Shape plans: sizes and the spheres that cast the shadow -----
@@ -580,12 +592,16 @@ public static partial class FloraSprites
         Crown(c, clumps, centre, rz, ramp, rng.NextULong(), 0.09, 0.26, new Vec3(0, 0, rz * 0.2), sp.Trunk, 0.05);
         if (berries is not { } berry || c.Bare) return;
         var count = 14 + rng.NextInt(0, 10);
+        c.Falls = true;
         for (var i = 0; i < count; i++)
         {
+            c.CurrentRank = 0.35 + 0.5 * SpriteCanvas.Value(i * 3.7, 2.9, 0xBE44UL);
             var p = RandomInEllipsoid(rng, centre, rx * 0.95, rz * 0.9, 0.85);
             if (Vec3.Dot(p - centre, c.ToViewer) < 0) continue; // only on the visible side
             c.Clump(p, 0.07, 1, p, 0, t => berry * (0.55 + 0.6 * t), 0, rng.NextULong(), 0.5, 0, 0);
         }
+        c.Falls = false;
+        c.CurrentRank = 0;
     }
 
     private static void Reed(SpriteCanvas c, FloraSpecies sp, ShapePlan plan, DeterministicRng rng, Func<double, Rgb> ramp)

@@ -9,7 +9,7 @@ shader_type canvas_item;
 render_mode blend_premul_alpha;
 
 uniform sampler2D atlas : filter_linear_mipmap, repeat_disable;
-// R = foliage, G = up-facing (where snow settles), B = leaf rank (1 = falls first), A = blossom.
+// R = foliage, G = up-facing (where snow settles), B = leaf rank (1 = falls first, 0 = wood), A = blossom.
 uniform sampler2D mask : filter_linear_mipmap, repeat_disable;
 // One column per sprite: row 0 = rectangle in the atlas (x, y, w, h, 0..1), row 1 = its leafless
 // drawing's rectangle (same as row 0 when it has none), row 2 = (species, has leafless drawing,
@@ -120,14 +120,15 @@ void fragment() {
 		c = texture(atlas, v_uv_bare);
 		if (tinted) m = texture(mask, v_uv_bare);
 	} else {
-		// Leaves fall clump by clump (rank): a leafy pixel stays while the leaf amount is above its
-		// rank, else the leafless drawing shows through.
+		// Leaves fall clump by clump (rank): a pixel stays while the leaf amount is above its rank,
+		// else the leafless drawing shows through. The contour and the berries go with their clump;
+		// rank 0 = wood, which stays.
 		vec4 full = texture(atlas, v_uv);
 		vec4 mf = texture(mask, v_uv);
 		vec4 bare = texture(atlas, v_uv_bare);
 		vec4 mb = texture(mask, v_uv_bare);
 		float keep = smoothstep(mf.b - 0.04, mf.b + 0.04, leaf);
-		float w = 1.0 - mf.r * (1.0 - keep);
+		float w = 1.0 - smoothstep(0.0, 0.06, mf.b) * (1.0 - keep);
 		c = mix(bare, full, w);
 		m = mix(mb, mf, w);
 	}

@@ -24,7 +24,7 @@ internal static partial class BeastShapes
         r.Capsule(middle - up * (g * 0.08), shoulders, g * 1.04, g * 0.94, b.Fur);
         r.Capsule(hips + up * (g * 0.4), shoulders + up * (g * 0.42), g * 0.62, g * 0.62, b.Back);
         r.Ellipsoid(middle - up * (g * 0.5), forward * (b.Length * 0.45), right * (g * 0.7), up * (g * 0.6), b.Belly);
-        if (male) r.Capsule(hips + up * (g * 0.95), shoulders + up * (g * 0.98), g * 0.1, g * 0.15, b.Back.Lerp(b.Eyes, 0.45));
+        if (male) r.Capsule(hips + up * (g * 0.95), shoulders + up * (g * 0.98), g * 0.1, g * 0.15, b.Back.Lerp(b.Eyes, r.Fine ? 0.2 : 0.45));
         var root = hips - forward * (g * 0.95) + up * (g * 0.4);
         r.Capsule(root, root - forward * (g * 0.22) + right * (g * 0.2), g * 0.1, g * 0.08, b.Nose);
         r.Capsule(root - forward * (g * 0.22) + right * (g * 0.2), root - forward * (g * 0.2) + up * (g * 0.32), g * 0.08, g * 0.05, b.Nose);

@@ -100,7 +100,7 @@ public partial class EnemyView : Node2D
     public void DrawShape(CanvasItem item, Vector2 foot)
     {
         if (_person is { } person) { if (_layerCount > 0) PeopleSprites.Draw(item, foot, person, _layers.AsSpan(0, 1), 1); }
-        else if (_beast is { } beast && _beastAnim >= 0) BeastSprites.Draw(item, foot, beast, _beastAnim, _frame, BeastFacing);
+        else if (_beast is { } beast && _beastAnim >= 0) BeastSprites.Draw(item, foot, beast, _beastAnim, _frame, BeastFacing, near: false);
     }
 
     /// <summary>The whole figure, for a mark on the map.</summary>
@@ -112,7 +112,7 @@ public partial class EnemyView : Node2D
 
     /// <summary>The body it leaves when killed; null = it was never drawn.</summary>
     public FallenView? Fallen(double now) =>
-        _person is { } person ? _layerCount == 0 ? null : FallenView.Create(Position, now, _facing is Facing.SouthEast or Facing.NorthEast, person, _layers.AsSpan(0, _layerCount))
+        _person is { } person ? _layerCount == 0 ? null : FallenView.Create(Position, now, _facing is Facing.SouthEast or Facing.NorthEast, person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount))
         : _beast is { } beast && _beastAnim >= 0 ? FallenView.Create(Position, now, BeastFacing is 0 or 1 or 7, beast, _beastAnim, _frame, BeastFacing) : null;
 
     public bool Selected
@@ -127,7 +127,7 @@ public partial class EnemyView : Node2D
         {
             PeopleSprites.Shadow(this, Vector2.Zero, PeopleSprites.Look.RadiusOf(person), 1);
             DrawRing();
-            PeopleSprites.Draw(this, Vector2.Zero, person, _layers.AsSpan(0, _layerCount), 1);
+            PeopleSprites.Draw(this, Vector2.Zero, person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), 1);
         }
         else if (_beast is { } beast)
         {
@@ -152,7 +152,7 @@ public partial class EnemyView : Node2D
         var a = PeopleSprites.Ambient;
         var c = new Color(Rim.R / Mathf.Max(a.R, 0.05f), Rim.G / Mathf.Max(a.G, 0.05f), Rim.B / Mathf.Max(a.B, 0.05f), 0.75f);
         DrawSetTransform(Vector2.Zero, 0, new Vector2(1, 0.5f));
-        DrawArc(Vector2.Zero, _radius, 0, Mathf.Tau, 24, c, 1.4f, true);
+        DrawArc(Vector2.Zero, _radius, 0, Mathf.Tau, 24, c, Mathf.Min(1.4f, 3.5f / Mathf.Max(0.1f, GetGlobalTransformWithCanvas().Scale.Y)), true);
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
@@ -160,7 +160,6 @@ public partial class EnemyView : Node2D
     private void DrawMarks(Marks m)
     {
         var r = _radius;
-        var font = ThemeDB.FallbackFont;
         if (_hp < 0.999f && (!_far || _selected))
         {
             var bar = new Rect2(-r, 3, 2 * r, 3);
@@ -171,10 +170,9 @@ public partial class EnemyView : Node2D
         if (_selected)
         {
             m.DrawSetTransform(Vector2.Zero, 0, new Vector2(1, 0.5f));
-            m.DrawArc(Vector2.Zero, r + 3, 0, Mathf.Tau, 24, SelectionColour, 2f);
+            m.DrawArc(Vector2.Zero, r + 3, 0, Mathf.Tau, 24, SelectionColour, 2f * m.Small);
             m.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
-            var nw = font.GetStringSize(_name, HorizontalAlignment.Left, -1, 12).X;
-            m.DrawString(font, new Vector2(-nw / 2, -FigureHeight - 6), _name, HorizontalAlignment.Left, -1, 12, Colors.White);
+            m.Caption(new Vector2(0, -FigureHeight), _name, 12, Colors.White, up: 6);
         }
     }
 }

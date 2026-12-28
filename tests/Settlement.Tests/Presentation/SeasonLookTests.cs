@@ -186,6 +186,33 @@ public class SeasonLookTests
         Assert.True(bare < full * 0.6, $"bare {bare} of {full}");
     }
 
+    /// <summary>A bush in late autumn was an empty contour with berries hanging in the air (a player's report).</summary>
+    [Fact]
+    public void WhenTheLeavesAreGoneNeitherTheContourNorTheBerriesHangInTheAir()
+    {
+        var atlas = Atlas.Value;
+        var iso = new IsoProjection();
+        foreach (var sprite in atlas.Sprites.Where(s => s.HasBare))
+        {
+            var id = Catalog.Value.Flora.Species[sprite.Species].Id;
+            var plant = new FloraInstance(50, 50, (ushort)sprite.Species, (byte)sprite.Variant, false, 1, 0, 1);
+            var (minX, minY, _, _) = FigureCover.PlantBox(atlas, plant, iso);
+            var pixel = 1 / sprite.Body.PixelsPerScreenPixel;
+            var hanging = 0;
+            for (var y = 3; y < sprite.Body.Height - 3; y++)
+            for (var x = 3; x < sprite.Body.Width - 3; x++)
+            {
+                if (FigureCover.PlantAlphaAt(atlas, plant, iso, new Vec2(minX + (x + 0.5) * pixel, minY + (y + 0.5) * pixel), 0) < 0.3) continue;
+                var wood = false;
+                for (var dy = -3; dy <= 3 && !wood; dy++)
+                    for (var dx = -3; dx <= 3 && !wood; dx++)
+                        wood = atlas.Rgba[(((int)sprite.Bare.Y + y + dy) * atlas.Width + (int)sprite.Bare.X + x + dx) * 4 + 3] > 40;
+                if (!wood) hanging++;
+            }
+            Assert.True(hanging <= 4, $"{id} {sprite.Variant}: {hanging} pixels hang in the air");
+        }
+    }
+
     [Fact]
     public void TheCanopyMapMarksDeciduousCrownsApartFromEvergreens()
     {

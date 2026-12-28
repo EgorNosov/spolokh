@@ -460,6 +460,20 @@ public partial class Bench : Node
         _main.Camera.Zoom = Vector2.One;
         _main.Camera.CenterOn(Units.ToScreen(start));
         await MeasureCrowd("crowd close (zoom 1)");
+        // From close by every figure on the screen is a picture of its own, painted while the game runs.
+        foreach (var zoom in new[] { 3f, 8f })
+        {
+            _main.Camera.Zoom = Vector2.One * zoom;
+            Settlement.Game.View.NearSprites.Enabled = false;
+            await Frames(10);
+            await MeasureCrowd($"crowd near, old figures (zoom {zoom})");
+            Settlement.Game.View.NearSprites.Enabled = true;
+            await MeasureCrowd($"crowd near, pictures being painted (zoom {zoom})");
+            for (var i = 0; i < 600 && Settlement.Game.View.NearSprites.Pending > 0; i++) await Frames(1);
+            await MeasureCrowd($"crowd near, new figures (zoom {zoom})");
+            GD.Print($"BENCH near pictures: {Settlement.Game.View.NearSprites.Ready} ready, {Settlement.Game.View.NearSprites.Pending} waiting, {Settlement.Game.View.NearSprites.Bytes >> 20} MB");
+        }
+        _main.Camera.Zoom = Vector2.One;
         sim.Enqueue(new SetTimeOfDayCommand(Settlement.Core.Defs.DayPhase.Night));
         sim.StepOnce();
         await Frames(5);

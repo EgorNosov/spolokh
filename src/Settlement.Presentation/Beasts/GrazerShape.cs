@@ -46,6 +46,7 @@ internal static partial class BeastShapes
             r.Capsule(middle - up * (g * 0.1), shoulders, g * 1.02, g * 0.92, b.Fur);
             r.Capsule(hips + up * (g * 0.42), shoulders + up * (g * 0.42), g * 0.6, g * 0.6, b.Back);
             r.Ellipsoid(middle - up * (g * 0.45), forward * (b.Length * 0.42), right * (g * 0.72), up * (g * 0.68), b.Belly);
+            if (!r.Fine) // from close by the patches are in the hide itself (FineRaster.Patches)
             foreach (var side in new[] { -1, 1 })
                 r.Ellipsoid(middle + forward * (side * b.Length * 0.17) + right * (side * g * 0.5) + up * (g * 0.1), forward * (g * 0.62), right * (g * 0.56), up * (g * 0.6), b.Belly);
             if (!male)
@@ -70,7 +71,9 @@ internal static partial class BeastShapes
         var face = sheep ? b.Belly : b.Fur;
         r.Capsule(skull, skull + gaze * (s * 1.9), s * 0.95, s * 0.6, face);
         if (sheep) r.Sphere(skull + crown * (s * 0.55) - gaze * (s * 0.2), s * 0.8, b.Back);
-        else r.Capsule(skull + crown * (s * 0.62) + gaze * (s * 0.2), skull + gaze * (s * 1.7) + crown * (s * 0.35), s * 0.36, s * 0.34, b.Belly);
+        r.Lift = 0.02;
+        if (!sheep) r.Capsule(skull + crown * (s * 0.62) + gaze * (s * 0.2), skull + gaze * (s * 1.7) + crown * (s * 0.35), s * 0.36, s * 0.34, b.Belly);
+        r.Lift = 0;
         r.Ellipsoid(skull + gaze * (s * 2.25), gaze * (s * 0.45), right * (s * 0.62), crown * (s * 0.55), b.Nose);
         Vec3 Eye(int side) => skull + gaze * (s * 0.55) + right * (side * s * 0.84) + crown * (s * 0.3);
         foreach (var side in new[] { -1, 1 })

@@ -355,12 +355,17 @@ public partial class AutoTest
         int Sitting() => world.Settlers.Count(s => s is { Activity: SettlerActivity.ByTheFire, StepStarted: true });
         // Whoever mourns or is ill stays at home; how many do after so many days of tests is chance, not what is tested.
         var stay = world.Settlers.Count(s => !EveningRules.GoesOut(s));
+        // What the evening was like: a day later there is nothing left to see.
+        var (most, fires, wet) = (0, 0, 0);
         var sit = await StepUntil(() =>
         {
             foreach (var s in world.Settlers) (s.Grief, s.Disease, s.Wound) = (0, null, null);
+            most = Math.Max(most, Sitting());
+            if (world.EveningFire is { Lit: true }) fires++;
+            if (world.DayPosition(_main.Sim.GameSeconds) > 0.6 && EveningRules.KeepsIndoors(world)) wet++;
             return Sitting() >= 4 && world.EveningFire is { Lit: true }; // the first may sit down before the wood is there
         }, ticksPerDay, 10);
-        Check("in the evening they sit by the bonfire", sit, $"{Sitting()}, {stay} would have stayed at home: {Activities(world)}, hour {world.DayPosition(_main.Sim.GameSeconds):0.00}, {world.Weather.Id}, may burn {EveningRules.MayBurn(world)} at {EveningRules.FirePlace(world)}, toloka {TolokaRules.IsToday(world)}, famine {world.Famine}, enemies {world.EnemyCount}, held {world.Creative.TimeOfDay}");
+        Check("in the evening they sit by the bonfire", sit, $"at most {most}, fire lit {fires}, too wet {wet} times; {stay} would have stayed at home: {Activities(world)}, hour {world.DayPosition(_main.Sim.GameSeconds):0.00}, {world.Weather.Id}, may burn {EveningRules.MayBurn(world)} at {EveningRules.FirePlace(world)}, toloka {TolokaRules.IsToday(world)}, famine {world.Famine}, enemies {world.EnemyCount}, held {world.Creative.TimeOfDay}");
         if (world.EveningFire is { } fire)
         {
             cam.Zoom = new Vector2(3, 3);

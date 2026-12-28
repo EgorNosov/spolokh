@@ -24,6 +24,7 @@ public partial class FallenView : Node2D
     /// <summary>Lies under a cloth: nobody is shown a dead child (stage С3).</summary>
     public bool Shrouded { get; set; }
     private bool _carried;
+    private PersonPose _was;
     /// <summary>In somebody's arms.</summary>
     public bool Carried
     {
@@ -36,8 +37,8 @@ public partial class FallenView : Node2D
     public FallPose Pose => _shown;
 
     /// <param name="toLeft">Which way on the screen the body falls: backwards, away from what it faced.</param>
-    public static FallenView Create(Vector2 at, double now, bool toLeft, PersonLook person, ReadOnlySpan<PersonLayer> layers) =>
-        new() { Position = at, _start = now, _side = toLeft ? -1 : 1, _person = person, _layers = layers.ToArray() };
+    public static FallenView Create(Vector2 at, double now, bool toLeft, PersonLook person, PersonPose pose, ReadOnlySpan<PersonLayer> layers) =>
+        new() { Position = at, _start = now, _side = toLeft ? -1 : 1, _person = person, _was = pose, _layers = layers.ToArray() };
 
     public static FallenView Create(Vector2 at, double now, bool toLeft, BeastFigure beast, int anim, int frame, int facing) =>
         new() { Position = at, _start = now, _side = toLeft ? -1 : 1, _beast = beast, _pose = (anim, frame, facing) };
@@ -71,7 +72,7 @@ public partial class FallenView : Node2D
             return;
         }
         DrawSetTransform(at, Mathf.DegToRad((float)_shown.Angle) * _side, new Vector2(1, (float)_shown.Height));
-        if (_person is { } person) PeopleSprites.Draw(this, Vector2.Zero, person, _layers, a);
+        if (_person is { } person) PeopleSprites.Draw(this, Vector2.Zero, person, _was, _layers, a);
         else BeastSprites.Draw(this, Vector2.Zero, _beast!, _pose.Anim, _pose.Frame, _pose.Facing, a);
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }

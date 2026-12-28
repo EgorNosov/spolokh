@@ -42,7 +42,7 @@ public partial class PeopleGallery : Node2D
             var frame = f.Frame % look.Animation(f.Person.Race, f.Anim).FrameCount;
             var n = PersonDrawList.Build(PeopleSprites.Atlas, look, f.Person, action, frame, f.Facing, _layers);
             PeopleSprites.Shadow(this, foot, PeopleSprites.Look.RadiusOf(f.Person), 1);
-            PeopleSprites.Draw(this, foot, f.Person, _layers.AsSpan(0, n), 1);
+            PeopleSprites.Draw(this, foot, f.Person, new PersonPose(action, frame, f.Facing), _layers.AsSpan(0, n), 1);
         }
     }
 }

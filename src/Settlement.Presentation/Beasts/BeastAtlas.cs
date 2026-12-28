@@ -57,16 +57,22 @@ public sealed class BeastAtlas
         return new BeastAtlas(height, used, rgba, sprites);
     }
 
-    private static List<((int, int, int, int, int), PaintedSprite, Vec2[])> PaintJob(BeastLooks looks, IsoProjection iso, SunLight sun, BeastLook beast, int variant, int facing)
+    /// <summary>Canvas (atlas pixels) big enough for every pose of a beast.</summary>
+    internal static (int Width, int Height, Vec2 Anchor) CanvasFor(BeastLook beast, IsoProjection iso, int scale)
     {
         var giant = beast.Shape == BeastShape.Giant;
         var reach = giant ? beast.Height * 1.1 : beast.Length * 1.3 + beast.Height;
-        var ppm = iso.PixelsPerMetre * looks.SpriteScale;
-        var half = reach * Math.Sqrt(2) * ppm;
+        var ppm = iso.PixelsPerMetre * scale;
         var above = beast.Height * (giant ? 1.7 : 2) * iso.HeightScale * ppm + reach * Math.Sqrt(0.5) * ppm;
-        var w = (int)Math.Ceiling(half * 2) + 4;
+        var w = (int)Math.Ceiling(reach * Math.Sqrt(2) * ppm * 2) + 4;
         var h = (int)Math.Ceiling(above + reach * Math.Sqrt(0.5) * ppm) + 4;
-        var r = new FigureRaster(w, h, new Vec2(w / 2.0, Math.Ceiling(above) + 2), iso, sun, looks.SpriteScale, looks.Supersample);
+        return (w, h, new Vec2(w / 2.0, Math.Ceiling(above) + 2));
+    }
+
+    private static List<((int, int, int, int, int), PaintedSprite, Vec2[])> PaintJob(BeastLooks looks, IsoProjection iso, SunLight sun, BeastLook beast, int variant, int facing)
+    {
+        var (w, h, anchor) = CanvasFor(beast, iso, looks.SpriteScale);
+        var r = new FigureRaster(w, h, anchor, iso, sun, looks.SpriteScale, looks.Supersample);
         var depth = new float[r.Depth.Length];
         var result = new List<((int, int, int, int, int), PaintedSprite, Vec2[])>();
         for (var a = 0; a < beast.Animations.Count; a++)
@@ -74,14 +80,7 @@ public sealed class BeastAtlas
             {
                 r.Clear();
                 var pose = beast.Animations[a].Frames[fr];
-                var (left, right, size) = beast.Shape switch
-                {
-                    BeastShape.Giant => BeastShapes.Giant(r, beast, pose, facing, variant),
-                    BeastShape.Cow or BeastShape.Sheep => BeastShapes.Grazer(r, beast, pose, facing, variant == 1),
-                    BeastShape.Pig => BeastShapes.Pig(r, beast, pose, facing, variant == 1),
-                    BeastShape.Hen => BeastShapes.Hen(r, beast, pose, facing, variant == 1),
-                    _ => BeastShapes.Quadruped(r, beast, pose, facing),
-                };
+                var (left, right, size) = BeastShapes.Paint(r, beast, pose, facing, variant);
                 var body = r.Resolve();
                 var eyes = new List<Vec2>();
                 if (beast.EyesGlow)
@@ -104,6 +103,44 @@ public sealed class BeastAtlas
 /// <summary>Bodies of beasts from solid primitives, in metres from the point on the ground under their middle.</summary>
 internal static partial class BeastShapes
 {
+    /// <returns>Its eyes and their radius.</returns>
+    public static (Vec3 Left, Vec3 Right, double Radius) Paint(FigureRaster r, BeastLook b, BeastPose pose, int facing, int variant)
+    {
+        if (r is FineRaster fine)
+        {
+            fine.Materials = c => MaterialOf(b, c);
+            fine.Patches = b.Shape == BeastShape.Cow ? c => c == b.Fur || c == b.Back ? b.Belly : null : null;
+        }
+        r.Lift = 0;
+        return b.Shape switch
+        {
+            BeastShape.Giant => Giant(r, b, pose, facing, variant),
+            BeastShape.Cow or BeastShape.Sheep => Grazer(r, b, pose, facing, variant == 1),
+            BeastShape.Pig => Pig(r, b, pose, facing, variant == 1),
+            BeastShape.Hen => Hen(r, b, pose, facing, variant == 1),
+            _ => Quadruped(r, b, pose, facing),
+        };
+    }
+
+    /// <summary>What a colour of the beast is made of, for the near view.</summary>
+    private static Surface MaterialOf(BeastLook b, Rgb c)
+    {
+        if (c == b.Eyes) return Surface.Eye;
+        if (c == b.Nose) return b.Shape == BeastShape.Hen ? Surface.Skin : Surface.Leather;
+        if (c == b.Mouth) return Surface.Horn;
+        if (c == Bark) return Surface.Wood;
+        if (c == Stone || c == DarkStone) return Surface.Stone;
+        var bare = c == b.Belly;
+        return b.Shape switch
+        {
+            BeastShape.Sheep => bare ? Surface.Hide : Surface.Wool,
+            BeastShape.Hen => Surface.Feather,
+            BeastShape.Cow or BeastShape.Pig => Surface.Hide,
+            BeastShape.Giant => c == b.Back ? Surface.Wool : c == b.Fur || bare ? Surface.Leather : c.G > c.R ? Surface.Wool : Surface.Plain,
+            _ => Surface.Fur,
+        };
+    }
+
     /// <summary>A lean four-legged hunter: pointed ears, long muzzle, bushy tail.</summary>
     /// <returns>Its eyes and their radius.</returns>
     public static (Vec3 Left, Vec3 Right, double Radius) Quadruped(FigureRaster r, BeastLook b, BeastPose p, int facing)

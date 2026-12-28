@@ -168,5 +168,5 @@
   // Plants keep this far (m) from buildings and roads.
   "clearance": { "standing": 1.0, "ground": 0.3 },
   // Painting resolution of sprites, pixels per metre at zoom 1 times this factor.
-  "spriteScale": 3
+  "spriteScale": 6
 }

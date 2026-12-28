@@ -68,6 +68,14 @@ public partial class Showcase : Node
             return;
         }
 
+        if (only == "village")
+        {
+            await Village(world);
+            GD.Print("SHOWCASE done");
+            GetTree().Quit(0);
+            return;
+        }
+
         if (only == "daynight")
         {
             await DayAndNight(world, map);
@@ -1134,8 +1142,14 @@ public partial class Showcase : Node
         foreach (var one in pack) one.QueueFree();
         gallery.QueueFree();
         _main.WorldView.Flora.SetLayersVisible(true, true, true);
+        await Village(world);
+    }
 
-        // The settlement with people of every race at work.
+    /// <summary>The settlement with people of every race at work, from afar to as near as the camera goes.</summary>
+    private async Task Village(GameWorld world)
+    {
+        var look = PeopleSprites.Look;
+        var map = world.Map;
         var sim = _main.Sim;
         _main.WorldView.ShowWarnings = false;
         sim.Enqueue(new ResearchAllCommand());
@@ -1179,7 +1193,8 @@ public partial class Showcase : Node
         for (var t = 0; t < 12000; t++)
         {
             sim.StepOnce();
-            if (t > 1500 && world.Settlers.Count(Busy) * 3 >= world.Settlers.Count()) break;
+            // By day, or the pictures are too dark to see the clothes.
+            if (t > 1500 && world.DayPosition(sim.Clock.CurrentTick * sim.Clock.TickDuration) is > 0.4 and < 0.65 && world.Settlers.Count(Busy) * 3 >= world.Settlers.Count()) break;
         }
         sim.Clock.SetSpeed(1);
         sim.Clock.Resume();
@@ -1191,6 +1206,11 @@ public partial class Showcase : Node
         await Shot("people_settlement", middle, 1.6f);
         await Shot("people_settlement_far", middle, 0.45f);
         await Shot("people_settlement_max", middle, 4f);
+        // Someone outside with others around.
+        var outside = world.Settlers.Where(s => _main.WorldView.GetSettlerView(s.Id) is { Presence: > 0.95 }).Select(s => s.Position).ToList();
+        var near = outside.Count == 0 ? middle : outside.MaxBy(p => outside.Count(q => q.DistanceTo(p) < 12));
+        await Shot("people_settlement_near8", near, 8f);
+        await Shot("people_settlement_near14", near, 14f);
         // Silhouettes: someone behind a building, someone among trees.
         var xray = _main.WorldView.XRay;
         var byBuilding = Enumerable.Range(0, xray.Count).FirstOrDefault(i => !xray.CoveredByPlants(i), -1);
@@ -1224,6 +1244,10 @@ public partial class Showcase : Node
         await Frames(4);
         _main.WorldView.Flora.Flush();
         await Frames(2);
+        // Near pictures are painted in the background.
+        var waited = 0;
+        while (NearSprites.Pending > 0 && waited++ < 2000) await Frames(1);
+        await Frames(2);
         System.IO.Directory.CreateDirectory(_dir);
         GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(_dir, name + ".png"));
         if (magnify > 1)
@@ -1236,7 +1260,7 @@ public partial class Showcase : Node
             crop.Resize(w * magnify, h * magnify, Image.Interpolation.Nearest);
             crop.SavePng(System.IO.Path.Combine(_dir, name + "_x" + magnify + ".png"));
         }
-        GD.Print($"SHOWCASE {name} at {world} zoom {zoom}");
+        GD.Print($"SHOWCASE {name} at {world} zoom {zoom}, near pictures {NearSprites.Ready} ({NearSprites.Bytes >> 20} MB)");
     }
 
     private async Task Frames(int n)

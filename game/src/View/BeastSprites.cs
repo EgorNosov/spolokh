@@ -28,8 +28,11 @@ public static class BeastSprites
     /// <summary>Beasts are drawn bigger than life by as much as people are.</summary>
     public static double ScaleOf(BeastFigure beast) => PeopleSprites.Look.FigureScale * beast.Size;
 
-    public static void Draw(CanvasItem item, Vector2 foot, BeastFigure beast, int anim, int frame, int facing, float alpha = 1)
+    /// <summary>Draws a beast in a pose: the near picture from close by, else the atlas.</summary>
+    /// <param name="near">False for a bare shape (a silhouette, a mark on the map).</param>
+    public static void Draw(CanvasItem item, Vector2 foot, BeastFigure beast, int anim, int frame, int facing, float alpha = 1, bool near = true)
     {
+        if (near && NearSprites.Draw(item, foot, beast, anim, frame, facing, alpha)) return;
         var r = Atlas.Sprite(beast.Look, beast.Variant, anim, frame, facing);
         if (r.IsEmpty) return;
         var s = (float)ScaleOf(beast) / Looks.SpriteScale;

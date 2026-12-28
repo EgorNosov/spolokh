@@ -873,22 +873,12 @@ public partial class BuildingView : Node2D
             // One line per hint, the last one just above the bars; combination names in green.
             var lines = _note.Split('\n');
             for (var i = 0; i < lines.Length; i++)
-            {
-                var line = lines[i];
-                var ns = font.GetStringSize(line, HorizontalAlignment.Left, -1, 14).X;
-                var at = new Vector2(-ns / 2, barY - 4 - (lines.Length - 1 - i) * 16);
-                var colour = line.StartsWith("+ ") ? new Color(0.55f, 1f, 0.55f) : Colors.White;
-                m.DrawString(font, at + new Vector2(1, 1), line, HorizontalAlignment.Left, -1, 14, Colors.Black with { A = 0.7f });
-                m.DrawString(font, at, line, HorizontalAlignment.Left, -1, 14, colour);
-            }
+                m.Caption(new Vector2(0, barY), lines[i], 14, lines[i].StartsWith("+ ") ? new Color(0.55f, 1f, 0.55f) : Colors.White, up: 4 + (lines.Length - 1 - i) * 16, outline: 3);
         }
 
         if (_filterText.Length > 0)
         {
-            var fw = font.GetStringSize(_filterText, HorizontalAlignment.Left, -1, 13).X;
-            var at = new Vector2(-fw / 2, top / 2 + 5);
-            m.DrawStringOutline(font, at, _filterText, HorizontalAlignment.Left, -1, 13, 4, Colors.Black);
-            m.DrawString(font, at, _filterText, HorizontalAlignment.Left, -1, 13, Colors.White);
+            m.Caption(new Vector2(0, top / 2 + 5), _filterText, 13, Colors.White, outline: 4);
         }
 
         if (_badge.Length > 0 && _ghost == GhostState.None)
@@ -896,10 +886,9 @@ public partial class BuildingView : Node2D
 
         if (_warning.Length > 0 && _ghost == GhostState.None)
         {
-            var ws = font.GetStringSize(_warning, HorizontalAlignment.Left, -1, 16).X;
-            var pos = new Vector2(-ws / 2, barY - 6);
-            m.DrawCircle(pos + new Vector2(ws / 2, -5), 10, new Color(0.15f, 0.05f, 0.0f, 0.8f));
-            m.DrawString(font, pos, _warning, HorizontalAlignment.Left, -1, 16, new Color(1f, 0.45f, 0.2f));
+            var k = m.Small;
+            m.DrawCircle(new Vector2(0, barY - 11 * k), 10 * k, new Color(0.15f, 0.05f, 0.0f, 0.8f));
+            m.Caption(new Vector2(0, barY), _warning, 16, new Color(1f, 0.45f, 0.2f), up: 6);
         }
     }
 

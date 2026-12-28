@@ -3635,6 +3635,32 @@ public partial class AutoTest : Node
         var redrawsAfter = world.Settlers.Sum(x => view.GetSettlerView(x.Id)!.Redraws);
         Check("paused figures are not redrawn", redrawsAfter == redraws, $"{redrawsAfter - redraws} redraws");
 
+        // From close by a figure is a detailed picture of its own; from afar the common atlas again.
+        var (zoomFar, placeFar) = (cam.Zoom, cam.Position);
+        var closest = world.Settlers.Select(x => view.GetSettlerView(x.Id)!).Where(v => v.Visible && v.Presence > 0.95 && !v.Lying).MaxBy(v => v.Position.Y);
+        if (closest is not null)
+        {
+            var middle = GetViewport().GetVisibleRect().Size / 2;
+            for (var i = 0; i < 40 && cam.Zoom.X < cam.MaxZoom; i++) await Wheel(middle, MouseButton.WheelUp);
+            cam.CenterOn(closest.Position - new Vector2(0, closest.FigureHeight / 2));
+            var detailed = await WaitFor(() => NearSprites.Shows(closest), 30);
+            await WaitFor(() => NearSprites.Pending == 0, 30);
+            await Frames(3);
+            Check("the camera comes near enough to see a face", closest.FigureHeight * cam.Zoom.X > 100, $"{closest.FigureHeight * cam.Zoom.X:0} px at zoom {cam.Zoom.X:0.0}");
+            Check("from close by people are drawn in detail", detailed, $"{NearSprites.Ready} pictures, {NearSprites.Pending} waiting");
+            await ClickScreen(middle);
+            await Frames(4);
+            Check("a click picks somebody from close by", _main.Tools.SelectedSettler is not null, $"{closest.PersonName}");
+            await Shot("32c_near_figure");
+            await CancelTool();
+            for (var i = 0; i < 40 && cam.Zoom.X > 1.5f; i++) await Wheel(middle, MouseButton.WheelDown);
+            await Frames(5);
+            Check("from afar they are drawn the quick way", !NearSprites.Shows(closest), $"zoom {cam.Zoom.X:0.0}");
+            (cam.Zoom, cam.Position) = (zoomFar, placeFar);
+            await Frames(3);
+        }
+        else Fail("from close by people are drawn in detail", "nobody is outdoors");
+
         // Figures are drawn bigger than true scale (figureScale): a click on the head picks the person.
         // The person whose head stands clearest of everybody else's figure (and of buildings).
         List<SettlerView> figures = [];

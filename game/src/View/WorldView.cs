@@ -316,7 +316,7 @@ public partial class WorldView : Node2D
         {
             // They fall where they stood and lie there until they are buried (stage С2, SyncBodies).
             if (_settlers.TryGetValue(e.Id, out var v) && v.Visible && v.Presence > 0.5 && v.LayerCount > 0)
-                AddBody(e.Id, FallenView.Create(v.Position, GameTime, v.Facing is Facing.SouthEast or Facing.NorthEast, v.Person, v.Layers), shrouded: IsChild(e.Age));
+                AddBody(e.Id, FallenView.Create(v.Position, GameTime, v.Facing is Facing.SouthEast or Facing.NorthEast, v.Person, new PersonPose(v.Action, v.Frame, v.Facing), v.Layers), shrouded: IsChild(e.Age));
             RemoveSettler(e.Id);
         }));
         _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Military.EnemyKilled>(e => _killed.Add(e.Enemy)));
@@ -410,6 +410,7 @@ public partial class WorldView : Node2D
         _smoke.Begin();
         var zoomNow = GetViewport()?.GetCamera2D()?.Zoom.X ?? 1f;
         Far = zoomNow < _visuals.Interface.FarZoom;
+        NearSprites.Tick(zoomNow);
         if (glow && Bonfire is { Burning: true } bonfire) _lightPools.Add(_visuals.Light.Pool(LightKind.Fire, bonfire.Ground, 0.5, 4243));
         if (glow)
             foreach (var fire in _wedding.Where(v => v.Piece == WeddingPiece.Bonfire)) _lightPools.Add(_visuals.Light.Pool(LightKind.Fire, fire.Ground, 0.5, 4242));
@@ -833,7 +834,7 @@ public partial class WorldView : Node2D
                 var look = PeopleSprites.Look;
                 var person = PersonLooks.For(look, body.RaceId, body.Appearance, world.Seed, body.Id.Value, null, null);
                 if (body.Age is { } age) person = PersonLooks.AtAge(look, person, world.Seed, body.Id.Value, age);
-                AddBody(body.Id, view = FallenView.Create(Units.ToScreen(body.Position), double.NegativeInfinity, body.Id.Value % 2 == 0, person, PeopleSprites.Standing(person)), shrouded: IsChild(body.Age));
+                AddBody(body.Id, view = FallenView.Create(Units.ToScreen(body.Position), double.NegativeInfinity, body.Id.Value % 2 == 0, person, PeopleSprites.StandingPose, PeopleSprites.Standing(person)), shrouded: IsChild(body.Age));
             }
             var carrier = body is { Carried: true, Bearer: { } bearer } ? _settlers.GetValueOrDefault(bearer) : null;
             view.Carried = carrier is not null;
