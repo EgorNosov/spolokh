@@ -68,6 +68,7 @@ public sealed partial class SelectionPanel : HudPanel
         var top = AddRow(info);
         _title = AddBody(top, size: 18);
         _title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        AddButton(top, "follow", "Стежити", () => { if (Tools.SelectedSettler is { } id) Tools.Follow(id); }, "Камера наблизиться й піде за цією людиною. Так само діє подвійний клік по ній.");
         AddButton(top, "pin", "Закріпити", () => PinRequested?.Invoke(Tools.Selected, Tools.SelectedSettler), "Лишити цю панель, щоб порівняти з іншою");
         AddButton(top, "info:close", "×", () => Tools.ClearSelected(), "Закрити");
         // A fixed width with wrapped lines: the panel does not jump sideways (and move its
@@ -316,6 +317,7 @@ public sealed partial class SelectionPanel : HudPanel
     {
         var w = World;
         HasTarget = true;
+        Buttons["follow"].Visible = Tools.SelectedSettler is not null;
         Buttons["pin"].Visible = Tools.Selected is not null || Tools.SelectedSettler is not null;
         if (Tools.SelectedSettler is { } sid && w.GetSettler(sid) is { } s)
             ShowTextOnly(PersonText.OfSettler(w, s, Tools.InsideOf(sid), Sim.GameSeconds / w.Defs.Calendar.SecondsPerDay), soldier: s.IsSoldier);

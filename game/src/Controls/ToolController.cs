@@ -75,6 +75,9 @@ public partial class ToolController : Node2D
     public event Action<string>? Message;
     /// <summary>The camera should turn to a place (world metres).</summary>
     public event Action<Vec2>? LookAtRequested;
+    /// <summary>The camera should go after somebody (a double click or the button of the panel).</summary>
+    public event Action<SettlerId>? FollowRequested;
+    public void Follow(SettlerId id) => FollowRequested?.Invoke(id);
     /// <summary>A faction's camp was clicked in select mode (faction id).</summary>
     /// <summary>A squad was ordered against a party of a faction at peace: the player must confirm the war (squad, party).</summary>
     public event Action<int, int>? PartyAttackRequested;
@@ -196,6 +199,7 @@ public partial class ToolController : Node2D
                 _mouseScreen = click.Position;
                 _hasMouse = true;
                 OnLeftClick(click.Position);
+                if (click.DoubleClick && Mode == ToolMode.Select && SelectedSettler is { } someone) FollowRequested?.Invoke(someone);
                 GetViewport().SetInputAsHandled();
                 break;
 

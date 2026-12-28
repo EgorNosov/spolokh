@@ -1,3 +1,4 @@
+using Settlement.Simulation.Threats;
 using Settlement.Core.Defs;
 using Settlement.Simulation.Engine;
 using Settlement.Simulation.Population;
@@ -10,7 +11,7 @@ public sealed record BalanceDay(long Day, string Season, int People, int Childre
     int Berries, int Firewood, int Wood, int Stone, int Fields, int FoodWorkers, int FreeSpace, FoodOutlook Outlook, int Journeymen, int Masters, int Families, double? ForestDays, int DeedNames, int Old, int Nicknames, int[] Evenings);
 
 /// <summary>One game played by a scripted player.</summary>
-public sealed record BalanceResult(string Style, ulong Seed, IReadOnlyList<BalanceDay> Days, IReadOnlyDictionary<string, int> Deaths, WarTally War, IReadOnlyList<string> Battles, HerdTally Herd)
+public sealed record BalanceResult(string Style, ulong Seed, IReadOnlyList<BalanceDay> Days, IReadOnlyDictionary<string, int> Deaths, WarTally War, IReadOnlyList<string> Battles, HerdTally Herd, IReadOnlyDictionary<string, int> Sick)
 {
     public int People => Days[^1].People;
     public int MostPeople => Days.Max(d => d.People);
@@ -48,6 +49,8 @@ public static class BalanceRun
         var player = new ScriptedPlayer(sim, style);
         var deaths = new SortedDictionary<string, int>(StringComparer.Ordinal);
         sim.Events.Subscribe<SettlerDied>(e => deaths[e.Cause] = deaths.GetValueOrDefault(e.Cause) + 1);
+        var sick = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        sim.Events.Subscribe<SettlerFellSick>(e => sick[$"{e.Disease} {e.Cause}"] = sick.GetValueOrDefault($"{e.Disease} {e.Cause}") + 1);
         var herd = new HerdTally();
         HerdPlayer.Watch(sim, herd);
         var ticksPerDay = (int)(defs.Calendar.SecondsPerDay * sim.Clock.TicksPerSecond);
@@ -73,7 +76,7 @@ public static class BalanceRun
             HerdPlayer.Count(w, herd);
             eachDay?.Invoke(sim);
         }
-        return new BalanceResult(style.Name, seed, log, deaths, war, battles, herd);
+        return new BalanceResult(style.Name, seed, log, deaths, war, battles, herd, sick);
     }
 
     /// <summary>The given definitions with the starting food and wood times a factor (a poor or a rich start).</summary>

@@ -77,6 +77,7 @@ public static class Advisor
 
         if (w.ThreatsEnabled && Count("belfry") == 0 && defs.Threats.Events.FirstOrDefault(e => e.Id == "wolves") is { } wolves && w.Day >= wolves.MinDay - 3)
             yield return new("belfry", "Скоро з лісу вийдуть вовки. Поставте дзвіницю.", "Дзвін зажене людей по хатах, а сторожа побачить ворога вночі.", "belfry");
+        if (Sickness(w) is { } sickness) yield return sickness;
         if (Count("healer") == 0 && w.Settlers.Any(s => s.Disease is not null || s.Wound is not null))
             yield return new("healer", "У селі хворі або поранені. Поставте хату травниці.", "Без догляду рана може загноїтися.", "healer");
 
@@ -118,6 +119,33 @@ public static class Advisor
         if (food.Missing <= 0 && FamilyRules.FreeBeds(w) <= 0 && w.Day > 3)
             yield return new("grow", "Їжі досить, а вільних ліжок немає. Поставте ще хату.", "Новачки приходять, лише коли є де спати.", "house");
         if (people >= 12 && Count("tavern") == 0) yield return new("tavern", "Людям ніде відпочити. Поставте таверну.", "Веселі люди працюють швидше.", "tavern");
+    }
+
+    /// <summary>So many sick of one cause, and it is worth a word.</summary>
+    private const int SickEnough = 2;
+
+    /// <summary>What makes people sick now and how to be rid of it (С6).</summary>
+    private static Advice? Sickness(GameWorld w)
+    {
+        var causes = w.Settlers.Where(s => s.Disease is not null && s.SickFrom is not null).GroupBy(s => s.SickFrom!.Value)
+            .Where(g => g.Count() >= SickEnough || g.Key == SicknessCause.Water).OrderByDescending(g => g.Count()).ThenBy(g => g.Key);
+        foreach (var g in causes)
+            switch (g.Key)
+            {
+                case SicknessCause.Water:
+                    var foul = g.Select(s => s.SickBy).OfType<int>().Select(id => new BuildingId(id)).Where(id => w.GetBuilding(id) is not null)
+                        .SelectMany(id => WaterRules.Taints(w, id).Take(1)).Cast<WaterRules.Taint?>().FirstOrDefault();
+                    if (foul is not { } taint) break;
+                    return new("sick-water", $"Вода в колодязі брудна: поруч {w.Defs.Building(taint.By.DefId).Name.ToLowerInvariant()}. Поставте колодязь далі.",
+                        $"Від брудної води хворіють на кривавку. Безпечно від {w.Defs.Threats.Sickness.WaterReach:0} м між стінами; старий колодязь знесіть, бо люди йдуть до найближчого.");
+                case SicknessCause.Bodies:
+                    return new("sick-bodies", "Непоховані тіла розносять гарячку. Поставте цвинтар ближче до села.", "Тіло стає небезпечним уже наступного дня.", "cemetery");
+                case SicknessCause.Cold:
+                    return new("sick-cold", "Люди хворіють від холоду. Заготуйте дров і дайте кожному хату.", "Хто не може нагріти хату, той застуджується.");
+                case SicknessCause.Wet when w.StockTotal("clothes") == 0:
+                    return new("sick-wet", "Люди застуджуються в негоду, а одягу на складі немає.", "Добрий одяг береже від дощу й морозу.");
+            }
+        return null;
     }
 
     /// <summary>Bulls that stand idle where fields are ploughed by hand, a pair without a cart, a cart in the mud.</summary>

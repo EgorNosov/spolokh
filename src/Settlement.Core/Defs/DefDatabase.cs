@@ -647,7 +647,7 @@ public sealed partial class DefDatabase
         {
             if (d.Id.Length == 0 || d.Name.Length == 0) errors.Add($"difficulty '{d.Id}': needs an id and a name");
             if (s.Difficulty.Levels.Count(x => x.Id == d.Id) > 1) errors.Add($"difficulty '{d.Id}': duplicate id");
-            if (d.StartGoods < 0 || d.Harvest <= 0 || d.Hunger <= 0 || d.ThreatChance < 0 || d.RaidSize <= 0) errors.Add($"difficulty '{d.Id}': factor out of range");
+            if (d.StartGoods < 0 || d.Harvest <= 0 || d.Hunger <= 0 || d.ThreatChance < 0 || d.RaidSize <= 0 || d.Sickness < 0) errors.Add($"difficulty '{d.Id}': factor out of range");
         }
 
         var st = s.Start;
@@ -1116,8 +1116,19 @@ public sealed partial class DefDatabase
         CheckUniqueIds(t5.Diseases.Select(d => d.Id), "disease", errors);
         foreach (var d in t5.Diseases)
             if (d.DurationDays <= 0 || d.HealthLossPerDay < 0 || d.SpreadChancePerDay is < 0 or > 1 || d.SpreadRadius < 0
-                || d.WorkSpeed is <= 0 or > 1 || d.ImmuneDays < 0)
+                || d.WorkSpeed is <= 0 or > 1 || d.ImmuneDays < 0 || d.From.Any(f => f.Value < 0 || f.Key is SicknessCause.Neighbour or SicknessCause.Sent))
                 errors.Add($"disease '{d.Id}': values out of range");
+        var sickness = t5.Sickness;
+        foreach (var need in new[] { sickness.WarmthNeed, sickness.ClothesNeed })
+            if (t5.Diseases.Count > 0 && s.Needs.Needs.Count > 0 && s.Needs.Needs.All(n => n.Id != need)) errors.Add($"threats: sickness: unknown need '{need}'");
+        if (sickness.FromDay < 0 || sickness.ColdBelow is < 0 or > 1 || sickness.ClothesShelter is < 0 or > 1 || sickness.WaterDays < 0 || sickness.WaterReach < 0
+            || sickness.WaterPen is < 0 or > 1 || sickness.WaterGraves < 0 || sickness.BodyDays < 0 || sickness.BodyRadius < 0 || sickness.StrangerRadius < 0
+            || sickness.SickCaravans is < 0 or > 1 || sickness.SickNewcomers is < 0 or > 1 || sickness.WeakBelow is < 0 or > 1
+            || sickness.Hungry < 0 || sickness.Tired < 0 || sickness.Wounded < 0 || sickness.Tender < 0)
+            errors.Add("threats: sickness values out of range");
+        foreach (var r in s.Races)
+            foreach (var (disease, factor) in r.Sickness)
+                if (factor < 0 || t5.Diseases.Count > 0 && t5.Diseases.All(d => d.Id != disease)) errors.Add($"race '{r.Id}': sickness '{disease}' is unknown or its factor is negative");
         var wounds = t5.Wounds;
         if (wounds.From is < 0 or >= 1 || wounds.HealDays <= 0 || wounds.TreatedHealDays <= 0 || wounds.FesterDays <= 0 || wounds.FesterPerDay is < 0 or > 1
             || wounds.FesterLossPerDay < 0 || wounds.RecoverFactor is < 0 or > 1 || wounds.WalkSpeed is <= 0 or > 1 || wounds.LameSpeed is <= 0 or > 1

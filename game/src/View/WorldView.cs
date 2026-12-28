@@ -1201,10 +1201,11 @@ public partial class WorldView : Node2D
             if (s.Nursed) { view.Visible = false; continue; } // in the cradle or in arms
             var age = world.AgeOf(s);
             var (grey, size) = (PersonLooks.Greyness(look, world.Seed, s.Id.Value, age), look.Growth.At(age));
-            if (view.GearUnit != s.Soldier?.Unit || view.Winter != winter || view.Grey != grey || view.Size != size)
+            if (view.GearUnit != s.Soldier?.Unit || view.Winter != winter || view.Grey != grey || view.Size != size || view.Face != Faces.Of(s, view.Face))
             {
                 var person = SettlerLook(s);
-                view.SetPerson(winter ? PersonLooks.InWinter(look, person) : person, s.Soldier?.Unit);
+                view.Face = Faces.Of(s, view.Face);
+                view.SetPerson((winter ? PersonLooks.InWinter(look, person) : person) with { Face = view.Face }, s.Soldier?.Unit);
                 view.Winter = winter;
                 (view.Grey, view.Size) = (grey, size);
             }

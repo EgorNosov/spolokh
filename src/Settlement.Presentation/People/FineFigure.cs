@@ -129,20 +129,32 @@ internal static class FineFigure
         var h = g.HeadCentre;
         double hs = g.HeadRadiusSide, hf = g.HeadRadiusFront, hu = g.HeadRadiusUp;
         Vec3 At(double side, double front, double up) => h + g.Right * (side * hs) + g.Forward * (front * hf) + g.Up * (up * hu);
-        var skin = Grey;
+        // The sick are pale, with a red nose and heavy lids.
+        var face = person.Face;
+        var skin = face == Face.Sick ? new Rgb(0.98, 1.0, 0.93) : Grey;
+        if (face == Face.Sick) r.Tint = r.Tint * 0.6 + new Rgb(0.8, 0.82, 0.72) * 0.4;
 
         r.Ellipsoid(At(0, -0.06, 0.12), g.Right * hs, g.Forward * (hf * 0.98), g.Up * (hu * 0.9), skin);
         // The face narrows to the chin.
         r.Ellipsoid(At(0, 0.14, -0.3), g.Right * (hs * 0.82), g.Forward * (hf * 0.78), g.Up * (hu * 0.66), skin);
         r.Ellipsoid(At(0, 0.5, -0.8), g.Right * (hs * 0.34), g.Forward * (hf * 0.34), g.Up * (hu * 0.2), skin);
         foreach (var side in new[] { -1.0, 1.0 })
-            r.Ellipsoid(At(side * 0.46, 0.56, -0.24), g.Right * (hs * 0.32), g.Forward * (hf * 0.32), g.Up * (hu * 0.26), new Rgb(0.98, 0.88, 0.86));
+            r.Ellipsoid(At(side * 0.46, 0.56, -0.24), g.Right * (hs * 0.32), g.Forward * (hf * 0.32), g.Up * (hu * 0.26), face switch { Face.Sick => skin * 0.94, Face.Glad => new Rgb(1, 0.82, 0.79), _ => new Rgb(0.98, 0.88, 0.86) });
 
         var nose = race.Nose;
-        r.Capsule(At(0, 0.88, 0.14), At(0, 0.98 + 0.08 * nose, -0.16), hs * 0.1 * nose, hs * 0.17 * nose, skin);
-        // Mouth: a darker line and a lower lip.
+        r.Capsule(At(0, 0.88, 0.14), At(0, 0.98 + 0.08 * nose, -0.16), hs * 0.1 * nose, hs * 0.17 * nose, face == Face.Sick ? new Rgb(1, 0.76, 0.7) : skin);
+        // Mouth: a darker line, its corners up or down, and a lower lip.
         r.Surface = Surface.Plain;
-        r.Ellipsoid(At(0, 0.86, -0.45), g.Right * (hs * 0.3), g.Forward * (hf * 0.09), g.Up * (hu * 0.045), new Rgb(0.5, 0.3, 0.28));
+        var corner = face switch { Face.Glad => 0.13, Face.Sad => -0.11, Face.Sick => -0.07, _ => 0 };
+        var lips = new Rgb(0.5, 0.3, 0.28);
+        if (corner == 0) r.Ellipsoid(At(0, 0.86, -0.45), g.Right * (hs * 0.3), g.Forward * (hf * 0.09), g.Up * (hu * 0.045), lips);
+        else
+            foreach (var side in new[] { -1.0, 1.0 })
+            {
+                var middle = At(side * 0.13, 0.9, -0.45 - corner * 0.2);
+                r.Capsule(At(0, 0.91, -0.45 - corner * 0.3), middle, hs * 0.05, hs * 0.05, lips);
+                r.Capsule(middle, At(side * 0.36, 0.8, -0.45 + corner), hs * 0.05, hs * 0.035, lips);
+            }
         r.Surface = Surface.Skin;
         r.Ellipsoid(At(0, 0.84, -0.54), g.Right * (hs * 0.22), g.Forward * (hf * 0.1), g.Up * (hu * 0.06), new Rgb(0.92, 0.68, 0.64));
 
@@ -156,12 +168,16 @@ internal static class FineFigure
             r.Ellipsoid(At(side * 0.38, 0.9, 0.05), g.Right * (hs * 0.135), g.Forward * (hf * 0.08), g.Up * (hu * 0.125), Iris(person));
             r.Surface = Surface.Skin;
             r.Tint = tint;
-            r.Capsule(At(side * 0.2, 0.9, 0.17), At(side * 0.62, 0.72, 0.15), hs * 0.075, hs * 0.07, skin * 0.8);
+            var lid = face == Face.Sick ? 0.05 : face == Face.Sad ? 0.03 : 0;
+            r.Capsule(At(side * 0.2, 0.9, 0.17 - lid), At(side * 0.62, 0.72, 0.15 - lid * 1.4), hs * (0.075 + lid), hs * (0.07 + lid), skin * 0.8);
+            if (face == Face.Sick) r.Capsule(At(side * 0.24, 0.86, -0.08), At(side * 0.56, 0.74, -0.09), hs * 0.05, hs * 0.045, skin * 0.72);
             // The brow has the colour of the hair.
             r.Surface = Surface.Hair;
             r.Tint = person.Tint(TintKey.Hair) * 0.85;
             var heavy = 0.075 + 0.06 * race.Brow;
-            r.Capsule(At(side * 0.18, 0.92, 0.37), At(side * 0.64, 0.7, 0.31), hs * heavy, hs * heavy * 0.8, Grey);
+            // Grief lifts the inner ends of the brows.
+            var (inner, outer) = face switch { Face.Sad => (0.47, 0.25), Face.Sick => (0.43, 0.27), Face.Glad => (0.4, 0.35), _ => (0.37, 0.31) };
+            r.Capsule(At(side * 0.18, 0.92, inner), At(side * 0.64, 0.7, outer), hs * heavy, hs * heavy * 0.8, Grey);
             r.Surface = Surface.Skin;
             r.Tint = tint;
 

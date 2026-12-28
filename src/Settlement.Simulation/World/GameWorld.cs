@@ -1067,6 +1067,8 @@ public sealed class GameWorld
     public double InSight(double range) => Math.Max(Math.Min(range, Defs.Military.MeleeRange), range * Visibility);
     /// <summary>Share of its hit points a new building loses per day to the weather now (storms, blizzards).</summary>
     public double StormDamagePerDay => WeatherAmount(x => x.BuildingDamage);
+    /// <summary>How strongly the weather chills those outdoors now (stage С6).</summary>
+    public double WeatherChill => WeatherAmount(x => x.Chill);
     /// <summary>How fast the ground gets wetter (or, below 0, drier) now, in full soakings per day (stage R10e).</summary>
     public double WetChangePerDay => WeatherAmount(x => x.Wet);
     public bool IsHarvestBlocked(string resource) => Season.BlockedHarvest.Contains(resource);
@@ -1307,8 +1309,8 @@ public sealed class GameWorld
     internal bool Cure(Settler s)
     {
         if (s.Disease is not { } id) return false;
-        s.ImmuneUntilDay = Day + Defs.Disease(id).ImmuneDays;
-        s.Disease = null;
+        s.Immune[id] = Day + Defs.Disease(id).ImmuneDays;
+        (s.Disease, s.SickFrom, s.SickBy) = (null, null, null);
         s.DiseaseLeft = 0;
         return true;
     }

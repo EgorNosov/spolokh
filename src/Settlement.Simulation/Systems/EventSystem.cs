@@ -44,7 +44,7 @@ public sealed class EventSystem : ISimulationSystem
 
         var rng = new DeterministicRng(w.Seed ^ (0xD1B54A32D192ED03UL * (ulong)(w.Day + 1)) ^ 0xE7E47UL);
         if (rng.NextDouble() >= threats.DailyChance * w.Difficulty.ThreatChance) return;
-        var options = threats.Events.Where(e => CanHappen(w, e)).ToList();
+        var options = threats.Events.Where(e => !e.OnDemand && CanHappen(w, e)).ToList();
         if (options.Count == 0) return;
         var roll = rng.NextDouble() * options.Sum(e => e.Weight);
         var chosen = options[^1];
@@ -139,15 +139,13 @@ public sealed class EventSystem : ISimulationSystem
     {
         var w = c.World;
         var disease = w.Defs.Disease(e.Disease!);
-        var healthy = w.Settlers.Where(s => !s.Nursed && s.Disease is null && s.ImmuneUntilDay <= w.Day).ToList();
+        var healthy = w.Settlers.Where(s => SicknessRules.MayCatch(w, s, disease.Id)).ToList();
         var infected = 0;
         while (infected < e.Count && healthy.Count > 0)
         {
             var s = healthy[rng.NextInt(0, healthy.Count)];
             healthy.Remove(s);
-            s.Disease = disease.Id;
-            s.DiseaseLeft = disease.DurationDays;
-            c.Events.Publish(new SettlerFellSick(s.Id, disease.Id));
+            c.Events.Publish(SicknessRules.FallSick(w, s, disease, SicknessCause.Sent));
             infected++;
         }
         return infected > 0;
@@ -190,6 +188,7 @@ public sealed class EventSystem : ISimulationSystem
         {
             c.Events.Publish(new SettlerSpawned(s));
             c.Events.Publish(new SettlerArrived(s));
+            if (SicknessRules.MaybeBrings(w, s) is { } sick) c.Events.Publish(sick);
         }
         if (family) c.Events.Publish(new FamilyArrived([.. come.Select(s => s.Id)]));
         w.Stats.Arrived(e.Count);

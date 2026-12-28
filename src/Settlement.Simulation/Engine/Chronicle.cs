@@ -41,7 +41,7 @@ public sealed class Chronicle
         events.Subscribe<SettlerDied>(e => Bad("died", $"{(e.Age < _w.Defs.Population.Life.AdultAge ? "Не стало дитини:" : e.Sex switch { Sex.Male => "Помер", Sex.Female => "Померла", _ => "Помер(ла)" })} {e.Name}{(e.Age is { } age ? $", {AgeWords.Years(age)}" : "")}: {CauseName(_w, e.Cause)}", new EventPlace(e.Position)));
         events.Subscribe<SettlerFellSick>(e =>
         {
-            if (_w.GetSettler(e.Id) is { } s) Bad("sick", $"Хворіє {s.Name}: {_w.Defs.Disease(e.Disease).Name.ToLowerInvariant()}", At(s));
+            if (_w.GetSettler(e.Id) is { } s) Bad("sick", $"Хворіє {s.Name}: {_w.Defs.Disease(e.Disease).Name.ToLowerInvariant()}{(SicknessRules.Origin(_w, s) is { } why ? $" ({why})" : "")}", At(s));
         });
         events.Subscribe<SettlerWounded>(e => { if (_w.GetSettler(e.Id) is { } s) Bad("wounded", $"Поранено: {s.Name} ({CauseName(_w, e.Cause)})", At(s)); });
         events.Subscribe<SettlerDied>(e => WarnOfNoBell(e.Cause));
@@ -228,7 +228,7 @@ public sealed class Chronicle
         events.Subscribe<TolokaCalled>(e => _w.Log("toloka", "Толока: сьогодні все село виходить косити сіно, а ввечері збереться біля вогнища", new EventPlace(e.Place, e.Barn), major: true));
         events.Subscribe<HaySpoilt>(e => Bad("hay_spoilt", $"Дощ зіпсував сіно в копицях: {e.Amount}", null));
         events.Subscribe<SpringOuting>(e => _w.Log("outing", "Перший вигін цієї весни: усе село проводжає стадо на пашу", new EventPlace(e.Place, e.Pen), major: true));
-        events.Subscribe<CaravanSpawned>(e => Good("caravan", "Іде торговий караван", new EventPlace(e.Caravan.Position, e.Caravan.Post)));
+        events.Subscribe<CaravanSpawned>(e => Good("caravan", "Іде торговий караван" + (SicknessRules.IsSick(_w, e.Caravan) ? ". Хтось із купців хворий: тримайтеся від них далі" : ""), new EventPlace(e.Caravan.Position, e.Caravan.Post)));
     }
 
     /// <summary>EventIds of the warnings: too little food until next year's harvest, no room for the coming one, too little left for a workshop.</summary>

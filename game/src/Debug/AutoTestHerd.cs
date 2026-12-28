@@ -103,6 +103,17 @@ public partial class AutoTest
         cam.CenterOn(Units.ToScreen(pen.Position));
         await Frames(10);
         await Shot("59_pen");
+        await PlaceNear("well", pen.Position, 0, _ => true);
+        if (world.Buildings.LastOrDefault(b => b.DefId == "well") is { } well)
+        {
+            if (!world.IsComplete(well.Id)) { await ClickButton("cr:finish_all"); await Step(5); }
+            _main.Tools.ShowBuilding(well.Id);
+            await Frames(20);
+            var foul = WaterRules.Taints(world, well.Id).Count > 0;
+            Check("a well by the pen tells of its foul water", foul && hud.InfoText.Contains("Вода: брудна") && hud.InfoText.Contains("загін"), $"{foul} {hud.InfoText}");
+        }
+        else Fail("a well by the pen tells of its foul water", "no place");
+        await ClickButton("cat:agricultural");
         await CancelTool();
 
         // ---- Home for the night ----

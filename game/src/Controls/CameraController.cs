@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using Settlement.Core.Geometry;
 using Settlement.Game.Bridge;
@@ -28,10 +29,48 @@ public partial class CameraController : Camera2D
         _mapHeight = worldHeight;
     }
 
+    /// <summary>How near the camera comes to one it goes after, at least.</summary>
+    private const float ChaseZoom = 5f;
+    private Func<Vector2?>? _chase;
+    private float? _chaseZoom;
+    /// <summary>Pixels of the screen: once it has caught up it never falls farther behind, however fast the game runs.</summary>
+    private const float ChaseSlack = 40f;
+    private bool _caught;
+
+    /// <summary>Goes after somebody (stage С6).</summary>
+    public bool Chasing => _chase is not null;
+
+    /// <summary>
+    /// Comes nearer and goes after a moving place until the player moves the camera, or it is
+    /// gone (null). The wheel still changes how near it is.
+    /// </summary>
+    public void Chase(Func<Vector2?>? place)
+    {
+        _glide = null;
+        _chase = place;
+        _caught = false;
+        _chaseZoom = place is not null && Zoom.X < ChaseZoom ? ChaseZoom : null;
+    }
+
+    private void GoAfter(float dt)
+    {
+        if (_chase!() is not { } at) { _chase = null; return; }
+        if (_chaseZoom is { } goal)
+        {
+            Zoom = Vector2.One * Mathf.Lerp(Zoom.X, goal, 1 - Mathf.Exp(-4f * dt));
+            if (goal - Zoom.X < 0.02f) _chaseZoom = null;
+        }
+        Position = Position.Lerp(at, 1 - Mathf.Exp(-6f * dt));
+        var slack = ChaseSlack / Zoom.X;
+        if (_caught) Position = at + (Position - at).LimitLength(slack);
+        else _caught = Position.DistanceTo(at) <= slack;
+        ClampPosition();
+    }
+
     private Vector2? _glide;
 
     /// <summary>Moves to a place softly; any camera key, drag or zoom of the player stops it.</summary>
-    public void GlideTo(Vector2 pixels) => _glide = pixels;
+    public void GlideTo(Vector2 pixels) => (_glide, _chase) = (pixels, null);
     public bool Gliding => _glide is not null;
 
     // The show leads the camera: it follows softly, speeding up and slowing down.
@@ -49,7 +88,7 @@ public partial class CameraController : Camera2D
     {
         if (_led is null || target is null) (_speed, _zoomSpeed) = (Vector2.Zero, 0);
         _led = target;
-        _glide = null;
+        (_glide, _chase) = (null, null);
     }
 
     private void FollowLead(Vector2 at, float zoom, float smooth, float dt)
@@ -75,7 +114,7 @@ public partial class CameraController : Camera2D
 
     public void CenterOn(Vector2 pixels)
     {
-        _glide = null;
+        (_glide, _chase) = (null, null);
         Position = pixels;
         ClampPosition();
     }
@@ -88,7 +127,8 @@ public partial class CameraController : Camera2D
             return;
         }
         var dir = KeysEnabled ? Input.GetVector(InputActions.CameraLeft, InputActions.CameraRight, InputActions.CameraUp, InputActions.CameraDown) : Vector2.Zero;
-        if (dir != Vector2.Zero) _glide = null;
+        if (dir != Vector2.Zero) (_glide, _chase) = (null, null);
+        if (_chase is not null) GoAfter((float)delta);
         if (_glide is { } target)
         {
             Position = Position.Lerp(target, 1 - Mathf.Exp(-5f * (float)delta));
@@ -113,7 +153,7 @@ public partial class CameraController : Camera2D
                 GetViewport().SetInputAsHandled();
                 break;
             case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Middle) != 0:
-                _glide = null;
+                (_glide, _chase) = (null, null);
                 Position -= motion.Relative / Zoom.X;
                 ClampPosition();
                 GetViewport().SetInputAsHandled();
@@ -124,7 +164,7 @@ public partial class CameraController : Camera2D
     /// <summary>Zooms keeping the world point under <paramref name="screenPos"/> fixed.</summary>
     public void ZoomAt(Vector2 screenPos, float factor)
     {
-        _glide = null;
+        (_glide, _chaseZoom) = (null, null);
         var half = GetViewportRect().Size / 2;
         var before = Position + (screenPos - half) / Zoom.X;
         var z = Mathf.Clamp(Zoom.X * factor, MinZoom, MaxZoom);

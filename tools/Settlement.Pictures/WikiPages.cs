@@ -176,6 +176,12 @@ public sealed partial class Wiki
         : _d.Buildings.FirstOrDefault(b => b.Id == key) is { } b ? LinkBuilding(b.Id)
         : T(_d.Categories.First(c => c.Id == key).Name.ToLower(Uk)) + " будівлі";
 
+    private static readonly Dictionary<SicknessCause, string> AboutCauses = new()
+    {
+        [SicknessCause.Cold] = "холодна хата", [SicknessCause.Wet] = "негода надворі", [SicknessCause.Rough] = "життя без хати",
+        [SicknessCause.Water] = "брудна вода", [SicknessCause.Bodies] = "непоховане тіло поруч", [SicknessCause.Strangers] = "хворі чужинці",
+    };
+
     private string PeoplePage()
     {
         var w = _d.Threats.Wounds;
@@ -184,13 +190,14 @@ public sealed partial class Wiki
         var evening = _d.Population.Evening;
         var watch = _d.Threats.Watch;
         var shift = _d.Population.NightWork;
-        var fever = _d.Threats.Diseases[0];
+        var ill = _d.Threats.Sickness;
         var races = _d.Races.Select(r => Entry("people", r.Id, r.Name, Picture($"people/race_{r.Id}", "folk-pic"),
             $"<p>{T(r.Description)} {Told(AboutRaces, r.Id)}</p>" + Rows(
                 ("Ходять", r.SpeedMultiplier == 1 ? null : Change(r.SpeedMultiplier)),
                 ("Краще", string.Join(", ", r.WorkSpeed.Where(k => k.Value > 1).Select(k => $"{WorkName(k.Key)} {Change(k.Value)}"))),
                 ("Гірше", string.Join(", ", r.WorkSpeed.Where(k => k.Value < 1).Select(k => $"{WorkName(k.Key)} {Change(k.Value)}"))),
                 ("Потреби", string.Join(", ", r.NeedRates.Select(k => $"{T(Need(k.Key).Name.ToLower(Uk))} {Change(k.Value)}"))),
+                ("Хвороби", string.Join(", ", r.Sickness.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{T(_d.Disease(k.Key).Name.ToLower(Uk))} {(k.Value < 1 ? "рідше" : "частіше")} на {P(Math.Abs(k.Value - 1))}"))),
                 ("Витривалість", r.HpMultiplier == 1 ? null : Change(r.HpMultiplier)),
                 ("Удар", r.AttackMultiplier == 1 ? null : Change(r.AttackMultiplier))), "раса"));
         return Shell("people", "Люди", "Ви не керуєте кожним. Люди самі знаходять роботу, самі голоднішають і самі вирішують, куди тікати.", $"""
@@ -226,8 +233,12 @@ public sealed partial class Wiki
             <p>Після сильного удару людина не працює, а лежить удома. Сама рана гоїться {Days(w.HealDays)}, перев'язана — {Days(w.TreatedHealDays)}. Неперев'язана може загноїтися: шанс {P(w.FesterPerDay)} на день, і тоді здоров'я тане на {P(w.FesterLossPerDay)} щодня. Тяжкопораненого до травниці донесе сусід.</p>
             <p>Глибока рана лишає слід назавжди: шрам або кульгавість. Кульгавий ходить на {P(1 - w.LameSpeed)} повільніше.</p>
 
-            <h2 id="fever">{T(fever.Name)}</h2>
-            <p>Приходить {string.Join(", ", _d.Seasons.Where(s => Event("fever").Seasons.Contains(s.Id)).Select(When))}. Триває {Days(fever.DurationDays)}, забирає {P(fever.HealthLossPerDay)} здоров'я на день і переходить на тих, хто поруч. Хворі працюють на {P(fever.WorkSpeed)} звичайного. Хто перехворів, {Days(fever.ImmuneDays)} не заразиться знову. Лікує {InText("healer")}.</p>
+            <h2 id="fever">Хвороби</h2>
+            <p>Жодна хвороба не приходить просто так. Виділіть хворого, і гра скаже, звідки недуга. Приберіть причину, і хворих поменшає.</p>
+            {Table("Хвороби", ["", "Звідки береться", "Триває", "Забирає здоров'я за день", "Працюють"], _d.Threats.Diseases.Select(x => (IReadOnlyList<string>)
+                [T(x.Name), string.Join("; ", x.From.OrderByDescending(f => f.Value).ThenBy(f => f.Key).Select(f => AboutCauses[f.Key])), Days(x.DurationDays), P(x.HealthLossPerDay), "на " + P(x.WorkSpeed)]))}
+            <p><b>Від холоду</b> рятують дрова й хата, від негоди добрий одяг: він затримує {P(ill.ClothesShelter)} дощу й морозу. <b>Воду псують</b> загони з худобою, гній і могили, ближчі за {N(ill.WaterReach)} м до <a href="buildings.html#well">колодязя</a>; у панелі колодязя видно, хто саме. <b>Тіло</b> стає небезпечним уже наступного дня й лише для тих, хто поруч. <b>Караван</b> із хворим купцем краще не підпускати близько: про нього попередить літопис.</p>
+            <p>Голодні, невиспані, поранені, діти й старі хворіють частіше. Хвороба переходить на тих, хто поруч або в одній хаті. Хто одужав, той деякий час на неї не хворіє. {LinkBuilding("healer")} лікує всіх. У перші {Days(ill.FromDay)} і в мирній грі ніхто не хворіє.</p>
 
             <h2 id="death">Коли хтось помирає</h2>
             <p>Тіло несуть на цвинтар. Поки воно лежить непоховане, настрій у всіх падає. Чоловік чи дружина сумує {Days(b.GriefDays)}, сусіди по хаті {Days(b.HouseGriefDays)}; похорон скорочує жалобу до {Days(b.BuriedGriefDays).Replace("1 день", "одного дня")}.</p>
@@ -392,7 +403,7 @@ public sealed partial class Wiki
                 ("Швидкість", e.Speed == 1 ? "як у людини" : Change(e.Speed)), ("Забирає", e.Loot > 0 ? $"до {e.Loot} одиниць" : null)), "ворог")))}
 
             <h2 id="events">Інші біди й радощі</h2>
-            {Table("Події", ["", "Коли"], _d.Threats.Events.Where(e => e.Kind != ThreatKind.Raid).Select(e => (IReadOnlyList<string>)[T(e.Name), When(e)]))}
+            {Table("Події", ["", "Коли"], _d.Threats.Events.Where(e => e.Kind != ThreatKind.Raid && !e.OnDemand).Select(e => (IReadOnlyList<string>)[T(e.Name), When(e)]))}
             <p>Після кожної події є щонайменше {Days(_d.Threats.MinDaysBetween)} спокою. Напади сусідів і крадіжки йдуть своїм ладом.</p>
 
             <h2 id="defence">Як не втратити людей</h2>

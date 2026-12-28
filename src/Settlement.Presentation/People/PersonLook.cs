@@ -12,7 +12,7 @@ namespace Settlement.Presentation.People;
 public sealed record PersonLook(
     RaceLook Race, Appearance Appearance, int Build, IReadOnlyList<PartLook> Parts,
     IReadOnlyList<Rgb> Tints, double HeightScale, double WidthScale, double Phase,
-    PropLook? Weapon = null, PropLook? Shield = null)
+    PropLook? Weapon = null, PropLook? Shield = null, Face Face = Face.Calm)
 {
     public Rgb Tint(TintKey key) => Tints[(int)key];
 

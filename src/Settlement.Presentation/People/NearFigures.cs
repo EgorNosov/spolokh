@@ -43,7 +43,18 @@ public sealed class NearFigures(PeopleLook people, BeastLooks beasts, IsoProject
 
     /// <summary>All that a person's picture depends on besides the pose: people with the same one share it.</summary>
     public static string IdentityOf(PersonLook p) => string.Join('|',
-        p.Race.Id, p.Appearance, string.Join(',', p.Parts.Select(x => x.Id)), string.Join(',', p.Tints), (int)(p.Phase * 5), p.Weapon?.Id, p.Shield?.Id);
+        p.Race.Id, p.Appearance, string.Join(',', p.Parts.Select(x => x.Id)), string.Join(',', p.Tints), (int)(p.Phase * 5), p.Weapon?.Id, p.Shield?.Id, p.Face);
+
+    /// <summary>The sad and the sick go with a bowed head and rounded shoulders, the glad hold it high: a face alone is small.</summary>
+    private static double[] Borne(double[] pose, Face face)
+    {
+        var (lean, tilt) = face switch { Face.Sad => (3, 17), Face.Sick => (5, 15), Face.Glad => (-2, -5), _ => (0, 0) };
+        if (tilt == 0) return pose;
+        var p = (double[])pose.Clone();
+        p[(int)Joint.Lean] += lean;
+        p[(int)Joint.HeadTilt] += tilt;
+        return p;
+    }
 
     /// <summary>A person's animation from one side, with the tool and the load of the task.</summary>
     public FigureSheet Person(PersonLook person, int anim, PropLook? tool, PropLook? cargo, Facing facing)
@@ -51,7 +62,7 @@ public sealed class NearFigures(PeopleLook people, BeastLooks beasts, IsoProject
         var build = person.Race.Build(person.Appearance);
         var poses = people.Animation(person.Race, people.AnimationNames[anim]).Frames;
         return With(PeopleAtlas.CanvasFor(build, iso, scale), poses.Count, (r, i) =>
-            FineFigure.Paint(r, new FigureRig(build, poses[i], facing), person, tool, cargo));
+            FineFigure.Paint(r, new FigureRig(build, Borne(poses[i], person.Face), facing), person, tool, cargo));
     }
 
     /// <summary>A beast's animation from one side, in the greys its coat colours.</summary>

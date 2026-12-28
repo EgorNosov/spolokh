@@ -1,7 +1,7 @@
 {
   // Threats and random events (stage 5). Set "enabled": false for a peaceful game.
   "enabled": true,
-  "dailyChance": 0.35,       // chance per day that some event happens
+  "dailyChance": 0.3,       // chance per day that some event happens
   "minDaysBetween": 2,       // quiet days after any event
   "alarmRadius": 25,         // settlers hide when an enemy is this close
   "maxStaySeconds": 300,     // enemies leave after this long (one day)
@@ -31,8 +31,26 @@
   ],
   "diseases": [
     { "id": "fever", "name": "Лихоманка", "durationDays": 4, "healthLossPerDay": 0.12, "spreadChancePerDay": 0.3,
-      "spreadRadius": 6, "workSpeed": 0.5, "immuneDays": 12 }
+      "spreadRadius": 6, "workSpeed": 0.5, "immuneDays": 24,
+      "from": { "bodies": 0.25, "strangers": 0.3, "rough": 0.015 } },
+    { "id": "chill", "name": "Застуда", "durationDays": 3, "healthLossPerDay": 0.05, "spreadChancePerDay": 0.04,
+      "spreadRadius": 3, "workSpeed": 0.75, "immuneDays": 6, "from": { "cold": 0.25, "wet": 0.035, "rough": 0.04 } },
+    { "id": "flux", "name": "Кривавка", "durationDays": 5, "healthLossPerDay": 0.15, "spreadChancePerDay": 0.05,
+      "spreadRadius": 2, "workSpeed": 0.4, "immuneDays": 18, "from": { "water": 0.12 } }
   ],
+  // Where diseases come from (stage С6). "from" above: chance a day while the cause works at full strength.
+  // cold: the need for warmth below coldBelow; wet: outdoors in bad weather (climate.json "chill"), good clothes keep clothesShelter of it off;
+  // rough: no home; water: a drink within waterDays from a well that herds and graves spoil from waterReach metres off
+  // (a clean pen gives waterPen of the full harm, dung the rest; waterGraves graves give all of it);
+  // bodies: one unburied for bodyDays within bodyRadius metres; strangers: a sick caravan close by, or newcomers that bring it.
+  // Below weakBelow of food or rest people are weaker; hungry, tired, wounded, tender (children, old people): 1 = twice as often.
+  "sickness": {
+    "fromDay": 6, "coldBelow": 0.3, "clothesShelter": 0.75,
+    "waterDays": 1.5, "waterReach": 12, "waterPen": 0.4, "waterGraves": 10,
+    "bodyDays": 0.6, "bodyRadius": 14,
+    "strangerRadius": 8, "sickCaravans": 0.1, "sickNewcomers": 0.04,
+    "weakBelow": 0.3, "hungry": 1.5, "tired": 1, "wounded": 0.5, "tender": 0.5
+  },
   // Wounds (realism stage С2): a blow that leaves at most "from" of the health wounds. The wounded lie at home and
   // heal in healDays (treatedHealDays when a healer dressed the wound); left alone it may fester and take health.
   // deepBelow: a wound that left less health than this ends in a scar or in a limp (lameChance, lameSpeed).
@@ -88,8 +106,7 @@
       "message": "Бандити йдуть грабувати склади!" },
     { "id": "troll", "name": "Троль", "kind": "raid", "enemy": "troll", "count": 1, "weight": 1, "minDay": 30, "nightChance": 0.3,
       "cooldownDays": 20, "minPopulation": 20, "message": "З гір спустився троль!" },
-    { "id": "fever", "name": "Пошесть", "kind": "disease", "disease": "fever", "count": 2, "weight": 2, "minDay": 8,
-      "cooldownDays": 14, "minPopulation": 6, "seasons": [ "autumn", "winter", "spring" ],
+    { "id": "fever", "name": "Пошесть", "kind": "disease", "disease": "fever", "count": 2, "onDemand": true, // since С6 sickness has causes; this one is for the creative tools
       "message": "У поселенні лихоманка." },
     { "id": "lightning", "name": "Блискавка", "kind": "fire", "weight": 4, "minDay": 4, "cooldownDays": 6, "nightChance": 0.3,
       "weather": [ "thunder" ], "message": "Блискавка влучила в будівлю — пожежа!" },

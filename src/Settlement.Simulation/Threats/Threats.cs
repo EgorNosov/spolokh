@@ -1,3 +1,4 @@
+using Settlement.Core.Defs;
 using System.Text.Json.Serialization;
 using Settlement.Core.Events;
 using Settlement.Core.Geometry;
@@ -55,5 +56,5 @@ public sealed record FireStarted(BuildingId Id) : IDomainEvent;
 /// <summary>Lightning set this building on fire (a <see cref="FireStarted"/> follows).</summary>
 public sealed record LightningStruck(BuildingId Id) : IDomainEvent;
 public sealed record FireOut(BuildingId Id) : IDomainEvent;
-public sealed record SettlerFellSick(SettlerId Id, string Disease) : IDomainEvent;
+public sealed record SettlerFellSick(SettlerId Id, string Disease, SicknessCause Cause) : IDomainEvent;
 public sealed record SettlerRecovered(SettlerId Id, bool Treated) : IDomainEvent;

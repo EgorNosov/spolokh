@@ -67,10 +67,16 @@ public sealed partial class SettlerSystem
         return true;
     }
 
-    private static bool ExecuteBringWater(GameWorld w, Settler s, TaskStep step)
+    private static bool ExecuteBringWater(SimContext c, Settler s, TaskStep step)
     {
+        var w = c.World;
+        var well = s.Plan.Take(s.StepIndex).LastOrDefault(p => p.Kind == StepKind.FetchWater)?.Building;
         foreach (var id in w.GetState(step.Building!.Value)!.Residents)
-            if (w.GetSettler(id) is { } r) Satisfy(w, r, step.Need!, step.Value);
+            if (w.GetSettler(id) is { } r)
+            {
+                Satisfy(w, r, step.Need!, step.Value);
+                Drinks(c, r, well);
+            }
         return Advance(s);
     }
 

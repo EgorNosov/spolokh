@@ -1307,6 +1307,14 @@ public partial class AutoTest : Node
         await Frames(15);
         Check("fever: sick settlers marked", sick.Count > 0 && sick.All(s => view.GetSettlerView(s.Id)!.Sick) && hud.AlertLabel.Text.Contains("Хворих"),
             $"{sick.Count} sick, alert '{hud.AlertLabel.Text}'");
+        if (sick.Count > 0)
+        {
+            Check("the sick look sick", sick.All(s => view.GetSettlerView(s.Id)!.Face == Settlement.Presentation.People.Face.Sick));
+            _main.Tools.SelectSettler(sick[0].Id);
+            await Frames(15);
+            Check("the panel tells where the sickness came from", hud.InfoText.Contains("Звідки хвороба: "), hud.InfoText);
+            _main.Tools.ClearSelected();
+        }
         await TapKey(Key.F9);
 
         // ---- Wall line ----
@@ -3652,6 +3660,20 @@ public partial class AutoTest : Node
             await Frames(4);
             Check("a click picks somebody from close by", _main.Tools.SelectedSettler is not null, $"{closest.PersonName}");
             await Shot("32c_near_figure");
+            // The camera goes after whom the player follows, until it is moved by hand.
+            await ClickButton("follow");
+            sim.Clock.Resume();
+            var gone = cam.Position;
+            var followed = _main.Tools.SelectedSettler is { } chosen ? view.GetSettlerView(chosen) : null;
+            for (var i = 0; i < 60; i++) await Frames(10);
+            Check("the camera follows a person", cam.Chasing && followed is not null && cam.Position.DistanceTo(followed.Position - new Vector2(0, followed.FigureHeight / 2)) * cam.Zoom.X < 60,
+                $"chasing {cam.Chasing}, moved {cam.Position.DistanceTo(gone):0.0}, off by {(followed is null ? -1 : cam.Position.DistanceTo(followed.Position - new Vector2(0, followed.FigureHeight / 2)) * cam.Zoom.X):0} px");
+            sim.Clock.Pause();
+            cam.CenterOn(cam.Position);
+            Check("and stops when it is moved", !cam.Chasing);
+            await ClickScreen(GetViewport().GetCanvasTransform() * (followed!.Position - new Vector2(0, followed.FigureHeight / 2)), doubleClick: true);
+            await Frames(3);
+            Check("a double click follows too", cam.Chasing);
             await CancelTool();
             for (var i = 0; i < 40 && cam.Zoom.X > 1.5f; i++) await Wheel(middle, MouseButton.WheelDown);
             await Frames(5);
@@ -3903,11 +3925,11 @@ public partial class AutoTest : Node
         await Frames(2);
     }
 
-    private async Task ClickScreen(Vector2 screen, MouseButton button = MouseButton.Left)
+    private async Task ClickScreen(Vector2 screen, MouseButton button = MouseButton.Left, bool doubleClick = false)
     {
         await MoveScreen(screen);
         var mask = button == MouseButton.Left ? MouseButtonMask.Left : MouseButtonMask.Right;
-        Input.ParseInputEvent(new InputEventMouseButton { Position = screen, GlobalPosition = screen, ButtonIndex = button, Pressed = true, ButtonMask = mask });
+        Input.ParseInputEvent(new InputEventMouseButton { Position = screen, GlobalPosition = screen, ButtonIndex = button, Pressed = true, ButtonMask = mask, DoubleClick = doubleClick });
         await Frames(1);
         Input.ParseInputEvent(new InputEventMouseButton { Position = screen, GlobalPosition = screen, ButtonIndex = button, Pressed = false });
         await Frames(3);

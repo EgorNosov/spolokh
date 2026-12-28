@@ -28,7 +28,8 @@ public static class PersonText
         if (NightWorkText.Of(w, s) is { Length: > 0 } shift) head.AppendLine(shift);
         if (EveningText.Of(w, s, now) is { Length: > 0 } evening) head.AppendLine(evening);
         if (KinText.OldAge(w, s) is { Length: > 0 } old) head.AppendLine(old);
-        if (s.Disease is { } disease) head.AppendLine($"Хворіє: {defs.Disease(disease).Name} (ще ≈{s.DiseaseLeft:0.#} дн.)");
+        if (s.Disease is { } disease) head.AppendLine($"Хворіє: {defs.Disease(disease).Name} (ще ≈{s.DiseaseLeft:0.#} дн.)" + (SicknessRules.Origin(w, s) is { } why ? $"\nЗвідки хвороба: {why}" : ""));
+        else if (SicknessRules.Weaknesses(w, s).ToList() is { Count: > 0 } weak) head.AppendLine($"Легко захворіє: {string.Join(", ", weak)}");
         if (WoundText.Of(w, s) is { Length: > 0 } wound) head.AppendLine(wound);
 
         var sections = new List<InfoSection>

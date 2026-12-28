@@ -86,7 +86,7 @@ public class ThreatTests
             system.Tick(new SimContext(w, bus, d * 1000L, 0.1));
             bus.Flush();
             // Nobody stays sick or burning: only the roll is under test.
-            foreach (var s in w.Settlers) { s.Disease = null; s.ImmuneUntilDay = 0; }
+            foreach (var s in w.Settlers) { s.Disease = null; s.Immune.Clear(); }
             foreach (var b in w.Buildings) w.GetState(b.Id)!.Fire = 0;
             foreach (var e in w.Enemies.ToList()) w.RemoveEnemy(e.Id);
             w.Raids.Clear();
@@ -195,7 +195,7 @@ public class ThreatTests
         f.RunUntil(() => { Satisfy(w); return recovered.Any(r => r.Id == a.Id); }, SecondsPerDay * (fever.DurationDays + 1));
         Assert.False(recovered.First(r => r.Id == a.Id).Treated);
         Assert.Null(a.Disease);
-        Assert.True(a.ImmuneUntilDay > w.Day);
+        Assert.True(a.Immune["fever"] > w.Day);
         Assert.Contains(sick, s => s.Id == b.Id);
     }
 

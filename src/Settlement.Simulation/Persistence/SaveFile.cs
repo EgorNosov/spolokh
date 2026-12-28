@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 40;
+    public const int FormatVersion = 41;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -261,6 +261,12 @@ public static class SaveFile
                 break;
             case 39:
                 // v40 (С5, Х6) adds sick and driven animals, foxes, pups and cocks that wake people. Older games have none of them.
+                break;
+            case 40:
+                // v41 (С6, Б1) keeps what a sickness came of and the immunity to each disease apart. Before there was one, the fever.
+                if (root["World"]?["Settlers"] is JsonArray people)
+                    foreach (var p in people.OfType<JsonObject>())
+                        if (p["ImmuneUntilDay"]?.GetValue<double>() is > 0 and var until) p["Immune"] = new JsonObject { ["fever"] = until };
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

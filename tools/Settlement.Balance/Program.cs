@@ -10,7 +10,7 @@ using Settlement.Simulation.World;
 // Balance check: plays many games by script and prints how the settlements fare.
 //   dotnet run -c Release --project tools/Settlement.Balance -- [--styles=careful,slow] [--seeds=1-40]
 //     (herder, cowherd, yarder keep animals: --days=192 shows four years of it)
-//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--csv=<file>] [--battles] [--losses] [--defs=<folder>]
+//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--csv=<file>] [--battles] [--losses] [--sickness] [--defs=<folder>]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 var options = args.Select(a => a.TrimStart('-').Split('=', 2)).ToDictionary(a => a[0], a => a.Length > 1 ? a[1] : "true");
 string Option(string name, string otherwise) => options.GetValueOrDefault(name, otherwise);
@@ -56,6 +56,14 @@ foreach (var style in styles)
         + $"{(after.Count == 0 ? "-" : $"{Median(after):0%} ({after.Count})"),10} {r.Average(x => x.FoodWorkShare),9:0%}  {string.Join("/", marks.Select(d => Median(r.Select(x => (double)x.PeopleOn(d)))))}  {r.Average(x => x.Days[^1].Births):0.0}  {r.Average(x => x.Days[^1].Children):0.0}  {r.Average(x => x.OldAge):0.0}  "
         + string.Join("; ", marks.Where(d => d >= 48).Select(d => r.Where(x => x.Days.Count >= d).Select(x => x.Days[d - 1]).ToList()).Where(x => x.Count > 0).Select(x => $"{x.Average(d => d.Journeymen):0.0}/{x.Average(d => d.Masters):0.0}/{x.Average(d => d.Families):0.0}")));
 }
+
+if (options.ContainsKey("sickness"))
+    foreach (var style in styles)
+    {
+        var r = results.Where(x => x.Style == style.Name).ToList();
+        string Each(IEnumerable<IReadOnlyDictionary<string, int>> of) { var all = of.ToList(); return string.Join(", ", all.SelectMany(x => x.Keys).Distinct().Order(StringComparer.Ordinal).Select(k => $"{k} {all.Average(x => x.GetValueOrDefault(k)):0.0}")); }
+        Console.WriteLine($"{style.Name}: fell sick a game: {Each(r.Select(x => x.Sick))}; died of: {Each(r.Select(x => x.Deaths))}; starved on seeds {string.Join(", ", r.Where(x => x.Starved > 0).OrderBy(x => x.Seed).Select(x => $"{x.Seed} ({x.Starved}, {x.People} left, {x.AliveAfterHunger(3):0%})"))}");
+    }
 
 foreach (var style in styles.Where(s => s.UnderArms > 0))
 {

@@ -51,6 +51,7 @@ public sealed class ImmigrationSystem : ISimulationSystem
             if (!FamilyRules.IsChild(w, s)) SkillRules.MaybeSkilled(w, s, rng);
             c.Events.Publish(new SettlerSpawned(s));
             c.Events.Publish(new SettlerArrived(s));
+            if (SicknessRules.MaybeBrings(w, s) is { } sick) c.Events.Publish(sick);
             if (SkillRules.Best(w, s) is { } trade) c.Events.Publish(new SkilledNewcomer(s.Id, trade.Id));
         }
         if (family > 1) c.Events.Publish(new FamilyArrived([.. come.Select(s => s.Id)]));

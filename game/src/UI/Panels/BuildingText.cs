@@ -147,6 +147,12 @@ public static class BuildingText
         if (state.Site is not null) return;
         foreach (var (need, value) in def.Services)
             text.AppendLine($"Задовольняє: {Names.Need(w, need)} +{value * 100:0}% за {def.ServiceTime:0} с");
+        if (def.WaterSource)
+        {
+            var taints = WaterRules.Taints(w, b.Id);
+            text.AppendLine(taints.Count == 0 ? "Вода: чиста"
+                : $"Вода: брудна на {WaterRules.Dirt(w, b.Id) * 100:0}%. Поруч " + string.Join(", ", taints.Select(t => $"{w.Defs.Building(t.By.DefId).Name.ToLowerInvariant()} ({t.Gap:0} м)")) + ". Від неї хворіють на кривавку.");
+        }
         if (def.CoverageNeed is { } cover)
             text.AppendLine($"Дає {Names.Need(w, cover)} житлам у радіусі {def.CoverageRadius:0} м");
         if (def.TradePost) text.AppendLine("Сюди приходять каравани (панель «Торгівля»).");

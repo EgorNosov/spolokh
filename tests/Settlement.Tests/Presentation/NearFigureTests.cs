@@ -81,4 +81,24 @@ public class NearFigureTests
         Assert.NotEqual(NearFigures.IdentityOf(person), NearFigures.IdentityOf(PersonLooks.InWinter(People, person)));
         Assert.NotEqual(NearFigures.IdentityOf(person), NearFigures.IdentityOf(PersonLooks.AtAge(People, person, 777, 12, 90)));
     }
+
+    [Fact]
+    public void AFaceShowsHowThePersonFeels()
+    {
+        var near = new NearFigures(People, Beasts, Iso, 12, supersample: 1);
+        var person = Someone("human", 12, Appearance.Feminine);
+        var idle = People.AnimationIndex("idle");
+        var pictures = Enum.GetValues<Face>().Select(f => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(near.Person(person with { Face = f }, idle, null, null, Facing.SouthEast).Rgba))).ToList();
+        Assert.Equal(pictures.Count, pictures.Distinct().Count());
+        Assert.NotEqual(NearFigures.IdentityOf(person), NearFigures.IdentityOf(person with { Face = Face.Sick }));
+
+        var s = new Settlement.Simulation.Population.Settler(new(1), "Х", "human", default) { Mood = 0.9 };
+        Assert.Equal(Face.Glad, Faces.Of(s));
+        s.Mood = 0.73;
+        Assert.Equal((Face.Calm, Face.Glad), (Faces.Of(s), Faces.Of(s, Face.Glad))); // no flicker at the line
+        s.Mood = 0.2;
+        Assert.Equal(Face.Sad, Faces.Of(s));
+        s.Disease = "chill";
+        Assert.Equal(Face.Sick, Faces.Of(s));
+    }
 }

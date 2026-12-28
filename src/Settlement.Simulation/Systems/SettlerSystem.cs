@@ -1255,7 +1255,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.SpendEvening => (step.Building is null || AtBuilding(c, s, step)) && ExecuteEvening(c, s, step),
             StepKind.Kindle => ExecuteKindle(c, s, step),
             StepKind.LightUp => AtBuilding(c, s, step) && ExecuteLightUp(c, s, step),
-            StepKind.BringWater => AtBuilding(c, s, step) && ExecuteBringWater(c.World, s, step),
+            StepKind.BringWater => AtBuilding(c, s, step) && ExecuteBringWater(c, s, step),
             StepKind.Tend => AtBuilding(c, s, step) && ExecuteTend(c, s, step),
             StepKind.Learn => AtBuilding(c, s, step) && ExecuteLearn(c, s, step),
             StepKind.Treat => AtBuilding(c, s, step) && ExecuteTreat(c, s, step),
@@ -1542,8 +1542,13 @@ public sealed partial class SettlerSystem : ISimulationSystem
         s.Timer -= c.Dt;
         if (s.Timer > 1e-9) return false;
         Satisfy(c.World, s, step.Need!, step.Value);
+        if (WaterRules.IsWell(c.World, step.Building.Value)) Drinks(c, s, step.Building);
         return Advance(s);
     }
+
+    /// <summary>Remembers the well: foul water tells later (С6).</summary>
+    private static void Drinks(SimContext c, Settler s, BuildingId? well) =>
+        (s.DrankAt, s.DrankWhen) = (well, c.Tick * c.Dt / c.World.Defs.Calendar.SecondsPerDay);
 
     private static bool ExecuteEquip(SimContext c, Settler s, TaskStep step)
     {

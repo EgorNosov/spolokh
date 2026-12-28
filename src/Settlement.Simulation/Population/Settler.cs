@@ -196,8 +196,14 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     public string? Disease { get; set; }
     /// <summary>Days until the disease passes by itself.</summary>
     public double DiseaseLeft { get; set; }
-    /// <summary>Cannot fall sick again before this day.</summary>
-    public double ImmuneUntilDay { get; set; }
+    /// <summary>What the disease came of, and the settler it was caught from or the well (its id).</summary>
+    public SicknessCause? SickFrom { get; set; }
+    public int? SickBy { get; set; }
+    /// <summary>Cannot catch these diseases again before the day (disease id → day).</summary>
+    public SortedDictionary<string, double> Immune { get; init; } = new(StringComparer.Ordinal);
+    /// <summary>The well its last water came from, and when (game days).</summary>
+    public BuildingId? DrankAt { get; set; }
+    public double DrankWhen { get; set; }
     /// <summary>Hidden in a building from enemies.</summary>
     public bool Hiding { get; set; }
     /// <summary>The embassy it belongs to: it goes to the edge of the map and leaves (Ф3).</summary>

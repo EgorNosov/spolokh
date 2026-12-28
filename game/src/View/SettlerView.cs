@@ -56,6 +56,8 @@ public partial class SettlerView : Node2D
     public PersonLook Person => _person;
     /// <summary>Wears winter clothes now (stage R7, looks only).</summary>
     public bool Winter { get; set; }
+    /// <summary>What is read in its face from close by (stage С6).</summary>
+    public Face Face { get; set; }
     /// <summary>How grey the drawn hair is, 0..1.</summary>
     public double Grey { get; set; }
     /// <summary>Drawn size against a grown-up's: children are smaller (С3).</summary>

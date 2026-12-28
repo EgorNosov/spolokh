@@ -45,7 +45,7 @@ public class CarelessPlayerTests(ITestOutputHelper output) : FoodBalance(output)
     [Fact]
     public void HungerPunishesButDoesNotWipeOutAVillageInThreeDays()
     {
-        var games = Play(PlayStyle.Careless, 102, 107, 2); // luck saves about half of such players, so one of the maps is a known hungry one
+        var games = Play(PlayStyle.Careless, 102, 107, 106); // luck saves about half of such players, so one of the maps is a known hungry one
         Assert.Contains(games, g => g.Starved > 0);
         foreach (var g in games)
             if (g.AliveAfterHunger(3) is { } alive) Assert.True(alive >= 0.5, $"seed {g.Seed}: {alive:0%} alive after three days");

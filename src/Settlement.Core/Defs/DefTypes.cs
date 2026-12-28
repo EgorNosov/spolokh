@@ -258,6 +258,8 @@ public sealed record RaceDef
     /// <summary>Hit points and attack of the race's people, civilians and soldiers alike.</summary>
     public double HpMultiplier { get; init; } = 1;
     public double AttackMultiplier { get; init; } = 1;
+    /// <summary>How easily its people catch a disease (disease id → multiplier, missing = 1).</summary>
+    public Dictionary<string, double> Sickness { get; init; } = [];
     /// <summary>Given names by sex; see <see cref="NamesOf"/>.</summary>
     public List<string> MaleNames { get; init; } = [];
     public List<string> FemaleNames { get; init; } = [];
@@ -889,6 +891,8 @@ public sealed record DifficultyDef
     public double ThreatChance { get; init; } = 1;
     /// <summary>How many come in a raid.</summary>
     public double RaidSize { get; init; } = 1;
+    /// <summary>How often people fall sick.</summary>
+    public double Sickness { get; init; } = 1;
 }
 
 /// <summary>
@@ -1142,6 +1146,8 @@ public sealed record WeatherDef
     public double Ice { get; init; }
     /// <summary>How fast this weather wets the ground, in full soakings per day (rain +, sun and frost −: it dries).</summary>
     public double Wet { get; init; }
+    /// <summary>How strongly it chills those outdoors (stage С6), 1 = a steady rain.</summary>
+    public double Chill { get; init; }
     /// <summary>
     /// Stage R10: chance that a day of this weather is followed by another (fronts last for days).
     /// Otherwise the next weather is drawn from the season's chances × <see cref="Next"/>.
@@ -1415,6 +1421,44 @@ public sealed record EnemyDef : ICombatStats
     public List<string> Drives { get; init; } = [];
 }
 
+/// <summary>What a sickness comes of (stage С6). Neighbour and Sent are never in the data: one is the spreading, the other the creative tools.</summary>
+public enum SicknessCause { Cold, Wet, Rough, Water, Bodies, Strangers, Neighbour, Sent }
+
+/// <summary>When the causes of sickness work and who is weak before them (threats.json "sickness").</summary>
+public sealed record SicknessSettings
+{
+    /// <summary>The first game day anybody may fall sick.</summary>
+    public int FromDay { get; init; }
+    public string WarmthNeed { get; init; } = "warmth";
+    /// <summary>The cold begins to tell when the need for warmth is below this.</summary>
+    public double ColdBelow { get; init; }
+    public string ClothesNeed { get; init; } = "clothing";
+    /// <summary>Share of rain and frost that good clothes keep off.</summary>
+    public double ClothesShelter { get; init; }
+    /// <summary>Foul water may tell so many days after the last drink.</summary>
+    public double WaterDays { get; init; }
+    /// <summary>Metres between the walls within which herds and graves spoil a well (half as much at the very end).</summary>
+    public double WaterReach { get; init; }
+    /// <summary>How much a clean pen with animals spoils a well next to it, 0..1; dung adds the rest.</summary>
+    public double WaterPen { get; init; }
+    /// <summary>So many graves spoil it fully.</summary>
+    public int WaterGraves { get; init; }
+    /// <summary>A body is dangerous after so many days, within so many metres.</summary>
+    public double BodyDays { get; init; }
+    public double BodyRadius { get; init; }
+    public double StrangerRadius { get; init; }
+    /// <summary>Shares of caravans and of newcomers that bring a sickness.</summary>
+    public double SickCaravans { get; init; }
+    public double SickNewcomers { get; init; }
+    /// <summary>Food or rest below this makes people weaker.</summary>
+    public double WeakBelow { get; init; }
+    /// <summary>How much more often the starving, the sleepless, the wounded and children or old people fall sick (1 = twice as often).</summary>
+    public double Hungry { get; init; }
+    public double Tired { get; init; }
+    public double Wounded { get; init; }
+    public double Tender { get; init; }
+}
+
 public sealed record DiseaseDef
 {
     public string Id { get; init; } = "";
@@ -1428,6 +1472,8 @@ public sealed record DiseaseDef
     public double WorkSpeed { get; init; } = 1;
     /// <summary>Days a recovered settler cannot catch it again.</summary>
     public double ImmuneDays { get; init; }
+    /// <summary>What it comes of: chance a day while the cause works at full strength.</summary>
+    public Dictionary<SicknessCause, double> From { get; init; } = [];
 }
 
 /// <summary>Wounds left by enemies (realism stage С2).</summary>
@@ -1544,6 +1590,8 @@ public sealed record EventDef
     public string Name { get; init; } = "";
     public ThreatKind Kind { get; init; }
     public double Weight { get; init; } = 1;
+    /// <summary>Never happens by itself: only the creative tools and tests start it.</summary>
+    public bool OnDemand { get; init; }
     public int MinDay { get; init; }
     public double CooldownDays { get; init; }
     /// <summary>Seasons when it may happen; empty = any.</summary>
@@ -1619,6 +1667,7 @@ public sealed record ThreatSettings
     public int LogSize { get; init; } = 30;
     public List<EnemyDef> Enemies { get; init; } = [];
     public List<DiseaseDef> Diseases { get; init; } = [];
+    public SicknessSettings Sickness { get; init; } = new();
     public WoundSettings Wounds { get; init; } = new();
     public BurialSettings Burial { get; init; } = new();
     public CompanySettings Company { get; init; } = new();

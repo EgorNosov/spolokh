@@ -1,3 +1,4 @@
+using Settlement.Core.Defs;
 using Settlement.Core.Randomness;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.Threats;
@@ -6,9 +7,10 @@ using Settlement.Simulation.World;
 namespace Settlement.Simulation.Systems;
 
 /// <summary>
-/// Sickness: a sick settler loses health every day (no recovery meanwhile) and works slower; it
-/// infects healthy settlers nearby or sharing its home; after the disease's duration it passes
-/// and leaves some immunity. Treatment at a healer ends it early (see <see cref="SettlerSystem"/>).
+/// Sickness: it comes of cold, wet, foul water, unburied bodies and strangers (<see cref="SicknessRules"/>).
+/// A sick settler loses health every day (no recovery meanwhile) and works slower; it infects
+/// settlers nearby or sharing its home; after the disease's duration it passes and leaves some
+/// immunity to it. Treatment at a healer ends it early (see <see cref="SettlerSystem"/>).
 /// </summary>
 public sealed class DiseaseSystem : ISimulationSystem
 {
@@ -19,6 +21,7 @@ public sealed class DiseaseSystem : ISimulationSystem
         var w = c.World;
         var days = c.Dt * Interval / w.Defs.Calendar.SecondsPerDay;
         var sick = w.Settlers.Where(s => s.Disease is not null).ToList();
+        ComeDown(c, days);
         if (sick.Count == 0) return;
         var rng = new DeterministicRng(w.Seed ^ (0xA24BAED4963EE407UL * (ulong)(c.Tick + 1)) ^ 0x51C4UL);
 
@@ -36,17 +39,40 @@ public sealed class DiseaseSystem : ISimulationSystem
             var chance = disease.SpreadChancePerDay * days;
             foreach (var other in w.Settlers)
             {
-                if (other.Nursed || other.Disease is not null || other.ImmuneUntilDay > w.Day) continue;
+                if (chance <= 0 || !SicknessRules.MayCatch(w, other, disease.Id)) continue;
                 var close = other.Position.DistanceTo(s.Position) <= disease.SpreadRadius
                             || (other.Home is { } h && h == s.Home);
-                if (!close || rng.NextDouble() >= chance) continue;
-                other.Disease = disease.Id;
-                other.DiseaseLeft = disease.DurationDays;
-                c.Events.Publish(new SettlerFellSick(other.Id, disease.Id));
+                if (!close || rng.NextDouble() >= chance * SicknessRules.Frailty(w, other, disease.Id)) continue;
+                c.Events.Publish(SicknessRules.FallSick(w, other, disease, SicknessCause.Neighbour, s.Id.Value));
             }
 
             if (s.DiseaseLeft <= 0 && w.Cure(s)) c.Events.Publish(new SettlerRecovered(s.Id, Treated: false));
         }
     }
 
+    /// <summary>The causes themselves: cold, rain, foul water and the rest.</summary>
+    private static void ComeDown(SimContext c, double days)
+    {
+        var w = c.World;
+        if (!SicknessRules.IsOn(w)) return;
+        var now = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay;
+        var rng = new DeterministicRng(w.Seed ^ (0xE7037ED1A0B428DBUL * (ulong)(c.Tick + 1)) ^ 0xC0A1UL);
+        foreach (var s in w.Settlers)
+        {
+            foreach (var disease in w.Defs.Threats.Diseases)
+            {
+                if (!SicknessRules.MayCatch(w, s, disease.Id)) continue;
+                // In the order of the enum, not of the dictionary.
+                foreach (var cause in Causes)
+                {
+                    var chance = SicknessRules.ChancePerDay(w, s, disease, cause, now) * days;
+                    if (chance <= 0 || rng.NextDouble() >= chance) continue;
+                    c.Events.Publish(SicknessRules.FallSick(w, s, disease, cause, cause == SicknessCause.Water ? s.DrankAt?.Value : null));
+                    break;
+                }
+            }
+        }
+    }
+
+    private static readonly SicknessCause[] Causes = Enum.GetValues<SicknessCause>();
 }

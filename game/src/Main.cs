@@ -123,6 +123,12 @@ public partial class Main : Node2D
         Hud.NewMapRequested += () => StartNewGame(NewRandomSeed(), Sim.World.Creative.Enabled, Sim.World.PlayerRace, Sim.World.Difficulty.Id, [.. Sim.World.Diplomacy.Factions.Select(f => f.Id)]);
         Hud.MenuRequested += OpenGameMenu;
         Tools.LookAtRequested += at => Camera.CenterOn(Units.ToScreen(at));
+        Tools.FollowRequested += id =>
+        {
+            if (Sim.World.GetSettler(id) is not { } who) return;
+            Camera.Chase(() => WorldView.GetSettlerView(id) is { } view && GodotObject.IsInstanceValid(view) ? view.Position - new Vector2(0, view.FigureHeight / 2) : null);
+            Hud.ShowMessage($"Камера йде за: {who.Name}. Посуньте її, щоб зупинити");
+        };
         Menus.NewGameRequested += (s, creative, race, difficulty, factions) => StartNewGame(s ?? NewRandomSeed(), creative, race, difficulty, factions);
         Menus.TutorialRequested += StartTutorial;
         // Whoever has saved games has seen the game already.

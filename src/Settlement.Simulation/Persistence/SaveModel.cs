@@ -294,7 +294,11 @@ public sealed class SettlerData
     public SoldierData? Soldier { get; set; }
     public string? Disease { get; set; }
     public double DiseaseLeft { get; set; }
-    public double ImmuneUntilDay { get; set; }
+    public SicknessCause? SickFrom { get; set; }
+    public int? SickBy { get; set; }
+    public Dictionary<string, double>? Immune { get; set; }
+    public int? DrankAt { get; set; }
+    public double DrankWhen { get; set; }
     public bool Hiding { get; set; }
     public string? HarmCause { get; set; }
     public int? Embassy { get; set; }
