@@ -28,6 +28,62 @@ public sealed record LivestockSettings
     public List<AnimalDef> Kinds { get; init; } = [];
     public DroverSettings Drover { get; init; } = new();
     public OutingSettings Outing { get; init; } = new();
+    public DungSettings Dung { get; init; } = new();
+    public OxenSettings Oxen { get; init; } = new();
+    public CartSettings Cart { get; init; } = new();
+    public DowrySettings Dowry { get; init; } = new();
+}
+
+/// <summary>What the herd leaves in its pen gives the fields their strength back (Х4).</summary>
+public sealed record DungSettings
+{
+    /// <summary>Strength of the soil (0..1) one unit gives 100 m².</summary>
+    public double Strength { get; init; }
+    /// <summary>A field that wants fewer units is left alone.</summary>
+    public int Least { get; init; } = 1;
+    /// <summary>Seconds to load or to spread one unit.</summary>
+    public double Time { get; init; }
+}
+
+/// <summary>Oxen: broken in for days, they work in pairs, and a pair grows used to each other (Х4).</summary>
+public sealed record OxenSettings
+{
+    /// <summary>Days of teaching, one lesson a day, and seconds of a lesson.</summary>
+    public double TrainDays { get; init; } = 1;
+    public double TrainTime { get; init; }
+    /// <summary>Seconds to put a pair to the yoke.</summary>
+    public double YokeTime { get; init; }
+    /// <summary>How many times faster a field is sown behind the plough, and how much better it bears.</summary>
+    public double Plough { get; init; } = 1;
+    public double Yield { get; init; } = 1;
+    /// <summary>What a pair wholly used to each other adds to the pace, and the days of work together it takes.</summary>
+    public double Bond { get; init; }
+    public double BondDays { get; init; } = 1;
+    /// <summary>Metres a second in the yoke.</summary>
+    public double Speed { get; init; } = 1;
+    /// <summary>A farmer fetches a pair from so far.</summary>
+    public double Reach { get; init; }
+    /// <summary>Hungrier than this they are left to graze.</summary>
+    public double Satiety { get; init; }
+    /// <summary>Seconds without work until they are let go.</summary>
+    public double Idle { get; init; } = 1;
+}
+
+public sealed record CartSettings
+{
+    public int Load { get; init; } = 1;
+    /// <summary>How many times over a soaked ground slows a cart: off the roads, and on a dirt road.</summary>
+    public double MudOpen { get; init; }
+    public double MudRoad { get; init; }
+}
+
+/// <summary>A calf for the newly wed.</summary>
+public sealed record DowrySettings
+{
+    /// <summary>Empty = no such custom.</summary>
+    public string Kind { get; init; } = "";
+    public string Need { get; init; } = "";
+    public double Value { get; init; }
 }
 
 public sealed record GrassSettings
@@ -178,6 +234,11 @@ public sealed record AnimalDef
     /// <summary>Names; empty = nobody names them.</summary>
     public List<string> Names { get; init; } = [];
     public List<string> MaleNames { get; init; } = [];
+    /// <summary>What a male broken to the yoke is called, and what it may be named; empty = this kind does not work.</summary>
+    public string Ox { get; init; } = "";
+    public List<string> OxNames { get; init; } = [];
+    /// <summary>Units of dung a grown one leaves in its pen in a day spent there.</summary>
+    public double Dung { get; init; }
 }
 
 public sealed record DroverSettings
@@ -198,6 +259,8 @@ public sealed record DroverOfferDef
     /// <summary>"female" or "male".</summary>
     public string Sex { get; init; } = "female";
     public double AgeDays { get; init; }
+    /// <summary>An ox, broken in so far (0..1); null = it has never worn a yoke.</summary>
+    public double? Trained { get; init; }
     public int Coins { get; init; }
     public int Grain { get; init; }
 }
@@ -219,4 +282,6 @@ public sealed record HerdingDef
     public int Trough { get; init; }
     /// <summary>Units of milk, wool, meat and hides that wait here to be carried off.</summary>
     public int Larder { get; init; }
+    /// <summary>Units of dung its heap holds.</summary>
+    public int Heap { get; init; }
 }

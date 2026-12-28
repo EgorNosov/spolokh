@@ -155,8 +155,10 @@ public sealed partial class SettlerSystem : ISimulationSystem
             if (ReachableAccess(w, s, b.Id) is not { } access) continue;
             storage.ReserveIn(s.CargoAmount);
             s.Reservations.Add(new Reservation(ReservationKind.StorageIn) { Building = b.Id, Resource = s.CargoResource, Amount = s.CargoAmount });
-            s.Plan.Add(Move(access, SettlerActivity.CarryingToStorage));
-            s.Plan.Add(new TaskStep(StepKind.Store) { Building = b.Id, Resource = s.CargoResource, Amount = s.CargoAmount, Activity = SettlerActivity.CarryingToStorage });
+            var team = OxRules.TeamOf(w, s) is not null;
+            var how = team ? SettlerActivity.Driving : SettlerActivity.CarryingToStorage;
+            s.Plan.Add(Move(access, how) with { Team = team });
+            s.Plan.Add(new TaskStep(StepKind.Store) { Building = b.Id, Resource = s.CargoResource, Amount = s.CargoAmount, Activity = how, Team = team });
             if (s.Workplace is { } wp && w.GetState(wp) is { } ws && ws.Status == WorkStatus.StorageFull) ws.Status = WorkStatus.Ok;
             return true;
         }
@@ -299,6 +301,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
 
         if (def.Harvest is { } harvest) PlanHarvest(c, s, workplaceId, building, state, harvest);
         else if (def.Farming is { } farming) PlanFarming(c, s, building, state, farming);
+        else if (def.Carting) PlanCarting(c, s, building, state);
         else if (def.Herding is { } herding) PlanHerding(c, s, building, state, herding);
         else if (def.Research is { } research) PlanResearch(c, s, building, state, research);
         else if (def.Healing is { } healing) PlanHealer(c, s, building, state, healing);
@@ -472,6 +475,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
         }
         if (target is null || work is null)
         {
+            // Nothing to sow or to reap: the fields that lie fallow get dung.
+            if (PlanDung(c, s, carry, farm.Position, farming.Radius, SettlerActivity.GoingToWork)) { state.Status = WorkStatus.Ok; return; }
             state.Status = storageFull ? WorkStatus.StorageFull : WorkStatus.NoFieldWork;
             Wait(c, s, SettlerActivity.Waiting);
             return;
@@ -481,6 +486,13 @@ public sealed partial class SettlerSystem : ISimulationSystem
         w.GetState(target.Id)!.Field!.Claimed = true;
         s.Reservations.Add(new Reservation(ReservationKind.FieldWork) { Building = target.Id });
         if (work is { Kind: StepKind.Sow, Amount: > 0 }) FetchSeed(w, s, target, w.Defs.Crop(work.Resource!).Resource, work.Amount);
+        if (work.Kind == StepKind.Sow && PlanYoke(w, s, cart: false, OxRules.Settings(w).Reach))
+        {
+            // Behind the plough from one end of the field to the other.
+            s.Plan.Add(Move(OxRules.Furrow(target.Footprint, 0), SettlerActivity.GoingToWork) with { Team = true });
+            s.Plan.Add(work with { Team = true, Activity = SettlerActivity.Ploughing });
+            return;
+        }
         s.Plan.Add(Move(w.AccessPoint(target.Id)!.Value, SettlerActivity.GoingToWork));
         s.Plan.Add(work);
     }
@@ -684,6 +696,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             .ThenBy(x => x.Position.DistanceTo(s.Position)).ThenBy(x => x.Id.Value)
             .ToList();
 
+        var cart = CartWaits(w, s);
         foreach (var (id, _, site, _) in sites)
         {
             var state = w.GetState(id); // null for a ruin
@@ -698,6 +711,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
                 {
                     var wanted = Math.Min(site.Unclaimed(resource), pop.CarryCapacity);
                     if (wanted <= 0) continue;
+                    // A big load is left to the cart that stands ready for it.
+                    if (state is not null && site.Unclaimed(resource) > cart && w.StoragesByDistance(s.Position).Any(x => x.Storage.Available(resource) > cart && ReachableAccess(w, s, x.Building.Id) is not null)) return false;
                     foreach (var (storageBuilding, storage) in w.StoragesByDistance(s.Position))
                     {
                         var amount = Math.Min(wanted, storage.Available(resource));
@@ -1204,9 +1219,12 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Herd => ExecuteHerd(c, s, step),
             StepKind.MindHerd => ExecuteMindHerd(c, s, step),
             StepKind.Mow => ExecuteMow(c, s, step),
-            StepKind.Milk or StepKind.Shear or StepKind.Slaughter => ExecuteYard(c, s, step),
+            StepKind.Milk or StepKind.Shear or StepKind.Slaughter or StepKind.TrainOx => ExecuteYard(c, s, step),
             StepKind.GatherHay => ExecuteGatherHay(c, s, step),
             StepKind.Fish => ExecuteFish(c, s, step),
+            StepKind.Yoke => ExecuteYoke(c, s, step),
+            StepKind.Harness => AtBuilding(c, s, step) && ExecuteHarness(c, s, step),
+            StepKind.TakeDung or StepKind.SpreadDung => AtBuilding(c, s, step) && ExecuteDung(c, s, step),
             StepKind.PickUp => AtBuilding(c, s, step) && ExecutePickUp(c, s, step),
             StepKind.Store => AtBuilding(c, s, step) && ExecuteStore(c, s, step),
             StepKind.Deliver => AtBuilding(c, s, step) && ExecuteDeliver(c, s, step),
@@ -1258,7 +1276,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
         }
 
         var race = w.Defs.Race(s.RaceId);
-        var budget = w.Defs.Population.WalkSpeed * race.SpeedMultiplier * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * AgeRules.WalkSpeed(w, s) * c.Dt;
+        var pace = w.Defs.Population.WalkSpeed * race.SpeedMultiplier;
+        if (OxRules.TeamOf(w, s) is { } team) pace = Math.Min(pace, OxRules.Speed(w, team, s.Position)); // no faster than the oxen
+        var budget = pace * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * AgeRules.WalkSpeed(w, s) * c.Dt;
         while (budget > 1e-9 && s.PathIndex < s.Path.Count)
         {
             var (cx, cy) = w.Nav.CellOf(s.Position);
@@ -1545,7 +1565,15 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var id = step.Building!.Value;
         if (w.GetState(id)?.Field is not { Stage: FieldStage.Fallow } field) return Fail(c, s);
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
-        s.Timer -= WorkProgress(c, s, s.Workplace);
+        var team = OxRules.TeamOf(w, s) is { Cart: false } plough ? plough : null;
+        s.Timer -= WorkProgress(c, s, s.Workplace) * (team is null ? 1 : OxRules.PloughPace(w, OxRules.BondOf(w, team)));
+        if (team is not null)
+        {
+            var (land, done) = (w.GetBuilding(id)!.Footprint, 1 - Math.Max(0, s.Timer) / step.Duration);
+            s.Position = OxRules.Furrow(land, done);
+            var ahead = OxRules.Furrow(land, done + 0.02) - OxRules.Furrow(land, done - 0.02);
+            team.Oxen = s.Position + ahead.Normalized() * 2.4;
+        }
         if (s.Timer > 1e-9) return false;
 
         field.Stage = FieldStage.Growing;
@@ -1564,6 +1592,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             if (seed < step.Amount)
                 w.Log(PoorSeed, $"Бракує насіння: поле засіяно абияк, урожай буде {field.Sown * 100:0}%", new Threats.EventPlace(w.GetBuilding(id)!.Position, id), bad: true, join: true);
         }
+        if (team is not null) field.Sown *= OxRules.Settings(w).Yield; // deep ploughing
         Consume(w, s, ReservationKind.FieldWork, id, null);
         return Advance(s);
     }

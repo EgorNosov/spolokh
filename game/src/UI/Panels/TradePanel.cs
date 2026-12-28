@@ -67,6 +67,7 @@ public sealed partial class TradePanel : SidePanel
         var pen = HerdRules.PenFor(w, HerdRules.Def(w, a)) is not null;
         _drover.Text = $"Мандрівний пастух продає худобу, ще ≈{Math.Max(0, w.Livestock.Drover!.LeavesAt - now):0.#} дн.\n"
             + $"{LivestockText.Title(w, a, now)}, {LivestockText.Age(w, a, now)}: {LivestockText.Price(w, offer)}"
+            + (a.Ox ? $"\nПривчений до ярма на {a.Trained * 100:0}%" : "")
             + (pen ? "" : "\nНемає місця: потрібен загін для худоби (з вільним місцем).");
         foreach (var (key, resource) in new[] { ("drover_coins", w.Defs.Trade.Currency), ("drover_barter", w.Defs.Livestock.Drover.Barter) })
         {

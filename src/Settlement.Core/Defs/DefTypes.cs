@@ -157,6 +157,8 @@ public sealed record BuildingDef
     public FarmingDef? Farming { get; init; }
     /// <summary>A pen for livestock: its worker is a herder (stage С5).</summary>
     public HerdingDef? Herding { get; init; }
+    /// <summary>Carters keep a cart here and drive it with a pair of oxen (С5).</summary>
+    public bool Carting { get; init; }
     /// <summary>Workers produce research points for the selected technology.</summary>
     public ResearchDef? Research { get; init; }
     /// <summary>Caravans come here to trade.</summary>
@@ -231,6 +233,10 @@ public sealed record RoadDef
     public string Color { get; init; } = "#8b6b45";
     /// <summary>Walking speed multiplier on the road.</summary>
     public double SpeedMultiplier { get; init; } = 1;
+    /// <summary>Rain does not turn it to mud.</summary>
+    public bool Paved { get; init; }
+    /// <summary>Goods a metre of it takes; empty = it is free.</summary>
+    public Dictionary<string, double> Cost { get; init; } = [];
 }
 
 public sealed record RaceDef

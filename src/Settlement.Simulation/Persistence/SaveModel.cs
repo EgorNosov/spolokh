@@ -218,6 +218,7 @@ public sealed class BuildingData
     public bool AutoLimit { get; set; }
     /// <summary>Format 37: heads of a kind a pen keeps.</summary>
     public SortedDictionary<string, int>? Keep { get; set; }
+    public double Dung { get; set; }
     public bool Replant { get; set; }
     public bool NightShift { get; set; }
     public long LightUntil { get; set; }
@@ -549,6 +550,7 @@ public sealed class LivestockData
     public List<AnimalData> Animals { get; set; } = [];
     public int NextId { get; set; } = 1;
     public SortedDictionary<int, Pasture> Pastures { get; set; } = [];
+    public SortedDictionary<int, TeamData> Teams { get; set; } = [];
     public DroverData? Drover { get; set; }
     public SortedDictionary<int, double> Nibbled { get; set; } = [];
     public List<CockData> Cocks { get; set; } = [];
@@ -593,10 +595,29 @@ public sealed class AnimalData
     public double MilkUntil { get; set; }
     public double Milk { get; set; }
     public double Fleece { get; set; }
+    public bool Ox { get; set; }
+    public double Trained { get; set; }
+    public long LessonDay { get; set; } = -1;
+    public int? Mate { get; set; }
+    public double Bond { get; set; }
+    public int? Owner { get; set; }
     public AnimalActivity Activity { get; set; }
     public double Timer { get; set; }
     public List<Vec2>? Path { get; set; }
     public int PathIndex { get; set; }
+}
+
+public sealed class TeamData
+{
+    public int Left { get; set; }
+    public int Right { get; set; }
+    public bool Cart { get; set; }
+    public Vec2 Oxen { get; set; }
+    public Vec2 PreviousOxen { get; set; }
+    public Vec2 Rig { get; set; }
+    public Vec2 PreviousRig { get; set; }
+    public int Dung { get; set; }
+    public double Idle { get; set; }
 }
 
 public sealed class DroverData

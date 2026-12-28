@@ -231,6 +231,7 @@ public static partial class Snapshot
         Paused = s.Paused,
         StockLimit = s.StockLimit,
         AutoLimit = s.AutoLimit,
+        Dung = s.Dung,
         Keep = s.Keep.Count > 0 ? new(s.Keep) : null,
         Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil,
         RepairPriority = s.RepairPriority,
@@ -426,7 +427,7 @@ public static partial class Snapshot
                     Crop = f.Crop, Growing = f.Growing, Stage = f.Stage, Growth = f.Growth, Health = f.Health, Remaining = f.Remaining,
                     Claimed = f.Claimed, Fertility = f.Fertility, AreaM2 = f.AreaM2,
                     Soil = f.Soil is >= 0 and <= 1 ? f.Soil : throw new InvalidDataException("Soil out of range."),
-                    Sown = f.Sown is >= 0 and <= 1 ? f.Sown : throw new InvalidDataException("Seed out of range."),
+                    Sown = f.Sown is >= 0 and <= 2 ? f.Sown : throw new InvalidDataException("Seed out of range."),
                     LastCrop = f.LastCrop is null ? null : w.Defs.Crop(f.LastCrop).Id, Resting = f.Resting,
                 } : null,
                 Storage = RestoreStock(b.Storage, w.Defs.Building(b.Def)),
@@ -458,6 +459,7 @@ public static partial class Snapshot
             state.Residents.AddRange(b.Residents.Select(x => new SettlerId(x)));
             state.Garrison.AddRange(b.Garrison.Select(x => new SettlerId(x)));
             state.Graves.AddRange(b.Graves ?? []);
+            state.Dung = Math.Max(0, b.Dung);
             foreach (var (kind, keep) in b.Keep ?? []) if (keep >= 0) state.Keep[kind] = keep;
             w.RestoreBuilding(b.Def, new BuildingId(b.Id), b.Position, b.Rotation, state);
         }

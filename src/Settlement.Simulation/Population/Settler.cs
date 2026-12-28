@@ -86,12 +86,20 @@ public enum SettlerActivity
     Slaughtering,
     Fishing,
     GatheringHay,
+    // The yoke (С5, Х4).
+    TrainingOx,
+    Yoking,
+    Ploughing,
+    /// <summary>On the way with the cart, empty or loaded.</summary>
+    Driving,
+    CarryingDung,
+    SpreadingDung,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -113,6 +121,8 @@ public sealed record TaskStep(StepKind Kind)
     public double Value { get; init; }
     /// <summary>Which recipe a Produce step makes.</summary>
     public string? Recipe { get; init; }
+    /// <summary>Done with a pair of oxen: they are kept in the yoke till then.</summary>
+    public bool Team { get; init; }
 }
 
 /// <summary>StorageOut/StorageIn apply to the stock named by <see cref="Reservation.Buffer"/>.</summary>

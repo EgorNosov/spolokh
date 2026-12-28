@@ -2,6 +2,7 @@ using Godot;
 using Settlement.Core.Defs;
 using Settlement.Game.Bridge;
 using Settlement.Game.Controls;
+using Settlement.Presentation.Interface;
 using Settlement.Simulation.Military;
 
 namespace Settlement.Game.UI.Panels;
@@ -61,7 +62,8 @@ public sealed partial class BuildBar : HudPanel
             AddButton(_tabs, "cat:" + id, category.Name, () => ShowCategory(id));
         }
         _tabs.AddChild(new VSeparator());
-        AddButton(_tabs, "tool:road", Defs.Roads[0].Name, () => Tools.SetMode(ToolMode.Road));
+        foreach (var road in Defs.Roads)
+            AddButton(_tabs, road == Defs.Roads[0] ? "tool:road" : "tool:road:" + road.Id, road.Name, () => Tools.BeginRoad(road.Id)).TooltipText = OxText.Road(Defs, road);
         AddButton(_tabs, "tool:grove", "Гай", () => Tools.SetMode(ToolMode.Grove)).TooltipText = "Позначити місце, де лісоруби поблизу садитимуть дерева";
         AddButton(_tabs, "tool:demolish", "Знесення", () => Tools.SetMode(ToolMode.Demolish));
         AddButton(_tabs, "tool:select", "Вибір", () => Tools.SetMode(ToolMode.Select));
@@ -130,7 +132,7 @@ public sealed partial class BuildBar : HudPanel
             ToolMode.Select => "Режим: вибір. Клацніть на будівлю або мешканця, щоб побачити інформацію.",
             ToolMode.PlaceBuilding => $"Будівництво: {defs.Building(Tools.BuildingDefId!).Name}. ЛКМ — поставити, {InputActions.Text(InputActions.RotateLeft)}/{InputActions.Text(InputActions.RotateRight)} — повернути, ПКМ — скасувати.",
             ToolMode.MoveBuilding => $"Переміщення: ЛКМ — нове місце, {InputActions.Text(InputActions.RotateLeft)}/{InputActions.Text(InputActions.RotateRight)} — повернути, ПКМ — скасувати.",
-            ToolMode.Road => "Дорога: ЛКМ — початок, ЛКМ — кінець (можна продовжувати). ПКМ — обірвати.",
+            ToolMode.Road => $"{defs.Road(Tools.RoadDefId).Name}: ЛКМ — початок, ЛКМ — кінець (можна продовжувати). ПКМ — обірвати." + (defs.Road(Tools.RoadDefId).Cost.Count > 0 ? " " + OxText.Road(defs, defs.Road(Tools.RoadDefId)) : ""),
             ToolMode.Grove => "Гай: ЛКМ — один кут, ЛКМ — інший; почати з позначеного — зняти. ПКМ — скасувати.",
             ToolMode.Demolish => "Знесення: ЛКМ по будівлі або дорозі.",
             ToolMode.Wall => $"{defs.Building(Tools.BuildingDefId!).Name}: ЛКМ — початок, ЛКМ — кінець лінії. ПКМ — скасувати.",

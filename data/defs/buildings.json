@@ -122,7 +122,7 @@
     { "id": "pen", "name": "Загін для худоби", "stormFactor": 0.4,
       "about": "Тут ночують корови й вівці. Удень пастух жене їх на пашу довкола. Худобу влітку продає мандрівний пастух. На зиму потрібне сіно.",
       "category": "agricultural", "width": 16, "depth": 12, "color": "#8a7a4a", "label": "За",
-      "cost": { "wood": 16 }, "buildWork": 14, "workers": 1, "walkable": true, "flammable": false, "herding": { "radius": 70, "places": 10, "trough": 60, "larder": 90 },
+      "cost": { "wood": 16 }, "buildWork": 14, "workers": 1, "walkable": true, "flammable": false, "herding": { "radius": 70, "places": 10, "trough": 60, "larder": 90, "heap": 80 },
       // barn: so many metres of the pen from the back are roofed; the herd is warm there in winter.
       "levels": [ { "cost": { "wood": 40, "stone": 10 }, "buildWork": 30, "workers": 2, "places": 14, "barn": 5.5 } ] },
     // Mowers cut the grass of the meadows (livestock.json "hay") in the seasons that allow it; stores: takes nothing else.
@@ -131,6 +131,11 @@
       "category": "agricultural", "width": 9, "depth": 7, "color": "#a8924a", "label": "Сі",
       "cost": { "wood": 22 }, "buildWork": 16, "workers": 2, "autoLimit": true, "storageCapacity": 300, "stores": [ "hay" ], "spoilFactor": 1,
       "harvest": { "resource": "hay", "radius": 60, "workTime": 20, "amountPerTrip": 10, "mowing": true } },
+    // A cart for a pair of oxen (livestock.json "cart").
+    { "id": "cart_shed", "name": "Возівня",
+      "about": "Візник запрягає пару волів і возить великі вантажі: матеріали на будови, сіно, вироби, гній на поля. У багні віз грузне, на бруківці ні.",
+      "category": "agricultural", "width": 8, "depth": 6, "color": "#8f6f45", "label": "Вз",
+      "cost": { "wood": 30, "stone": 5 }, "buildWork": 22, "workers": 1, "carting": true },
 
     { "id": "school", "name": "Школа",
       "about": "Дає очки досліджень для технологій.",
@@ -213,7 +218,9 @@
       "cost": { "wood": 10 }, "buildWork": 10, "walkable": true, "flammable": false, "wearDays": 0, "stormFactor": 0, "graves": 20 }
   ],
   "roads": [
-    // TEMP: roads are free and instant; costs come with balancing.
-    { "id": "dirt_road", "name": "Ґрунтова дорога", "width": 3, "minLength": 2, "maxLength": 80, "color": "#8b6b45", "speedMultiplier": 1.5 }
+    // TEMP: roads are laid at once, nobody builds them; dirt ones are free.
+    { "id": "dirt_road", "name": "Ґрунтова дорога", "width": 3, "minLength": 2, "maxLength": 80, "color": "#8b6b45", "speedMultiplier": 1.5 },
+    // cost: goods a metre takes. paved: rain does not turn it to mud, carts go as in the dry.
+    { "id": "cobbled_road", "name": "Бруківка", "width": 3, "minLength": 2, "maxLength": 80, "color": "#a09a8c", "speedMultiplier": 1.65, "paved": true, "cost": { "stone": 0.5 } }
   ]
 }

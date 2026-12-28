@@ -68,6 +68,11 @@ public sealed record PlaceRoadCommand(string DefId, Vec2 Start, Vec2 End) : IGam
     {
         var error = c.World.CheckRoadPlacement(DefId, Start, End);
         if (error != PlacementError.None) { c.Reject(this, error); return; }
+        foreach (var (resource, amount) in GameWorld.RoadCost(c.World.Defs.Road(DefId), Start.DistanceTo(End)))
+        {
+            c.World.TakeFromStorages(resource, amount, Start);
+            c.World.Stats.Consumed(resource, amount);
+        }
         c.Events.Publish(new RoadPlaced(c.World.AddRoad(DefId, Start, End)));
     }
 }
@@ -76,7 +81,11 @@ public sealed record DemolishRoadCommand(RoadId Id) : IGameCommand
 {
     public void Execute(CommandContext c)
     {
-        if (!c.World.RemoveRoad(Id)) { c.Reject(this, PlacementError.NotFound); return; }
+        var w = c.World;
+        var road = w.Roads.FirstOrDefault(r => r.Id == Id);
+        if (road is null || !w.RemoveRoad(Id)) { c.Reject(this, PlacementError.NotFound); return; }
+        foreach (var (resource, amount) in GameWorld.RoadCost(w.Defs.Road(road.DefId), road.Start.DistanceTo(road.End)))
+            w.AddToStorages(resource, (int)(amount * w.Defs.Population.DemolishRefund), road.Start);
         c.Events.Publish(new RoadRemoved(Id));
     }
 }

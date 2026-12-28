@@ -1213,7 +1213,9 @@ public partial class WorldView : Node2D
             var step = s.CurrentStep;
             var building = step?.Building is { } bid ? world.GetBuilding(bid) : null;
             var state = new PersonState(step?.Kind, s.Activity, moving, building?.DefId,
-                building is null ? null : world.Defs.Building(building.DefId).Category, step?.Resource, s.HasCargo ? s.CargoResource : null);
+                building is null ? null : world.Defs.Building(building.DefId).Category, step?.Resource,
+                // What lies on the cart is not in the hands.
+                s.HasCargo && OxRules.TeamOf(world, s) is not { Cart: true } ? s.CargoResource : null);
             var action = PersonAnimator.Choose(look, state);
 
             // Facing: where it walks; standing, towards the building it works at.

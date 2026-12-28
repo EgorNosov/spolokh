@@ -42,16 +42,27 @@
   "wool": { "resource": "wool", "days": 20, "seasons": [ "spring", "autumn" ], "time": 8 },
   // Heads over the number the player keeps are slaughtered in these seasons; ones that die otherwise leave their hide.
   "slaughter": { "meat": "meat", "hides": "hides", "seasons": [ "autumn", "winter" ], "time": 15 },
+  // Dung (Х4) gathers in the pen while the herd is at home ("dung" of a kind, a day). One unit gives 100 m2 of fallow land so much strength;
+  // a field that wants less than "least" units is left alone; time: seconds to load or spread one.
+  "dung": { "strength": 0.01, "least": 6, "time": 0.4 },
+  // Oxen (Х4): a male broken to the yoke in trainDays lessons, one a day. They work in pairs: a field is sown "plough" times faster and bears "yield" times more.
+  // A pair that has worked bondDays together adds "bond" to the pace; a new mate starts anew. reach: metres a farmer goes for them; hungrier than "satiety" they graze; after "idle" seconds without work they are let go.
+  "oxen": { "trainDays": 8, "trainTime": 10, "yokeTime": 4, "plough": 1.6, "yield": 1.1, "bond": 0.5, "bondDays": 4, "speed": 1.5, "reach": 90, "satiety": 0.3, "idle": 12 },
+  // A cart carries "load" units. On soaked ground it goes 1 + mud times slower: mudOpen off the roads, mudRoad on dirt ones; cobbles stay firm.
+  "cart": { "load": 40, "mudOpen": 2, "mudRoad": 1.2 },
+  // A couple gets a calf at its wedding, if the village has one.
+  "dowry": { "kind": "cow", "need": "leisure", "value": 0.4 },
   "kinds": [
     // breedSeason and gestation: the young are born at the end of winter and grow up over the summer.
     { "id": "cow", "name": "Корова", "male": "Бик", "young": "Теля", "many": "корів", "room": 1, "eats": 0.2, "hungerDays": 2.5, "speed": 1.1,
       "adultDays": 40, "lifeDays": 240, "breedSeason": "summer", "conceive": 0.2, "gestation": 30, "twins": 0.02,
-      "milk": 3, "meat": 30, "hides": 3,
+      "milk": 3, "meat": 30, "hides": 3, "dung": 0.6, "ox": "Віл",
+      "oxNames": [ "Половий", "Мурий", "Круторіг", "Чабан", "Гейко", "Лисько", "Ярмаш", "Вернигора", "Дубок", "Лебедик" ],
       "names": [ "Лиска", "Калина", "Зірка", "Ромашка", "Квітка", "Ласуня", "Маківка", "Білянка", "Рябушка", "Красуля", "Чорнушка", "Медунка", "Вишня", "Смородина", "Берізка", "Горличка" ],
       "maleNames": [ "Буян", "Дунай", "Гнідко", "Грім", "Сірко", "Богатир", "Орлик", "Явір" ] },
     { "id": "sheep", "name": "Вівця", "male": "Баран", "young": "Ягня", "many": "овець", "room": 0.4, "eats": 0.07, "hungerDays": 2.5, "speed": 1.15,
       "adultDays": 30, "lifeDays": 190, "breedSeason": "autumn", "conceive": 0.25, "gestation": 20, "twins": 0.3,
-      "wool": 4, "meat": 10, "hides": 1 }
+      "wool": 4, "meat": 10, "hides": 1, "dung": 0.2 }
   ],
   // A wandering herder comes every summer and sells for coins or grain.
   "drover": {
@@ -61,6 +72,9 @@
       { "kind": "cow", "sex": "female", "ageDays": 60, "coins": 24, "grain": 60 },
       { "kind": "cow", "sex": "female", "ageDays": 90, "coins": 20, "grain": 50 },
       { "kind": "cow", "sex": "male", "ageDays": 50, "coins": 18, "grain": 45 },
+      // trained: an ox, broken in so far.
+      { "kind": "cow", "sex": "male", "ageDays": 55, "coins": 24, "grain": 60, "trained": 0.5 },
+      { "kind": "cow", "sex": "male", "ageDays": 65, "coins": 24, "grain": 60, "trained": 0.5 },
       { "kind": "sheep", "sex": "female", "ageDays": 40, "coins": 8, "grain": 20 },
       { "kind": "sheep", "sex": "female", "ageDays": 55, "coins": 8, "grain": 20 },
       { "kind": "sheep", "sex": "female", "ageDays": 70, "coins": 7, "grain": 18 },

@@ -352,7 +352,7 @@ public partial class AutoTest : Node
         Check("road chain drawn as one path with a rounded turn", network.Shape is { Paths.Count: 1, Junctions.Count: 0 } shape
             && shape.Paths[0].Points.Count > 4 && !shape.Paths[0].Points.Any(p => p.DistanceTo(At(16, 6)) < 0.5),
             $"{network.Shape?.Paths.Count} paths, {network.Shape?.Junctions.Count} junctions");
-        Check("roads in the village are cobbled", network.PavedNear(At(0, 6)) > 0.8, $"{network.PavedNear(At(0, 6)):0.00}");
+        Check("a dirt road between houses has only stray stones", network.PavedNear(At(0, 6)) is > 0.15 and < 0.4, $"{network.PavedNear(At(0, 6)):0.00}");
         Check("roads far from buildings are dirt tracks", network.PavingAt(_s + new Vec2(world.Map.WorldWidth, 0)) == 0);
         await ClickWorld(At(0, 0), MouseButton.Right);
         Check("right click ends road chain", _main.Tools.Mode == ToolMode.Road && _main.Tools.RoadStart is null);
@@ -4133,6 +4133,12 @@ public partial class AutoTest : Node
         }
         child.Born = world.Day - 11 * world.Defs.Population.Life.DaysPerYear;
         child.Teacher = father.Id.Value;
+        // This trade is taught at the master's home: one who sleeps rough gets a roof first.
+        if (father.Home is null && FindFreeSpot(world, "house", child.Position) is { } roof)
+        {
+            _main.Sim.Enqueue(new PlaceBuildingCommand("house", roof, 0));
+            await StepUntil(() => father.Home is not null, ticksPerDay * 2);
+        }
         await StepUntil(() => ClanRules.Of(world, child) is not null && ClanRules.Of(world, father) is not null, ticksPerDay * 2);
         Check("a master's family has a name", ClanRules.Of(world, father) is { } clan && ClanRules.Of(world, child) == clan && world.EventLog.Any(e => e.EventId == "clan" && e.Text.Contains(ClanRules.Family(world, clan))), SkillText.Lines(world, father));
         // The day's hiring may have given the father a place in another trade; the lessons are the same.
@@ -4163,11 +4169,16 @@ public partial class AutoTest : Node
         // A great deed gives the whole family another name.
         var before = ClanRules.Family(world, ClanRules.Of(world, father)!);
         father.Deeds["peace"] = 1;
-        await StepUntil(() => ClanRules.Of(world, father)?.Deed == "peace", ticksPerDay * 2);
+        await StepUntil(() =>
+        {
+            // The winter fever is still about: neither of them is to die of it before the news comes.
+            (child.Disease, child.Health, father.Disease, father.Health) = (null, 1, null, 1);
+            return ClanRules.Of(world, father)?.Deed == "peace";
+        }, ticksPerDay * 2, 20);
         await WaitFor(() => hud.InfoText.Contains("Прізвище за укладений мир"), 3); // the panel follows a fifth of a second behind
         var after = ClanRules.Family(world, ClanRules.Of(world, father)!);
         Check("a great deed renames the family", after != before && hud.InfoTitle.Text.Contains(ClanRules.FullName(world, child)) && small.PersonName == ClanRules.FullName(world, child) && hud.InfoText.Contains("Прізвище за укладений мир")
-            && world.EventLog.Any(e => e.EventId == "clan" && e.Text.Contains($"Рід {before} тепер звуть {after}")), $"{before} {after} | {hud.InfoTitle.Text} | {hud.InfoText}");
+            && world.EventLog.Any(e => e.EventId == "clan" && e.Text.Contains($"Рід {before} тепер звуть {after}")), $"{before} {after} | alive {world.GetSettler(child.Id) is not null}, chosen {_main.Tools.SelectedSettler} | {hud.InfoTitle.Text} | {hud.InfoText}");
         await Shot("33m_deed");
     }
 
@@ -4589,7 +4600,8 @@ public partial class AutoTest : Node
             if (FindFreeSpot(world, "house", belfry.Position + new Vec2(45, 0)) is not { } near) return;
             foreach (var e in world.Enemies) (e.Position, e.PreviousPosition, e.Path) = (near, near, null);
         }
-        await StepUntil(() => world.EnemyCount > 0, 1500);
+        // Seen at once: a pack that meets somebody on its way may be gone again in twenty seconds.
+        await StepTill(() => world.EnemyCount > 0, 1500);
         BringIntoSight();
         var tolls = await StepUntil(() => AlarmRules.Tolls(world, belfry.Id), 50);
         await Step(4);

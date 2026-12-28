@@ -190,6 +190,17 @@ public sealed class Chronicle
                 _ => $"Загубилась без загону: {what}",
             }, new EventPlace(a.Position, a.Pen));
         });
+        events.Subscribe<OxTrained>(e =>
+        {
+            if (_w.Livestock.Animals.GetValueOrDefault(e.Id) is not { } a) return;
+            var mate = OxRules.MateOf(_w, a);
+            Good("ox_trained", $"Віл {a.Name} привчений до ярма. " + (mate is null ? "Тепер йому потрібна пара" : $"Його пара — {mate.Name}: разом вони звикатимуть одне до одного"), new EventPlace(a.Position, a.Pen));
+        });
+        events.Subscribe<CalfGiven>(e =>
+        {
+            if (_w.Livestock.Animals.GetValueOrDefault(e.Animal) is { } a && _w.GetSettler(new SettlerId(e.Bride)) is { } bride)
+                Good("calf_given", $"Громада дарує молодим теля{(a.Name is null ? "" : " " + a.Name)}: {bride.Name}{(_w.GetSettler(new SettlerId(bride.Spouse ?? 0)) is { } groom ? " і " + groom.Name : "")} починають своє господарство", new EventPlace(a.Position, a.Pen));
+        });
         events.Subscribe<AnimalSlaughtered>(e => Good("slaughtered", $"Зарізано: {(e.Animal.Sex == Sex.Male ? HerdRules.Def(_w, e.Animal).Male : HerdRules.Def(_w, e.Animal).Name)}{(e.Animal.Name is null ? "" : " " + e.Animal.Name)}. "
             + $"{_w.Defs.Resource(_w.Defs.Livestock.Slaughter.Meat).Name} {e.Meat}, {_w.Defs.Resource(_w.Defs.Livestock.Slaughter.Hides).Name.ToLowerInvariant()} {e.Hides}", At(e.Animal.Pen ?? default)));
         events.Subscribe<HorseLost>(_ => Bad("horse_lost", "Кінь загинув з голоду: немає ні сіна, ні зерна", null));

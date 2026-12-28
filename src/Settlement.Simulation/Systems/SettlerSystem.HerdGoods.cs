@@ -9,7 +9,7 @@ namespace Settlement.Simulation.Systems;
 /// <summary>Work in the pen (stage С5, Х3): milking, shearing and, in autumn, slaughter. What it gives waits there to be carried off.</summary>
 public sealed partial class SettlerSystem
 {
-    private static bool IsYardWork(StepKind kind) => kind is StepKind.Milk or StepKind.Shear or StepKind.Slaughter;
+    private static bool IsYardWork(StepKind kind) => kind is StepKind.Milk or StepKind.Shear or StepKind.Slaughter or StepKind.TrainOx;
 
     /// <summary>Somebody else works among the animals of this pen, or is on the way to.</summary>
     private static bool YardIsBusy(GameWorld w, Settler s, BuildingId pen) =>
@@ -46,6 +46,12 @@ public sealed partial class SettlerSystem
             Go(woolly[0], StepKind.Shear, rules.Wool.Time, SettlerActivity.Shearing);
             return true;
         }
+
+        if (Pupil(w, herd) is { } pupil)
+        {
+            Go(pupil, StepKind.TrainOx, rules.Oxen.TrainTime, SettlerActivity.TrainingOx);
+            return true;
+        }
         return false;
 
         void Go(Animal a, StepKind kind, double time, SettlerActivity activity)
@@ -79,6 +85,9 @@ public sealed partial class SettlerSystem
             case StepKind.Shear when one is not null && HerdGoods.MayShear(w, one) && larder.FreeSpace >= HerdRules.Def(w, one).Wool:
                 one.Fleece = 0;
                 Give(rules.Wool.Resource, HerdRules.Def(w, one).Wool);
+                break;
+            case StepKind.TrainOx when one is { Ox: true }:
+                Teach(c, one);
                 break;
             case StepKind.Slaughter when one is not null:
                 var now = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay;

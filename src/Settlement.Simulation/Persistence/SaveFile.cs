@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 37;
+    public const int FormatVersion = 38;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -251,6 +251,9 @@ public static class SaveFile
                         if (animal["Sex"]?.GetValue<string>() == "Female") animal["MilkUntil"] = (v36["Day"]?.GetValue<long>() ?? 0) + 24.0;
                         animal["Fleece"] = 0.5;
                     }
+                break;
+            case 37:
+                // v38 (С5, Х4) adds dung, oxen and their teams, calves given to couples. Older games have none of them.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

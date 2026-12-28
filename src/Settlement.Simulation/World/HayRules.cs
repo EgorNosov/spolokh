@@ -66,8 +66,8 @@ public static class HayRules
     public static bool IsRaining(GameWorld w) => w.Weather.Wet > 0;
 
     /// <summary>A dry cock near a barn that nobody is on the way to, the nearest to somebody.</summary>
-    public static HayCock? Ready(GameWorld w, Vec2 barn, double radius, Vec2 from) => w.Livestock.Cocks.Values
-        .Where(c => c.Dry >= 1 && c.Place.DistanceTo(barn) <= radius + 8 && w.Map.CellOf(c.Place) is var (x, y) && !w.Map.Deposits.IsReserved(x, y) && w.Nav.RegionOf(x, y) == w.Nav.RegionOf(from))
+    public static HayCock? Ready(GameWorld w, Vec2 barn, double radius, Vec2 from, IReadOnlyCollection<HayCock>? but = null) => w.Livestock.Cocks.Values
+        .Where(c => c.Dry >= 1 && but?.Contains(c) != true && c.Place.DistanceTo(barn) <= radius + 8 && w.Map.CellOf(c.Place) is var (x, y) && !w.Map.Deposits.IsReserved(x, y) && w.Nav.RegionOf(x, y) == w.Nav.RegionOf(from))
         .OrderBy(c => c.Place.DistanceTo(from)).ThenBy(c => c.Id).FirstOrDefault();
 
     /// <summary>A place for one more cock by the mown spot, clear of the others.</summary>

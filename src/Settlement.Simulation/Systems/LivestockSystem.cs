@@ -30,12 +30,14 @@ public sealed class LivestockSystem : ISimulationSystem
         }
         if (c.Tick % DryTicks == 0) DryHay(c);
         FeedHorses(c);
+        KeepTeams(c);
         foreach (var a in state.Animals.Values.ToList())
         {
             a.PreviousPosition = a.Position;
             if (a.Pen is { } pen && !w.IsComplete(pen)) Stray(c, a);
-            if (Lives(c, a)) Move(c, a);
+            if (Lives(c, a) && !(w.Livestock.Teams.Count > 0 && OxRules.IsYoked(w, a))) Move(c, a);
         }
+        DriveTeams(w);
         Drove(c);
     }
 
@@ -83,12 +85,43 @@ public sealed class LivestockSystem : ISimulationSystem
         c.Events.Publish(new TolokaCalled(barn.Id, barn.Position));
     }
 
+    /// <summary>A team without a driver or without work is let go; the oxen walk home or to the herd by themselves.</summary>
+    private static void KeepTeams(SimContext c)
+    {
+        var w = c.World;
+        if (w.Livestock.Teams.Count == 0) return;
+        var rules = w.Defs.Livestock.Oxen;
+        foreach (var (id, team) in w.Livestock.Teams.ToList())
+        {
+            var driver = w.GetSettler(new SettlerId(id));
+            var busy = driver is not null && driver.Plan.Skip(driver.StepIndex).Any(p => p.Team);
+            team.Idle = busy ? 0 : team.Idle + c.Dt;
+            if (w.Livestock.Animals.GetValueOrDefault(team.Left) is not { } a || w.Livestock.Animals.GetValueOrDefault(team.Right) is not { } b || driver is null || team.Idle > rules.Idle)
+            {
+                w.Livestock.Teams.Remove(id);
+                continue;
+            }
+            // The two learn to pull together only by pulling.
+            if (busy && team.Oxen != team.PreviousOxen) a.Bond = b.Bond = Math.Min(1, a.Bond + c.Dt / w.Defs.Calendar.SecondsPerDay / rules.BondDays);
+        }
+    }
+
+    private static void DriveTeams(GameWorld w)
+    {
+        foreach (var (id, team) in w.Livestock.Teams)
+        {
+            (team.PreviousOxen, team.PreviousRig) = (team.Oxen, team.Rig);
+            OxRules.Follow(w, team, w.GetSettler(new SettlerId(id))!);
+        }
+    }
+
     private static void Morning(SimContext c)
     {
         var w = c.World;
         if (w.Livestock.HayRotted > 0) c.Events.Publish(new HaySpoilt(w.Livestock.HayRotted));
         w.Livestock.HayRotted = 0;
         CallToloka(c);
+        OxRules.MatchUp(w);
         var rules = w.Defs.Livestock;
         var now = Now(c);
         foreach (var pen in w.Livestock.Pastures.Keys.Where(id => w.GetBuilding(new BuildingId(id)) is null).ToList()) w.Livestock.Pastures.Remove(pen);
@@ -117,14 +150,14 @@ public sealed class LivestockSystem : ISimulationSystem
             if (a.Pen is not { } pen || w.Season.Id != def.BreedSeason || !HerdRules.IsAdult(w, a, now) || a.Health < rules.BreedHealth || a.Satiety < rules.BreedSatiety) continue;
             var expected = HerdRules.HerdOf(w, pen).Where(x => x.Due is not null).Sum(x => HerdRules.Def(w, x).Room);
             if (!HerdRules.HasRoom(w, pen, def with { Room = def.Room + expected })) continue;
-            if (HerdRules.HerdOf(w, pen).Any(x => x.Kind == a.Kind && x.Sex == Sex.Male && HerdRules.IsAdult(w, x, now)) && rng.NextDouble() < def.Conceive) a.Due = now + def.Gestation;
+            if (HerdRules.HerdOf(w, pen).Any(x => x.Kind == a.Kind && OxRules.IsSire(w, x, now)) && rng.NextDouble() < def.Conceive) a.Due = now + def.Gestation;
         }
     }
 
-    private static Animal Create(GameWorld w, AnimalDef def, Sex sex, double born, Vec2 at)
+    private static Animal Create(GameWorld w, AnimalDef def, Sex sex, double born, Vec2 at, bool ox = false)
     {
         var id = w.Livestock.NextId++;
-        var names = sex == Sex.Male ? def.MaleNames : def.Names;
+        var names = ox && def.OxNames.Count > 0 ? def.OxNames : sex == Sex.Male ? def.MaleNames : def.Names;
         // A name nobody bears now, while there are any.
         var taken = w.Livestock.Animals.Values.Concat(w.Livestock.Drover?.Offers.Select(o => o.Animal) ?? []).Select(a => a.Name).ToList();
         var free = names.Where(n => !taken.Contains(n)).ToList();
@@ -154,6 +187,8 @@ public sealed class LivestockSystem : ISimulationSystem
         var winter = w.Season.Growth <= 0;
         a.Satiety = Math.Max(0, a.Satiety - days / HerdRules.Def(w, a).HungerDays * (winter ? HayRules.ColdFactor(w, a.Pen) : 1));
         var freezes = winter && rules.Cold.Weather.Contains(w.Weather.Id) && (a.Pen is not { } roof || w.BarnOf(roof) <= 0);
+        // What it leaves at home gathers in the heap (Х4).
+        if (a.Satiety > 0 && a.Pen is { } yard && w.GetState(yard) is { } heap && HerdGoods.IsAtHome(w, a)) heap.Dung = Math.Min(w.Defs.Building(w.GetBuilding(yard)!.DefId).Herding!.Heap, heap.Dung + days * OxRules.DungPerDay(w, a, Now(c)));
         if (freezes) a.Health -= days * rules.Cold.Harm;
         if (a.Satiety <= 0) a.Health -= days / rules.StarveDays;
         else if (a.Satiety > 0.2 && !freezes) a.Health = Math.Min(1, a.Health + days / rules.RecoverDays);
@@ -375,7 +410,11 @@ public sealed class LivestockSystem : ISimulationSystem
         var drover = new Drover(entry, entry) { Path = path };
         state.Drover = drover;
         foreach (var o in rules.Offers)
-            drover.Offers.Add(new AnimalOffer(Create(w, w.Defs.Animal(o.Kind), o.Sex == "male" ? Sex.Male : Sex.Female, Now(c) - o.AgeDays, entry), o.Coins, o.Grain));
+        {
+            var a = Create(w, w.Defs.Animal(o.Kind), o.Sex == "male" ? Sex.Male : Sex.Female, Now(c) - o.AgeDays, entry, o.Trained is not null);
+            (a.Ox, a.Trained) = (o.Trained is not null, o.Trained ?? 0);
+            drover.Offers.Add(new AnimalOffer(a, o.Coins, o.Grain));
+        }
         foreach (var o in drover.Offers) o.Animal.Fleece = 0.5;
     }
 

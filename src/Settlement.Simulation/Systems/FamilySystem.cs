@@ -1,5 +1,6 @@
 using Settlement.Core.Defs;
 using Settlement.Core.Randomness;
+using Settlement.Simulation.Livestock;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.World;
 
@@ -57,6 +58,7 @@ public sealed class FamilySystem : ISimulationSystem
             c.Events.Publish(new WeddingHeld(bride.Id, groom.Id, feast, place));
             Bless(c, bride);
             Bless(c, groom);
+            GiveCalf(c, bride, groom);
         }
     }
 
@@ -74,6 +76,17 @@ public sealed class FamilySystem : ISimulationSystem
             s.Needs[i] = Math.Min(1, s.Needs[i] + value);
         }
         c.Events.Publish(new BlessingGiven(s.Id, gift));
+    }
+
+    /// <summary>The village gives the couple a calf of its herd (С5, Х4); it lives on in the pen, but it is theirs.</summary>
+    private static void GiveCalf(SimContext c, Settler bride, Settler groom)
+    {
+        var w = c.World;
+        if (OxRules.CalfFor(w, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay) is not { } calf) return;
+        calf.Owner = bride.Id.Value;
+        var (rules, joy) = (w.Defs.Livestock.Dowry, w.Defs.NeedIndex(w.Defs.Livestock.Dowry.Need));
+        foreach (var s in new[] { bride, groom }) s.Needs[joy] = Math.Min(1, s.Needs[joy] + rules.Value);
+        c.Events.Publish(new CalfGiven(calf.Id, bride.Id.Value));
     }
 
     /// <summary>Somebody takes an orphan in; while nobody has room, its mourning does not end.</summary>

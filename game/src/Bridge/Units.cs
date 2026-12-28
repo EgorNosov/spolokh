@@ -85,6 +85,12 @@ public static class Units
         SettlerActivity.Shearing => "стриже овець",
         SettlerActivity.Slaughtering => "ріже худобу",
         SettlerActivity.Fishing => "рибалить",
+        SettlerActivity.TrainingOx => "привчає вола до ярма",
+        SettlerActivity.Yoking => "запрягає волів",
+        SettlerActivity.Ploughing => "оре волами й сіє",
+        SettlerActivity.Driving => "везе возом",
+        SettlerActivity.CarryingDung => "несе гній на поле",
+        SettlerActivity.SpreadingDung => "порається з гноєм",
         SettlerActivity.LightingUp => "розпалює вогонь у майстерні",
         SettlerActivity.TellingTales => "розповідає казки",
         SettlerActivity.ListeningToTales => "слухає казку",
@@ -175,7 +181,7 @@ public static class Units
     };
 
     /// <summary>Statuses that are normal pauses rather than problems (no warning mark).</summary>
-    public static bool IsQuiet(WorkStatus status) => status is WorkStatus.Ok or WorkStatus.OutOfSeason or WorkStatus.NoFieldWork or WorkStatus.NoHerd or WorkStatus.TooWet;
+    public static bool IsQuiet(WorkStatus status) => status is WorkStatus.Ok or WorkStatus.OutOfSeason or WorkStatus.NoFieldWork or WorkStatus.NoHerd or WorkStatus.TooWet or WorkStatus.NoLoads;
 
     public static string Describe(WorkStatus status) => status switch
     {
@@ -190,6 +196,8 @@ public static class Units
         WorkStatus.NoFieldWork => "на полях немає роботи",
         WorkStatus.NoResearch => "не вибрано дослідження",
         WorkStatus.NoHerd => "немає худоби",
+        WorkStatus.NoOxen => "немає вільної пари волів",
+        WorkStatus.NoLoads => "великих вантажів немає",
         WorkStatus.NoGrass => "довкола немає паші",
         WorkStatus.NoHay => "немає сіна",
         WorkStatus.TooWet => "мокро: сіно не висохне",

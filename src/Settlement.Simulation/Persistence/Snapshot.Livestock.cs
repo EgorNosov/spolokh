@@ -13,6 +13,7 @@ public static partial class Snapshot
         Pastures = new(l.Pastures),
         Nibbled = new(l.Nibbled), HorsesAte = l.HorsesAte, HorsesHungry = l.HorsesHungry,
         Cocks = [.. l.Cocks.Values.Select(x => new CockData { Id = x.Id, Place = x.Place, Amount = x.Amount, Dry = x.Dry, Rotten = x.Rotten })],
+        Teams = new(l.Teams.ToDictionary(kv => kv.Key, kv => new TeamData { Left = kv.Value.Left, Right = kv.Value.Right, Cart = kv.Value.Cart, Oxen = kv.Value.Oxen, PreviousOxen = kv.Value.PreviousOxen, Rig = kv.Value.Rig, PreviousRig = kv.Value.PreviousRig, Dung = kv.Value.Dung, Idle = kv.Value.Idle })),
         NextCock = l.NextCock, HayRotted = l.HayRotted, TolokaDay = l.TolokaDay,
         LastDroverYear = l.LastDroverYear, DroverCalled = l.DroverCalled, LastOutingYear = l.LastOutingYear,
         Columns = l.Columns, Grass = [.. l.Grass], Room = [.. l.Room], Day = l.Day,
@@ -28,6 +29,7 @@ public static partial class Snapshot
     {
         Id = a.Id, Kind = a.Kind, Sex = a.Sex, Born = a.Born, Name = a.Name, Position = a.Position, PreviousPosition = a.PreviousPosition,
         Pen = a.Pen?.Value, StraysSince = a.StraysSince, Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece,
+        Ox = a.Ox, Trained = a.Trained, LessonDay = a.LessonDay, Mate = a.Mate, Bond = a.Bond, Owner = a.Owner,
         Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
     };
 
@@ -37,6 +39,8 @@ public static partial class Snapshot
         if (d.Grass.Length != d.Room.Length || d.Columns < 0 || d.Columns > 0 && d.Grass.Length % d.Columns != 0) throw new InvalidDataException("Grass does not fit the map.");
         foreach (var a in d.Animals) l.Animals[a.Id] = RestoreAnimal(w, a);
         l.NextId = d.NextId;
+        foreach (var (driver, t) in d.Teams)
+            l.Teams[driver] = new OxTeam(t.Left, t.Right) { Cart = t.Cart, Oxen = t.Oxen, PreviousOxen = t.PreviousOxen, Rig = t.Rig, PreviousRig = t.PreviousRig, Dung = t.Dung, Idle = t.Idle };
         foreach (var (pen, pasture) in d.Pastures) l.Pastures[pen] = pasture;
         foreach (var (pen, part) in d.Nibbled) l.Nibbled[pen] = part;
         foreach (var hay in d.Cocks) l.Cocks[hay.Id] = new HayCock(hay.Id, hay.Place, hay.Amount) { Dry = hay.Dry, Rotten = hay.Rotten };
@@ -55,7 +59,7 @@ public static partial class Snapshot
         return new Animal(a.Id, a.Kind, a.Sex, a.Born, a.Position)
         {
             Name = a.Name, PreviousPosition = a.PreviousPosition, Pen = a.Pen is { } pen ? new BuildingId(pen) : null, StraysSince = a.StraysSince,
-            Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece, Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
+            Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece, Ox = a.Ox, Trained = a.Trained, LessonDay = a.LessonDay, Mate = a.Mate, Bond = a.Bond, Owner = a.Owner, Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
         };
     }
 }

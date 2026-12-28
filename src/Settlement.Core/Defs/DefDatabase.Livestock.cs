@@ -49,6 +49,15 @@ public sealed partial class DefDatabase
             if (k.Conceive is < 0 or > 1 || k.Twins is < 0 or > 1) errors.Add($"livestock '{k.Id}': conceive and twins are chances 0..1");
             if (!seasons.Contains(k.BreedSeason)) errors.Add($"livestock '{k.Id}': unknown breedSeason '{k.BreedSeason}'");
         }
+        if (l.Kinds.Any(k => k.Dung > 0) && (l.Dung.Strength <= 0 || l.Dung.Least < 1 || l.Dung.Time < 0)) errors.Add("livestock: dung needs strength > 0, least >= 1 and time >= 0");
+        foreach (var k in l.Kinds.Where(k => k.Dung < 0)) errors.Add($"livestock '{k.Id}': dung must not be negative");
+        var ox = l.Oxen;
+        if (l.Kinds.Any(k => k.Ox.Length > 0) && (ox.TrainDays <= 0 || ox.TrainTime <= 0 || ox.YokeTime < 0 || ox.Plough < 1 || ox.Yield < 1 || ox.Bond < 0 || ox.BondDays <= 0 || ox.Speed <= 0 || ox.Satiety is < 0 or >= 1 || ox.Idle <= 0))
+            errors.Add("livestock: oxen need trainDays, trainTime, bondDays, speed and idle > 0, plough and yield >= 1, satiety 0..<1");
+        if (s.Buildings.Any(b => b.Carting) && (l.Cart.Load <= s.Population.CarryCapacity || l.Cart.MudOpen < 0 || l.Cart.MudRoad < 0 || l.Kinds.All(k => k.Ox.Length == 0)))
+            errors.Add("livestock: a cart needs a load above what a person carries, mud >= 0 and a kind that draws it");
+        foreach (var b in s.Buildings.Where(b => b.Carting && b.Workers <= 0)) errors.Add($"building '{b.Id}': carting needs workers");
+        if (l.Dowry.Kind.Length > 0 && (l.Kinds.All(k => k.Id != l.Dowry.Kind) || s.Needs.Needs.All(n => n.Id != l.Dowry.Need))) errors.Add("livestock: the dowry needs a known kind and need");
         var d = l.Drover;
         if (d.Offers.Count > 0)
         {
@@ -57,6 +66,7 @@ public sealed partial class DefDatabase
         }
         foreach (var o in d.Offers)
         {
+            if (o.Trained is { } t && (t is < 0 or > 1 || o.Sex != "male" || l.Kinds.Any(k => k.Id == o.Kind && k.Ox.Length == 0))) errors.Add($"livestock: the drover's ox '{o.Kind}' must be a male of a kind that works, trained 0..1");
             if (l.Kinds.All(k => k.Id != o.Kind)) errors.Add($"livestock: the drover sells unknown '{o.Kind}'");
             if (o.Sex is not ("female" or "male")) errors.Add($"livestock: the drover's '{o.Kind}' is neither female nor male");
             if (o.AgeDays < 0 || o.Coins <= 0 || o.Grain <= 0) errors.Add($"livestock: the drover's '{o.Kind}' needs an age and prices");

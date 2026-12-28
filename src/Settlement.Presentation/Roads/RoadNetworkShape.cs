@@ -247,6 +247,16 @@ public static class RoadPaving
         return 1 - t * t * (3 - 2 * t);
     };
 
+    /// <summary>Stray stones trodden into dirt roads near houses: never taken for real cobbles.</summary>
+    public const double Stray = 0.3;
+
+    /// <summary>Cobbles where cobbled roads run (<paramref name="cobbled"/>: their rectangles), stray stones near buildings.</summary>
+    public static Func<Vec2, double> Of(IReadOnlyList<OrientedRect> cobbled, IReadOnlyList<OrientedRect> footprints, RoadLook look)
+    {
+        var near = NearFootprints(footprints, look);
+        return p => cobbled.Any(r => Distance(r, p) < 0.3) ? 1 : near(p) * Stray;
+    }
+
     /// <summary>Distance from a point to a rectangle (0 inside).</summary>
     public static double Distance(OrientedRect rect, Vec2 p)
     {

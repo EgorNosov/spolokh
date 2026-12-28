@@ -122,6 +122,7 @@ public partial class AutoTest
         await Shot("61_grazed");
         await CheckHay(world, pen, ticksPerDay);
         await CheckGoods(world, pen, ticksPerDay);
+        await CheckOxen(world, pen, ticksPerDay);
         cam.Zoom = Vector2.One;
     }
 
@@ -156,6 +157,7 @@ public partial class AutoTest
         await Frames(10);
         Check("the bar at the top tells of the hay", hud.Hay.IsVisibleInTree() && hud.Hay.Text.StartsWith("Сіно: ") && hud.Hay.TooltipText.Contains("На зиму"), hud.Hay.Text);
         var mowing = await StepUntil(() => world.Settlers.Any(s => s.Activity == SettlerActivity.Mowing && s.StepStarted), ticksPerDay * 3, 5);
+        await Step(2); // who has just come is still drawn walking
         Check("mowers are at work", mowing, $"{world.GetState(barn.Id)!.Status}, {Activities(world)}");
         if (world.Settlers.FirstOrDefault(s => s is { Activity: SettlerActivity.Mowing, StepStarted: true }) is { } mower)
         {
@@ -284,6 +286,7 @@ public partial class AutoTest
             await CancelTool();
             var fishing = await StepUntil(() => world.Settlers.Any(s => s is { Activity: SettlerActivity.Fishing, StepStarted: true }), ticksPerDay * 3, 5);
             Check("fishers fish", fishing, $"{world.GetState(hut.Id)!.Status}, {Activities(world)}");
+            await Step(2); // who has just come is still drawn walking
             if (world.Settlers.FirstOrDefault(s => s is { Activity: SettlerActivity.Fishing, StepStarted: true }) is { } fisher)
             {
                 cam.CenterOn(Units.ToScreen(fisher.Position));
@@ -342,8 +345,14 @@ public partial class AutoTest
         }
         Fair();
         int Sitting() => world.Settlers.Count(s => s is { Activity: SettlerActivity.ByTheFire, StepStarted: true });
-        var sit = await StepUntil(() => Sitting() >= 4, ticksPerDay, 10);
-        Check("in the evening they sit by the bonfire", sit, $"{Sitting()}: {Activities(world)}, hour {world.DayPosition(_main.Sim.GameSeconds):0.00}, {world.Weather.Id}, may burn {EveningRules.MayBurn(world)} at {EveningRules.FirePlace(world)}, toloka {TolokaRules.IsToday(world)}, famine {world.Famine}, enemies {world.EnemyCount}, held {world.Creative.TimeOfDay}");
+        // Whoever mourns or is ill stays at home; how many do after so many days of tests is chance, not what is tested.
+        var stay = world.Settlers.Count(s => !EveningRules.GoesOut(s));
+        var sit = await StepUntil(() =>
+        {
+            foreach (var s in world.Settlers) (s.Grief, s.Disease, s.Wound) = (0, null, null);
+            return Sitting() >= 4 && world.EveningFire is { Lit: true }; // the first may sit down before the wood is there
+        }, ticksPerDay, 10);
+        Check("in the evening they sit by the bonfire", sit, $"{Sitting()}, {stay} would have stayed at home: {Activities(world)}, hour {world.DayPosition(_main.Sim.GameSeconds):0.00}, {world.Weather.Id}, may burn {EveningRules.MayBurn(world)} at {EveningRules.FirePlace(world)}, toloka {TolokaRules.IsToday(world)}, famine {world.Famine}, enemies {world.EnemyCount}, held {world.Creative.TimeOfDay}");
         if (world.EveningFire is { } fire)
         {
             cam.Zoom = new Vector2(3, 3);
@@ -387,6 +396,137 @@ public partial class AutoTest
         if (!hud.CreativePanel.Visible) await ClickButton("creative");
         await ClickButton("cr:infinite");
         await Step(5);
+    }
+
+    /// <summary>Oxen, the plough, the cart, dung and cobbles (Х4).</summary>
+    private async Task CheckOxen(GameWorld world, Settlement.Simulation.Buildings.Building pen, int ticksPerDay)
+    {
+        var (hud, cam, view) = (_main.Hud, _main.Camera, _main.WorldView);
+        void Send(Settlement.Simulation.Commands.IGameCommand command) => _main.Sim.Enqueue(command);
+        void Turn(string season) => Send(new Settlement.Simulation.Commands.SetSeasonCommand(world.Defs.Seasons.Select((x, i) => (x, i)).First(x => x.x.Id == season).i));
+        void Sky(string weather) => Send(new Settlement.Simulation.Commands.SetWeatherCommand(world.Defs.Weather.ToList().FindIndex(x => x.Id == weather)));
+        double Now() => _main.Sim.GameSeconds / world.Defs.Calendar.SecondsPerDay;
+        var l = world.Livestock;
+
+        foreach (var a in l.Animals.Values.Where(a => a.Ox).ToList()) l.Animals.Remove(a.Id); // those bought from the herder
+
+        // ---- Two bulls are broken to the yoke ----
+        Turn("summer");
+        Sky("clear");
+        var next = 90_000; // far from the numbers of the game itself
+        foreach (var name in new[] { "Гнідко", "Сірко", "Рудий" })
+            l.Animals[next] = new Animal(next, "cow", Sex.Male, Now() - 80, pen.Position + new Vec2(next++ % 3, 1)) { Pen = pen.Id, Name = name };
+        _main.Tools.ShowBuilding(pen.Id);
+        await WaitFor(() => hud.Buttons["train_ox"].IsVisibleInTree(), 3);
+        foreach (var _ in new[] { 1, 2 })
+        {
+            await ClickButton("train_ox");
+            await Step(3);
+            await Frames(10);
+        }
+        var oxen = l.Animals.Values.Where(a => a is { Ox: true, Trained: 0 }).ToList();
+        Check("two bulls are taken for oxen by a button", oxen.Count == 2 && hud.InfoText.Contains("Волів: 2") && hud.InfoText.Contains("привчаються: 2") && hud.InfoText.Contains("Гній:"), hud.InfoText);
+        await Shot("73_pen_oxen");
+        await CancelTool();
+        var lesson = await StepUntil(() => world.Settlers.Any(s => s is { Activity: SettlerActivity.TrainingOx, StepStarted: true }), ticksPerDay * 2, 3);
+        Check("the herder teaches them", lesson, Activities(world));
+        foreach (var a in oxen) (a.Trained, a.LessonDay, a.Satiety, a.Health) = (0.95, -1, 1, 1);
+        var paired = await StepUntil(() => OxRules.Pairs(world).Any(), ticksPerDay * 3, 10);
+        Check("they become a pair", paired, string.Join(", ", oxen.Select(a => $"{a.Name} {a.Trained:0.00} {a.Mate}")));
+        if (!paired) return;
+
+        // ---- The plough ----
+        foreach (var def in new[] { "farm", "field", "cart_shed" })
+        {
+            if (!hud.Buttons.TryGetValue("build:" + def, out var button) || !button.IsVisibleInTree()) await ClickButton("cat:" + world.Defs.Building(def).Category);
+            await PlaceNear(def, pen.Position);
+        }
+        await Step(5);
+        var farm = world.Buildings.Last(b => b.DefId == "farm");
+        var field = world.Buildings.Last(b => b.DefId == "field");
+        var shed = world.Buildings.Last(b => b.DefId == "cart_shed");
+        Send(new Settlement.Simulation.Commands.SetBuildingPausedCommand(shed.Id, true));
+        Send(new Settlement.Simulation.Commands.SetBuildingPriorityCommand(farm.Id, 5));
+        world.GetState(farm.Id)!.AutoLimit = false;
+        Send(new Settlement.Simulation.Commands.AddResourceCommand("grain", 80));
+        Turn("spring");
+        var ploughs = await StepUntil(() => world.Settlers.Any(s => s is { Activity: SettlerActivity.Ploughing, StepStarted: true }), ticksPerDay * 3, 3);
+        await Step(15);
+        Check("a field is ploughed with oxen", ploughs && view.Teams.Values.Any(t => !t.Cart), $"{world.GetState(farm.Id)!.Status}, {Activities(world)}");
+        cam.Zoom = new Vector2(3.5f, 3.5f);
+        if (l.Teams.Values.FirstOrDefault() is { } team) cam.CenterOn(Units.ToScreen(team.Rig));
+        await Frames(20);
+        await Shot("74_plough");
+        await StepUntil(() => world.Settlers.All(s => s.Activity != SettlerActivity.Ploughing), ticksPerDay * 2, 10);
+
+        // ---- The cart: hay from several cocks, then dung ----
+        Turn("summer");
+        Send(new Settlement.Simulation.Commands.SetBuildingPausedCommand(farm.Id, true));
+        Send(new Settlement.Simulation.Commands.SetBuildingPausedCommand(shed.Id, false));
+        Send(new Settlement.Simulation.Commands.SetBuildingPriorityCommand(shed.Id, 5));
+        foreach (var b in world.Buildings.Where(b => b.DefId == "haybarn")) { world.GetState(b.Id)!.Storage!.TakeUnreserved("hay", 1000); Send(new Settlement.Simulation.Commands.SetBuildingPausedCommand(b.Id, true)); }
+        l.Cocks.Clear();
+        for (var (n, k) = (0, 0); n < 4 && k < 60; k++)
+        {
+            var at = shed.Position + new Vec2(Math.Cos(k * 0.7), Math.Sin(k * 0.7)) * (16 + k * 0.4);
+            if (!world.Nav.IsWalkable(at) || world.FindBuildingAt(at) is not null || l.Cocks.Values.Any(c => c.Place.DistanceTo(at) < 4)) continue;
+            l.Cocks[90_000 + n] = new HayCock(90_000 + n, at, 9) { Dry = 1 };
+            n++;
+        }
+        Sky("clear");
+        foreach (var a in oxen) (a.Satiety, a.Health) = (1, 1);
+        var hauls = await StepUntil(() => world.Settlers.Any(s => s.CargoAmount > 20 && OxRules.TeamOf(world, s) is { Cart: true }), ticksPerDay * 3, 3);
+        Check("a cart takes several cocks at once", hauls, $"{world.GetState(shed.Id)!.Status}, {Activities(world)}");
+        cam.Zoom = new Vector2(3.5f, 3.5f);
+        async Task Look()
+        {
+            await Step(15);
+            if (l.Teams.Values.FirstOrDefault(t => t.Cart) is { } cart) cam.CenterOn(Units.ToScreen(cart.Rig));
+            await Frames(20);
+        }
+        await Look();
+        Check("the load is drawn on the cart", view.Teams.Values.Any(t => t is { Cart: true, Full: > 0.5f }), string.Join(", ", view.Teams.Values.Select(t => $"{t.Cart} {t.Full}")));
+        await Shot("75_cart_hay");
+        l.Cocks.Clear();
+        world.GetState(pen.Id)!.Dung = 70;
+        var land = world.GetState(field.Id)!.Field!;
+        (land.Stage, land.Growing, land.Soil, land.Claimed) = (Settlement.Simulation.Farming.FieldStage.Fallow, null, 0.4, false);
+        foreach (var a in oxen) a.Satiety = 1;
+        var dung = await StepUntil(() => l.Teams.Values.Any(t => t.Dung > 0), ticksPerDay * 3, 3);
+        Check("the cart takes dung to the fields", dung, $"{world.GetState(shed.Id)!.Status}, {Activities(world)}");
+        await StepUntil(() => l.Teams.Values.Any(t => t.Dung > 0 && t.Rig.DistanceTo(field.Position) < 12), ticksPerDay, 2);
+        await Look();
+        await Shot("76_cart_dung");
+        await StepUntil(() => land.Soil > 0.55, ticksPerDay, 5);
+        Check("and the land grows stronger", land.Soil > 0.55, $"{land.Soil:0.00}");
+        _main.Tools.ShowBuilding(shed.Id);
+        await Frames(18);
+        Check("the shed tells of its cart", hud.InfoText.Contains("Віз бере") && hud.InfoText.Contains("Пар волів"), hud.InfoText);
+        await CancelTool();
+
+        // ---- Cobbles ----
+        await ClickButton("tool:road:cobbled_road");
+        var (from, to) = (default(Vec2), default(Vec2));
+        for (var k = 0; k < 200 && from == to; k++)
+        {
+            var a = world.Map.StartPosition + new Vec2(Math.Cos(k * 0.6), Math.Sin(k * 0.6)) * (8 + k * 0.3);
+            var b = a + new Vec2(16, 0);
+            if (_main.Tools.SnapRoadPoint(a) == a && _main.Tools.SnapRoadPoint(b) == b && world.CheckRoadPlacement("cobbled_road", a, b) == PlacementError.None) (from, to) = (a, b);
+        }
+        cam.Zoom = new Vector2(2.5f, 2.5f);
+        cam.CenterOn(Units.ToScreen((from + to) * 0.5));
+        await Frames(5);
+        await ClickWorld(from);
+        await ClickWorld(to);
+        await Step(3);
+        await CancelTool();
+        Sky("rain");
+        await Step(200);
+        await Frames(20);
+        Check("a cobbled road is laid and drawn so", world.Roads.Any(r => r.DefId == "cobbled_road") && view.Roads.PavedNear((from + to) * 0.5) > 0.9, $"{view.Roads.PavedNear((from + to) * 0.5)}");
+        Check("a cart does not sink on it", OxRules.Mud(world, (from + to) * 0.5) == 0);
+        await Shot("77_cobbles");
+        Sky("clear");
     }
 
     /// <summary>All the words of the labels in a panel.</summary>

@@ -35,6 +35,19 @@ public sealed record SetHerdKeepCommand(Buildings.BuildingId Pen, string Kind, i
     }
 }
 
+/// <summary>A bull is broken to the yoke from now on; there is no way back.</summary>
+public sealed record TrainOxCommand(int Animal) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.Livestock.Animals.GetValueOrDefault(Animal) is not { } a) { c.Reject(this, PlacementError.NotFound); return; }
+        if (!OxRules.CanTrain(w, a, w.Day)) { c.Reject(this, PlacementError.NotAvailable); return; }
+        (a.Ox, a.Trained) = (true, 0);
+        c.Events.Publish(new BuildingSettingsChanged(a.Pen!.Value));
+    }
+}
+
 /// <summary>Creative mode: the wandering herder sets out now, whatever the season.</summary>
 public sealed record CallDroverCommand : IGameCommand
 {

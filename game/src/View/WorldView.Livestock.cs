@@ -44,8 +44,39 @@ public partial class WorldView
         }
     }
 
+    private readonly Dictionary<int, TeamView> _teams = new();
+    /// <summary>Carts and ploughs by their driver.</summary>
+    public IReadOnlyDictionary<int, TeamView> Teams => _teams;
+
+    private static readonly Color Dung = new(0.33f, 0.24f, 0.14f);
+
+    private void SyncTeams(GameWorld world, double alpha)
+    {
+        foreach (var id in _teams.Keys.Where(id => !world.Livestock.Teams.ContainsKey(id)).ToList())
+        {
+            _teams.Remove(id, out var view);
+            view!.Remove();
+        }
+        foreach (var (id, team) in world.Livestock.Teams)
+        {
+            if (!_teams.TryGetValue(id, out var view)) _teams[id] = view = TeamView.Create(_settlerLayer, "Team" + id);
+            var ground = team.PreviousRig + (team.Rig - team.PreviousRig) * alpha;
+            var oxen = team.PreviousOxen + (team.Oxen - team.PreviousOxen) * alpha;
+            view.Position = Units.ToScreen(ground);
+            if (view.LastGround is { } last) view.Rolled += ground.DistanceTo(last);
+            view.LastGround = ground;
+            var driver = world.GetSettler(new Settlement.Simulation.Population.SettlerId(id));
+            var (amount, goods) = team.Dung > 0 ? (team.Dung, null) : (driver?.CargoAmount ?? 0, driver?.CargoResource);
+            var loose = team.Dung > 0 || goods == world.Defs.Livestock.Hay.Resource;
+            view.Show(team.Cart, oxen - ground, team.Cart ? Math.Min(1f, amount / (float)world.Defs.Livestock.Cart.Load) : 0,
+                team.Dung > 0 ? Dung : goods is null ? Colors.White : Color.FromHtml(world.Defs.Resource(goods).Color), loose);
+        }
+    }
+
     private void ClearLivestock()
     {
+        foreach (var v in _teams.Values) v.Remove();
+        _teams.Clear();
         foreach (var v in _cocks.Values) v.QueueFree();
         _cocks.Clear();
         foreach (var v in _animals.Values) v.QueueFree();
@@ -95,6 +126,7 @@ public partial class WorldView
         }
         PoseDrover(world, drover, alpha, gameTime);
         SyncHaycocks(world);
+        SyncTeams(world, alpha);
         _grazed.Show(world, delta, (float)Season.Snow);
 
         void Pose(Animal a)

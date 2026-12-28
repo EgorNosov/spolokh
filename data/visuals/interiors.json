@@ -799,6 +799,11 @@
       { "item": "barrel", "at": "near", "count": 2 },
       { "item": "shelf" },
       { "item": "stool", "at": "near", "per": "worker" } ] },
+    "cart_shed": { "floor": "floor_earth", "furniture": [
+      { "item": "tool_rack" },
+      { "item": "low_pallet", "at": "near" },
+      { "item": "barrel", "at": "near" },
+      { "item": "workbench" } ] },
     "school": { "floor": "floor_boards", "furniture": [
       { "item": "lectern", "at": "near" },
       { "item": "book_shelf" },

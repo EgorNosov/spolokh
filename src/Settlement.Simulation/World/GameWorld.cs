@@ -305,7 +305,20 @@ public sealed class GameWorld
             if (ruin.Footprint.Intersects(rect)) return PlacementError.OverlapsRuin;
 
         // Roads may cross and join other roads.
-        return PlacementError.None;
+        return RoadCost(def, length).All(x => DiplomacyRules.HasGoods(this, x.Resource, x.Amount)) ? PlacementError.None : PlacementError.NotEnoughResources;
+    }
+
+    /// <summary>What so many metres of a road take from the stores.</summary>
+    public static IEnumerable<(string Resource, int Amount)> RoadCost(RoadDef def, double length) =>
+        def.Cost.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => (kv.Key, Math.Max(1, (int)Math.Round(kv.Value * length))));
+
+    /// <summary>The best road over a place, or null: cobbles laid along a dirt road cover it.</summary>
+    public RoadDef? RoadUnder(Vec2 p)
+    {
+        RoadDef? best = null;
+        foreach (var r in _roads.Values)
+            if (r.Footprint.Contains(p) && Defs.Road(r.DefId) is var def && (best is null || def.SpeedMultiplier > best.SpeedMultiplier)) best = def;
+        return best;
     }
 
     /// <summary>Topmost building whose footprint contains the point (highest id wins).</summary>
@@ -1682,13 +1695,7 @@ public sealed class GameWorld
             }
             if (!blocked)
             {
-                foreach (var r in _roads.Values)
-                {
-                    if (!r.Footprint.Bounds().Contains(centre) || !r.Footprint.Contains(centre)) continue;
-                    cost = (float)(terrain.MoveCost / Defs.Road(r.DefId).SpeedMultiplier);
-                    kind = GroundKind.Road;
-                    break;
-                }
+                if (RoadUnder(centre) is { } road) (cost, kind) = ((float)(terrain.MoveCost / road.SpeedMultiplier), GroundKind.Road);
                 // Ruins are walked through, slowly (stage R9d): path costs and the walking speed both use this.
                 foreach (var ruin in _ruins.Values)
                 {

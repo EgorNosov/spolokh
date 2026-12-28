@@ -44,8 +44,9 @@ public static class HerdGoods
             var own = HerdRules.HerdOf(w, pen).Where(a => a.Kind == kind.Id).ToList();
             if (own.Count <= keep) continue;
             // The male that stays: a grown one before a young, the younger of two grown.
-            var sire = own.Where(a => a.Sex == Sex.Male).OrderByDescending(a => HerdRules.IsAdult(w, a, now)).ThenByDescending(a => a.Born).ThenBy(a => a.Id).FirstOrDefault();
-            int Rank(Animal a) => a == sire ? 3 : a.Sex == Sex.Male ? 0 : HerdRules.IsAdult(w, a, now) ? HerdRules.IsNurse(w, a) || a.Due is not null ? 2 : 1 : 2;
+            var sire = own.Where(a => a is { Sex: Sex.Male, Ox: false }).OrderByDescending(a => HerdRules.IsAdult(w, a, now)).ThenByDescending(a => a.Born).ThenBy(a => a.Id).FirstOrDefault();
+            // Oxen and the calves given to a couple are spared as long as there are others.
+            int Rank(Animal a) => a == sire || a.Ox ? 4 : a.Owner is not null ? 3 : a.Sex == Sex.Male ? 0 : HerdRules.IsAdult(w, a, now) ? HerdRules.IsNurse(w, a) || a.Due is not null ? 2 : 1 : 2;
             (list ??= []).AddRange(own.OrderBy(Rank).ThenBy(a => a.Born).ThenBy(a => a.Id).Take(own.Count - keep));
         }
         return list ?? [];
@@ -73,6 +74,9 @@ public static class HerdGoods
     internal static void Lose(GameWorld w, Animal a, bool leavesHide)
     {
         w.Livestock.Animals.Remove(a.Id);
+        // The couple it was given to is sorry for it.
+        foreach (var s in OxRules.OwnersOf(w, a))
+            if (s.Grief < Settings(w).Nurse.GriefDays) (s.Grief, s.GriefFor) = (Settings(w).Nurse.GriefDays, null);
         if (a.Pen is not { } pen || w.GetState(pen) is not { } state) return;
         if (HerdRules.IsNurse(w, a))
         {

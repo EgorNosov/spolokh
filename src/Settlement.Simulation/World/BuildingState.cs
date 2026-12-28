@@ -40,6 +40,10 @@ public enum WorkStatus
     NoHay,
     /// <summary>Hay barn: the grass is too wet to mow.</summary>
     TooWet,
+    /// <summary>Cart shed: no pair of oxen can go into the yoke (С5).</summary>
+    NoOxen,
+    /// <summary>Cart shed: nothing big enough to carry.</summary>
+    NoLoads,
 }
 
 /// <summary>Runtime state of a building, kept apart from its immutable placement record.</summary>
@@ -105,6 +109,8 @@ public sealed class BuildingState
     public bool AutoLimit { get; set; }
     /// <summary>A pen: how many heads of a kind it keeps (С5); a kind that is not here is kept whole.</summary>
     public SortedDictionary<string, int> Keep { get; } = new(StringComparer.Ordinal);
+    /// <summary>A pen: units of dung in its heap (С5).</summary>
+    public double Dung { get; set; }
     /// <summary>Its workers plant a new forest where they felled the last tree of a cell (Ф4).</summary>
     public bool Replant { get; set; }
     /// <summary>Whether and how urgently the building is repaired (stage R9c).</summary>

@@ -418,6 +418,21 @@
         { "prop": "basket", "at": "side", "count": [1, 1] }
       ]
     },
+    "cart_shed": {
+      "yard": 1.2,
+      "variants": [
+        { "name": "open cart shed", "parts": [
+          { "box": [0, -0.14, 0.94, 0.62], "wall": "planks", "roof": "thatch", "wallHeight": 2.6, "roofHeight": 2.0, "doorWidth": 2.6, "windows": [0, 0] },
+          { "kind": "canopy", "box": [0, 0.3, 0.9, 0.3], "wallHeight": 2.3, "roofHeight": 0.6, "shape": "shed", "roof": "thatch" } ] },
+        { "name": "log cart shed", "parts": [
+          { "box": [0, -0.14, 0.94, 0.62], "wall": "timber", "roof": "shingles", "wallHeight": 2.6, "roofHeight": 2.0, "doorWidth": 2.6, "windows": [0, 0] } ] }
+      ],
+      "decor": [
+        { "prop": "cart", "at": "side", "count": [1, 1] },
+        { "prop": "trough", "at": "front", "count": [0, 1] },
+        { "prop": "barrel", "at": "front", "count": [1, 1] }
+      ]
+    },
     "school": {
       "variants": [
         { "name": "schoolhouse", "parts": [

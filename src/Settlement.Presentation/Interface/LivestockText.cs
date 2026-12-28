@@ -13,7 +13,7 @@ public static class LivestockText
 {
     /// <summary>"Корова", "Бик", "Теля".</summary>
     public static string Kind(GameWorld w, Animal a, double now) =>
-        !HerdRules.IsAdult(w, a, now) ? HerdRules.Def(w, a).Young : a.Sex == Sex.Male ? HerdRules.Def(w, a).Male : HerdRules.Def(w, a).Name;
+        a.Ox ? HerdRules.Def(w, a).Ox : !HerdRules.IsAdult(w, a, now) ? HerdRules.Def(w, a).Young : a.Sex == Sex.Male ? HerdRules.Def(w, a).Male : HerdRules.Def(w, a).Name;
 
     public static string Title(GameWorld w, Animal a, double now) => Kind(w, a, now) + (a.Name is null ? "" : " " + a.Name);
 
@@ -40,6 +40,8 @@ public static class LivestockText
         text.AppendLine($"Вік: {Age(w, a, now)} · {Doing(w, a)}");
         if (w.Livestock.Drover?.Offers.FirstOrDefault(o => o.Animal.Id == a.Id) is { } offer)
             text.AppendLine($"Продається: {Price(w, offer)}. Купити можна в панелі «Торгівля».");
+        if (OxText.Of(w, a) is { } ox) text.AppendLine(ox);
+        if (OxText.Owners(w, a) is { } owners) text.AppendLine(owners);
         if (a.Due is { } due) text.AppendLine($"Чекає приплід: ≈{Math.Max(1, Math.Ceiling(due - now)):0} дн.");
         else if (!HerdRules.IsAdult(w, a, now)) text.AppendLine($"Виросте за {Math.Ceiling(HerdRules.Def(w, a).AdultDays - HerdRules.AgeOf(a, now)):0} дн.");
         if (HerdGoods.InMilk(w, a, now)) text.AppendLine($"Дійна: молоко ще ≈{Math.Ceiling(a.MilkUntil - now):0} дн., у вимені {a.Milk:0.#}");
@@ -79,10 +81,10 @@ public static class LivestockText
             text.AppendLine($"{kind.Name}: " + string.Join(", ", new[]
             {
                 (own.Count(a => HerdRules.IsAdult(w, a, now) && a.Sex == Sex.Female), kind.Name.ToLowerInvariant()),
-                (own.Count(a => HerdRules.IsAdult(w, a, now) && a.Sex == Sex.Male), kind.Male.ToLowerInvariant()),
+                (own.Count(a => OxRules.IsSire(w, a, now)), kind.Male.ToLowerInvariant()),
                 (own.Count(a => !HerdRules.IsAdult(w, a, now)), kind.Young.ToLowerInvariant()),
             }.Where(x => x.Item1 > 0).Select(x => $"{x.Item2} × {x.Item1}")));
-            if (own.All(a => a.Sex == Sex.Female)) text.AppendLine($"  Приплоду не буде: немає самця ({kind.Male.ToLowerInvariant()}).");
+            if (own.Any(a => a.Sex == Sex.Female) && own.All(a => a.Sex == Sex.Female || a.Ox)) text.AppendLine($"  Приплоду не буде: немає самця ({kind.Male.ToLowerInvariant()}).");
             if (own.Count(a => a.Due is not null) is > 0 and var due) text.AppendLine($"  Чекають приплід: {due}");
             if (own.Any(a => a.Name is not null)) text.AppendLine("  Клички: " + string.Join(", ", own.Where(a => a.Name is not null).Select(a => a.Name)));
         }
@@ -94,6 +96,7 @@ public static class LivestockText
                 text.AppendLine($"Зайвих голів: {spare.Count} ({(HerdGoods.IsSlaughterTime(w) ? "ріжуть зараз" : "заріжуть восени")}), це м'ясо {spare.Sum(a => HerdGoods.Yield(w, a, now).Meat)} і шкури {spare.Sum(a => HerdGoods.Yield(w, a, now).Hides)}");
             text.AppendLine($"Сіно в яслах: {w.GetState(pen.Id)?.Input?.Amount(hay) ?? 0}; узимку з'їдають {HayRules.PerDay(w, pen.Id, now):0} на день");
         }
+        text.AppendLine(OxText.Pen(w, pen.Id, def));
         text.AppendLine(w.BarnOf(pen.Id) > 0 ? "Є хлів: узимку тут тепло." : "Хліва немає: узимку худоба мерзне й більше їсть. Покращте загін.");
         text.Append(Around(w, pen.Position, def.Radius));
         return text.ToString();

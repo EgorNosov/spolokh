@@ -83,6 +83,7 @@ public static class BuildingText
                     : [InfoBar.Level("Сила ґрунту", field.Soil)]);
             if (w.WorkersOf(id) > 0) Section("work", "Робота", t => Work(t, w, b, def, state));
             if (def.Herding is { } herding) Section("herd", "Стадо", t => t.AppendLine(LivestockText.Herd(w, b, herding, w.Livestock.Day)));
+            if (def.Carting) Section("cart", "Віз", t => t.AppendLine(OxText.Shed(w)));
             if (def.Graves > 0) Section("graves", "Могили", t => Graves(t, w, def, state));
             Section("defence", "Оборона", t => Defence(t, w, def, id, state));
             if (w.BedsOf(id) > 0)
@@ -217,7 +218,8 @@ public static class BuildingText
         text.AppendLine($"Стан: {Units.Describe(field.Stage)}" + (field.Growing is { } g && g != field.Crop ? $" ({defs.Crop(g).Name})" : ""));
         text.AppendLine($"Родючість ґрунту: {field.Fertility * 100:0}%");
         if (field.Soil < defs.Soil.TiredBelow)
-            text.AppendLine("Земля виснажена. Дайте полю відпочити або змініть культуру.");
+            text.AppendLine("Земля виснажена. Дайте полю відпочити, змініть культуру або привезіть гною.");
+        if (OxText.Field(w, field) is { } dung) text.AppendLine(dung);
         if (field.Resting) text.AppendLine(field.Stage == FieldStage.Fallow ? "Під паром: відпочиває, не сіється." : "Після жнив піде під пар.");
         else if (field.Stage == FieldStage.Fallow && SoilRules.SeedFor(defs, defs.Crop(field.Crop), field.AreaM2) is > 0 and var seed)
         {
@@ -225,6 +227,7 @@ public static class BuildingText
             text.AppendLine($"Насіння треба: {seed} (на складах {defs.Resource(goods).Name.ToLowerInvariant()} {w.StockTotal(goods)})");
         }
         if (field.Stage == FieldStage.Growing && field.Sown < 1) text.AppendLine($"Насіння бракувало: урожай {field.Sown * 100:0}% від повного");
+        if (field.Stage == FieldStage.Growing && field.Sown > 1) text.AppendLine($"Зоране волами: урожай на {(field.Sown - 1) * 100:0}% більший");
         if (field.Stage == FieldStage.Growing)
         {
             var crop = defs.Crop(field.Growing!);

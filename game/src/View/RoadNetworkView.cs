@@ -13,7 +13,7 @@ namespace Settlement.Game.View;
 
 /// <summary>
 /// All roads as one mesh in the ground layer, built from <see cref="RoadNetworkShape"/>: joined
-/// ends, rounded turns, junction squares, cobbles near buildings fading to dirt tracks outside.
+/// ends, rounded turns, junction squares, cobbles on cobbled roads and stray stones on dirt ones near houses.
 /// Rebuilt when roads or buildings change.
 /// </summary>
 public partial class RoadNetworkView : Node2D
@@ -49,7 +49,7 @@ public partial class RoadNetworkView : Node2D
             .Where(b => visuals.Building(b.DefId).HasMass)
             .Select(b => b.Footprint)
             .ToList();
-        _paving = RoadPaving.NearFootprints(footprints, look);
+        _paving = RoadPaving.Of(world.Roads.Where(r => world.Defs.Road(r.DefId).Paved).Select(r => r.Footprint).ToList(), footprints, look);
         Shape = RoadNetworkShape.Build(segments, look, _paving);
         _mesh.Mesh = BuildMesh(Shape, look);
         Builds++;

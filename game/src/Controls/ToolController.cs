@@ -445,7 +445,16 @@ public partial class ToolController : Node2D
         if (_grove.Visible) _grove.SetCells(map.Deposits.Grove.Select(i => map.CellCenter(i % map.Width, i / map.Width)));
     }
 
-    private string RoadDefId => _sim.World.Defs.Roads[0].Id;
+    private string? _roadDef;
+
+    /// <summary>The kind of road the tool lays.</summary>
+    public string RoadDefId => _roadDef ?? _sim.World.Defs.Roads[0].Id;
+
+    public void BeginRoad(string id)
+    {
+        _roadDef = id;
+        SetMode(ToolMode.Road);
+    }
 
     private void RebuildGhosts()
     {

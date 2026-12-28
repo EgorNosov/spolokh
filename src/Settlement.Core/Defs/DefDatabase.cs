@@ -455,6 +455,8 @@ public sealed partial class DefDatabase
             if (r.MinLength <= 0 || r.MaxLength < r.MinLength) errors.Add($"road '{r.Id}': need 0 < minLength <= maxLength");
             if (!colour.IsMatch(r.Color)) errors.Add($"road '{r.Id}': colour '{r.Color}' is not #RRGGBB");
             if (r.SpeedMultiplier <= 0) errors.Add($"road '{r.Id}': speedMultiplier must be positive");
+            foreach (var (res, n) in r.Cost)
+                if (n <= 0 || s.Resources.All(x => x.Id != res)) errors.Add($"road '{r.Id}': cost needs known goods and positive amounts, not '{res}'");
         }
         if (s.Roads.Count == 0) errors.Add("road: at least one road type is required");
 

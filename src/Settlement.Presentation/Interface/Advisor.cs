@@ -80,9 +80,25 @@ public static class Advisor
         if (w.Livestock.Drover is { Phase: Settlement.Simulation.Livestock.DroverPhase.Staying } && food.Missing <= 0 && Count("pen") == 0)
             yield return new("pen", "Прийшов мандрівний пастух, а тримати худобу ніде. Поставте загін.", "Він приходить раз на рік і стоїть три дні.", "pen");
 
+        if (Oxen(w) is { } oxen) yield return oxen;
+
         if (food.Missing <= 0 && FamilyRules.FreeBeds(w) <= 0 && w.Day > 3)
             yield return new("grow", "Їжі досить, а вільних ліжок немає. Поставте ще хату.", "Новачки приходять, лише коли є де спати.", "house");
         if (people >= 12 && Count("tavern") == 0) yield return new("tavern", "Людям ніде відпочити. Поставте таверну.", "Веселі люди працюють швидше.", "tavern");
+    }
+
+    /// <summary>Bulls that stand idle where fields are ploughed by hand, a pair without a cart, a cart in the mud.</summary>
+    private static Advice? Oxen(GameWorld w)
+    {
+        if (!w.Buildings.Any(b => b.DefId == "farm" && w.IsComplete(b.Id))) return null;
+        var pairs = OxRules.Pairs(w).Any();
+        if (!pairs && w.Livestock.Animals.Values.Count(a => a.Ox) < 2 && w.Buildings.Where(b => w.Defs.Building(b.DefId).Herding is not null)
+            .Any(b => HerdRules.HerdOf(w, b.Id).Count(a => a.Ox || OxRules.CanTrain(w, a, w.Livestock.Day)) >= 2))
+            return new("oxen", "У загоні є з кого зробити пару волів. Відкрийте загін і натисніть «Привчити вола».", "Волами орють швидше, і врожай більший.");
+        if (!pairs) return null;
+        if (w.Buildings.All(b => !w.Defs.Building(b.DefId).Carting)) return new("cart", "Воли стоять без діла між сівбою. Поставте возівню.", "Віз бере стільки, скільки четверо людей.", "cart_shed");
+        return w.Climate.Wet > 0.6 && w.Livestock.Teams.Values.Any(t => t.Cart && OxRules.Mud(w, t.Rig) > 0.5) && w.Roads.All(r => !w.Defs.Road(r.DefId).Paved)
+            ? new("cobbles", "Віз грузне в багні. Прокладіть бруківку там, де він їздить найчастіше.", "Бруківка не розкисає, але бере камінь.") : null;
     }
 
     /// <summary>People starve beside the grain the miller keeps for sowing: only the player may let them have it. And once all are fed, it is to be kept again.</summary>

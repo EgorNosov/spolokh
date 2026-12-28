@@ -285,7 +285,7 @@ public class LivestockTests
         // The fixture has a hand-made map, so the state is compared through the snapshot's own model.
         var file = SaveFile.ReadModel(SaveFile.Write(f.Sim)).World.Livestock;
         Assert.Equal(5, file.Animals.Count);
-        Assert.Equal(7, file.Drover!.Offers.Count);
+        Assert.Equal(D.Livestock.Drover.Offers.Count, file.Drover!.Offers.Count);
 
         var sim = new GameSimulation(D, 777, creative: true);
         sim.Enqueue(new CallDroverCommand());

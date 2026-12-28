@@ -36,6 +36,17 @@ public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 posit
     public double Milk { get; set; }
     /// <summary>How far its wool has grown, 0..1.</summary>
     public double Fleece { get; set; }
+    // ----- The yoke (Х4) -----
+    /// <summary>Broken to the yoke, or being so; it breeds no more.</summary>
+    public bool Ox { get; set; }
+    /// <summary>How far it has learnt, 0..1, and the day of the last lesson.</summary>
+    public double Trained { get; set; }
+    public long LessonDay { get; set; } = -1;
+    /// <summary>The ox it works with, and how used they are to each other, 0..1.</summary>
+    public int? Mate { get; set; }
+    public double Bond { get; set; }
+    /// <summary>Settler id of the bride it was given to.</summary>
+    public int? Owner { get; set; }
 
     public AnimalActivity Activity { get; set; }
     /// <summary>Seconds it goes on standing or grazing here.</summary>
@@ -57,6 +68,24 @@ public sealed class HayCock(int id, Vec2 place, int amount)
     public double Dry { get; set; }
     /// <summary>What of a unit has rotted.</summary>
     public double Rotten { get; set; }
+}
+
+/// <summary>A pair of oxen in the yoke, by its driver (Х4). It is let go when the driver has had no work for it for a while.</summary>
+public sealed class OxTeam(int left, int right)
+{
+    public int Left { get; } = left;
+    public int Right { get; } = right;
+    /// <summary>They draw a cart; otherwise a plough.</summary>
+    public bool Cart { get; set; }
+    /// <summary>Between the two, and where the cart or the plough is.</summary>
+    public Vec2 Oxen { get; set; }
+    public Vec2 PreviousOxen { get; set; }
+    public Vec2 Rig { get; set; }
+    public Vec2 PreviousRig { get; set; }
+    /// <summary>Dung on the cart.</summary>
+    public int Dung { get; set; }
+    /// <summary>Seconds without work.</summary>
+    public double Idle { get; set; }
 }
 
 public enum DroverPhase { Arriving, Staying, Leaving }
@@ -95,6 +124,8 @@ public sealed class LivestockState
 
     public SortedDictionary<int, HayCock> Cocks { get; } = [];
     internal int NextCock { get; set; } = 1;
+    /// <summary>Oxen at work, by the settler id of the driver.</summary>
+    public SortedDictionary<int, OxTeam> Teams { get; } = [];
     /// <summary>Hay the rain has spoilt in the cocks since the last morning.</summary>
     internal int HayRotted { get; set; }
     /// <summary>The day the village last made hay together.</summary>
@@ -129,6 +160,10 @@ public sealed record AnimalLost(Animal Animal, string Cause) : IDomainEvent
 {
     public const string Hunger = "hunger", Cold = "cold", Age = "age", Strayed = "strayed";
 }
+/// <summary>An ox has learnt all there is to learn.</summary>
+public sealed record OxTrained(int Id) : IDomainEvent;
+/// <summary>The village gave a calf to a newly wed couple.</summary>
+public sealed record CalfGiven(int Animal, int Bride) : IDomainEvent;
 public sealed record AnimalSlaughtered(Animal Animal, int Meat, int Hides) : IDomainEvent;
 /// <summary>The herd goes out for the first time this spring, and the village makes a feast of it.</summary>
 public sealed record SpringOuting(BuildingId Pen, Vec2 Place) : IDomainEvent;

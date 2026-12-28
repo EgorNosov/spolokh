@@ -520,6 +520,12 @@ Persistence: Snapshot, SaveFile, SaveStore
 * **Теплий одяг** — `ResourceDef.Slows`: частка, до якої річ сповільнює потреби, поки її носять (`Settler.Wears`, `GameWorld.NeedFactor`).
 * **Косовиця** (С5, Х3): косар лишає `HayCock` у `LivestockState.Cocks`, `LivestockSystem` сушить або псує їх, сухі возять ті самі косарі. День толоки — `TolokaDay`, правила `TolokaRules`; того вечора `EveningRules` починає вечір раніше.
   Сіно в борг — `Faction.Hay`, правила `HayLoanRules`, строки веде `DealSystem`. Збереження — формат 37.
+* **Поле й віз** (С5, Х4): правила — `OxRules` (хто вже віл, пари, вільна пара, темп оранки, багно, борозна, гній, теля в посаг). Гній — не ресурс,
+  а число `BuildingState.Dung` у загоні: на складі його немає. Упряж — `OxTeam` у `LivestockState.Teams` за id погонича; живе, поки в його плані
+  є кроки з `TaskStep.Team`, інакше `LivestockSystem` її розпрягає. Кроки `Yoke`, `Harness`, `TakeDung`, `SpreadDung`, `TrainOx` і план візника —
+  `SettlerSystem.Oxen`. Віз нічого не зберігає сам: вантаж лежить у погонича (`CargoAmount`), лише гній — в упряжі. Багно діє тільки на віз
+  (`OxRules.Speed`), карта прохідності про нього не знає. Дорога має ціну (`RoadDef.Cost`) й ознаку `Paved`; у клітинці діє найшвидша. Вигляд —
+  `TeamView` і `RoadPaving.Of`. Збереження — формат 38.
 * **Вдача нових фракцій** (Ф5) — прапорці в даних: `merciful` (лікар, біженці), `horde` (щорічний відкуп), `brigands`
   (крадіжки; подія з `"brigands": true` у `threats.json` належить їм), `trades: false`. Щоденне — `DealSystem` з окремим потоком RNG,
   загін орди — `Journey` виду `Band` (набіг без війни). Рівень, до якого тяжіє ставлення, — `DiplomacyRules.Temper` (вдача + родич).
