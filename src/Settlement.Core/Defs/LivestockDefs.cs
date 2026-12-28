@@ -65,6 +65,10 @@ public sealed record DrivingSettings
 {
     /// <summary>Heads one band takes at most.</summary>
     public int Most { get; init; }
+    /// <summary>One or two heads are not worth the trouble.</summary>
+    public int Least { get; init; }
+    /// <summary>An animal is worth it when it is nearer than such a share of the way to the goods.</summary>
+    public double Nearer { get; init; } = 1;
     /// <summary>Pace of a robber with an animal, a share of the usual.</summary>
     public double Speed { get; init; } = 1;
 }
@@ -220,6 +224,8 @@ public sealed record GrassSettings
     public double Roots { get; init; }
     public double Least { get; init; }
     public double Leave { get; init; }
+    /// <summary>How much less grass at the edge of the herder's reach is worth than grass by the pen.</summary>
+    public double Way { get; init; }
 }
 
 public sealed record HaySettings
@@ -237,6 +243,10 @@ public sealed record HaySettings
     public double DryDays { get; init; } = 1;
     public double Rot { get; init; }
     public double GatherTime { get; init; }
+    /// <summary>A load is made up of cocks no farther from each other than this.</summary>
+    public double GatherNear { get; init; }
+    /// <summary>A herd hungrier than this on the average gets hay in any season.</summary>
+    public double Hungry { get; init; }
     /// <summary>Mown against the reckoned need of the winter.</summary>
     public double Reserve { get; init; } = 1;
 }

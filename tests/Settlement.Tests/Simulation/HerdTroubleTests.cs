@@ -142,16 +142,38 @@ public class HerdTroubleTests
     }
 
     [Fact]
+    public void NobodyDrivesAnAnimalOutOfAShutBarn()
+    {
+        var (f, pen) = Farm();
+        var w = f.World;
+        w.GetState(pen)!.Level = 2;
+        var cow = Add(f, "cow", pen);
+        var raid = Band(f, "bandit", 1, new Vec2(96, 60));
+        f.Run(0.1);
+        var robber = w.Enemies.Single();
+        var barn = w.BarnOf(pen);
+        var home = w.GetBuilding(pen)!;
+        cow.Position = home.Position;
+        Assert.Null(HerdThreats.Booty(w, robber, D.Enemy("bandit"), raid)); // one cow is not worth the trouble
+        for (var i = 1; i < L.Driving.Least; i++) Add(f, "cow", pen).Position = home.Position - new Vec2(0, home.Footprint.Depth / 2 - barn / 2);
+        Assert.Same(cow, HerdThreats.Booty(w, robber, D.Enemy("bandit"), raid));
+        cow.Position = home.Position - new Vec2(0, home.Footprint.Depth / 2 - barn / 2);
+        Assert.True(HerdRules.IsUnderRoof(w, cow));
+        Assert.Null(HerdThreats.Booty(w, robber, D.Enemy("bandit"), raid));
+    }
+
+    [Fact]
     public void AnAnimalComesHomeWhenItsRobberIsKilled()
     {
         var (f, pen) = Farm();
         var w = f.World;
-        var cow = Add(f, "cow", pen);
+        for (var i = 0; i < L.Driving.Least; i++) Add(f, "cow", pen);
         Band(f, "bandit", 1, new Vec2(96, 60));
-        f.RunUntil(() => cow.DrivenBy is not null && cow.Position.DistanceTo(PenPos) > 20, Day);
+        f.RunUntil(() => w.Livestock.Animals.Values.Any(a => a.DrivenBy is not null && a.Position.DistanceTo(PenPos) > 20), Day);
+        var cow = w.Livestock.Animals.Values.First(a => a.DrivenBy is not null);
         w.RemoveEnemy(cow.DrivenBy!.Value);
         f.RunUntil(() => cow.DrivenBy is null && w.GetBuilding(pen)!.Footprint.Contains(cow.Position), 90);
-        Assert.Single(w.Livestock.Animals);
+        Assert.Equal(L.Driving.Least, w.Livestock.Animals.Count);
     }
 
     [Fact]
@@ -161,6 +183,7 @@ public class HerdTroubleTests
         var w = f.World;
         var sheep = Add(f, "sheep", pen, at: PenPos);
         f.RunUntil(() => HerdRules.IsUnderRoof(w, sheep), Day * 1.2);
+        for (var i = 1; i < L.Driving.Least; i++) Add(f, "sheep", pen, at: sheep.Position + new Vec2(-1, 0));
         var raid = Band(f, "thief", 1, new Vec2(100, 60));
         var thief = w.Enemies.First();
         Assert.Null(HerdThreats.Booty(w, thief, D.Enemy("thief"), raid));

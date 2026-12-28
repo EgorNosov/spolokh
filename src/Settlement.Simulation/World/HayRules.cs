@@ -18,6 +18,9 @@ public static class HayRules
     /// <summary>No grass grows, or it lies under the snow.</summary>
     public static bool IsFeedingTime(GameWorld w) => w.Season.Growth <= 0 || HerdRules.IsSnowedIn(w);
 
+    /// <summary>The herd did not get enough on the meadows: they are far, the day was wet, or robbers were about.</summary>
+    public static bool IsHungry(GameWorld w, BuildingId pen) => HerdRules.HerdOf(w, pen).Select(a => a.Satiety).DefaultIfEmpty(1).Average() < w.Defs.Livestock.Hay.Hungry;
+
     /// <summary>In winter without a barn animals eat more.</summary>
     public static double ColdFactor(GameWorld w, BuildingId? pen) => pen is { } p && w.BarnOf(p) > 0 ? 1 : w.Defs.Livestock.Cold.Eats;
 

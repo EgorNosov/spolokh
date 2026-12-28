@@ -69,7 +69,7 @@ public sealed partial class LivestockSystem : ISimulationSystem
         {
             if (w.FindBuildingAt(cock.Place) is not null) { w.Livestock.Cocks.Remove(cock.Id); continue; } // built over
             if (!wet) { cock.Dry = Math.Min(1, cock.Dry + days / rules.DryDays); continue; }
-            cock.Dry = Math.Min(cock.Dry, 0.7); // has to dry out again
+            if (cock.Dry < 1) cock.Dry = Math.Min(cock.Dry, 0.7); // not made up yet: has to dry out again
             cock.Rotten += cock.Amount * rules.Rot * days;
             var lost = Math.Min(cock.Amount, (int)cock.Rotten);
             (cock.Rotten, cock.Amount, w.Livestock.HayRotted) = (cock.Rotten - lost, cock.Amount - lost, w.Livestock.HayRotted + lost);

@@ -26,9 +26,9 @@ public sealed partial class SettlerSystem
         var atHome = HerdRules.Out(w, pen.Id, seconds) is null;
         var busy = YardIsBusy(w, s, pen.Id);
         if (atHome && !busy && PlanYard(c, s, pen, state)) return;
-        // What lies ready is carried off before the herd sets out, a full load goes to the stores at any time (the herd stays out alone for a while), the rest when there is nothing else to do.
+        // The herd waits for nothing but the bucket: the morning is for grazing. A full load goes to the stores at any time (the herd stays out alone for a while), the rest when there is nothing else to do.
         var minded = state.Workers.Any(id => id != s.Id && w.GetSettler(id)?.CurrentStep is { Kind: StepKind.Herd });
-        if (state.Output is { } larder && (minded || atHome || !HerdRules.MayGraze(w, seconds) || larder.Contents.Any(kv => larder.Available(kv.Key) >= w.CarryCapacityOf(pen.Id)))
+        if (state.Output is { } larder && (minded || !HerdRules.MayGraze(w, seconds) || larder.Contents.Any(kv => larder.Available(kv.Key) >= w.CarryCapacityOf(pen.Id)))
             && ReachableAccess(w, s, pen.Id) is { } yard && PlanCarryOut(c, s, pen, state, yard)) { state.Status = WorkStatus.Ok; return; }
         if (minded || atHome && busy) { state.Status = WorkStatus.Ok; Wait(c, s, SettlerActivity.Waiting); return; }
         var trough = state.Input?.Amount(HayRules.Resource(w)) ?? 0;
@@ -57,13 +57,13 @@ public sealed partial class SettlerSystem
     }
 
     /// <summary>
-    /// Fills the trough from the nearest hay barn: a day's hay in winter, and whenever the meadows are bare.
+    /// Fills the trough from the nearest hay barn: a day's hay in winter, and whenever the meadows are bare or the herd comes home hungry.
     /// </summary>
     private static bool PlanFodder(SimContext c, Settler s, Building pen, BuildingState state)
     {
         var w = c.World;
         var hay = HayRules.Resource(w);
-        if (state.Input is not { } trough || !HayRules.IsFeedingTime(w) && state.Status is not (WorkStatus.NoGrass or WorkStatus.NoHay)) return false;
+        if (state.Input is not { } trough || !HayRules.IsFeedingTime(w) && state.Status is not (WorkStatus.NoGrass or WorkStatus.NoHay) && !HayRules.IsHungry(w, pen.Id)) return false;
         var day = Math.Min(trough.Capacity, HayRules.PerDay(w, pen.Id, w.Day));
         var have = trough.Amount(hay) + Incoming(w, pen.Id, hay);
         var amount = Math.Min(w.CarryCapacityOf(pen.Id), trough.FreeSpace);
@@ -99,14 +99,28 @@ public sealed partial class SettlerSystem
     {
         var w = c.World;
         var rules = w.Defs.Livestock.Hay;
-        if (HayRules.Ready(w, barn.Position, harvest.Radius, s.Position) is { } cock)
+        // Nobody loads in the rain, but wet ground hinders only the scythe.
+        if (!HayRules.IsRaining(w) && HayRules.Ready(w, barn.Position, harvest.Radius, s.Position) is { } cock)
         {
-            if (!w.StoragesFor(harvest.Resource, barn.Position).Any(x => x.Storage.FreeSpace >= cock.Amount)) return WorkStatus.StorageFull;
-            var (cx, cy) = w.Map.CellOf(cock.Place);
-            w.Map.Deposits.Reserve(cx, cy);
-            s.Reservations.Add(new Reservation(ReservationKind.Deposit) { CellX = cx, CellY = cy });
-            s.Plan.Add(Move(cock.Place, SettlerActivity.GoingToWork));
-            s.Plan.Add(new TaskStep(StepKind.GatherHay) { Building = barn.Id, CellX = cx, CellY = cy, Resource = harvest.Resource, Amount = cock.Id, Duration = rules.GatherTime, Activity = SettlerActivity.GatheringHay });
+            var space = w.StoragesFor(harvest.Resource, barn.Position).Select(x => x.Storage.FreeSpace).DefaultIfEmpty(0).Max();
+            if (space < cock.Amount) return WorkStatus.StorageFull;
+            // Rain has eaten into the cocks: a load is made up of several that lie near each other.
+            var most = Math.Min(space, w.CarryCapacityOf(barn.Id));
+            var load = new List<HayCock>();
+            for (var next = cock; next is not null && (load.Count == 0 || load.Sum(x => x.Amount) + next.Amount <= most);)
+            {
+                load.Add(next);
+                var last = next.Place;
+                next = HayRules.Ready(w, barn.Position, harvest.Radius, last, load) is { } near && near.Place.DistanceTo(last) <= rules.GatherNear ? near : null;
+            }
+            foreach (var x in load)
+            {
+                var (cx, cy) = w.Map.CellOf(x.Place);
+                w.Map.Deposits.Reserve(cx, cy);
+                s.Reservations.Add(new Reservation(ReservationKind.Deposit) { CellX = cx, CellY = cy });
+                s.Plan.Add(Move(x.Place, SettlerActivity.GoingToWork));
+                s.Plan.Add(new TaskStep(StepKind.GatherHay) { Building = barn.Id, CellX = cx, CellY = cy, Resource = harvest.Resource, Amount = x.Id, Duration = rules.GatherTime, Activity = SettlerActivity.GatheringHay });
+            }
             return null;
         }
         if (w.IsHarvestBlocked(harvest.Resource)) return WorkStatus.OutOfSeason;
@@ -114,13 +128,13 @@ public sealed partial class SettlerSystem
         var enough = w.AutoLimitOf(barn.Id, harvest.Resource) ?? w.GetState(barn.Id)?.StockLimit;
         if (enough is { } limit && w.StockTotal(harvest.Resource) + HayRules.Drying(w) >= limit) return WorkStatus.Ok;
         if (w.Climate.Wet > rules.MaxWet || HayRules.IsRaining(w)) return WorkStatus.TooWet;
-        var load = Math.Min(harvest.AmountPerTrip, w.CarryCapacityOf(barn.Id));
-        if (w.StoragesFor(harvest.Resource, barn.Position).Sum(x => x.Storage.FreeSpace) < HayRules.Drying(w) + load) return WorkStatus.StorageFull;
-        if (HayRules.Meadow(w, barn.Position, s.Position, harvest.Radius, load) is not { } cell) return WorkStatus.NoGrass;
+        var swath = Math.Min(harvest.AmountPerTrip, w.CarryCapacityOf(barn.Id));
+        if (w.StoragesFor(harvest.Resource, barn.Position).Sum(x => x.Storage.FreeSpace) < HayRules.Drying(w) + swath) return WorkStatus.StorageFull;
+        if (HayRules.Meadow(w, barn.Position, s.Position, harvest.Radius, swath) is not { } cell) return WorkStatus.NoGrass;
         w.Map.Deposits.Reserve(cell.X, cell.Y);
         s.Reservations.Add(new Reservation(ReservationKind.Deposit) { CellX = cell.X, CellY = cell.Y });
         s.Plan.Add(Move(w.Map.CellCenter(cell.X, cell.Y), SettlerActivity.GoingToWork));
-        s.Plan.Add(new TaskStep(StepKind.Mow) { Building = barn.Id, CellX = cell.X, CellY = cell.Y, Resource = harvest.Resource, Amount = load, Duration = harvest.WorkTime, Activity = SettlerActivity.Mowing });
+        s.Plan.Add(new TaskStep(StepKind.Mow) { Building = barn.Id, CellX = cell.X, CellY = cell.Y, Resource = harvest.Resource, Amount = swath, Duration = harvest.WorkTime, Activity = SettlerActivity.Mowing });
         return null;
     }
 

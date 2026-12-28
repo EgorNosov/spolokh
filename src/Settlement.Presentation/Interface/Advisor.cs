@@ -27,6 +27,17 @@ public static class Advisor
         return null;
     }
 
+    /// <summary>The only mill or bakery burnt down or fell in a storm, and its site waits behind mended roofs while the bread runs out.</summary>
+    private static Advice? Last(GameWorld w)
+    {
+        var need = w.Defs.NeedSettings.FoodNeed;
+        if (w.StockTotal("grain") + w.StockTotal("flour") == 0 || w.StockValueFor(need) / Math.Max(1, w.SettlerCount * w.Defs.NeedPerDay(need)) >= FedDays) return null;
+        foreach (var id in new[] { "mill", "bakery" })
+            if (w.Buildings.Where(b => b.DefId == id).ToList() is { Count: > 0 } all && all.All(b => !w.IsComplete(b.Id) && w.GetState(b.Id)!.Priority < BuildingState.MaxPriority) && w.ConstructionSites().Count() > all.Count)
+                return new("chain", $"{w.Defs.Building(id).Name} ще не добудовано, а їжі обмаль. Підніміть цій будові пріоритет.", "Інакше люди спершу закінчать інші будови й ремонти, а зерно лежатиме.", null);
+        return null;
+    }
+
     private static IEnumerable<Advice> All(GameWorld w)
     {
         var defs = w.Defs;
@@ -45,6 +56,8 @@ public static class Advisor
             yield return new("food-first", "Село нічого не їсть, крім запасу. Поставте збирача біля ягід.", "Стартової їжі вистачить лише на кілька днів.", "gatherer");
 
         if (Stone(w) is { } stone) yield return stone;
+
+        if (Last(w) is { } last) yield return last;
 
         var food = FoodOutlookRules.Of(w);
         if (food.Missing > 0)
@@ -79,6 +92,11 @@ public static class Advisor
             yield return new("smokehouse", "Є сіль, а м'ясо й риба псуються. Поставте коптильню.", "Копченина долежить до весни.", "smokehouse");
         if (w.Livestock.Drover is { Phase: Settlement.Simulation.Livestock.DroverPhase.Staying } && food.Missing <= 0 && Count("pen") == 0)
             yield return new("pen", "Прийшов мандрівний пастух, а тримати худобу ніде. Поставте загін.", "Він приходить раз на рік і стоїть три дні.", "pen");
+
+        // He stays but three days: the pen should stand by then.
+        if (w.Livestock.Drover is null && food.Missing <= 0 && Count("pen") == 0 && w.SettlerCount >= 10
+            && w.Defs.Livestock.Drover.Days is [var first, ..] && first - w.Day % w.Defs.Calendar.DaysPerYear is > 0 and <= 5 and var days)
+            yield return new("pen-early", $"Днів за {days} може прийти мандрівний пастух із худобою. Поставте загін біля луки.", "Корова коштує монет або зерна. Годують стадо лука влітку й сіно взимку.", "pen");
 
         foreach (var b in w.Buildings.Where(b => w.Defs.Building(b.DefId).Herding is not null))
             if (MurrainRules.SickIn(w, b.Id) > 0 && !w.GetState(b.Id)!.CullSick)

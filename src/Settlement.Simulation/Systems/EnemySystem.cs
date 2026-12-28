@@ -182,7 +182,7 @@ public sealed class EnemySystem : ISimulationSystem
             _ => null,
         };
         // Cattle on the way are as good as a full sack.
-        if (def.Drives.Count > 0 && HerdThreats.Booty(w, e, def, raid) is { } beast && (goal is null || beast.Position.DistanceTo(e.Position) < goal.Position.DistanceTo(e.Position)))
+        if (def.Drives.Count > 0 && HerdThreats.Booty(w, e, def, raid) is { } beast && (goal is null || beast.Position.DistanceTo(e.Position) < w.Defs.Livestock.Driving.Nearer * goal.Position.DistanceTo(e.Position)))
         {
             e.TargetAnimal = beast.Id;
             if (beast.Position.DistanceTo(e.Position) > def.Range + 0.5) { e.Stealing = 0; MoveTo(c, e, def, beast.Position); return; }

@@ -35,13 +35,14 @@ public static class HerdThreats
             .OrderBy(a => a.Position.DistanceTo(e.Position)).ThenBy(a => a.Id).FirstOrDefault(a => Guards(w, a, now) < Beasts(w).Safe);
     }
 
-    /// <summary>The nearest animal a robber would drive away; a thief does not break into a barn, and a band takes only so many.</summary>
+    /// <summary>The nearest animal a robber would drive away; nobody breaks into a shut barn, and a band takes only so many.</summary>
     public static Animal? Booty(GameWorld w, Enemy e, EnemyDef def, Raid raid)
     {
         if (def.Drives.Count == 0 || w.Livestock.Animals.Count == 0) return null;
+        if (raid.Driven.Count == 0 && w.Livestock.Animals.Values.Count(a => def.Drives.Contains(a.Kind)) < w.Defs.Livestock.Driving.Least) return null;
         if (raid.Driven.Values.Sum() + raid.Members.Count(id => w.GetEnemy(id) is { Driving: not null }) >= w.Defs.Livestock.Driving.Most) return null;
         var region = w.EnemyNav.RegionOf(e.Position);
-        return w.Livestock.Animals.Values.Where(a => def.Drives.Contains(a.Kind) && IsReachable(w, a, region) && !(def.Behavior == EnemyBehavior.Thief && HerdRules.IsUnderRoof(w, a))
+        return w.Livestock.Animals.Values.Where(a => def.Drives.Contains(a.Kind) && IsReachable(w, a, region) && !HerdRules.IsUnderRoof(w, a)
                 && !raid.Members.Any(id => id != e.Id && w.GetEnemy(id)?.TargetAnimal == a.Id))
             .OrderBy(a => a.Position.DistanceTo(e.Position)).ThenBy(a => a.Id).FirstOrDefault();
     }

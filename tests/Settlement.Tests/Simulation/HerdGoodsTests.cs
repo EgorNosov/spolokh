@@ -107,7 +107,7 @@ public class HerdGoodsTests
         Assert.InRange(f.World.Stats.TotalProduced("meat"), 70, 90);
         Assert.Equal(9, f.World.Stats.TotalProduced("hides"));
         Assert.Contains(f.World.EventLog, e => e.Text.StartsWith("Зарізано"));
-        f.RunUntil(() => f.Stock("meat") > 0 && f.Stock("hides") > 0, Day, fail: false);
+        f.RunUntil(() => f.Stock("meat") > 0 && f.Stock("hides") > 0, Day * 3, fail: false); // the meat first, and by day he is out with the herd
         Assert.True(f.Stock("meat") > 0 && f.Stock("hides") > 0, string.Join(",", f.World.GetState(pen)!.Output!.Contents) + " / " + f.Stock("meat") + " " + f.Stock("hides") + " " + f.World.Settlers.First().Activity);
     }
 

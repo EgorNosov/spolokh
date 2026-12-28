@@ -9,7 +9,8 @@ using Settlement.Simulation.World;
 
 // Balance check: plays many games by script and prints how the settlements fare.
 //   dotnet run -c Release --project tools/Settlement.Balance -- [--styles=careful,slow] [--seeds=1-40]
-//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--csv=<file>] [--battles] [--defs=<folder>]
+//     (herder, cowherd, yarder keep animals: --days=192 shows four years of it)
+//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--csv=<file>] [--battles] [--losses] [--defs=<folder>]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 var options = args.Select(a => a.TrimStart('-').Split('=', 2)).ToDictionary(a => a[0], a => a.Length > 1 ? a[1] : "true");
 string Option(string name, string otherwise) => options.GetValueOrDefault(name, otherwise);
@@ -44,7 +45,7 @@ var results = new ConcurrentBag<BalanceResult>();
 Parallel.ForEach(Partitioner.Create(games, EnumerablePartitionerOptions.NoBuffering), new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
     g => results.Add(BalanceRun.Play(defs, g.Seed, g.Style, days, threats: !options.ContainsKey("peaceful"), eachDay: night ? NightShifts : null, difficulty: options.GetValueOrDefault("difficulty"))));
 
-var marks = new[] { 24, 36, 48, 62, 96, 144 }.Where(d => d <= days).ToList();
+var marks = new[] { 24, 36, 48, 62, 96, 144, 192 }.Where(d => d <= days).ToList();
 Console.WriteLine($"{"style",-9} {"n",3}  {"gone",4} {"<8",3} {">=8",4} {">=20",4}  {"most",4} {"deaths",6} {"starved",7} {"hungry d.",9} {"after 3 d.",10} {"food work",9}  median people on day {string.Join("/", marks)}  births  children  died old  journeymen/masters/families on day {string.Join("/", marks.Where(d => d >= 48))}");
 foreach (var style in styles)
 {
@@ -64,6 +65,17 @@ foreach (var style in styles.Where(s => s.UnderArms > 0))
         + $"factions ended {war.Average(x => x.Fallen):0.0} (first on day {Median(war.Where(x => x.FirstFall >= 0).Select(x => (double)x.FirstFall)):0}); "
         + $"loot {war.Average(x => x.Loot):0} coins: {war.Average(x => x.LootPerDayAway):0.0} per soldier-day away, {war.Average(x => x.LootPerSoldierDay):0.0} per soldier-day of service; made at home {war.Average(x => x.MadePerPersonDay):0.0} per person-day");
     if (options.ContainsKey("battles")) foreach (var x in r) Console.WriteLine($"  seed {x.Seed}: " + string.Join("\n    ", x.Battles));
+}
+
+foreach (var style in styles.Where(s => s.Herd || s.Yard))
+{
+    var r = results.Where(x => x.Style == style.Name).OrderBy(x => x.Seed).ToList();
+    var herds = r.Select(x => x.Herd).ToList();
+    string Kinds(IEnumerable<IReadOnlyDictionary<string, int>> of) { var all = of.ToList(); return string.Join(", ", all.SelectMany(x => x.Keys).Distinct().Order(StringComparer.Ordinal).Select(k => $"{k} {all.Average(x => x.GetValueOrDefault(k)):0.0}")); }
+    Console.WriteLine($"{style.Name}: animals bought {herds.Average(x => x.Bought):0.0}, born {herds.Average(x => x.Born):0.0}, slaughtered {herds.Average(x => x.Slaughtered):0.0}; lost: {Kinds(herds.Select(x => x.Lost))}; murrains {herds.Average(x => x.Murrains):0.0}; "
+        + $"pens/yards on day {string.Join("; ", marks.Select(d => herds.Where(x => x.Heads.Count >= d).Select(x => x.Heads[d - 1]).ToList()).Where(h => h.Count > 0).Select(h => $"{h.Average(x => x.Pens):0.0}/{h.Average(x => x.Yards):0.0}"))}; "
+        + $"gave: {Kinds(herds.Select(x => x.Gave))}; food {herds.Average(x => x.Food):0} person-days for {herds.Average(x => x.Work):0} days of work");
+    if (options.ContainsKey("losses")) foreach (var x in r) Console.WriteLine($"  seed {x.Seed}: " + string.Join("\n    ", x.Herd.Notes));
 }
 
 if (night) Console.WriteLine($"night shifts: {nights} workshop-nights, {fires} fires");

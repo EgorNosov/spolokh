@@ -56,7 +56,7 @@ public class LivestockTests
         Assert.True(Grass(f) < full, "they eat the grass");
         Assert.All(Herd(f), a => Assert.True(a.Satiety > 0.5, $"{a.Kind} {a.Satiety:0.00}"));
         f.RunUntil(() => f.World.Night, Day);
-        f.Run(25);
+        f.RunUntil(() => Herd(f).All(a => a.Activity == AnimalActivity.Lying), 60, fail: false); // the last ones turn round a while
         Assert.All(Herd(f), a => Assert.True(InPen(f, pen, a) && a.Activity == AnimalActivity.Lying, $"{a.Kind} {a.Activity} {a.Position}"));
     }
 

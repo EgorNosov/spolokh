@@ -121,7 +121,7 @@ public static class HerdRules
         foreach (var i in Squares(w, pen, radius))
         {
             if (ShareAt(w, i) <= Settings(w).Grass.Leave || MiddleOf(w, i) is var at && (!w.Nav.IsGround(at) || w.Nav.RegionOf(at) != region)) continue;
-            var worth = Around(w, at, Settings(w).Spread).Grass * (1 - 0.35 * at.DistanceTo(pen) / radius);
+            var worth = Around(w, at, Settings(w).Spread).Grass * (1 - Settings(w).Grass.Way * at.DistanceTo(pen) / radius);
             if (worth > most) (best, most) = (at, worth);
         }
         return best;

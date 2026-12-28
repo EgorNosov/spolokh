@@ -89,15 +89,18 @@ public class HaymakingTests
         var cock = Cock(f, 20);
         Hold(f, Day * 0.5, "summer");
         Assert.InRange(cock.Dry, 0.45, 0.55);
-        Hold(f, Day * 0.55, "summer");
+        Hold(f, Day * 0.4, "summer");
+        Hold(f, Day * 0.1, "summer", wet: 0.9);
+        Assert.InRange(cock.Dry, 0.65, 0.75); // what is not made yet has to dry out again
+        Hold(f, Day * 0.35, "summer");
         Assert.Equal(1, cock.Dry);
         Assert.Equal(20, cock.Amount);
         Hold(f, Day, "summer", wet: 0.9);
-        Assert.InRange(cock.Amount, 13, 16);
-        Assert.True(cock.Dry < 1, "it has to dry out again");
+        Assert.InRange(cock.Amount, 15, 18);
+        Assert.Equal(1, cock.Dry); // the rain runs off a cock that is made
         Hold(f, Day, "summer");
         Assert.Contains(f.World.EventLog, e => e.Text.StartsWith("Дощ зіпсував сіно"));
-        Hold(f, Day * 12, "summer", wet: 0.9);
+        Hold(f, Day * 30, "summer", wet: 0.9);
         Assert.Empty(f.World.Livestock.Cocks);
     }
 

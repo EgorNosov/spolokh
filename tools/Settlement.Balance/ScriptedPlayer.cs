@@ -1,4 +1,5 @@
 using Settlement.Core.Geometry;
+using Settlement.Simulation.Buildings;
 using Settlement.Simulation.Commands;
 using Settlement.Simulation.Engine;
 using Settlement.Simulation.Farming;
@@ -12,8 +13,10 @@ namespace Settlement.Balance;
 /// <param name="Fields">Share of the usual number of fields it lays out.</param>
 /// <param name="Prepares">Lays in firewood and storage room before winter.</param>
 /// <param name="UnderArms">Share of the people it makes soldiers and marches on towns with (see <see cref="WarPlayer"/>); 0 = lives in peace.</param>
+/// <param name="Herd">Keeps cows and sheep (see <see cref="HerdPlayer"/>).</param>
+/// <param name="Yard">Keeps pigs, hens and a dog by the houses.</param>
 public sealed record PlayStyle(string Name, int Every = 1, bool WatchFood = true, int MaxHouses = 8, int SpareBeds = 3,
-    double Fields = 1, bool Prepares = true, double UnderArms = 0)
+    double Fields = 1, bool Prepares = true, double UnderArms = 0, bool Herd = false, bool Yard = false)
 {
     public static readonly PlayStyle Careful = new("careful");
     public static readonly PlayStyle Slow = new("slow", Every: 3);
@@ -22,7 +25,12 @@ public sealed record PlayStyle(string Name, int Every = 1, bool WatchFood = true
     /// <summary>Careful at home, but lives by war.</summary>
     public static readonly PlayStyle Raider = new("raider", UnderArms: 0.3);
 
-    public static IReadOnlyList<PlayStyle> All { get; } = [Careful, Slow, Careless, Fast, Raider];
+    /// <summary>Careful, with animals: all kinds, those of the pens only, those of the yards only.</summary>
+    public static readonly PlayStyle Herder = new("herder", Herd: true, Yard: true);
+    public static readonly PlayStyle Cowherd = new("cowherd", Herd: true);
+    public static readonly PlayStyle Yarder = new("yarder", Yard: true);
+
+    public static IReadOnlyList<PlayStyle> All { get; } = [Careful, Slow, Careless, Fast, Raider, Herder, Cowherd, Yarder];
 }
 
 /// <summary>
@@ -43,6 +51,8 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
     private readonly Dictionary<string, (long Day, Vec2? At)> _sites = new();
 
     private readonly WarPlayer? _war = style.UnderArms > 0 ? new WarPlayer(sim, style) : null;
+
+    private HerdPlayer? _herd;
 
     /// <summary>What it placed and when.</summary>
     public List<string> Log { get; } = [];
@@ -110,7 +120,7 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
         return best;
     }
 
-    private bool Place(string def, Vec2 near, double minDistance = 0)
+    internal bool Place(string def, Vec2 near, double minDistance = 0)
     {
         if (!Affordable(def) || Spot(def, near, minDistance) is not { } p) return false;
         sim.Enqueue(new PlaceBuildingCommand(def, p, 0));
@@ -169,6 +179,8 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
         var want = style.WatchFood && day >= 10 && (foodDays < LowFoodDays || outlook is { Missing: > 0 });
         _war?.Plan(want);
 
+        if (style.Herd || style.Yard) (_herd ??= new HerdPlayer(sim, style, this)).Plan(want || hungry);
+
         // "Склад: 540/600" in the top bar: room for the harvest before anything else, and the goods for it are saved up.
         if (style.WatchFood && day >= 6 && _w.StorageCapacityTotal - _w.StorageUsedTotal < LowSpace && Count("storehouse") < 5
             && _w.ConstructionSites().All(x => x.Building.DefId != "storehouse"))
@@ -191,6 +203,11 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
                 else if (_w.StockTotal("grain") > pace * 10 && Count("mill") < 3) Place("mill", _start + new Vec2(16, -10), 4);
             }
         }
+
+        // The only mill (or bakery) fell in a storm: its site goes before all others.
+        foreach (var id in new[] { "mill", "bakery" })
+            if (_w.Buildings.Where(b => b.DefId == id).ToList() is var all && all.All(b => !_w.IsComplete(b.Id)))
+                foreach (var b in all.Where(b => _w.GetState(b.Id)!.Priority < BuildingState.MaxPriority)) sim.Enqueue(new SetBuildingPriorityCommand(b.Id, BuildingState.MaxPriority));
 
         if (_war is { WantsBarracks: true } && !want) Place("barracks", _start + new Vec2(30, -14), 4);
         if (Count("gatherer") == 0) PlaceAtDeposit("gatherer", "berries");

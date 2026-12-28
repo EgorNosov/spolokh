@@ -63,6 +63,23 @@ public class HayTests
     }
 
     [Fact]
+    public void AHungryHerdIsGivenHayInSummerToo()
+    {
+        // A herd that came home hungry from far meadows starved next to a full barn.
+        var (f, pen, _) = Farm("summer", hay: 100);
+        foreach (var a in Herd(f)) a.Satiety = 0.1;
+        Hold(f, Day * 0.4, "summer", snow: 0);
+        Assert.True(f.World.StockTotal("hay") < 100);
+        Assert.All(Herd(f), a => Assert.True(a.Satiety > 0.5, $"{a.Satiety}"));
+
+        (f, pen, _) = Farm("summer", hay: 100);
+        foreach (var a in Herd(f)) a.Satiety = 0.9;
+        Hold(f, Day * 0.4, "summer", snow: 0);
+        Assert.Equal(100, f.World.StockTotal("hay") + f.World.GetState(pen)!.Input!.Amount("hay"));
+        Assert.Equal(0, f.World.GetState(pen)!.Input!.Amount("hay"));
+    }
+
+    [Fact]
     public void MowersFillTheBarnInSummerAndTheGrassGetsShorter()
     {
         var (f, pen, barn) = Farm("summer", cows: 3);

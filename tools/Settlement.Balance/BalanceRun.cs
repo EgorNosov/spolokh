@@ -10,7 +10,7 @@ public sealed record BalanceDay(long Day, string Season, int People, int Childre
     int Berries, int Firewood, int Wood, int Stone, int Fields, int FoodWorkers, int FreeSpace, FoodOutlook Outlook, int Journeymen, int Masters, int Families, double? ForestDays, int DeedNames, int Old, int Nicknames, int[] Evenings);
 
 /// <summary>One game played by a scripted player.</summary>
-public sealed record BalanceResult(string Style, ulong Seed, IReadOnlyList<BalanceDay> Days, IReadOnlyDictionary<string, int> Deaths, WarTally War, IReadOnlyList<string> Battles)
+public sealed record BalanceResult(string Style, ulong Seed, IReadOnlyList<BalanceDay> Days, IReadOnlyDictionary<string, int> Deaths, WarTally War, IReadOnlyList<string> Battles, HerdTally Herd)
 {
     public int People => Days[^1].People;
     public int MostPeople => Days.Max(d => d.People);
@@ -48,6 +48,8 @@ public static class BalanceRun
         var player = new ScriptedPlayer(sim, style);
         var deaths = new SortedDictionary<string, int>(StringComparer.Ordinal);
         sim.Events.Subscribe<SettlerDied>(e => deaths[e.Cause] = deaths.GetValueOrDefault(e.Cause) + 1);
+        var herd = new HerdTally();
+        HerdPlayer.Watch(sim, herd);
         var ticksPerDay = (int)(defs.Calendar.SecondsPerDay * sim.Clock.TicksPerSecond);
         var need = defs.NeedSettings.FoodNeed;
         var food = defs.NeedIndex(need);
@@ -68,9 +70,10 @@ public static class BalanceRun
                 w.Settlers.Count(s => AgeRules.IsOld(w, s)), w.Settlers.Count(s => s.Nickname is not null),
                 [.. Enum.GetValues<EveningKind>().Select(k => w.Settlers.Count(s => s.Evening == k && sim.GameSeconds / defs.Calendar.SecondsPerDay - s.EveningAt < 1))]));
             WarPlayer.Count(w, war, battles);
+            HerdPlayer.Count(w, herd);
             eachDay?.Invoke(sim);
         }
-        return new BalanceResult(style.Name, seed, log, deaths, war, battles);
+        return new BalanceResult(style.Name, seed, log, deaths, war, battles, herd);
     }
 
     /// <summary>The given definitions with the starting food and wood times a factor (a poor or a rich start).</summary>

@@ -180,6 +180,44 @@ public class TutorialTests
     }
 
     [Fact]
+    public void TheOnlyMillGoesBeforeOtherSitesWhenBreadRunsOut()
+    {
+        var f = new EconomyFixture(settlers: 4, wood: 100, forest: true);
+        var w = f.World;
+        foreach (var (id, x) in new[] { ("well", 20.0), ("woodcutter", 70.0), ("gatherer", 60.0) }) w.AddBuilding(id, new Vec2(x, 40), 0, complete: true);
+        w.AddBuilding("house", new Vec2(20, 80), 0, complete: true);
+        w.AddToStorages("grain", 100, EconomyFixture.StorePos);
+        f.Run(1);
+        var mill = w.AddBuilding("mill", new Vec2(40, 100), 0);
+        Assert.NotEqual("chain", Advisor.Of(w)?.Id); // nothing else is being built
+        w.AddBuilding("tavern", new Vec2(90, 90), 0);
+        Assert.True(Advisor.Of(w) is { Id: "chain" } a && a.Text.Contains("Млин"), $"{Advisor.Of(w)}");
+        w.GetState(mill.Id)!.Priority = BuildingState.MaxPriority;
+        Assert.NotEqual("chain", Advisor.Of(w)?.Id);
+    }
+
+    [Fact]
+    public void TheHerderIsAnnouncedInTime()
+    {
+        var f = new EconomyFixture(settlers: 10, wood: 100, forest: true);
+        var w = f.World;
+        foreach (var (id, x) in new[] { ("well", 20.0), ("woodcutter", 70.0), ("gatherer", 60.0) }) w.AddBuilding(id, new Vec2(x, 40), 0, complete: true);
+        for (var i = 0; i < 3; i++) w.AddBuilding("house", new Vec2(20 + 12 * i, 80), 0, complete: true);
+        var store = new Vec2(40, 104);
+        w.AddBuilding("storehouse", store, 0, complete: true);
+        w.AddToStorages("bread", 400, store);
+        w.AddBuilding("storehouse", new Vec2(60, 104), 0, complete: true);
+        w.AddToStorages("cheese", 300, new Vec2(60, 104));
+        f.Run(20);
+        Assert.NotEqual("pen-early", Advisor.Of(w)?.Id);
+        w.Day = TestData.Defs.Livestock.Drover.Days[0] - 3;
+        w.AddToStorages("firewood", 100, EconomyFixture.StorePos);
+        Assert.True(Advisor.Of(w) is { Id: "pen-early", Building: "pen" } a && a.Text.Contains("за 3"), $"{Advisor.Of(w)}");
+        w.AddBuilding("pen", new Vec2(100, 100), 0);
+        Assert.NotEqual("pen-early", Advisor.Of(w)?.Id);
+    }
+
+    [Fact]
     public void RepairsThatWaitForStoneAreTold()
     {
         var f = new EconomyFixture(settlers: 4, wood: 100, forest: true);
