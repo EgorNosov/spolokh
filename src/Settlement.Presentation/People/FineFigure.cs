@@ -64,6 +64,7 @@ internal static class FineFigure
         PersonSlot.Headwear when p.Kind == "helmet" => Surface.Metal,
         PersonSlot.Headwear when p.Kind == "hat" => Surface.Straw,
         PersonSlot.Headwear when p.Kind == "wreath" => Surface.Plain,
+        PersonSlot.Headwear when p.Kind == "fur" => Surface.Fur,
         PersonSlot.Ornament => p.Kind == "twigs" ? Surface.Wood : p.Kind == "leaves" ? Surface.Plain : Surface.Eye,
         PersonSlot.Body when p.Kind == "mail" => Surface.Mail,
         _ when p.Tint == TintKey.Metal => p.Slot is PersonSlot.Body or PersonSlot.Over ? Surface.Mail : Surface.Metal,

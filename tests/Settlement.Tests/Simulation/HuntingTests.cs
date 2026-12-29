@@ -136,7 +136,7 @@ public class HuntingTests
         var model = JsonNode.Parse(SaveFile.ToJson(Snapshot.Capture(sim)))!.AsObject();
         var world = model["World"]!.AsObject();
         world.Remove("ResourceOrder");
-        string[] old = [.. TestData.Defs.Resources.Select(r => r.Id).Where(id => id is not ("meat" or "hay" or "fish" or "smoked" or "milk" or "cheese" or "warm_clothes" or "wool" or "hides" or "salt" or "eggs" or "tallow" or "candles"))];
+        string[] old = [.. TestData.Defs.Resources.Select(r => r.Id).Where(id => id is not ("meat" or "hay" or "fish" or "smoked" or "milk" or "cheese" or "warm_clothes" or "wool" or "hides" or "salt" or "eggs" or "tallow" or "candles" or "herbs"))];
         world["DepositResources"] = Convert.ToBase64String([.. before.Select(id => id is null ? (byte)0 : (byte)(Array.IndexOf(old, id) + 1))]);
         SaveFile.Migrate(33, model);
         var copy = Snapshot.Restore(TestData.Defs, model.Deserialize<SaveModel>(SaveFile.Json)!);

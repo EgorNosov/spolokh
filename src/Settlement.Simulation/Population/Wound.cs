@@ -11,6 +11,8 @@ public sealed class Wound
     public double DaysLeft { get; set; }
     /// <summary>Cleaned and dressed by a healer: heals faster and does not fester.</summary>
     public bool Treated { get; set; }
+    /// <summary>With herbs: without them it heals only half as much faster.</summary>
+    public bool Herbs { get; set; }
     public bool Festering { get; set; }
     /// <summary>The least health the settler was left with: a deep wound can cripple.</summary>
     public double Worst { get; set; } = 1;

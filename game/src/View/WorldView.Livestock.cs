@@ -162,6 +162,11 @@ public partial class WorldView
                 if (view.Beat >= 0 && (beat * 7 + a.Id * 3) % 5 < 2) Sounds?.Frame.Cues.Add(new SoundCue("cowbell", a.Position, 1_000_000 + a.Id));
                 view.Beat = beat;
             }
+            else if (a is { Kind: not "cow", Activity: AnimalActivity.Walking, Pen: { } pen } && HerdRules.HasBell(world, pen) && (int)(gameTime / 2.5) is var ring && ring != view.Beat && HerdRules.LeaderOf(world, pen)?.Id == a.Id)
+            {
+                Sounds?.Frame.Cues.Add(new SoundCue("cowbell", a.Position, 1_000_000 + a.Id));
+                view.Beat = ring;
+            }
             var ground = a.PreviousPosition + (a.Position - a.PreviousPosition) * alpha;
             view.Position = Units.ToScreen(ground);
             if (view.LastGround is { } last) view.Walked += ground.DistanceTo(last);

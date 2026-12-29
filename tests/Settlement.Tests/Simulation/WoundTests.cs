@@ -86,6 +86,7 @@ public class WoundTests
     {
         var f = Village(3);
         Build(f, "healer", new Vec2(70, 70));
+        f.World.AddToStorages("herbs", 5, EconomyFixture.StorePos);
         var s = Hurt(f, 0.5);
         for (var i = 0; i < 40 && s.Wound is { Treated: false }; i++) { Content(f); f.Run(10); }
         Assert.True(s.Wound!.Treated);

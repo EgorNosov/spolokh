@@ -1,6 +1,6 @@
 // Road surface. Per vertex: UV.x runs across the strip (0 centre, ±1 outer edge of the soft margin),
 // COLOR.r = paving share (1 cobbles, 0 dirt), COLOR.g = 1 on junction squares (no wheel ruts),
-// COLOR.b = |UV.x| where the road proper ends and the soft margin starts.
+// UV.y = how far grass has taken it (0..1), COLOR.b = |UV.x| where the road proper ends and the soft margin starts.
 // Cobbles appear stone by stone as paving rises, so the switch to dirt is gradual and ragged.
 shader_type canvas_item;
 
@@ -138,5 +138,10 @@ void fragment() {
 	// Soft, ragged margin into the ground; cobbled stretches keep only a thin dirt fringe.
 	float fringe = 1.0 - smoothstep(edge0 * 0.9, 1.0, across + (n1 - 0.5) * 0.35 * (1.0 - edge0));
 	float alpha = max(fringe * (1.0 - 0.55 * paved * step(edge0, across)), stone);
+	// Grass comes back from the margins in tufts; the ruts stay bare the longest.
+	if (UV.y > 0.001) {
+		float tufts = value_noise(world * 1.7 + 11.0) * 0.6 + n2 * 0.4;
+		alpha *= 1.0 - smoothstep(0.0, 0.25, UV.y * 1.05 - tufts * 0.8 + rel * 0.3 - rut * 0.35) * 0.95;
+	}
 	COLOR = vec4(col, alpha);
 }

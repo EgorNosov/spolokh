@@ -40,6 +40,7 @@ public sealed record LivestockSettings
     public RootingSettings Rooting { get; init; } = new();
     public CrowSettings Crow { get; init; } = new();
     public PupSettings Pup { get; init; } = new();
+    public LeaderBellSettings Bell { get; init; } = new();
 
     /// <summary>The kinds that live in pens, and those that live about the houses (Х5).</summary>
     public IEnumerable<AnimalDef> Herded => Kinds.Where(k => k.Yard == 0);
@@ -105,6 +106,15 @@ public sealed record FoxSettings
     public double Fears { get; init; }
     /// <summary>Seconds it takes to get into the hen house.</summary>
     public double Time { get; init; }
+    /// <summary>How fast the need for warmth runs down for whoever wears its fur as a hat.</summary>
+    public double Hat { get; init; } = 1;
+}
+
+/// <summary>A bell on the leader of a herd (С6): what it costs and how much faster the herd comes home.</summary>
+public sealed record LeaderBellSettings
+{
+    public Dictionary<string, int> Cost { get; init; } = [];
+    public double Speed { get; init; } = 1;
 }
 
 /// <summary>Hungry pigs root up the fields (Х6).</summary>

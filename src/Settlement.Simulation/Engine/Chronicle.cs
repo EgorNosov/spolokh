@@ -42,6 +42,9 @@ public sealed class Chronicle
         events.Subscribe<SettlerFellSick>(e =>
         {
             if (_w.GetSettler(e.Id) is { } s) Bad("sick", $"Хворіє {s.Name}: {_w.Defs.Disease(e.Disease).Name.ToLowerInvariant()}{(SicknessRules.Origin(_w, s) is { } why ? $" ({why})" : "")}", At(s));
+            // The healer lies ill as well (С6): is there anybody to stand in?
+            if (_w.GetSettler(e.Id) is { Workplace: { } hut } healer && HealingRules.IsHut(_w, hut) && HealingRules.HealerAt(_w, hut) is null)
+                Bad("healer_sick", HealingRules.StandIn(_w, hut) is { } other ? $"{healer.Name}: травниця сама захворіла. Її заступає {(SkillRules.IsPupil(_w, other) ? "учень" : "той, хто знає трави")}: {other.Name}" : $"{healer.Name}: травниця сама захворіла, і лікувати нікому. Її міг би заступити учень", At(healer));
         });
         events.Subscribe<SettlerWounded>(e => { if (_w.GetSettler(e.Id) is { } s) Bad("wounded", $"Поранено: {s.Name} ({CauseName(_w, e.Cause)})", At(s)); });
         events.Subscribe<SettlerDied>(e => WarnOfNoBell(e.Cause));
@@ -207,6 +210,8 @@ public sealed class Chronicle
             }, new EventPlace(a.Position, a.Pen));
         });
         events.Subscribe<MurrainBroke>(e => _w.Log("murrain", "У загоні мор: худоба хворіє. " + (e.Crowded && e.Dirty ? "Там тісно й брудно. " : e.Crowded ? "Там затісно. " : e.Dirty ? "Там брудно. " : "") + "Хворих можна лишити або забивати, доки не заразились інші", At(e.Pen), bad: true, major: true));
+        events.Subscribe<BeastsTreated>(e => { if (_w.GetSettler(e.By) is { } s) Good("beasts_treated", $"{s.Name} лікує худобу травами, голів: {e.Count}", At(e.Pen)); });
+        events.Subscribe<FoxTrapped>(e => Good("fox_trapped", "Лис потрапив у пастку" + (e.HatFor is { } id && _w.GetSettler(id) is { } s ? $". З хутра вийшла тепла шапка, її носитиме {s.Name}" : ""), At(e.Trap)));
         events.Subscribe<FoxScared>(e => Good("fox_scared", e.Dog is { } id && _w.Livestock.Animals.GetValueOrDefault(id) is { } dog ? $"{(dog.Sex == Sex.Male ? HerdRules.Def(_w, dog).Male : HerdRules.Def(_w, dog).Name)}{(dog.Name is null ? "" : " " + dog.Name)}: уночі від двору прогнано лиса" : "Уночі люди сполохали лиса біля хат", new EventPlace(e.Place)));
         events.Subscribe<FieldRooted>(e => Bad("field_rooted", $"Голодна свиня риє поле. Їй бракує решток: зменшіть свиней або дайте зерна", At(e.Field)));
         events.Subscribe<PupGiven>(e =>
@@ -238,6 +243,7 @@ public sealed class Chronicle
         events.Subscribe<HorseLost>(_ => Bad("horse_lost", "Кінь загинув з голоду: немає ні сіна, ні зерна", null));
         events.Subscribe<TolokaCalled>(e => _w.Log("toloka", "Толока: сьогодні все село виходить косити сіно, а ввечері збереться біля вогнища", new EventPlace(e.Place, e.Barn), major: true));
         events.Subscribe<HaySpoilt>(e => Bad("hay_spoilt", $"Дощ зіпсував сіно в копицях: {e.Amount}", null));
+        events.Subscribe<Roads.RoadOvergrown>(e => _w.Log("overgrown", "Ґрунтова дорога заросла травою: нею ніхто не ходив", new EventPlace(e.Place), join: true));
         events.Subscribe<SpringOuting>(e => _w.Log("outing", "Перший вигін цієї весни: усе село проводжає стадо на пашу", new EventPlace(e.Place, e.Pen), major: true));
         events.Subscribe<CaravanSpawned>(e => Good("caravan", "Іде торговий караван" + (SicknessRules.IsSick(_w, e.Caravan) ? ". Хтось із купців хворий: тримайтеся від них далі" : ""), new EventPlace(e.Caravan.Position, e.Caravan.Post)));
     }

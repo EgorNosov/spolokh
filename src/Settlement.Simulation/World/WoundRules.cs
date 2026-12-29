@@ -5,8 +5,12 @@ namespace Settlement.Simulation.World;
 /// <summary>What wounds do to people (realism stage С2). Pure functions of the state.</summary>
 public static class WoundRules
 {
-    /// <summary>Needs a healer: sick, or with a wound nobody has dressed.</summary>
-    public static bool NeedsHealer(Settler s) => s.Disease is not null || s.Wound is { Treated: false };
+    /// <summary>Needs a healer: sick and given no herbs for a day, or with a wound nobody has dressed.</summary>
+    public static bool NeedsHealer(Settler s) => s.Disease is not null && s.CareLeft <= 0 || s.Wound is { Treated: false };
+
+    /// <summary>How much faster than by itself a wound closes: dressed with herbs, dressed without them (half of that), or not at all.</summary>
+    public static double HealingPace(Core.Defs.WoundSettings rules, Wound wound) =>
+        !wound.Treated ? 1 : 1 + (rules.HealDays / rules.TreatedHealDays - 1) * (wound.Herbs ? 1 : 0.5);
 
     /// <summary>Lies in bed or should: does no work.</summary>
     public static bool IsBedridden(Settler s) => s.Wound is not null;

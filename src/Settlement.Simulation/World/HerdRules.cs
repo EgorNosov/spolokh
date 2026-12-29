@@ -65,6 +65,14 @@ public static class HerdRules
     public static Pasture? Out(GameWorld w, BuildingId pen, double seconds) =>
         w.Livestock.Pastures.GetValueOrDefault(pen.Value) is { } p && p.Until > seconds && MayGraze(w, seconds) && !HerdThreats.IsDanger(w, p.Place) ? p : null;
 
+    // ----- The leader's bell (С6) -----
+
+    /// <summary>The leader of the herd wears a bell: the others follow it home faster.</summary>
+    public static bool HasBell(GameWorld w, BuildingId pen) => w.GetState(pen) is { LeaderBell: true };
+
+    /// <summary>Who leads a herd: the eldest female, else the eldest of all.</summary>
+    public static Animal? LeaderOf(GameWorld w, BuildingId pen) => HerdOf(w, pen).OrderBy(a => a.Sex == Sex.Female ? 0 : 1).ThenBy(a => a.Born).ThenBy(a => a.Id).FirstOrDefault();
+
     // ----- Grass -----
 
     private static int Side(GameWorld w) => Math.Max(1, (int)(Settings(w).Grass.Square / w.Map.CellSize));

@@ -302,7 +302,7 @@ public sealed class DealSystem : ISimulationSystem
         return true;
     }
 
-    /// <summary>A guest who treats the sick cures the weakest of them, or dresses their wounds, some every day.</summary>
+    /// <summary>A guest who treats the sick sees to the weakest of them, or dresses their wounds, some every day; the herbs are their own.</summary>
     private static void TreatSick(SimContext c)
     {
         var w = c.World;
@@ -311,9 +311,10 @@ public sealed class DealSystem : ISimulationSystem
         foreach (var sick in w.Settlers.Where(WoundRules.NeedsHealer).OrderBy(s => s.Health).ThenBy(s => s.Id.Value).Take(hands).ToList())
         {
             if (w.DressWound(sick)) c.Events.Publish(new WoundDressed(sick.Id));
-            if (!w.Cure(sick)) continue;
-            c.Events.Publish(new SettlerRecovered(sick.Id, Treated: true));
-            w.Log(LogEntry.Diplomacy, $"Гість-лікар вилікував: {sick.Name}.");
+            if (sick.Disease is null || HealingRules.Settings(w) is null) continue;
+            var first = !sick.Cared;
+            HealingRules.Give(sick, 1, herbs: true, quality: 1);
+            if (first) w.Log(LogEntry.Diplomacy, $"Гість-лікар дає трави: {sick.Name}.");
         }
     }
 

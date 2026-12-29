@@ -299,11 +299,8 @@ public static class BuildingText
                 text.AppendLine($"  {unit.Name}: {equipment}");
             }
         }
-        if (def.Healing is not null)
-        {
-            var (sick, wounded) = (w.Settlers.Count(s => s.Disease is not null), w.Settlers.Count(s => s.Wound is { Treated: false }));
-            text.AppendLine(state.Workers.Count > 0 ? $"Лікує хворих і перев'язує рани (хворих зараз: {sick}, ран без перев'язки: {wounded})" : "Немає травниці — ніхто не лікує й не перев'язує");
-        }
+        if (def.Healing is not null) text.AppendLine(CareText.Hut(w, id));
+        if (def.Trap is not null) text.AppendLine((state.SprungDay == w.Day ? "Цієї ночі вже спрацювала, насторожать до наступної" : "Насторожена: чекає на лиса") + (state.Caught > 0 ? $"\nУпіймано лисів: {state.Caught}" : ""));
     }
 
     /// <summary>The combinations block of the building panel: active, paused and possible ones.</summary>

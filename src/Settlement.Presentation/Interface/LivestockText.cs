@@ -51,7 +51,8 @@ public static class LivestockText
             text.AppendLine($"Під ніж: м'ясо {meat}, шкури {hides}" + (tallow > 0 ? $", лій {tallow}" : ""));
         if (YardRules.IsYard(w, a) && YardText.Animal(w, a, now) is { Length: > 0 } yard) text.AppendLine(yard);
         if (a.Pen is { } home && HerdGoods.Surplus(w, home, now).Contains(a)) text.AppendLine(HerdGoods.IsSlaughterTime(w) ? "Зайва: скоро заріжуть." : "Зайва: заріжуть восени.");
-        if (MurrainRules.IsSick(a)) text.AppendLine($"Хвора на мор, ще ≈{Math.Ceiling(a.Sick):0} дн. Молока, приплоду й роботи від неї не буде." + (HerdGoods.IsCulled(w, a) ? " Пастух її заб'є." : ""));
+        if (MurrainRules.IsSick(a)) text.AppendLine($"Хвора на мор, ще ≈{Math.Ceiling(a.Sick):0} дн. Молока, приплоду й роботи від неї не буде." + (HerdGoods.IsCulled(w, a) ? " Пастух її заб'є." : a.CareLeft > 0 ? " Травниця дала їй трави: одужує швидше." : ""));
+        if (a.Pen is { } bell && HerdRules.HasBell(w, bell) && HerdRules.LeaderOf(w, bell)?.Id == a.Id) text.AppendLine("Ватажок: на шиї дзвіночок, і стадо йде за нею додому швидше.");
         if (a.Satiety <= 0.05) text.AppendLine("Голодує!");
         return text.ToString().TrimEnd();
     }

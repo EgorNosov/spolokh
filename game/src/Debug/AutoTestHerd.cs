@@ -44,6 +44,11 @@ public partial class AutoTest
         await Frames(20);
         Check("in the evening people wash", washing, string.Join(", ", world.Settlers.Select(s => $"{s.Name} {s.Activity} {s.CleanUntil:0.0}")));
         await Shot("59d_bath");
+        _main.Sim.Clock.Resume(); // a paused village is silent
+        await Frames(20);
+        _main.Sim.Clock.Pause();
+        Check("the hot bathhouse steams and water splashes", view.Steam.Count > 0 && (view.Sounds is null || view.Sounds.Scene.Loops.Any(l => l.Sound == "splash")),
+            $"{view.Steam.Count}; {string.Join(", ", view.Sounds?.Scene.Loops.Select(l => l.Sound) ?? [])}");
         Check("they are clean for days", await StepUntil(() => world.Settlers.Count(s => s.CleanUntil > world.Day + 2) >= 2, ticksPerDay, 20));
         var clean = world.Settlers.First(s => s.CleanUntil > world.Day);
         _main.Tools.SelectSettler(clean.Id);
@@ -496,10 +501,14 @@ public partial class AutoTest
         Check("two bulls are taken for oxen by a button", oxen.Count == 2 && hud.InfoText.Contains("Волів: 2") && hud.InfoText.Contains("привчаються: 2") && hud.InfoText.Contains("Гній:"), hud.InfoText);
         await Shot("73_pen_oxen");
         await CancelTool();
-        var lesson = await StepUntil(() => world.Settlers.Any(s => s is { Activity: SettlerActivity.TrainingOx, StepStarted: true }), ticksPerDay * 2, 3);
+        // By now the meadows around are eaten bare: a starved herd and weary herders would be away from dawn to dusk
+        // (lessons are given at home, before the herd leaves or after it is back).
+        foreach (var beast in l.Animals.Values) beast.Satiety = 1;
+        foreach (var id in world.GetState(pen.Id)!.Workers) world.GetSettler(id)!.Rest = 1;
+        var lesson = await StepUntil(() => world.Settlers.Any(s => s is { Activity: SettlerActivity.TrainingOx, StepStarted: true }), ticksPerDay * 5, 3);
         Check("the herder teaches them", lesson, Activities(world));
         foreach (var a in oxen) (a.Trained, a.LessonDay, a.Satiety, a.Health) = (0.95, -1, 1, 1);
-        var paired = await StepUntil(() => OxRules.Pairs(world).Any(), ticksPerDay * 3, 10);
+        var paired = await StepUntil(() => OxRules.Pairs(world).Any(), ticksPerDay * 6, 10);
         Check("they become a pair", paired, string.Join(", ", oxen.Select(a => $"{a.Name} {a.Trained:0.00} {a.Mate}")));
         if (!paired) return;
 

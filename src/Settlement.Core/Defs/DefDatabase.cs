@@ -463,7 +463,7 @@ public sealed partial class DefDatabase
                 if (n <= 0 || s.Resources.All(x => x.Id != res)) errors.Add($"road '{r.Id}': cost needs known goods and positive amounts, not '{res}'");
         }
         var trails = s.Trails;
-        if (trails.Tread < 0 || trails.Cart < 0 || trails.Fade < 0 || trails.Keep < 0) errors.Add("trails: tread, cart, fade and keep must not be negative");
+        if (trails.Tread < 0 || trails.Cart < 0 || trails.Fade < 0 || trails.Keep < 0 || trails.Hoof < 0 || trails.RoadTread < 0 || trails.RoadFade < 0) errors.Add("trails: tread, cart, hoof, fade, keep, roadTread and roadFade must not be negative");
         if (trails.Speed.Count != trails.Stages.Count || trails.Speed.Any(x => x < 1)) errors.Add("trails: every stage needs a speed of 1 or more");
         if (trails.Stages.Any(x => x is <= 0 or > 1) || trails.Stages.Zip(trails.Stages.Skip(1)).Any(p => p.First >= p.Second) || trails.Stages.Any(x => x <= trails.Keep)) errors.Add("trails: stages must rise within (keep, 1]");
         if (s.Roads.Count == 0) errors.Add("road: at least one road type is required");
@@ -1099,6 +1099,11 @@ public sealed partial class DefDatabase
             }
             if (b.Healing is { } h && (h.TreatTime <= 0 || h.WorkTime <= 0 || b.Workers <= 0))
                 errors.Add($"building '{b.Id}': healing needs positive treatTime, workTime and workers");
+            if (b.Healing is { } herbal && (s.Resources.All(x => x.Id != herbal.Herb) || herbal.Shelf <= 0 || herbal.Radius <= 0 || herbal.GatherTime <= 0 || herbal.PerTrip <= 0 || herbal.PerPerson < 0
+                || herbal.CareDays <= 0 || herbal.BareCure < 1 || herbal.Cure < herbal.BareCure || herbal.Harm is < 0 or > 1 || herbal.BareHarm is < 0 or > 1 || herbal.StandIn is < 0 or > 1
+                || herbal.BeastTime <= 0 || herbal.BeastDays <= 0 || herbal.BeastCure < 1 || herbal.BeastHarm is < 0 or > 1))
+                errors.Add($"building '{b.Id}': healing values out of range, or unknown herb");
+            if (b.Trap is { } trap && (trap.Reach <= 0 || trap.Chance is <= 0 or > 1)) errors.Add($"building '{b.Id}': a trap needs a reach and a chance");
             if (b.Bath is { } bath && (bath.Wood <= 0 || bath.HotDays <= 0 || bath.Places <= 0 || bath.Time <= 0 || bath.WellReach <= 0 || bath.LastsDays <= 0
                 || s.Resources.All(x => x.Id != bath.Fuel) || bath.Needs.Any(n => n.Value < 0 || s.Needs.Needs.All(x => x.Id != n.Key))))
                 errors.Add($"building '{b.Id}': bath values out of range, or unknown fuel or need");
@@ -1135,6 +1140,10 @@ public sealed partial class DefDatabase
             || sickness.SickCaravans is < 0 or > 1 || sickness.SickNewcomers is < 0 or > 1 || sickness.WeakBelow is < 0 or > 1
             || sickness.Hungry < 0 || sickness.Tired < 0 || sickness.Wounded < 0 || sickness.Tender < 0 || sickness.Washed is <= 0 or > 1)
             errors.Add("threats: sickness values out of range");
+        var soup = sickness.Soup;
+        if (soup.Cure < 1 || soup.Days < 0 || soup.Time <= 0 || soup.Warm is < 0 or > 1 || soup.EatsBelow is < 0 or > 1 || soup.Resources.Any(r => s.Resources.All(x => x.Id != r || !x.Needs.ContainsKey(s.Needs.FoodNeed)))
+            || t5.Diseases.Count > 0 && soup.Diseases.Any(d => t5.Diseases.All(x => x.Id != d)))
+            errors.Add("threats: soup values out of range, or it names something unknown or not eaten");
         var silt = sickness.Silt;
         if (silt.Rate < 0 || silt.PerDay < 0 || silt.Most is < 0 or > 1 || silt.Clean is <= 0 or > 1 || silt.Urgent < silt.Clean || silt.CleanTime <= 0 || silt.Harm is < 0 or > 1 || silt.Foul is <= 0 or > 1)
             errors.Add("threats: values of mud in the wells out of range");

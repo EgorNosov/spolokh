@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 43;
+    public const int FormatVersion = 44;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -276,6 +276,13 @@ public static class SaveFile
             case 42:
                 // v43 (after С6, Б2) adds the paths people tread: none yet, and nothing to catch up on.
                 if (root["World"] is JsonObject v42) v42["Trails"] = new JsonObject { ["Day"] = v42["Day"]?.GetValue<long>() ?? 0 };
+                break;
+            case 43:
+                // v44 (С6, Б3) adds herbs, care that takes days, soup, fur hats, traps, the leader's bell and how much used dirt roads are.
+                // Wounds dressed before that had whatever they needed.
+                if (root["World"]?["Settlers"] is JsonArray hurt)
+                    foreach (var p in hurt.OfType<JsonObject>())
+                        if (p["Wound"] is JsonObject wound && wound["Treated"]?.GetValue<bool>() == true) wound["Herbs"] = true;
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

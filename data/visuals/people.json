@@ -29,6 +29,10 @@
   // own threshold between the two "cold" numbers: the village dresses up gradually.
   "winter": { "over": "winter_cloak", "chance": 0.8, "cold": [0.3, 0.75] },
 
+  "furHat": "fur_hat",
+  // The sick cough and sneeze (С6): about once in "every" game seconds, for "lasts"; "bow": pixels the figure bends. of: disease → sounds of sound.json.
+  "coughs": { "every": 8, "lasts": 0.7, "bow": 1.8, "of": { "chill": [ "sneeze", "cough" ], "fever": [ "cough" ] } },
+
   // Age (stage С3): everybody's hair and beard start to go grey at an age of their own between
   // the two "from" numbers and are of this colour "years" later.
   "grey": { "from": [36, 54], "years": 14, "color": "#d6d2c9" },
@@ -186,7 +190,9 @@
     "tabard": { "slot": "over", "kind": "tabard", "tint": "faction" },
     "mail": { "slot": "over", "kind": "vest", "tint": "metal" },
     "envoy_cloak": { "slot": "over", "kind": "cloak", "tint": "faction", "params": { "length": 0.8 } },
-    "winter_cloak": { "slot": "over", "kind": "cloak", "tint": "cloth2", "params": { "length": 0.85, "hood": 1 } }
+    "winter_cloak": { "slot": "over", "kind": "cloak", "tint": "cloth2", "params": { "length": 0.85, "hood": 1 } },
+    // Of the fox a trap caught (С6); worn when the cold comes.
+    "fur_hat": { "slot": "headwear", "kind": "fur", "tint": "none", "color": "#a9602f" }
   },
 
   // Tools, weapons and loads (the same painter for every race). tint "faction" = the colour of
@@ -218,6 +224,7 @@
     "ore": { "kind": "ore", "color": "#7a4a3a" },
     "iron": { "kind": "crate", "color": "#7a7f86" },
     "flax": { "kind": "bundle", "color": "#c9b06a" },
+    "herbs": { "kind": "bundle", "color": "#7f9c4a" },
     "hay": { "kind": "bundle", "color": "#b9a24a" },
     "cloth_bundle": { "kind": "bundle", "color": "#8a6a8a" },
     "crate": { "kind": "crate", "color": "#8a6a44" },
@@ -235,7 +242,7 @@
     "default": "sack",
     "wood": "log", "stone": "stone", "berries": "basket", "meat": "sack", "dried_berries": "sack", "grain": "sack", "flour": "flour_sack", "bread": "bread",
     "firewood": "firewood", "flax": "flax", "hay": "hay", "clothes": "cloth_bundle", "iron_ore": "ore", "iron": "iron",
-    "fish": "basket", "smoked": "sack", "milk": "milk_pail", "cheese": "cheese", "wool": "wool", "hides": "hides", "salt": "flour_sack", "eggs": "basket", "tallow": "milk_pail", "candles": "crate", "warm_clothes": "cloth_bundle",
+    "fish": "basket", "smoked": "sack", "milk": "milk_pail", "cheese": "cheese", "wool": "wool", "hides": "hides", "salt": "flour_sack", "eggs": "basket", "tallow": "milk_pail", "candles": "crate", "herbs": "herbs", "warm_clothes": "cloth_bundle",
     "tools": "crate", "weapons": "crate", "bows": "crate", "armor": "crate", "spears": "crate", "coins": "coins"
   },
 
@@ -293,6 +300,9 @@
     { "activity": "tellingTales", "moving": false, "anim": "sit_read" },
     { "activity": "listeningToTales", "moving": false, "anim": "sit" },
     { "activity": "byTheFire", "moving": false, "anim": "sit_eat" },
+    { "activity": "havingSoup", "step": "useCargo", "moving": false, "anim": "eat", "inside": true, "room": "sit", "seated": "sit_eat" },
+    { "step": "gatherHerbs", "moving": false, "anim": "gather", "tool": "sickle" },
+    { "step": "treatBeasts", "moving": false, "anim": "tend", "tool": "ladle" },
     { "step": "kindle", "moving": false, "anim": "handle" },
     { "step": "heatBath", "moving": false, "anim": "tend", "inside": true, "room": "work" },
     { "step": "wash", "moving": false, "anim": "idle", "inside": true, "room": "sit", "seated": "sit" },

@@ -38,7 +38,7 @@ public sealed class WoundSystem : ISimulationSystem
                 (wound.Festering, wound.DaysLeft) = (false, rules.HealDays / 2);
                 continue;
             }
-            wound.DaysLeft -= days * (wound.Treated ? rules.HealDays / rules.TreatedHealDays : 1);
+            wound.DaysLeft -= days * WoundRules.HealingPace(rules, wound);
             if (wound.DaysLeft <= 0)
             {
                 var deep = wound.Worst < rules.DeepBelow;

@@ -205,6 +205,7 @@ public class ThreatTests
         var f = new EconomyFixture(settlers: 2, wood: 0, stone: 0, forest: false);
         var w = f.World;
         var healer = w.AddBuilding("healer", new Vec2(60, 60), 0, complete: true).Id;
+        w.AddToStorages("herbs", 10, EconomyFixture.StorePos);
         var recovered = Collect<SettlerRecovered>(f);
         f.RunUntil(() => w.GetState(healer)!.Workers.Count == 1, 60);
         var patient = w.Settlers.Single(s => !w.GetState(healer)!.Workers.Contains(s.Id));
@@ -214,7 +215,9 @@ public class ThreatTests
 
         f.Run(5);
         Assert.True(patient.Efficiency <= fever.WorkSpeed + 1e-9, $"efficiency {patient.Efficiency}");
-        f.RunUntil(() => recovered.Count > 0, 120);
+        // Two and a half times as fast as by itself: it takes days, not a moment.
+        var took = f.RunUntil(() => recovered.Count > 0, SecondsPerDay * 3);
+        Assert.InRange(took, SecondsPerDay, SecondsPerDay * 2.6);
         Assert.True(recovered[0].Treated);
         Assert.Equal(patient.Id, recovered[0].Id);
         Assert.Null(patient.Disease);

@@ -241,9 +241,12 @@ public sealed partial class LivestockSystem : ISimulationSystem
         if (a.Path is null && a.Timer <= 0) SetOut(c, a, centre, spread, away, inside);
         if (a.Path is { } path)
         {
-            var budget = HerdRules.Def(w, a).Speed * w.WalkSpeedFactor * (0.6 + 0.4 * a.Health) * (away ? flees ? w.Defs.Livestock.Beasts.Panic : 1 : 0.55) * c.Dt;
+            var budget = HerdRules.Def(w, a).Speed * w.WalkSpeedFactor * (0.6 + 0.4 * a.Health) * (away ? (flees ? w.Defs.Livestock.Beasts.Panic : 1) * (pasture is null && home is not null && HerdRules.HasBell(w, home.Id) ? rules.Bell.Speed : 1) : 0.55) * c.Dt;
+            var stood = w.Nav.CellOf(a.Position);
             (a.Position, a.PathIndex) = Walker.Walk(w.Nav, a.Position, path, a.PathIndex, budget);
             a.Activity = AnimalActivity.Walking;
+            // The way to the meadow and home is trodden by many hoofs; strolling about it wears nothing.
+            if (away && w.Nav.CellOf(a.Position) is var now && now != stood) w.Tread(now.X, now.Y, w.Defs.Trails.Hoof);
             if (a.PathIndex < path.Count) return;
             a.Path = null;
             var rng = Rng(c, a.Id, 0x7E57UL);
@@ -345,10 +348,27 @@ public sealed partial class LivestockSystem : ISimulationSystem
         }
         // At home it mostly stands where it is.
         if (goal is not { } to || pen is not null && !away && rng.NextDouble() < 0.8) return;
-        a.Path = Pathfinder.FindPath(w.Nav, a.Position, to);
+        a.Path = away && Lane(w, a, to, outward: pen is null) is { } lane ? lane : Pathfinder.FindPath(w.Nav, a.Position, to);
         a.PathIndex = 0;
         // The path ends in the middle of a cell: the last step goes to the very place.
         if (a.Path is { Count: > 0 } path) path[^1] = to;
+    }
+
+    /// <summary>Cattle go one after another: by the same way between the gate and the pasture, so that they tread a path. Null for a short way or a hurried one.</summary>
+    private static List<Vec2>? Lane(GameWorld w, Animal a, Vec2 to, bool outward)
+    {
+        if (a.Pen is not { } pen || !w.Livestock.Pastures.TryGetValue(pen.Value, out var pasture) || w.AccessPoint(pen) is not { } gate) return null;
+        var length = gate.DistanceTo(pasture.Place);
+        if (length < 8 || a.Position.DistanceTo(outward ? gate : pasture.Place) > length / 2 || HerdThreats.IsDanger(w, a.Position)) return null;
+        if (Pathfinder.FindPath(w.Nav, gate, pasture.Place) is not { Count: > 0 } lane) return null;
+        if (!outward) lane.Reverse();
+        // It joins the way and leaves it where that is nearest: whoever is past the gate already does not turn back to it.
+        int Nearest(Vec2 at) => Enumerable.Range(0, lane.Count).MinBy(i => lane[i].DistanceTo(at));
+        var (from, turn) = (Nearest(a.Position), Nearest(to));
+        if (turn <= from) return null;
+        lane = lane.GetRange(from, turn - from + 1);
+        if (Pathfinder.FindPath(w.Nav, a.Position, lane[0]) is not { } first || Pathfinder.FindPath(w.Nav, lane[^1], to) is not { } last) return null;
+        return [.. first, .. lane.Skip(1), .. last];
     }
 
     // =====================================================================

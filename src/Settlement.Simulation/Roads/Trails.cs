@@ -18,6 +18,9 @@ public sealed class Trails
     /// <summary>Changes when the stage of any cell does (for the view; not saved).</summary>
     public int Version { get; internal set; }
 
+    /// <summary>Changes when a drawn road grows over a little more (for the view; not saved).</summary>
+    public int RoadVersion { get; internal set; }
+
     public IEnumerable<KeyValuePair<int, TrailCell>> All => Cells;
     public TrailCell At(int index) => Cells.GetValueOrDefault(index);
 }

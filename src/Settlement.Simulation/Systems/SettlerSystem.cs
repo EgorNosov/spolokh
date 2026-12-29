@@ -105,6 +105,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (WoundRules.NeedsHealer(s) && PlanTreatment(c, s)) return;
         var works = FamilyRules.CanWork(c.World, s);
         if (works && PlanRescue(c, s)) return;
+        if (PlanSoup(c, s)) return;
         if (PlanUrgentNeed(c, s)) return;
         if (WoundRules.IsBedridden(s)) { PlanIdle(c, s, SettlerActivity.Recovering); return; }
         if (AgeRules.IsFading(s)) { PlanIdle(c, s, SettlerActivity.Fading); return; }
@@ -113,6 +114,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (PlanFarewell(c, s)) return;
         if (PlanWedding(c, s)) return;
         if (PlanMemorial(c, s)) return;
+        if (PlanStandIn(c.World, s)) return;
         if (!works)
         {
             if (!PlanEvening(c, s) && !PlanChildhood(c, s)) PlanIdle(c, s); // children stay about the house
@@ -933,41 +935,6 @@ public sealed partial class SettlerSystem : ISimulationSystem
         return Advance(s);
     }
 
-    /// <summary>A sick or wounded settler goes to a staffed healer to be cured or have the wound dressed.</summary>
-    private static bool PlanTreatment(SimContext c, Settler s)
-    {
-        var w = c.World;
-        if (FindHealer(w, s) is not { } healer) return false;
-        var healing = w.Defs.Building(healer.DefId).Healing!;
-        s.Plan.Add(Move(ReachableAccess(w, s, healer.Id)!.Value, SettlerActivity.BeingTreated));
-        s.Plan.Add(new TaskStep(StepKind.Treat) { Building = healer.Id, Duration = healing.TreatTime, Activity = SettlerActivity.BeingTreated });
-        return true;
-    }
-
-    /// <summary>The nearest healer's house with somebody at work in it.</summary>
-    private static Building? FindHealer(GameWorld w, Settler s) => w.Buildings
-        .Where(b => w.Defs.Building(b.DefId).Healing is not null && w.IsComplete(b.Id) && w.GetState(b.Id)!.Workers.Count > 0)
-        .OrderBy(b => b.Position.DistanceTo(s.Position)).ThenBy(b => b.Id.Value)
-        .FirstOrDefault(b => ReachableAccess(w, s, b.Id) is not null);
-
-    private static bool ExecuteTend(SimContext c, Settler s, TaskStep step)
-    {
-        Practise(c, s, step.Building);
-        return ExecuteWait(c, s, step);
-    }
-
-    private static bool ExecuteTreat(SimContext c, Settler s, TaskStep step)
-    {
-        var w = c.World;
-        if (w.GetState(step.Building!.Value) is not { Workers.Count: > 0 }) return Fail(c, s);
-        if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
-        s.Timer -= c.Dt * SkillRules.BestSpeed(w, step.Building.Value);
-        if (s.Timer > 1e-9) return false;
-        if (w.Cure(s)) c.Events.Publish(new SettlerRecovered(s.Id, Treated: true));
-        if (w.DressWound(s)) c.Events.Publish(new WoundDressed(s.Id));
-        return Advance(s);
-    }
-
     // =====================================================================
     // Neighbours: carrying the wounded, going together, the day of memory (ideas after С2)
     // =====================================================================
@@ -1152,22 +1119,6 @@ public sealed partial class SettlerSystem : ISimulationSystem
         return Advance(s);
     }
 
-    /// <summary>The healer stays at work while anyone is sick or has a wound to dress.</summary>
-    private static void PlanHealer(SimContext c, Settler s, Building building, BuildingState state, HealingDef healing)
-    {
-        var w = c.World;
-        if (!w.Settlers.Any(WoundRules.NeedsHealer))
-        {
-            state.Status = WorkStatus.NoPatients;
-            Wait(c, s, SettlerActivity.Waiting);
-            return;
-        }
-        if (ReachableAccess(w, s, building.Id) is not { } access) { Wait(c, s, SettlerActivity.Waiting); return; }
-        state.Status = WorkStatus.Ok;
-        s.Plan.Add(Move(access, SettlerActivity.GoingToWork));
-        s.Plan.Add(new TaskStep(StepKind.Tend) { Building = building.Id, Duration = healing.WorkTime, Activity = SettlerActivity.Treating });
-    }
-
     /// <summary>The building's entrance if the settler can walk there (same connected area), else null.</summary>
     private static Vec2? ReachableAccess(GameWorld w, Settler s, BuildingId id)
     {
@@ -1261,6 +1212,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Tend => AtBuilding(c, s, step) && ExecuteTend(c, s, step),
             StepKind.Learn => AtBuilding(c, s, step) && ExecuteLearn(c, s, step),
             StepKind.Treat => AtBuilding(c, s, step) && ExecuteTreat(c, s, step),
+            StepKind.GatherHerbs => ExecuteGatherHerbs(c, s, step),
+            StepKind.TreatBeasts => AtBuilding(c, s, step) && ExecuteTreatBeasts(c, s, step),
             StepKind.HeatBath => AtBuilding(c, s, step) && ExecuteHeatBath(c, s, step),
             StepKind.Wash => AtBuilding(c, s, step) && ExecuteWash(c, s, step),
             StepKind.CleanWell => AtBuilding(c, s, step) && ExecuteCleanWell(c, s, step),
@@ -1547,6 +1500,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             home.HearthUntil = Math.Max(home.HearthUntil,
                 c.Tick + (long)Math.Ceiling(fuel.BurnDays * amount * c.World.Defs.Calendar.SecondsPerDay / c.Dt));
         Satisfy(c.World, s, step.Need!, step.Value * amount);
+        if (step.Activity == SettlerActivity.HavingSoup) s.SoupLeft = c.World.Defs.Threats.Sickness.Soup.Days;
         return Advance(s);
     }
 

@@ -230,7 +230,9 @@ public sealed partial class SettlerSystem
             if (HerdThreats.IsDanger(w, step.Point)) return Fail(c, s);
             Pasture(c, pen, step);
             var budget = Math.Min(w.Defs.Population.WalkSpeed, 1.2) * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * AgeRules.WalkSpeed(w, s) * c.Dt; // at the pace of the herd
+            var stood = w.Nav.CellOf(s.Position);
             (s.Position, s.PathIndex) = Navigation.Walker.Walk(w.Nav, s.Position, s.Path, s.PathIndex, budget);
+            if (w.Nav.CellOf(s.Position) is var now && now != stood) w.Tread(now.X, now.Y);
             if (s.PathIndex < s.Path.Count) return false;
         }
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }

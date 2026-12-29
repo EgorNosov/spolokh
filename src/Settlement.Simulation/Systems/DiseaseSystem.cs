@@ -10,7 +10,7 @@ namespace Settlement.Simulation.Systems;
 /// Sickness: it comes of cold, wet, foul water, unburied bodies and strangers (<see cref="SicknessRules"/>).
 /// A sick settler loses health every day (no recovery meanwhile) and works slower; it infects
 /// settlers nearby or sharing its home; after the disease's duration it passes and leaves some
-/// immunity to it. Treatment at a healer ends it early (see <see cref="SettlerSystem"/>).
+/// immunity to it. A healer's care and hot soup make it pass sooner (<see cref="HealingRules"/>).
 /// </summary>
 public sealed class DiseaseSystem : ISimulationSystem
 {
@@ -25,12 +25,15 @@ public sealed class DiseaseSystem : ISimulationSystem
         if (sick.Count == 0) return;
         var rng = new DeterministicRng(w.Seed ^ (0xA24BAED4963EE407UL * (ulong)(c.Tick + 1)) ^ 0x51C4UL);
 
-        // Somebody who knows the herbs helps everyone (Ф4).
+        // Somebody who knows the herbs helps everyone (Ф4); a healer's own care counts instead where it is better.
         var deals = w.Defs.Diplomacy.Deals;
-        var (cure, harm) = DealRules.HasHerbalist(w) ? (deals.HerbalistCure, deals.HerbalistHarm) : (1, 1);
+        var (common, eased) = DealRules.HasHerbalist(w) ? (deals.HerbalistCure, deals.HerbalistHarm) : (1, 1);
         foreach (var s in sick)
         {
             var disease = w.Defs.Disease(s.Disease!);
+            var care = HealingRules.Care(w, s);
+            var (cure, harm) = (Math.Max(common, care.Cure) * HealingRules.Soup(w, s), Math.Min(eased, care.Harm));
+            (s.CareLeft, s.SoupLeft) = (Math.Max(0, s.CareLeft - days), Math.Max(0, s.SoupLeft - days));
             s.Health = Math.Max(0, s.Health - disease.HealthLossPerDay * harm * days);
             s.HarmCause = disease.Id;
             s.DiseaseLeft -= days * cure;
@@ -46,7 +49,8 @@ public sealed class DiseaseSystem : ISimulationSystem
                 c.Events.Publish(SicknessRules.FallSick(w, other, disease, SicknessCause.Neighbour, s.Id.Value));
             }
 
-            if (s.DiseaseLeft <= 0 && w.Cure(s)) c.Events.Publish(new SettlerRecovered(s.Id, Treated: false));
+            var treated = s.Cared;
+            if (s.DiseaseLeft <= 0 && w.Cure(s)) c.Events.Publish(new SettlerRecovered(s.Id, treated));
         }
     }
 

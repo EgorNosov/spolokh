@@ -35,5 +35,7 @@
   },
   // Smoke of a burning hearth (a home where fuel was used lately: the simulation's hearth), rising
   // this many metres above the chimney; ember: the warm light at its foot by night.
-  "smoke": { "colour": "#8e8a85", "ember": "#ff9a4a", "height": 7.0 }
+  "smoke": { "colour": "#8e8a85", "ember": "#ff9a4a", "height": 7.0 },
+  // Steam at the door of a hot bathhouse.
+  "steam": { "colour": "#eef1f2", "ember": "#fff1dc", "height": 3.2 }
 }

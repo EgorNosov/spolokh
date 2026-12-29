@@ -44,6 +44,8 @@ public enum WorkStatus
     NoOxen,
     /// <summary>Cart shed: nothing big enough to carry.</summary>
     NoLoads,
+    /// <summary>The healer lies ill (С6).</summary>
+    HealerSick,
 }
 
 /// <summary>Runtime state of a building, kept apart from its immutable placement record.</summary>
@@ -119,6 +121,11 @@ public sealed class BuildingState
     public bool Foul { get; set; }
     /// <summary>A well: the name of whoever dug it; null for those of older games.</summary>
     public string? DugBy { get; set; }
+    /// <summary>A pen: the leader of its herd wears a bell (С6).</summary>
+    public bool LeaderBell { get; set; }
+    /// <summary>A trap: the day it last tried to catch a fox, and how many it has caught.</summary>
+    public long SprungDay { get; set; } = -1;
+    public int Caught { get; set; }
     /// <summary>A house: what its people have left for the animals of the yard (С5).</summary>
     public double Scraps { get; set; }
     /// <summary>Of a pen: its sick animals are killed at once, for their hides only (Х6).</summary>

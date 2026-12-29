@@ -98,12 +98,16 @@ public enum SettlerActivity
     HeatingBath,
     Washing,
     CleaningWell,
+    // Herbs and healing (С6).
+    GatheringHerbs,
+    TreatingBeasts,
+    HavingSoup,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell, GatherHerbs, TreatBeasts }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -200,6 +204,15 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     public string? Disease { get; set; }
     /// <summary>Days until the disease passes by itself.</summary>
     public double DiseaseLeft { get; set; }
+    /// <summary>Days the care of a healer still works; with herbs or without, and how well it was given (1 = by a healer). <see cref="Cared"/>: it has had some for this disease (С6).</summary>
+    public double CareLeft { get; set; }
+    public bool CareHerbs { get; set; }
+    public double CareQuality { get; set; }
+    public bool Cared { get; set; }
+    /// <summary>Days a hot soup still helps.</summary>
+    public double SoupLeft { get; set; }
+    /// <summary>It has a hat of fox fur.</summary>
+    public bool FurHat { get; set; }
     /// <summary>What the disease came of, and the settler it was caught from or the well (its id).</summary>
     public SicknessCause? SickFrom { get; set; }
     public int? SickBy { get; set; }

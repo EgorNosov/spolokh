@@ -32,7 +32,7 @@ public static partial class Snapshot
         Id = a.Id, Kind = a.Kind, Sex = a.Sex, Born = a.Born, Name = a.Name, Position = a.Position, PreviousPosition = a.PreviousPosition,
         Pen = a.Pen?.Value, StraysSince = a.StraysSince, Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece,
         Ox = a.Ox, Trained = a.Trained, LessonDay = a.LessonDay, Mate = a.Mate, Bond = a.Bond, Owner = a.Owner, Retired = a.Retired,
-        Sick = a.Sick, ImmuneUntil = a.ImmuneUntil, DrivenBy = a.DrivenBy, Rooting = a.Rooting?.Value,
+        Sick = a.Sick, CareLeft = a.CareLeft, ImmuneUntil = a.ImmuneUntil, DrivenBy = a.DrivenBy, Rooting = a.Rooting?.Value,
         Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
     };
 
@@ -64,7 +64,7 @@ public static partial class Snapshot
         return new Animal(a.Id, a.Kind, a.Sex, a.Born, a.Position)
         {
             Name = a.Name, PreviousPosition = a.PreviousPosition, Pen = a.Pen is { } pen ? new BuildingId(pen) : null, StraysSince = a.StraysSince,
-            Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece, Ox = a.Ox, Trained = a.Trained, LessonDay = a.LessonDay, Mate = a.Mate, Bond = a.Bond, Owner = a.Owner, Retired = a.Retired, Sick = a.Sick, ImmuneUntil = a.ImmuneUntil, DrivenBy = a.DrivenBy, Rooting = a.Rooting is { } field ? new BuildingId(field) : null, Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
+            Satiety = a.Satiety, Health = a.Health, Due = a.Due, Young = a.Young, MilkUntil = a.MilkUntil, Milk = a.Milk, Fleece = a.Fleece, Ox = a.Ox, Trained = a.Trained, LessonDay = a.LessonDay, Mate = a.Mate, Bond = a.Bond, Owner = a.Owner, Retired = a.Retired, Sick = a.Sick, CareLeft = a.CareLeft, ImmuneUntil = a.ImmuneUntil, DrivenBy = a.DrivenBy, Rooting = a.Rooting is { } field ? new BuildingId(field) : null, Activity = a.Activity, Timer = a.Timer, Path = a.Path?.ToList(), PathIndex = a.PathIndex,
         };
     }
 }

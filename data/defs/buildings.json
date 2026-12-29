@@ -218,9 +218,21 @@
       "category": "military", "width": 8, "depth": 6, "color": "#8b6b4a", "label": "Ст",
       "cost": { "wood": 30, "stone": 10 }, "buildWork": 25, "workers": 1, "stockLimit": 6 },
     { "id": "healer", "name": "Хата травниці",
-      "about": "Травниця перев'язує рани й лікує хворих. Без неї рана може загноїтися.",
+      "about": "Травниця перев'язує рани, лікує людей і худобу. Трави збирає сама від весни до осені, на зиму потрібен запас.",
       "category": "public", "width": 6, "depth": 5, "color": "#6a8f5a", "label": "+",
-      "cost": { "wood": 25 }, "buildWork": 20, "workers": 1, "healing": { "treatTime": 10, "workTime": 10 } },
+      "cost": { "wood": 25 }, "buildWork": 20, "workers": 1,
+      // Herbs (С6): the hut keeps up to "shelf" at hand; the healer gathers "perTrip" at a time within "radius" metres (gatherTime seconds where
+      // the meadow is not grazed off) until the village has perPerson for each. One visit takes one and works for careDays: the sickness passes
+      // "cure" times as fast and does "harm" of its harm (bareCure, bareHarm without herbs); standIn: what a pupil manages of that.
+      // beast...: the same for a sick animal, seconds each.
+      "healing": { "treatTime": 10, "workTime": 10, "herb": "herbs", "shelf": 12, "radius": 60, "gatherTime": 16, "perTrip": 3, "perPerson": 1,
+        "careDays": 0.9, "cure": 2.5, "harm": 0.35, "bareCure": 1.4, "bareHarm": 0.7, "standIn": 0.7,
+        "beastTime": 6, "beastDays": 1, "beastCure": 1.8, "beastHarm": 0.35 } },
+    // reach: metres from the way of a fox; chance: that it is caught, once a night.
+    { "id": "fox_trap", "name": "Пастка на лиса",
+      "about": "Ставте біля хати з курми. Уночі лис може втрапити сюди раніше, ніж до курника, а з хутра вийде шапка.",
+      "category": "public", "width": 2, "depth": 2, "color": "#7a5a3a", "label": "",
+      "cost": { "wood": 4 }, "buildWork": 4, "flammable": false, "wearDays": 0, "stormFactor": 0, "trap": { "reach": 9, "chance": 0.65 } },
     // graves: the dead are carried here and buried; how many it has room for.
     { "id": "cemetery", "name": "Цвинтар",
       "about": "Тут ховають загиблих. Поки тіло лежить непоховане, сумує все село.",
@@ -236,5 +248,8 @@
   // Paths people tread by themselves. tread: wear a step adds to a 2 m square of ground (0..1), cart: walkers a cart counts for,
   // fade: wear grown over in a day (times the season's growth, so not in winter). From stages[0] it is a path, from stages[1] a road (a little worse than a drawn one, but snow does not cover it);
   // a stage is lost keep below its limit. speed: walking speed of each.
-  "trails": { "tread": 0.006, "cart": 3, "fade": 0.02, "stages": [0.3, 0.75], "keep": 0.08, "speed": [1.15, 1.35] }
+  // hoof: walkers a beast of the herd counts for on its way out and home.
+  // A drawn dirt road grows over too when nobody walks it: a walk along the whole of it adds roadTread to its use (it begins at 1),
+  // a day takes roadFade (times the season's growth); below a half it slows people down, at 0 it is gone.
+  "trails": { "tread": 0.006, "cart": 3, "hoof": 5, "fade": 0.02, "stages": [0.3, 0.75], "keep": 0.08, "speed": [1.15, 1.35], "roadTread": 0.012, "roadFade": 0.02 }
 }

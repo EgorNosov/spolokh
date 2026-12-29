@@ -82,7 +82,7 @@ public static partial class Snapshot
             Fish = new WildlifeData { Columns = w.Fish.Columns, Stock = [.. w.Fish.Stock], Room = [.. w.Fish.Room], Day = w.Fish.Day },
             Livestock = CaptureLivestock(w.Livestock),
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
-            Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End, Laid = w.GetRoadWork(r.Id)?.Laid }).ToList(),
+            Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End, Laid = w.GetRoadWork(r.Id)?.Laid, Use = w.RoadUse(r.Id) is < 1 and var use ? use : null }).ToList(),
             Trails = new TrailData { Day = w.Trails.Day, Cells = [.. w.Trails.Cells.Keys], Wear = [.. w.Trails.Cells.Values.Select(t => t.Wear)], Stages = [.. w.Trails.Cells.Values.Select(t => t.Stage)] },
             Ruins = w.Ruins.Select(r => new RuinData
             {
@@ -237,7 +237,7 @@ public static partial class Snapshot
         Dung = s.Dung,
         Silt = s.Silt, Foul = s.Foul, DugBy = s.DugBy,
         Keep = s.Keep.Count > 0 ? new(s.Keep) : null,
-        Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps, CullSick = s.CullSick, HearsCock = s.HearsCock,
+        Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps, CullSick = s.CullSick, HearsCock = s.HearsCock, LeaderBell = s.LeaderBell, SprungDay = s.SprungDay, Caught = s.Caught,
         RepairPriority = s.RepairPriority,
     };
 
@@ -297,6 +297,7 @@ public static partial class Snapshot
         DrankAt = s.DrankAt?.Value,
         DrankWhen = s.DrankWhen,
         CleanUntil = s.CleanUntil,
+        CareLeft = s.CareLeft, CareHerbs = s.CareHerbs, CareQuality = s.CareQuality, Cared = s.Cared, SoupLeft = s.SoupLeft, FurHat = s.FurHat,
         Hiding = s.Hiding,
         HarmCause = s.HarmCause,
         Embassy = s.Embassy,
@@ -304,7 +305,7 @@ public static partial class Snapshot
         Herbalist = s.Herbalist,
         Craft = s.Craft,
         Spouse = s.Spouse,
-        Wound = s.Wound is { } wound ? new Wound { DaysLeft = wound.DaysLeft, Treated = wound.Treated, Festering = wound.Festering, Worst = wound.Worst, Cause = wound.Cause } : null,
+        Wound = s.Wound is { } wound ? new Wound { DaysLeft = wound.DaysLeft, Treated = wound.Treated, Herbs = wound.Herbs, Festering = wound.Festering, Worst = wound.Worst, Cause = wound.Cause } : null,
         Lame = s.Lame,
         Scar = s.Scar,
         Grief = s.Grief,
@@ -457,9 +458,11 @@ public static partial class Snapshot
                 Paused = b.Paused,
                 StockLimit = b.StockLimit,
                 AutoLimit = b.AutoLimit,
-                Replant = b.Replant, NightShift = b.NightShift, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil, Candlelight = b.Candlelight, Scraps = b.Scraps is >= 0 and < 1e6 ? b.Scraps : throw new InvalidDataException("Scraps out of range."), CullSick = b.CullSick, HearsCock = b.HearsCock,
+                Replant = b.Replant, NightShift = b.NightShift, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil, Candlelight = b.Candlelight, Scraps = b.Scraps is >= 0 and < 1e6 ? b.Scraps : throw new InvalidDataException("Scraps out of range."), CullSick = b.CullSick, HearsCock = b.HearsCock, LeaderBell = b.LeaderBell, SprungDay = b.SprungDay, Caught = Math.Max(0, b.Caught),
                 RepairPriority = Enum.IsDefined(b.RepairPriority) ? b.RepairPriority : throw new InvalidDataException("Repair priority out of range."),
             };
+            // A healer's hut from before there were herbs gets its shelf.
+            if (state is { Site: null, Input: null } && w.Defs.Building(b.Def).Healing is not null && w.BuffersOf(w.Defs.Building(b.Def)) is var (shelf, larder)) (state.Input, state.Output) = (new Stockpile(shelf), new Stockpile(larder));
             // Saved when storehouses were smaller: as big as the rules say now. Never smaller than saved (creative mode).
             if (state.Storage is { } storage)
                 storage.Resize(Math.Max(storage.Capacity, GameWorld.StorageCapacityOf(w.Defs.Building(b.Def), b.Level)));
@@ -474,7 +477,7 @@ public static partial class Snapshot
             foreach (var (kind, keep) in b.Keep ?? []) if (keep >= 0) state.Keep[kind] = keep;
             w.RestoreBuilding(b.Def, new BuildingId(b.Id), b.Position, b.Rotation, state);
         }
-        foreach (var r in d.Roads) w.RestoreRoad(r.Def, new RoadId(r.Id), r.Start, r.End, r.Laid);
+        foreach (var r in d.Roads) w.RestoreRoad(r.Def, new RoadId(r.Id), r.Start, r.End, r.Laid, r.Use);
         if (d.Trails is { } trails)
         {
             if (trails.Wear.Length != trails.Cells.Length || trails.Stages.Length != trails.Cells.Length) throw new InvalidDataException("Trails do not match.");
@@ -543,6 +546,8 @@ public static partial class Snapshot
                 DrankAt = x.DrankAt is { } well ? new BuildingId(well) : null,
                 DrankWhen = x.DrankWhen,
                 CleanUntil = x.CleanUntil,
+                CareLeft = x is { CareLeft: >= 0, CareQuality: >= 0 and <= 1, SoupLeft: >= 0 } ? x.CareLeft : throw new InvalidDataException("Care out of range."),
+                CareHerbs = x.CareHerbs, CareQuality = x.CareQuality, Cared = x.Cared, SoupLeft = x.SoupLeft, FurHat = x.FurHat,
                 Hiding = x.Hiding,
                 HarmCause = x.HarmCause,
                 Embassy = x.Embassy,
@@ -551,7 +556,7 @@ public static partial class Snapshot
                 Craft = x.Craft,
                 Spouse = x.Spouse,
                 Wound = x.Wound is { } wound
-                    ? wound is { DaysLeft: >= 0, Worst: >= 0 and <= 1 } ? new Wound { DaysLeft = wound.DaysLeft, Treated = wound.Treated, Festering = wound.Festering, Worst = wound.Worst, Cause = wound.Cause }
+                    ? wound is { DaysLeft: >= 0, Worst: >= 0 and <= 1 } ? new Wound { DaysLeft = wound.DaysLeft, Treated = wound.Treated, Herbs = wound.Herbs, Festering = wound.Festering, Worst = wound.Worst, Cause = wound.Cause }
                         : throw new InvalidDataException("Wound out of range.")
                     : null,
                 Lame = x.Lame,

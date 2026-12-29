@@ -82,11 +82,12 @@ public sealed class SceneLight
     private readonly Key[] _keys;
     private readonly LightSourceLook[] _sources;
 
-    private SceneLight(Key[] keys, LightSourceLook[] sources, SmokeLook smoke)
+    private SceneLight(Key[] keys, LightSourceLook[] sources, SmokeLook smoke, SmokeLook steam)
     {
         _keys = keys;
         _sources = sources;
         Smoke = smoke;
+        Steam = steam;
     }
 
     /// <summary>How each kind of light looks.</summary>
@@ -101,6 +102,8 @@ public sealed class SceneLight
 
     /// <summary>Smoke of the hearths.</summary>
     public SmokeLook Smoke { get; }
+    /// <summary>Steam at the door of a hot bathhouse (С6).</summary>
+    public SmokeLook Steam { get; }
 
     /// <summary>
     /// The pool a light leaves on the ground: <paramref name="amount"/> (0..1) scales its strength
@@ -122,7 +125,7 @@ public sealed class SceneLight
 
     /// <summary>No light.json: the world is always lit as painted (no night).</summary>
     public static SceneLight Constant { get; } = new([new Key(0, Rgb.White, 1, 1, 0, Rgb.White, 0, 0)],
-        [.. Enum.GetValues<LightKind>().Select(_ => new LightSourceLook(Rgb.White, 0, 0, 0))], new SmokeLook(new Rgb(0.6, 0.6, 0.6), Rgb.Black, 0));
+        [.. Enum.GetValues<LightKind>().Select(_ => new LightSourceLook(Rgb.White, 0, 0, 0))], new SmokeLook(new Rgb(0.6, 0.6, 0.6), Rgb.Black, 0), new SmokeLook(new Rgb(0.9, 0.9, 0.9), Rgb.Black, 0));
 
     /// <summary>
     /// Height of the sun, −1..1, at a time of day (0..1, 0 = midnight): rises from 0 at sunrise to 1
@@ -222,18 +225,19 @@ public sealed class SceneLight
             if (data.Share is < 0 or > 1) errors.Add($"{where}: share must be within 0..1");
             sources[(int)kind] = new LightSourceLook(Rgb.IsHex(data.Colour) ? Rgb.Parse(data.Colour!) : Rgb.White, data.Radius, data.Strength, data.Flicker, data.Share);
         }
-        var smoke = new SmokeLook(new Rgb(0.6, 0.6, 0.6), Rgb.Black, 0);
-        if (file.Smoke is { } sm)
+        SmokeLook Column(SmokeData? data, string name)
         {
-            if (!Rgb.IsHex(sm.Colour) || !Rgb.IsHex(sm.Ember)) errors.Add($"{FileName}: smoke needs #rrggbb colour and ember");
-            if (sm.Height is < 0 or > 20) errors.Add($"{FileName}: smoke height must be within 0..20 metres");
-            if (Rgb.IsHex(sm.Colour) && Rgb.IsHex(sm.Ember)) smoke = new SmokeLook(Rgb.Parse(sm.Colour!), Rgb.Parse(sm.Ember!), sm.Height);
+            if (data is null) errors.Add($"{FileName}: {name} is missing");
+            else if (!Rgb.IsHex(data.Colour) || !Rgb.IsHex(data.Ember)) errors.Add($"{FileName}: {name} needs #rrggbb colour and ember");
+            else if (data.Height is < 0 or > 20) errors.Add($"{FileName}: {name} height must be within 0..20 metres");
+            else return new SmokeLook(Rgb.Parse(data.Colour!), Rgb.Parse(data.Ember!), data.Height);
+            return new SmokeLook(new Rgb(0.6, 0.6, 0.6), Rgb.Black, 0);
         }
-        else errors.Add($"{FileName}: smoke is missing");
+        var (smoke, steam) = (Column(file.Smoke, "smoke"), Column(file.Steam, "steam"));
         for (var i = 1; i < keys.Count; i++)
             if (keys[i].Sun <= keys[i - 1].Sun) errors.Add($"{FileName}: keys must go up by sun height");
         if (errors.Count > 0) throw new InvalidDataException(string.Join("\n", errors));
-        return new SceneLight([.. keys], sources, smoke);
+        return new SceneLight([.. keys], sources, smoke, steam);
     }
 
     private sealed class FileData
@@ -241,6 +245,7 @@ public sealed class SceneLight
         public List<KeyData>? Keys { get; set; }
         public Dictionary<string, SourceData>? Sources { get; set; }
         public SmokeData? Smoke { get; set; }
+        public SmokeData? Steam { get; set; }
     }
 
     private sealed class SourceData

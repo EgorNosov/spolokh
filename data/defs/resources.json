@@ -41,6 +41,8 @@
     { "id": "candles",  "name": "Свічки",      "category": "household", "color": "#f0c96a", "price": 3 },
     // Nobody makes salt here: it is bought.
     { "id": "salt",     "name": "Сіль",        "category": "materials", "color": "#eef0f2", "price": 3 },
+    // The healer gathers them from spring to autumn and gives them to the sick (buildings.json healing).
+    { "id": "herbs",    "name": "Трави",       "category": "household", "color": "#7f9c4a", "price": 3, "spoilPerDay": 0.004 },
     { "id": "iron_ore", "name": "Залізна руда", "category": "materials", "color": "#8a5a4a", "price": 2 },
     { "id": "iron",     "name": "Залізо",      "category": "materials", "color": "#6d7780", "price": 6 },
     { "id": "tools",    "name": "Інструменти", "category": "household", "color": "#c9c9c9", "price": 12 },

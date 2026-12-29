@@ -24,5 +24,7 @@ public sealed record RoadPlaced(Road Road) : IDomainEvent;
 /// <summary>Another load of stones lies on a road.</summary>
 public sealed record RoadPaved(RoadId Id, bool Finished) : IDomainEvent;
 public sealed record RoadRemoved(RoadId Id) : IDomainEvent;
+/// <summary>Nobody walked a dirt road, and grass has taken it.</summary>
+public sealed record RoadOvergrown(RoadId Id, Vec2 Place) : IDomainEvent;
 /// <summary>A building took the place of parts of some roads.</summary>
 public sealed record RoadsCut : IDomainEvent;

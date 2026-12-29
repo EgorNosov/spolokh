@@ -12,9 +12,9 @@ public static class WoundText
         var lines = new List<string>();
         if (s.Wound is { } wound)
         {
-            var rate = wound.Treated ? w.Defs.Threats.Wounds.TreatedHealDays / w.Defs.Threats.Wounds.HealDays : 1;
+            var rate = 1 / WoundRules.HealingPace(w.Defs.Threats.Wounds, wound);
             lines.Add(wound.Festering ? "Рана загноїлась! Без травниці може померти"
-                : wound.Treated ? $"Поранення, рану перев'язано (ще ≈{wound.DaysLeft * rate:0.#} дн.)"
+                : wound.Treated ? $"Поранення, рану перев'язано{(wound.Herbs ? "" : " без трав")} (ще ≈{wound.DaysLeft * rate:0.#} дн.)"
                 : $"Поранення (ще ≈{wound.DaysLeft:0.#} дн.); без травниці рана може загноїтись");
         }
         if (s.Lame) lines.Add("Кульгає після рани: ходить повільніше");

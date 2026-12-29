@@ -38,7 +38,8 @@ public static class Advisor
         return null;
     }
 
-    private static IEnumerable<Advice> All(GameWorld w)
+    /// <summary>All there is to say, the most pressing first.</summary>
+    public static IEnumerable<Advice> All(GameWorld w)
     {
         var defs = w.Defs;
         int Count(string id) => w.Buildings.Count(b => b.DefId == id);
@@ -81,6 +82,7 @@ public static class Advisor
         if (Sickness(w) is { } sickness) yield return sickness;
         if (Count("healer") == 0 && w.Settlers.Any(s => s.Disease is not null || s.Wound is not null))
             yield return new("healer", "У селі хворі або поранені. Поставте хату травниці.", "Без догляду рана може загноїтися.", "healer");
+        if (Herbs(w) is { } herbs) yield return herbs;
 
         if (Count("bathhouse") == 0 && w.SettlerCount >= BathPeople && w.Settlers.Count(s => s.Disease is not null) >= SickEnough)
             yield return new("bathhouse", "Люди часто хворіють. Поставте лазню біля колодязя.", $"Хто помився, той кілька днів хворіє рідше на {(1 - w.Defs.Threats.Sickness.Washed) * 100:0}%. Їй потрібні дрова.", "bathhouse");
@@ -131,6 +133,21 @@ public static class Advisor
             && w.Buildings.Where(b => WaterRules.IsWell(w, b.Id) && w.IsComplete(b.Id)).SelectMany(b => WaterRules.Taints(w, b.Id).Take(1)).Cast<WaterRules.Taint?>().FirstOrDefault() is { } near)
             return new("water-grace", $"Через {left} дн. вода в колодязі зіпсується: поруч {w.Defs.Building(near.By.DefId).Name.ToLowerInvariant()}. Поставте колодязь далі.",
                 $"Тепер загони й могили псують воду, і від неї хворіють на кривавку. Безпечно від {w.Defs.Threats.Sickness.WaterReach:0} м між стінами; старий колодязь знесіть, бо люди йдуть до найближчого.");
+        return null;
+    }
+
+    /// <summary>The healer lies ill and nobody can stand in, or the herbs will not last the winter (С6).</summary>
+    private static Advice? Herbs(GameWorld w)
+    {
+        if (HealingRules.Settings(w) is not { } rules || !w.ThreatsEnabled) return null;
+        var huts = HealingRules.Huts(w).Where(b => w.GetState(b.Id)!.Workers.Count > 0).ToList();
+        if (huts.Count == 0) return null;
+        if (huts.All(b => !HealingRules.IsStaffed(w, b.Id)) && w.Settlers.Any(WoundRules.NeedsHealer))
+            return new("healer-sick", "Травниця сама хвора, а лікувати більше нікому.", "Її могла б заступити дитина-учень або той, хто колись там працював.", null);
+        var (have, want) = (HealingRules.Stock(w), HealingRules.Wanted(w));
+        if (have * 2 >= want) return null;
+        var days = HayRules.Of(w).DaysToWinter;
+        if (days is > 0 and <= 12) return new("herbs", $"До зими {days} дн., а трав мало: {have} із {want}.", $"Взимку вони не ростуть. Травниця збирає їх на луках за {rules.Radius:0} м від хати, коли немає хворих; їх можна й купити.", null);
         return null;
     }
 

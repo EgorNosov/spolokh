@@ -95,6 +95,7 @@ public sealed partial class SelectionPanel : HudPanel
         info.AddChild(_keep);
         AddButton(info, "cull_sick", "Забивати хворих", () => Labour((id, s) => new SetCullSickCommand(id, !s.CullSick)),
             "Пастух одразу заб'є хворих на мор, щоб не заразились інші. М'ясо хворої не їдять, лишається тільки шкура").ToggleMode = true;
+        AddButton(info, "bell", "Повісити дзвіночок", () => { if (Tools.Selected is { } pen) { Sim.Enqueue(new HangBellCommand(pen)); RequestRefresh(); } });
         AddButton(info, "train_ox", "Привчити вола", () =>
         {
             if (Tools.Selected is { } pen && OxRules.Candidate(World, pen, World.Livestock.Day) is { } bull) { Sim.Enqueue(new TrainOxCommand(bull.Id)); RequestRefresh(); }
@@ -349,7 +350,7 @@ public sealed partial class SelectionPanel : HudPanel
     {
         Show(info);
         ShowButtons(move: false, demolish: false, labour: false);
-        _keep.Visible = Buttons["train_ox"].Visible = Buttons["cull_sick"].Visible = false;
+        _keep.Visible = Buttons["bell"].Visible = Buttons["train_ox"].Visible = Buttons["cull_sick"].Visible = false;
         Buttons["upgrade"].Visible = false;
         Buttons["crop_next"].Visible = false;
         Buttons["field_rest"].Visible = false;
@@ -376,6 +377,14 @@ public sealed partial class SelectionPanel : HudPanel
         if (_keep.Visible) foreach (var (kind, value) in _keepValues) value.Text = state.Keep.TryGetValue(kind, out var keep) ? keep.ToString() : "усіх";
         Buttons["cull_sick"].Visible = _keep.Visible && (state.CullSick || MurrainRules.SickIn(w, id) > 0);
         Buttons["cull_sick"].SetPressedNoSignal(state.CullSick);
+        var bell = World.Defs.Livestock.Bell;
+        Buttons["bell"].Visible = _keep.Visible && !state.LeaderBell && bell.Speed > 1 && HerdRules.LeaderOf(w, id) is not null;
+        if (Buttons["bell"].Visible)
+        {
+            var short_ = !w.Creative.Enabled && bell.Cost.Any(c => !DiplomacyRules.HasGoods(w, c.Key, c.Value));
+            Buttons["bell"].Disabled = short_;
+            Buttons["bell"].TooltipText = $"Ватажок стада носитиме дзвіночок, і всі йтимуть за ним додому на {(bell.Speed - 1) * 100:0}% швидше, а від вовків тікатимуть дружніше.\nКоштує: {string.Join(", ", bell.Cost.Select(c => $"{defs.Resource(c.Key).Name.ToLowerInvariant()} {c.Value}"))}" + (short_ ? " (бракує на складах)" : "");
+        }
         var bull = _keep.Visible ? OxRules.Candidate(w, id, w.Livestock.Day) : null;
         Buttons["train_ox"].Visible = bull is not null;
         if (bull is not null)

@@ -8,7 +8,7 @@ namespace Settlement.Presentation.Sound;
 public static class SoundSynth
 {
     public const int Rate = 22050;
-    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell", "song", "creak", "bark"];
+    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell", "song", "creak", "bark", "splash", "cough", "sneeze"];
 
     /// <summary>Mono samples −1..1.</summary>
     public static float[] Make(string name) => name switch
@@ -22,6 +22,9 @@ public static class SoundSynth
         "song" => Song(),
         "creak" => Creak(),
         "bark" => Bark(),
+        "splash" => Splash(),
+        "cough" => Cough(),
+        "sneeze" => Sneeze(),
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "no such synth"),
     };
 
@@ -186,6 +189,83 @@ public static class SoundSynth
             }
         }
         return Finish(x, 0.75);
+    }
+
+    /// <summary>Water poured from a dipper and drops falling back into the tub.</summary>
+    private static float[] Splash()
+    {
+        const double seconds = 6;
+        return Loop(seconds, (n, extra) =>
+        {
+            var dice = new Dice(71);
+            var x = new double[n + extra];
+            var (body, top) = (new Resonator(), new Resonator());
+            for (var i = 0; i < x.Length; i++)
+            {
+                var t = (double)(i % n) / Rate;
+                var pour = 0.0;
+                foreach (var (at, length) in new[] { (0.3, 0.9), (2.4, 0.6), (3.9, 1.1) })
+                    if ((t - at) / length is > 0 and < 1 and var u) pour = Math.Pow(Math.Sin(Math.PI * Math.Sqrt(u)), 1.5);
+                var noise = dice.Next();
+                x[i] = pour * (0.5 * body.Pass(noise, 650 + 250 * Math.Sin(t * 9), 1.6) + 0.28 * top.Pass(noise, 1900, 1.2));
+            }
+            // Drops: a bubble closes over each, its tone climbs.
+            for (var d = 0; d < 46; d++)
+            {
+                var at = (int)(dice.Unit() * n);
+                var tone = 480 + 900 * dice.Unit();
+                var loud = 0.06 + 0.2 * Math.Pow(dice.Unit(), 2);
+                var length = (int)(Rate * (0.03 + 0.05 * dice.Unit()));
+                for (var i = 0; i < length && at + i < x.Length; i++)
+                    x[at + i] += loud * Math.Sin(Math.Tau * tone * (1 + 0.5 * i / length) * i / Rate) * Math.Exp(-4.0 * i / length);
+            }
+            return x;
+        }, 0.5);
+    }
+
+    /// <summary>Two short coughs, the second weaker.</summary>
+    private static float[] Cough()
+    {
+        var x = new double[(int)(Rate * 0.75)];
+        var dice = new Dice(83);
+        var (chest, mouth) = (new Resonator(), new Resonator());
+        var phase = 0.0;
+        foreach (var (at, length, loud) in new[] { (0.0, 0.2, 1.0), (0.34, 0.24, 0.75) })
+        {
+            var n = (int)(length * Rate);
+            for (var i = 0; i < n; i++)
+            {
+                var u = (double)i / n;
+                phase += (170 - 60 * u) / Rate;
+                var noise = dice.Next();
+                // A burst of breath as the throat opens, then a little of the voice.
+                var voice = 0.8 * noise + 0.7 * (1 - 2 * (phase % 1)) * Math.Min(1, u / 0.2);
+                x[(int)(at * Rate) + i] += loud * Math.Min(1, u / 0.015) * Math.Pow(1 - u, 2.2) * (chest.Pass(voice, 520, 1.8) + 0.8 * mouth.Pass(voice, 1250, 2) + 0.12 * noise);
+            }
+        }
+        return Finish(x, 0.6);
+    }
+
+    /// <summary>«А-пчхи»: a breath drawn in, and out it bursts.</summary>
+    private static float[] Sneeze()
+    {
+        var x = new double[(int)(Rate * 0.95)];
+        var dice = new Dice(97);
+        var (throat, teeth, vowel) = (new Resonator(), new Resonator(), new Resonator());
+        var phase = 0.0;
+        for (var i = 0; i < x.Length; i++)
+        {
+            var t = (double)i / Rate;
+            var noise = dice.Next();
+            var breath = t < 0.36 ? Math.Pow(t / 0.36, 1.5) : 0;
+            var burst = t is > 0.4 and < 0.72 ? Math.Pow(1 - (t - 0.4) / 0.32, 1.4) : 0;
+            var tail = t is > 0.46 and < 0.9 ? Math.Sin(Math.PI * (t - 0.46) / 0.44) : 0;
+            phase += (t < 0.4 ? 210 + 160 * t : 330 - 220 * (t - 0.4)) / Rate;
+            var voice = 1 - 2 * (phase % 1);
+            x[i] = 0.35 * breath * throat.Pass(0.4 * noise + 0.8 * voice, 900, 2.5)
+                + 0.9 * burst * teeth.Pass(noise, 3300, 1.1) + 0.45 * tail * vowel.Pass(voice, 480, 3);
+        }
+        return Finish(x, 0.6);
     }
 
     /// <summary>A slow song without words, hummed by the fire: women lead, men join on the second line, an octave and a third below.</summary>

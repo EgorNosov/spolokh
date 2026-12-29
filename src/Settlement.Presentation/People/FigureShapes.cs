@@ -29,7 +29,7 @@ internal static class FigureShapes
         PersonSlot.Over => Set("apron", "cloak", "vest", "tabard", "shawl", "mantle"),
         PersonSlot.Beard => Set("short", "long", "braided", "moustache", "forked"),
         PersonSlot.Hair => Set("bald", "short", "long", "bun", "braids", "ponytail", "mane", "crop"),
-        PersonSlot.Headwear => Set("cap", "hood", "kerchief", "hat", "helmet", "wreath"),
+        PersonSlot.Headwear => Set("cap", "hood", "kerchief", "hat", "fur", "helmet", "wreath"),
         PersonSlot.Ornament => Set("leaves", "twigs", "beads"),
         _ => Set(),
     };
@@ -411,6 +411,27 @@ internal static class FigureShapes
                 r.Ellipsoid(h + g.Up * (g.HeadRadiusUp * 0.55), g.Right * (g.HeadRadiusSide * 2.0), g.Forward * (g.HeadRadiusFront * 1.9), g.Up * (g.HeadRadiusUp * 0.08), c);
                 r.Ellipsoid(h + g.Up * (g.HeadRadiusUp * 0.8), g.Right * (g.HeadRadiusSide * 1.0), g.Forward * (g.HeadRadiusFront * 0.95), g.Up * (g.HeadRadiusUp * 0.5), c);
                 break;
+            case "fur":
+            {
+                // A leather crown in a thick shaggy roll, and the tail of the fox with its white tip behind.
+                var (u, f, side) = (g.HeadRadiusUp, g.HeadRadiusFront, g.HeadRadiusSide);
+                r.Ellipsoid(h + g.Up * (u * 0.62), g.Right * (side * 1.06), g.Forward * (f * 1.02), g.Up * (u * 0.52), c.Lerp(new Rgb(0.2, 0.12, 0.07), 0.72));
+                const int Tufts = 14;
+                for (var i = 0; i < Tufts; i++)
+                {
+                    var a = i * Math.Tau / Tufts;
+                    var out_ = g.Right * (Math.Cos(a) * side * 1.08) + g.Forward * (Math.Sin(a) * f * 1.04);
+                    var at = h + g.Up * (u * (0.42 + (i % 2 == 0 ? 0.05 : -0.03))) + out_;
+                    r.Ellipsoid(at, g.Right * (side * 0.36), g.Forward * (f * 0.36), g.Up * (u * (i % 3 == 0 ? 0.36 : 0.3)), i % 3 == 1 ? c.Lerp(new Rgb(0.95, 0.75, 0.5), 0.25) : i % 3 == 2 ? c.Lerp(new Rgb(0.25, 0.12, 0.05), 0.25) : c);
+                }
+                var root = h + g.Up * (u * 0.25) - g.Forward * (f * 1.25) + g.Right * (side * 0.35);
+                var mid = root - g.Up * (u * 0.95) - g.Forward * (f * 0.3);
+                var tip = mid - g.Up * (u * 0.8);
+                r.Capsule(root, mid, side * 0.24, side * 0.42, c);
+                r.Capsule(mid, tip, side * 0.42, side * 0.2, c);
+                r.Capsule(tip, tip - g.Up * (u * 0.35), side * 0.22, side * 0.06, new Rgb(0.95, 0.92, 0.86));
+                break;
+            }
             case "helmet":
                 r.Ellipsoid(h + g.Up * (g.HeadRadiusUp * 0.28) - g.Forward * (g.HeadRadiusFront * 0.05), g.Right * (g.HeadRadiusSide * 1.15),
                     g.Forward * (g.HeadRadiusFront * 1.12), g.Up * (g.HeadRadiusUp * 0.88), c);

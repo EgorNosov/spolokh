@@ -6,7 +6,7 @@ namespace Settlement.Simulation.Systems;
 /// <summary>
 /// Paths people tread by themselves: once a day grass grows back over the trodden ground (not in winter),
 /// and what is trodden enough turns into a path and then into a road. A stage once reached is kept
-/// until the ground is well below its limit, so paths do not flicker.
+/// until the ground is well below its limit, so paths do not flicker. Drawn dirt roads nobody walks grow over too.
 /// </summary>
 public sealed class TrailSystem : ISimulationSystem
 {
@@ -31,6 +31,12 @@ public sealed class TrailSystem : ISimulationSystem
             if (stage != was.Stage && bare) changed.Add(cell);
         }
         w.RefreshTrails(changed);
+        foreach (var road in w.GrowOverRoads(rules.RoadFade * w.Season.Growth * days))
+        {
+            var place = (road.Start + road.End) * 0.5;
+            c.Events.Publish(new RoadRemoved(road.Id));
+            c.Events.Publish(new RoadOvergrown(road.Id, place));
+        }
     }
 
     public static int StageOf(Settlement.Core.Defs.TrailSettings rules, double wear, int before)

@@ -183,6 +183,8 @@ public sealed record BuildingDef
     public BarracksDef? Barracks { get; init; }
     /// <summary>Sick settlers are treated here while a worker is present.</summary>
     public HealingDef? Healing { get; init; }
+    /// <summary>Catches foxes (С6).</summary>
+    public TrapDef? Trap { get; init; }
     /// <summary>People wash here in the evenings (С6).</summary>
     public BathDef? Bath { get; init; }
     /// <summary>A cemetery: how many graves it has room for.</summary>
@@ -258,6 +260,11 @@ public sealed record TrailSettings
     public double Keep { get; init; }
     /// <summary>Walking speed multiplier of each stage.</summary>
     public List<double> Speed { get; init; } = [];
+    /// <summary>How many walkers one beast of a herd counts for on its way out and home.</summary>
+    public double Hoof { get; init; }
+    /// <summary>What one walk along the whole of a drawn dirt road adds to its use (0..1), and what it loses in a day at the growth 1; without use it grows over and is gone.</summary>
+    public double RoadTread { get; init; }
+    public double RoadFade { get; init; }
 }
 
 public sealed record RaceDef
@@ -1356,6 +1363,52 @@ public sealed record HealingDef
     public double TreatTime { get; init; }
     /// <summary>Length of the healer's work cycle.</summary>
     public double WorkTime { get; init; }
+    // ----- Herbs (С6, Б3) -----
+    public string Herb { get; init; } = "";
+    /// <summary>Herbs the hut keeps at hand.</summary>
+    public int Shelf { get; init; }
+    /// <summary>Metres from the hut herbs are gathered within, seconds a bunch takes where they stand thick, and units in it.</summary>
+    public double Radius { get; init; }
+    public double GatherTime { get; init; } = 1;
+    public int PerTrip { get; init; }
+    /// <summary>Gathers until the village has so many for each person.</summary>
+    public double PerPerson { get; init; }
+    /// <summary>Days one visit works; then the sick one comes again.</summary>
+    public double CareDays { get; init; } = 1;
+    /// <summary>How much faster a sickness passes and what share of its harm is left, with a unit of herbs and without any.</summary>
+    public double Cure { get; init; } = 1;
+    public double Harm { get; init; } = 1;
+    public double BareCure { get; init; } = 1;
+    public double BareHarm { get; init; } = 1;
+    /// <summary>How much of that a pupil or another who stands in for an ill healer manages.</summary>
+    public double StandIn { get; init; }
+    /// <summary>The same for a sick animal: seconds each takes, days it works, speed and harm.</summary>
+    public double BeastTime { get; init; } = 1;
+    public double BeastDays { get; init; } = 1;
+    public double BeastCure { get; init; } = 1;
+    public double BeastHarm { get; init; } = 1;
+}
+
+/// <summary>A trap for foxes (С6).</summary>
+public sealed record TrapDef
+{
+    /// <summary>Metres from the way of a fox, and the chance a night that it is caught.</summary>
+    public double Reach { get; init; }
+    public double Chance { get; init; }
+}
+
+/// <summary>Hot soup of meat or fish in a warm home (С6): what goes in, what it helps against and how much faster that passes.</summary>
+public sealed record SoupSettings
+{
+    public List<string> Resources { get; init; } = [];
+    public List<string> Diseases { get; init; } = [];
+    public double Cure { get; init; } = 1;
+    /// <summary>Days one bowl helps, seconds it takes.</summary>
+    public double Days { get; init; }
+    public double Time { get; init; } = 1;
+    /// <summary>The need for warmth at least so: otherwise there is no fire to cook on. Eaten when the need for food is below eatsBelow.</summary>
+    public double Warm { get; init; }
+    public double EatsBelow { get; init; }
 }
 
 /// <summary>Combat statistics shared by soldiers and enemies.</summary>
@@ -1463,6 +1516,7 @@ public enum SicknessCause { Cold, Wet, Rough, Water, Bodies, Strangers, Neighbou
 /// <summary>When the causes of sickness work and who is weak before them (threats.json "sickness").</summary>
 public sealed record SicknessSettings
 {
+    public SoupSettings Soup { get; init; } = new();
     /// <summary>The first game day anybody may fall sick.</summary>
     public int FromDay { get; init; }
     public string WarmthNeed { get; init; } = "warmth";

@@ -504,6 +504,18 @@
         { "prop": "crate", "at": "back", "count": [0, 1] }
       ]
     },
+    // A deadfall: a low pen of stakes with a heavy log over the way in (С6).
+    "fox_trap": {
+      "yard": 0.3,
+      "variants": [
+        { "name": "deadfall", "parts": [
+          { "box": [0, -0.12, 0.7, 0.55], "wall": "stakes", "shape": "flat", "roof": "boards", "wallHeight": 0.55, "roofHeight": 0, "overhang": 0.06, "door": false, "windows": [0, 0] },
+          { "kind": "canopy", "box": [0, 0.24, 0.5, 0.22], "base": 0, "wallHeight": 0.6, "roofHeight": 0.14, "roof": "logs", "overhang": 0.08 } ] }
+      ],
+      "decor": [
+        { "prop": "stump", "at": "side", "count": [0, 1] }
+      ]
+    },
     "bathhouse": {
       "variants": [
         { "name": "log bathhouse", "parts": [

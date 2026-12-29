@@ -52,6 +52,8 @@
     "weakBelow": 0.3, "hungry": 1.5, "tired": 1, "wounded": 0.5, "tender": 0.5,
     // Whoever washed in a bathhouse lately falls sick so many times as often.
     "washed": 0.6,
+    // Hot soup (Б3): meat or fish taken home where it is warm; "cure": the sickness passes so much faster for "days".
+    "soup": { "resources": [ "meat", "fish" ], "diseases": [ "chill" ], "cure": 1.5, "days": 1, "time": 6, "warm": 0.3, "eatsBelow": 0.85 },
     // Mud in the wells (Б2): weather that soaks the ground faster than "above" a day washes it in, "rate" of a full well a day
     // for each unit over that, "perDay" gathers by itself; never more than "most". From "clean" on people without a trade
     // clear it out in "cleanTime" seconds, from "urgent" on anybody does. Water worse than "foul" is talked about.

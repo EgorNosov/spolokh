@@ -64,6 +64,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--tutorial")) await CheckTutorial();
             else if (OS.GetCmdlineUserArgs().Contains("--herd")) await CheckHerd();
             else if (OS.GetCmdlineUserArgs().Contains("--paths")) await CheckPaths();
+            else if (OS.GetCmdlineUserArgs().Contains("--healing")) await CheckHealing();
             else
             {
                 await CheckScrolling();
@@ -71,6 +72,7 @@ public partial class AutoTest : Node
                 await CheckTutorial();
                 await CheckHerd();
                 await CheckPaths();
+                await CheckHealing();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }

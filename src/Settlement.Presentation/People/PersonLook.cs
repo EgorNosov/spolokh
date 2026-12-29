@@ -44,6 +44,16 @@ public static class PersonLooks
         return person with { Parts = parts };
     }
 
+    /// <summary>The same person with the hat of fox fur in place of what was on the head (stage С6).</summary>
+    public static PersonLook InFur(PeopleLook look, PersonLook person)
+    {
+        if (look.Part(person.Race, look.FurHat) is not { } hat) return person;
+        var parts = person.Parts.Where(p => p.Slot != PersonSlot.Headwear).ToList();
+        var at = parts.FindIndex(p => p.Slot > PersonSlot.Headwear);
+        parts.Insert(at < 0 ? parts.Count : at, hat);
+        return person with { Parts = parts };
+    }
+
     /// <summary>How grey the hair of a person is at an age (whole years), 0..1.</summary>
     public static double Greyness(PeopleLook look, ulong seed, long key, int age)
     {

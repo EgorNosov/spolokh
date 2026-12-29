@@ -62,6 +62,7 @@ public partial class WorldView : Node2D
     private Atmosphere _atmosphere = null!;
     private LightPoolsView _lightPools = null!;
     private SmokeView _smoke = null!;
+    private SmokeView _steam = null!;
     private WeatherView _weather = null!;
     private double _sailAngle;
     private double _sailTime = -1;
@@ -130,6 +131,7 @@ public partial class WorldView : Node2D
     public RoadNetworkView Roads => _roadNetwork;
     private TrailView _trails = null!;
     private int _trailsSeen;
+    private int _roadsSeen;
     public TrailView Trails => _trails;
     public int SettlerViewCount => _settlers.Count;
     public int CaravanViewCount => _caravans.Count;
@@ -210,6 +212,8 @@ public partial class WorldView : Node2D
         AddChild(_objects);
         _smoke = new SmokeView { Name = "Smoke" };
         AddChild(_smoke);
+        _steam = new SmokeView { Name = "Steam" };
+        AddChild(_steam);
 
         // Ground flora and shadows lie between the ground and the objects; trees stand among the objects.
         _flora = new FloraView { Name = "FloraView" };
@@ -280,6 +284,7 @@ public partial class WorldView : Node2D
         _atmosphere.SetBackground(Units.ToColor(visuals.Terrain.Diorama.Background));
         Atmosphere.SetSources(visuals.Light);
         _smoke.SetLook(visuals.Light.Smoke);
+        _steam.SetLook(visuals.Light.Steam);
         _weather.Bind(visuals.Weather, sim.World);
         _sailTime = -1;
         _sailAngle = 0;
@@ -383,6 +388,7 @@ public partial class WorldView : Node2D
         if (_sim is null) return;
         var world = _sim.World;
         UpdateCutaway(delta);
+        if (_roadsSeen != world.Trails.RoadVersion) (_roadsSeen, _roadsDirty) = (world.Trails.RoadVersion, true);
         if (_roadsDirty)
         {
             _roadNetwork.Rebuild(world, _visuals);
@@ -425,6 +431,7 @@ public partial class WorldView : Node2D
         var small = glow && (GetViewport()?.GetCamera2D()?.Zoom.X ?? 1f) >= SimplifiedZoom;
         _lightPools.Begin();
         _smoke.Begin();
+        _steam.Begin();
         var zoomNow = GetViewport()?.GetCamera2D()?.Zoom.X ?? 1f;
         Far = zoomNow < _visuals.Interface.FarZoom;
         NearSprites.Tick(zoomNow);
@@ -467,6 +474,13 @@ public partial class WorldView : Node2D
                 bell.Swing(AlarmRules.Tolls(world, b.Id, AlarmRules.AllClear), GameTime);
                 if (bell.Tolling && bell.Strokes != strokes) Sounds?.Frame.Cues.Add(new SoundCue("bell", b.Position, b.Id.Value));
             }
+            // A hot bathhouse steams at the door, and the splashing of those who wash is heard through it (С6).
+            if (hearth && state.Fire <= 0 && world.Defs.Building(b.DefId).Bath is not null)
+            {
+                if (SmokeEnabled) _steam.Add(new Settlement.Presentation.Iso.Vec3(view.Doorstep.X, view.Doorstep.Y, 1.2), (ulong)b.Id.Value + 17);
+                var bathers = world.Settlers.Count(s => s is { StepStarted: true, CurrentStep: { Kind: StepKind.Wash } step } && step.Building == b.Id);
+                if (bathers > 0) Sounds?.Frame.Sources.Add(("splash", b.Position, 0.5 + 0.25 * bathers));
+            }
             if (state.Fire > 0) Sounds?.Frame.Sources.Add(("fire", b.Position, 0.35 + 0.65 * state.Fire));
             if (Sounds is { } ears && ears.Look.Mills.Contains(b.DefId) && state.Workers.Any(id => world.GetSettler(id)?.CurrentStep is { Kind: StepKind.Produce }))
                 ears.Frame.Sources.Add(("mill", b.Position, 0.6 + 0.4 * Math.Clamp(world.Climate.Wind, 0, 1)));
@@ -508,6 +522,7 @@ public partial class WorldView : Node2D
         if (glow) foreach (var (at, id, kind) in _torches) _lightPools.Add(_visuals.Light.Pool(kind, at, 1, id));
         _lightPools.End();
         _smoke.End();
+        _steam.End();
         UpdateDecor();
         UpdateComboLinks(world);
 
@@ -536,6 +551,8 @@ public partial class WorldView : Node2D
     public WeatherView Weather => _weather;
     /// <summary>Smoke over burning hearths.</summary>
     public SmokeView Smoke => _smoke;
+    /// <summary>Steam from the doors of hot bathhouses.</summary>
+    public SmokeView Steam => _steam;
 
     /// <summary>
     /// The seasons on the land: the position in the year and the snow and ice, a share of the way
@@ -1222,13 +1239,15 @@ public partial class WorldView : Node2D
             var winter = s.Soldier is null && PersonLooks.WearsWinter(look, world.Seed, s.Id.Value, Season.Cold);
             if (s.Nursed) { view.Visible = false; continue; } // in the cradle or in arms
             var age = world.AgeOf(s);
+            var fur = s.FurHat && s.Soldier is null && Season.Cold >= look.Winter.ColdFrom;
             var (grey, size) = (PersonLooks.Greyness(look, world.Seed, s.Id.Value, age), look.Growth.At(age));
-            if (view.GearUnit != s.Soldier?.Unit || view.Winter != winter || view.Grey != grey || view.Size != size || view.Face != Faces.Of(s, view.Face))
+            if (view.GearUnit != s.Soldier?.Unit || view.Winter != winter || view.Fur != fur || view.Grey != grey || view.Size != size || view.Face != Faces.Of(s, view.Face))
             {
                 var person = SettlerLook(s);
                 view.Face = Faces.Of(s, view.Face);
-                view.SetPerson((winter ? PersonLooks.InWinter(look, person) : person) with { Face = view.Face }, s.Soldier?.Unit);
-                view.Winter = winter;
+                if (winter) person = PersonLooks.InWinter(look, person);
+                view.SetPerson((fur ? PersonLooks.InFur(look, person) : person) with { Face = view.Face }, s.Soldier?.Unit);
+                (view.Winter, view.Fur) = (winter, fur);
                 (view.Grey, view.Size) = (grey, size);
             }
             // Settlers move once per tick; draw them between the last two ticks for smooth motion.
@@ -1279,6 +1298,14 @@ public partial class WorldView : Node2D
                     && SoundScene.Passed(view.Frame, frame, blow.Frame, anim.FrameCount))
                     sounds.Frame.Cues.Add(new SoundCue(blow.Sound, p, s.Id.Value, action.Inside ? sounds.Look.Indoors : 1));
                 if (Hums(s, building, sounds.Look)) sounds.Frame.People.Add(p);
+            }
+            // The sick bend and cough; heard from close by, softly through the walls.
+            var cough = asleep ? null : look.Coughs.At(s.Disease, s.Id.Value, gameTime);
+            view.Cough = cough is { } c ? (float)Math.Sin(c.Through * Math.PI) : 0;
+            if (cough is { } now && now.Turn != view.CoughTurn)
+            {
+                view.CoughTurn = now.Turn;
+                Sounds?.Frame.Cues.Add(new SoundCue(now.Sound, p, 2_000_000 + s.Id.Value, view.Presence > 0 ? 1 : 0.5));
             }
             view.OnLog = !moving && !action.Inside && step?.Kind == StepKind.SpendEvening;
             view.SetPose(action, frame, facing, (float)view.Presence, simplified);

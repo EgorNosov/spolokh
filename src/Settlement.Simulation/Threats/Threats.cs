@@ -57,4 +57,6 @@ public sealed record FireStarted(BuildingId Id) : IDomainEvent;
 public sealed record LightningStruck(BuildingId Id) : IDomainEvent;
 public sealed record FireOut(BuildingId Id) : IDomainEvent;
 public sealed record SettlerFellSick(SettlerId Id, string Disease, SicknessCause Cause) : IDomainEvent;
+/// <summary>A healer has seen to a sick one; <paramref name="By"/>: whoever stood in for the healer, null = the healer.</summary>
+public sealed record SettlerTreated(SettlerId Id, bool Herbs, bool First, SettlerId? By) : IDomainEvent;
 public sealed record SettlerRecovered(SettlerId Id, bool Treated) : IDomainEvent;

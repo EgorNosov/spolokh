@@ -122,6 +122,80 @@ public class TrailTests
     }
 
     [Fact]
+    public void ADirtRoadNobodyWalksGrowsOverSlowlyAndCobblesDoNot()
+    {
+        var f = Empty();
+        var w = f.World;
+        var dirt = w.AddRoad("dirt_road", new Vec2(10, 20), new Vec2(30, 20)).Id;
+        var paved = w.AddRoad("cobbled_road", new Vec2(10, 60), new Vec2(30, 60)).Id;
+        var gone = new List<RoadOvergrown>();
+        var (x, y) = w.Nav.CellOf(new Vec2(20.5, 20.5));
+        var fresh = w.Nav.Cost(x, y);
+        var bus = new Settlement.Core.Events.EventBus();
+        bus.Subscribe<RoadOvergrown>(gone.Add);
+        void Days(int n) { for (var i = 0; i < n; i++) { w.Trails.Day = w.Day - 1; new TrailSystem().Tick(new SimContext(w, bus, 10, 0.1)); } bus.Flush(); }
+        var life = (int)Math.Ceiling(1 / w.Defs.Trails.RoadFade);
+        w.Climate.Season = w.Defs.Seasons.ToList().FindIndex(s => s.Id == "winter");
+        Days(10);
+        Assert.Equal(1, w.RoadUse(dirt));
+        w.Climate.Season = w.Defs.Seasons.ToList().FindIndex(s => s.Id == "summer");
+        Days(life * 7 / 10);
+        Assert.True(w.OvergrownStage(dirt) >= 1);
+        Assert.True(w.Nav.Cost(x, y) > fresh);
+        Assert.Equal(1, w.RoadUse(paved));
+        // Feet keep it.
+        var before = w.RoadUse(dirt);
+        for (var i = 0; i < 400; i++) w.Tread(x, y);
+        Assert.True(w.RoadUse(dirt) > before);
+        Assert.InRange(before, 0.1, 0.4);
+        Days(life * 2);
+        Assert.Null(w.RoadUnder(new Vec2(20.5, 20.5)));
+        Assert.Equal(dirt, gone.Single().Id);
+        Assert.NotNull(w.RoadUnder(new Vec2(20.5, 60.5)));
+    }
+
+    [Fact]
+    public void HowMuchARoadIsUsedIsSaved()
+    {
+        var sim = new GameSimulation(TestData.Defs, 5);
+        var w = sim.World;
+        var c = w.Map.StartPosition;
+        var road = w.AddRoad("dirt_road", c + new Vec2(-12, 14), c + new Vec2(12, 14)).Id;
+        w.GrowOverRoads(0.7);
+        Assert.Equal(0.3, w.RoadUse(road), 6);
+        var back = SaveFile.Load(TestData.Defs, SaveFile.Write(sim)).World;
+        Assert.Equal(0.3, back.RoadUse(road), 6);
+        Assert.Equal(w.OvergrownStage(road), back.OvergrownStage(road));
+    }
+
+    [Fact]
+    public void AHerdTreadsItsWayToThePasture()
+    {
+        // The pasture is another one each day here, all around; still the ways by the gate are trodden bare.
+        int Trodden(int cows)
+        {
+            var f = new EconomyFixture(settlers: 1, wood: 0, stone: 0, forest: false);
+            var w = f.World;
+            w.ThreatsEnabled = false;
+            w.AddToStorages("bread", 50, EconomyFixture.StorePos);
+            w.AddBuilding("well", new Vec2(30, 74), 0, complete: true);
+            w.AddBuilding("house", new Vec2(46, 84), 0, complete: true);
+            ClimateTests.SetClimate(w, "summer", "clear");
+            var pen = w.AddBuilding("pen", new Vec2(80, 60), 0, complete: true).Id;
+            for (var i = 0; i < cows; i++)
+            {
+                var l = w.Livestock;
+                l.Animals[l.NextId] = new Settlement.Simulation.Livestock.Animal(l.NextId, "cow", Settlement.Core.Defs.Sex.Female, -40, w.AccessPoint(pen)!.Value) { Pen = pen, Satiety = 0.5 };
+                l.NextId++;
+            }
+            for (var d = 0; d < 8; d++) { f.Run(300); ClimateTests.SetClimate(w, "summer", "clear"); }
+            return w.Trails.All.Count(t => t.Value.Stage > 0);
+        }
+        Assert.True(Trodden(6) > 0);
+        Assert.Equal(0, Trodden(1));
+    }
+
+    [Fact]
     public void ABuildingTakesOnlyThePartOfADirtRoadUnderIt()
     {
         var f = Empty();

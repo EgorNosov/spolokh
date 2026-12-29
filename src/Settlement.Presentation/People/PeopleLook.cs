@@ -206,6 +206,9 @@ public sealed class PeopleLook
     public string CargoProp(string resource) => Cargo.GetValueOrDefault(resource, DefaultCargo);
     /// <summary>A race's fitting of shared gear or one of its own parts.</summary>
     public GrowthLook Growth { get; private init; } = new();
+    /// <summary>The hat of fox fur (С6), a piece of shared gear.</summary>
+    public string? FurHat { get; private init; }
+    public Coughs Coughs { get; private init; } = new();
     public GreyHair Grey { get; private init; } = GreyHair.None;
     /// <summary>Winter clothes (stage R7, looks only): who puts them on and when.</summary>
     public WinterWear Winter { get; private init; } = WinterWear.None;
@@ -457,6 +460,8 @@ public sealed class PeopleLook
             if (from.Length != 2 || from[0] < 1 || from[1] < from[0] || gd.Years <= 0) errors.Add($"{FileName}: grey needs from [first, last] age and positive years");
             else grey = new GreyHair(from[0], from[1], gd.Years, Colour(gd.Color, $"{FileName}: grey color", "#d3cfc6"));
         }
+        if (file.FurHat is not null && (!(file.Gear ?? []).TryGetValue(file.FurHat, out var fur) || fur.Slot != PersonSlot.Headwear)) errors.Add($"{FileName}: furHat must name shared gear worn on the head");
+        if (file.Coughs is { } coughs && (coughs.Every <= coughs.Lasts || coughs.Lasts <= 0)) errors.Add($"{FileName}: coughs need every > lasts > 0");
         if (file.Growth is { } growth && (growth.Newborn is <= 0.1 or > 1 || growth.Grown < 1)) errors.Add($"{FileName}: growth needs newborn 0.1..1 and grown >= 1");
         var winter = WinterWear.None;
         if (file.Winter is { } wd)
@@ -478,6 +483,7 @@ public sealed class PeopleLook
             Winter = winter,
             Grey = grey,
             Growth = file.Growth ?? new GrowthLook(),
+            FurHat = file.FurHat, Coughs = file.Coughs ?? new Coughs(),
             _enemies = enemies,
         };
     }
@@ -525,6 +531,8 @@ public sealed class PeopleLook
         public WinterData? Winter { get; set; }
         public GreyData? Grey { get; set; }
         public GrowthLook? Growth { get; set; }
+        public string? FurHat { get; set; }
+        public Coughs? Coughs { get; set; }
         public Dictionary<string, RaceData>? Races { get; set; }
         public Dictionary<string, SetData>? AnimationSets { get; set; }
         public Dictionary<string, PropData>? Props { get; set; }

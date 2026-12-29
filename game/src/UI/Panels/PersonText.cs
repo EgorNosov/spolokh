@@ -28,8 +28,9 @@ public static class PersonText
         if (NightWorkText.Of(w, s) is { Length: > 0 } shift) head.AppendLine(shift);
         if (EveningText.Of(w, s, now) is { Length: > 0 } evening) head.AppendLine(evening);
         if (KinText.OldAge(w, s) is { Length: > 0 } old) head.AppendLine(old);
-        if (s.Disease is { } disease) head.AppendLine($"Хворіє: {defs.Disease(disease).Name} (ще ≈{s.DiseaseLeft:0.#} дн.)" + (SicknessRules.Origin(w, s) is { } why ? $"\nЗвідки хвороба: {why}" : ""));
-        else if (SicknessRules.Weaknesses(w, s).ToList() is { Count: > 0 } weak) head.AppendLine($"Легко захворіє: {string.Join(", ", weak)}");
+        if (s.Disease is { } disease) head.AppendLine($"Хворіє: {defs.Disease(disease).Name} (ще ≈{HealingRules.DaysToRecover(w, s):0.#} дн.)" + (SicknessRules.Origin(w, s) is { } why ? $"\nЗвідки хвороба: {why}" : ""));
+        if (CareText.Of(w, s) is { Length: > 0 } care) head.AppendLine(care);
+        if (s.Disease is null && SicknessRules.Weaknesses(w, s).ToList() is { Count: > 0 } weak) head.AppendLine($"Легко захворіє: {string.Join(", ", weak)}");
         if (WaterText.Of(w, s, now) is { Length: > 0 } water) head.AppendLine(water);
         if (WoundText.Of(w, s) is { Length: > 0 } wound) head.AppendLine(wound);
 

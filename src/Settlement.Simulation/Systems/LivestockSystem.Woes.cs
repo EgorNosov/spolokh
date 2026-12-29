@@ -48,9 +48,11 @@ public sealed partial class LivestockSystem
     private static void Ail(SimContext c, Animal a, double days)
     {
         var rules = MurrainRules.Settings(c.World);
-        a.Health -= days * rules.Harm * (0.7 + 0.6 * BirthRoll.Unit(c.World.Seed, a.Id, 0xC0_4A_0006UL));
-        a.Sick -= days;
-        if (a.Sick <= 0) (a.Sick, a.ImmuneUntil) = (0, Now(c) + rules.ImmuneDays);
+        var herbs = a.CareLeft > 0 ? HealingRules.Settings(c.World) : null;
+        a.CareLeft = Math.Max(0, a.CareLeft - days);
+        a.Health -= days * rules.Harm * (herbs?.BeastHarm ?? 1) * (0.7 + 0.6 * BirthRoll.Unit(c.World.Seed, a.Id, 0xC0_4A_0006UL));
+        a.Sick -= days * (herbs?.BeastCure ?? 1);
+        if (a.Sick <= 0) (a.Sick, a.CareLeft, a.ImmuneUntil) = (0, 0, Now(c) + rules.ImmuneDays);
     }
 
     // ----- Robbers -----
@@ -99,15 +101,35 @@ public sealed partial class LivestockSystem
         }
         if (fox.Path is { } path && fox.PathIndex < path.Count)
             (fox.Position, fox.PathIndex) = Walker.Walk(w.Nav, fox.Position, path, fox.PathIndex, rules.Speed * w.WalkSpeedFactor * (fox.Leaving ? 1.4 : 1) * c.Dt);
-        else if (fox.Leaving || fox.Path is null) w.Livestock.Fox = null;
+        else if (fox.Leaving || fox.Path is null) { w.Livestock.Fox = null; return; }
         else if ((fox.Timer += c.Dt) >= rules.Time && prey is not null)
         {
             fox.Carries = true;
             Lose(c, prey, AnimalLost.Fox);
             Turn();
         }
+        if (!fox.Leaving) Trap(c, fox);
 
         void Turn() => (fox.Leaving, fox.Path, fox.PathIndex) = (true, Pathfinder.FindPath(w.Nav, fox.Position, fox.Exit), 0);
+    }
+
+    /// <summary>A trap near its way may catch it, once a night each; the fur goes to somebody of the hen's house.</summary>
+    private static void Trap(SimContext c, Fox fox)
+    {
+        var w = c.World;
+        foreach (var b in w.Buildings)
+        {
+            if (w.Defs.Building(b.DefId).Trap is not { } trap || !w.IsComplete(b.Id) || w.GetState(b.Id) is not { } state || state.SprungDay == w.Day || b.Position.DistanceTo(fox.Position) > trap.Reach) continue;
+            state.SprungDay = w.Day; // tried its luck tonight, and set again tomorrow
+            if (BirthRoll.Unit(w.Seed, b.Id.Value * 1009 + (int)w.Day, 0xF0_7A_0001UL) >= trap.Chance) continue;
+            var house = w.Livestock.Animals.GetValueOrDefault(fox.Prey)?.Pen;
+            var cold = w.Settlers.Where(s => !s.FurHat && !FamilyRules.IsChild(w, s)).OrderBy(s => s.Home == house && house is not null ? 0 : 1).ThenBy(s => s.Position.DistanceTo(b.Position)).ThenBy(s => s.Id.Value).FirstOrDefault();
+            if (cold is not null) cold.FurHat = true;
+            state.Caught++;
+            w.Livestock.Fox = null;
+            c.Events.Publish(new FoxTrapped(b.Id, fox.Position, cold?.Id));
+            return;
+        }
     }
 
     /// <summary>Some nights one comes out of the dark for a hen, from the side away from the village.</summary>

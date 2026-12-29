@@ -233,6 +233,10 @@ public sealed class BuildingData
     public double Scraps { get; set; }
     public bool CullSick { get; set; }
     public bool HearsCock { get; set; }
+    // Format 44.
+    public bool LeaderBell { get; set; }
+    public long SprungDay { get; set; } = -1;
+    public int Caught { get; set; }
     /// <summary>Missing in saves before stage R9c: normal.</summary>
     public Buildings.RepairPriority RepairPriority { get; set; } = Buildings.RepairPriority.Normal;
 }
@@ -266,6 +270,8 @@ public sealed class RoadData
     public Vec2 End { get; set; }
     /// <summary>Stones laid on an unfinished road (format 39); null = it is finished.</summary>
     public int? Laid { get; set; }
+    /// <summary>How much used a dirt road is (format 44); null = as good as new.</summary>
+    public double? Use { get; set; }
 }
 
 public sealed class SoldierData
@@ -317,6 +323,13 @@ public sealed class SettlerData
     public double DrankWhen { get; set; }
     /// <summary>Format 42: washed; the game day until which it tells.</summary>
     public double CleanUntil { get; set; }
+    // Healing (format 44).
+    public double CareLeft { get; set; }
+    public bool CareHerbs { get; set; }
+    public double CareQuality { get; set; }
+    public bool Cared { get; set; }
+    public double SoupLeft { get; set; }
+    public bool FurHat { get; set; }
     public bool Hiding { get; set; }
     public string? HarmCause { get; set; }
     public int? Embassy { get; set; }
@@ -651,6 +664,7 @@ public sealed class AnimalData
     public int? Owner { get; set; }
     public bool Retired { get; set; }
     public double Sick { get; set; }
+    public double CareLeft { get; set; }
     public double ImmuneUntil { get; set; }
     public int? DrivenBy { get; set; }
     public int? Rooting { get; set; }

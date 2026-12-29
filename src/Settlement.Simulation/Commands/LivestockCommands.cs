@@ -47,6 +47,28 @@ public sealed record SetCullSickCommand(Buildings.BuildingId Pen, bool On) : IGa
     }
 }
 
+/// <summary>Hangs a bell on the leader of a herd: it costs some iron, and the herd comes home faster (С6).</summary>
+public sealed record HangBellCommand(Buildings.BuildingId Pen) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetState(Pen) is not { IsComplete: true } state || w.Defs.Building(w.GetBuilding(Pen)!.DefId).Herding is null || state.LeaderBell || w.Defs.Livestock.Bell.Speed <= 1) { c.Reject(this, PlacementError.NotFound); return; }
+        var cost = w.Defs.Livestock.Bell.Cost.OrderBy(x => x.Key, StringComparer.Ordinal).ToList();
+        if (!w.Creative.Enabled)
+        {
+            if (cost.Any(x => !DiplomacyRules.HasGoods(w, x.Key, x.Value))) { c.Reject(this, PlacementError.NotEnoughResources); return; }
+            foreach (var (resource, amount) in cost)
+            {
+                w.TakeFromStorages(resource, amount, w.GetBuilding(Pen)!.Position);
+                w.Stats.Consumed(resource, amount);
+            }
+        }
+        state.LeaderBell = true;
+        c.Events.Publish(new BuildingSettingsChanged(Pen));
+    }
+}
+
 /// <summary>A bull is broken to the yoke from now on; there is no way back.</summary>
 public sealed record TrainOxCommand(int Animal) : IGameCommand
 {

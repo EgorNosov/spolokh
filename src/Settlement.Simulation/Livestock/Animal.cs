@@ -50,6 +50,8 @@ public sealed class Animal(int id, string kind, Sex sex, double born, Vec2 posit
     /// <summary>Days the murrain will last yet, 0 = it is well; until when it cannot fall sick again (Х6).</summary>
     public double Sick { get; set; }
     public double ImmuneUntil { get; set; }
+    /// <summary>Days the healer's herbs still work (С6).</summary>
+    public double CareLeft { get; set; }
     /// <summary>The robber who drives it away.</summary>
     public int? DrivenBy { get; set; }
     /// <summary>The field it roots up, hungry as it is.</summary>
@@ -202,6 +204,10 @@ public sealed record OxRetired(int Id) : IDomainEvent;
 public sealed record DogBarked(int Dog, Vec2 Place) : IDomainEvent;
 /// <summary>The murrain has broken out in a pen that had been well.</summary>
 public sealed record MurrainBroke(BuildingId Pen, int Animal, bool Crowded, bool Dirty) : IDomainEvent;
+/// <summary>The healer gave herbs to so many sick animals of a pen (С6).</summary>
+public sealed record BeastsTreated(BuildingId Pen, Population.SettlerId By, int Count) : IDomainEvent;
+/// <summary>A fox was caught in a trap; its fur made a hat for somebody.</summary>
+public sealed record FoxTrapped(BuildingId Trap, Vec2 Place, Population.SettlerId? HatFor) : IDomainEvent;
 /// <summary>A fox ran away; from a dog, or from people (null).</summary>
 public sealed record FoxScared(int? Dog, Vec2 Place) : IDomainEvent;
 /// <summary>A hungry pig has got into a field.</summary>

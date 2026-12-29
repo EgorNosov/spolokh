@@ -72,7 +72,9 @@
   // A herder throws out "muck" of dung at a time when the village has no fields for it.
   "murrain": { "crowd": 0.75, "dirt": 0.6, "chance": 0.04, "days": 6, "harm": 0.14, "spread": 0.3, "immuneDays": 96, "muck": 10, "muckTime": 10 },
   // A fox takes a hen by night where neither a dog nor anybody awake is about.
-  "fox": { "kind": "hen", "chance": 0.12, "from": 40, "speed": 1.6, "fears": 14, "time": 6 },
+  "fox": { "kind": "hen", "chance": 0.12, "from": 40, "speed": 1.6, "fears": 14, "time": 6, "hat": 0.9 },
+  // A bell on the leader: the herd comes home so many times faster.
+  "bell": { "cost": { "iron": 1 }, "speed": 1.4 },
   // Pigs hungrier than "below" root up a growing field within "reach": a full belly costs so much of the crop.
   "rooting": { "below": 0.3, "reach": 45, "harm": 0.12 },
   // A grown cock within "reach" of a house gets its people up so much earlier (0.02 of a day = half an hour).

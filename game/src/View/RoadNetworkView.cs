@@ -32,6 +32,10 @@ public partial class RoadNetworkView : Node2D
     public double PavingAt(Vec2 p) => _paving(p);
     public int Builds { get; private set; }
 
+    private Func<Vec2, double> _grass = _ => 0;
+    /// <summary>How far the road drawn at a point is grown over, 0..1 (for checks).</summary>
+    public double GrassAt(Vec2 p) => _grass(p);
+
     public override void _Ready()
     {
         _material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/road.gdshader") };
@@ -51,9 +55,19 @@ public partial class RoadNetworkView : Node2D
             .ToList();
         _paving = RoadPaving.Of(world.Roads.Where(r => world.Defs.Road(r.DefId).Paved)
             .Select(r => world.GetRoadWork(r.Id) is { } work ? RoadPaving.Laid(r.Start, r.End, world.Defs.Road(r.DefId).Width, work.Share) : r.Footprint).OfType<OrientedRect>().ToList(), footprints, look);
+        // Roads nobody walks grow over (С6): of several over a place the one used most counts.
+        var roads = world.Roads.Select(r => (r.Start, r.End, Half: world.Defs.Road(r.DefId).Width / 2 + 0.1, Grass: (double)world.OvergrownStage(r.Id) / GameWorld.OvergrownStages)).ToList();
+        _grass = roads.All(r => r.Grass <= 0) ? _ => 0 : p => roads.Where(r => FromSegment(p, r.Start, r.End) <= r.Half).Select(r => r.Grass).DefaultIfEmpty(0).Min();
         Shape = RoadNetworkShape.Build(segments, look, _paving);
-        _mesh.Mesh = BuildMesh(Shape, look);
+        _mesh.Mesh = BuildMesh(Shape, look, _grass);
         Builds++;
+    }
+
+    private static double FromSegment(Vec2 p, Vec2 a, Vec2 b)
+    {
+        var way = b - a;
+        var t = Math.Clamp(((p.X - a.X) * way.X + (p.Y - a.Y) * way.Y) / Math.Max(1e-9, way.X * way.X + way.Y * way.Y), 0, 1);
+        return p.DistanceTo(a + way * t);
     }
 
     private float _snow = -1, _wet = -1;
@@ -106,17 +120,17 @@ public partial class RoadNetworkView : Node2D
         _material.SetShaderParameter("mortar_color", C(look.Mortar));
     }
 
-    private static ArrayMesh? BuildMesh(RoadNetworkShape shape, RoadLook look)
+    private static ArrayMesh? BuildMesh(RoadNetworkShape shape, RoadLook look, Func<Vec2, double> grass)
     {
         var vertices = new List<Vector2>();
         var uvs = new List<Vector2>();
         var colours = new List<Color>();
         var indices = new List<int>();
 
-        int Vertex(Vec2 world, float across, float paved, float plaza, float edge)
+        int Vertex(Vec2 world, float across, float paved, float plaza, float edge, float grown = 0)
         {
             vertices.Add(Units.ToFlat(world));
-            uvs.Add(new Vector2(across, 0));
+            uvs.Add(new Vector2(across, grown));
             colours.Add(new Color(paved, plaza, edge, 1));
             return vertices.Count - 1;
         }
@@ -136,8 +150,9 @@ public partial class RoadNetworkView : Node2D
                 var t = (next - prev).Normalized();
                 var normal = new Vec2(-t.Y, t.X);
                 var paved = (float)path.Paved[i];
-                left[i] = Vertex(path.Points[i] + normal * outer, -1, paved, 0, edge);
-                right[i] = Vertex(path.Points[i] - normal * outer, 1, paved, 0, edge);
+                var grown = (float)grass(path.Points[i]);
+                left[i] = Vertex(path.Points[i] + normal * outer, -1, paved, 0, edge, grown);
+                right[i] = Vertex(path.Points[i] - normal * outer, 1, paved, 0, edge, grown);
                 if (i == 0) continue;
                 indices.AddRange([left[i - 1], right[i - 1], right[i], left[i - 1], right[i], left[i]]);
             }
@@ -149,12 +164,13 @@ public partial class RoadNetworkView : Node2D
         foreach (var j in shape.Junctions)
         {
             var outer = j.Radius + look.SoftEdge;
-            var centre = Vertex(j.Centre, 0, (float)j.Paved, 1, (float)(j.Radius / outer));
+            var grown = (float)grass(j.Centre);
+            var centre = Vertex(j.Centre, 0, (float)j.Paved, 1, (float)(j.Radius / outer), grown);
             var first = vertices.Count;
             for (var k = 0; k < JunctionSegments; k++)
             {
                 var a = Math.Tau * k / JunctionSegments;
-                Vertex(j.Centre + new Vec2(Math.Cos(a), Math.Sin(a)) * outer, 1, (float)j.Paved, 1, (float)(j.Radius / outer));
+                Vertex(j.Centre + new Vec2(Math.Cos(a), Math.Sin(a)) * outer, 1, (float)j.Paved, 1, (float)(j.Radius / outer), grown);
             }
             for (var k = 0; k < JunctionSegments; k++)
                 indices.AddRange([centre, first + k, first + (k + 1) % JunctionSegments]);
@@ -176,12 +192,13 @@ public partial class RoadNetworkView : Node2D
         {
             var dir = outward.Normalized();
             var side = new Vec2(-dir.Y, dir.X);
-            var centre = Vertex(at, 0, paved, 1, edge);
+            var grown = (float)grass(at - dir * 0.3);
+            var centre = Vertex(at, 0, paved, 1, edge, grown);
             var first = vertices.Count;
             for (var k = 0; k <= CapSegments; k++)
             {
                 var a = Math.PI * k / CapSegments;
-                Vertex(at + (side * Math.Cos(a) + dir * Math.Sin(a)) * radius, 1, paved, 1, edge);
+                Vertex(at + (side * Math.Cos(a) + dir * Math.Sin(a)) * radius, 1, paved, 1, edge, grown);
             }
             for (var k = 0; k < CapSegments; k++) indices.AddRange([centre, first + k, first + k + 1]);
         }

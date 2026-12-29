@@ -56,6 +56,10 @@ public partial class SettlerView : Node2D
     public PersonLook Person => _person;
     /// <summary>Wears winter clothes now (stage R7, looks only).</summary>
     public bool Winter { get; set; }
+    /// <summary>Wears the hat of fox fur now.</summary>
+    public bool Fur { get; set; }
+    /// <summary>The last cough that was heard (<see cref="Coughs"/>).</summary>
+    public long CoughTurn = -1;
     /// <summary>What is read in its face from close by (stage С6).</summary>
     public Face Face { get; set; }
     /// <summary>How grey the drawn hair is, 0..1.</summary>
@@ -133,6 +137,14 @@ public partial class SettlerView : Node2D
     }
     private bool _onLog;
 
+    /// <summary>How far it is bent by a cough, 0..1 (stage С6); there is a puff of breath at its mouth.</summary>
+    public float Cough
+    {
+        get => _cough;
+        set { if (_cough == value || Mathf.Abs(_cough - value) < 0.08f && value > 0) return; _cough = value; QueueRedraw(); }
+    }
+    private float _cough;
+
     /// <summary>Badly wounded: lies on the ground, or in the arms of the neighbour who carries it.</summary>
     public bool Lying
     {
@@ -185,6 +197,16 @@ public partial class SettlerView : Node2D
         DrawCircle(tip + new Vector2(0, -size * 0.5f), size * 0.5f, Shine(TorchCore), true, -1, true);
     }
 
+    /// <summary>A little breath before the mouth.</summary>
+    private void DrawPuff()
+    {
+        var h = FigureHeight;
+        var side = _facing == Facing.SouthEast ? 1f : -1f;
+        var at = new Vector2(side * h * (0.12f + 0.1f * _cough), -h * 0.84f);
+        DrawCircle(at, h * (0.02f + 0.035f * _cough), new Color(1, 1, 1, 0.5f * _cough * _alpha), true, -1, true);
+        DrawCircle(at + new Vector2(side * h * 0.07f, -h * 0.02f), h * (0.015f + 0.025f * _cough), new Color(1, 1, 1, 0.35f * _cough * _alpha), true, -1, true);
+    }
+
     /// <summary>Screen height of the figure (pixels at zoom 1), for marks above the head.</summary>
     public float FigureHeight => Units.ToPixels(PeopleSprites.Look.HeightOf(_person) * Units.Iso.HeightScale);
 
@@ -221,8 +243,10 @@ public partial class SettlerView : Node2D
                 DrawSetTransform(_inArms ? new Vector2(-1, -1.5f) * (Units.ToPixels(radius) * 1.6f) : Vector2.Zero,
                     Mathf.DegToRad((float)pose.Angle), new Vector2(1, (float)pose.Height));
             }
+            else if (_cough > 0) DrawSetTransform(Vector2.Zero, 0, new Vector2(1, 1 - _cough * (float)PeopleSprites.Look.Coughs.Bow / FigureHeight));
             PeopleSprites.Draw(this, Vector2.Zero, _person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), _alpha);
-            if (_lying) DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            if (_lying || _cough > 0) DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+            if (_cough > 0 && !_lying && _facing is not (Facing.NorthEast or Facing.NorthWest)) DrawPuff();
             if (_torch) DrawTorch();
         }
     }

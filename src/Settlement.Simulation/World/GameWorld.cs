@@ -74,6 +74,7 @@ public sealed class GameWorld
         _groundCost = new float[map.Width * map.Height];
         _groundKind = new GroundKind[map.Width * map.Height];
         _bare = new bool[map.Width * map.Height];
+        _dirtRoad = new int[map.Width * map.Height];
         ThreatsEnabled = defs.Threats.Enabled;
         PlayerRace = defs.Start.Race;
         Difficulty = defs.DefaultDifficulty;
@@ -330,7 +331,7 @@ public sealed class GameWorld
         def.Cost.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => (kv.Key, Math.Max(1, (int)Math.Round(kv.Value * length))));
 
     /// <summary>What a road is good for now: an unfinished one no more than the plainest.</summary>
-    private RoadDef RoadAsIs(Road r) => _roadWorks.ContainsKey(r.Id.Value) ? Defs.Roads[0] : Defs.Road(r.DefId);
+    private RoadDef RoadAsIs(Road r) => _roadWorks.ContainsKey(r.Id.Value) ? Defs.Roads[0] : OvergrownStage(r.Id) is > 0 and var stage ? Overgrown(Defs.Road(r.DefId), stage) : Defs.Road(r.DefId);
 
     /// <summary>The best road over a place, or null: cobbles laid along a dirt road cover it.</summary>
     public RoadDef? RoadUnder(Vec2 p)
@@ -723,6 +724,7 @@ public sealed class GameWorld
     internal (int Input, int Output)? BuffersOf(BuildingDef def)
     {
         if (def.Herding is { } pen) return (pen.Trough, pen.Larder);
+        if (def.Healing is { Shelf: > 0 } hut) return (hut.Shelf, 0);
         var recipes = Defs.RecipesFor(def.Id);
         if (recipes.Count == 0) return null;
         // Room for two cycles of inputs (one being worked, one fetched) and a few of outputs.
@@ -826,13 +828,14 @@ public sealed class GameWorld
         var under = RoadsUnder(def, plot).ToList();
         foreach (var r in under)
         {
+            var use = RoadUse(r.Id);
             RemoveRoad(r.Id);
             var length = r.Start.DistanceTo(r.End);
             var along = (r.End - r.Start) * (1 / length);
             var road = Defs.Road(r.DefId);
             var (from, to) = Covered(r, along, road.Width / 2, plot);
-            if (from - Seam >= road.MinLength) AddRoad(r.DefId, r.Start, r.Start + along * (from - Seam));
-            if (length - to - Seam >= road.MinLength) AddRoad(r.DefId, r.Start + along * (to + Seam), r.End);
+            if (from - Seam >= road.MinLength) _roadUse[AddRoad(r.DefId, r.Start, r.Start + along * (from - Seam)).Id.Value] = use;
+            if (length - to - Seam >= road.MinLength) _roadUse[AddRoad(r.DefId, r.Start + along * (to + Seam), r.End).Id.Value] = use;
         }
         return under.Count > 0;
     }
@@ -861,6 +864,7 @@ public sealed class GameWorld
     {
         if (!_roads.Remove(id.Value, out var r)) return false;
         _roadWorks.Remove(id.Value);
+        _roadUse.Remove(id.Value);
         RecomputeNav(r.Footprint.Bounds());
         return true;
     }
@@ -1324,7 +1328,8 @@ public sealed class GameWorld
     /// <summary>How fast a need runs down for this person: by the race, and children eat less (С3).</summary>
     public double NeedFactor(Settler s, string needId) =>
         RaceNeedFactor(s.RaceId, needId) * (needId == Defs.NeedSettings.FoodNeed ? FamilyRules.Appetite(this, s) : 1)
-        * (s.Wears is { } worn ? Defs.Resource(worn).Slows.GetValueOrDefault(needId, 1) : 1);
+        * (s.Wears is { } worn ? Defs.Resource(worn).Slows.GetValueOrDefault(needId, 1) : 1)
+        * (s.FurHat && needId == Defs.Threats.Sickness.WarmthNeed ? Defs.Livestock.Fox.Hat : 1);
 
     public ICombatStats? StatsOf(Settler s) => s.Soldier is { } soldier ? Defs.Unit(soldier.Unit) : null;
 
@@ -1358,11 +1363,11 @@ public sealed class GameWorld
     }
 
     /// <summary>Cleans and dresses a wound: it stops festering and heals faster. False if there is nothing to dress.</summary>
-    internal bool DressWound(Settler s)
+    internal bool DressWound(Settler s, bool herbs = true)
     {
         if (s.Wound is not { Treated: false } wound) return false;
         if (wound.Festering) wound.DaysLeft = Defs.Threats.Wounds.HealDays;
-        (wound.Treated, wound.Festering) = (true, false);
+        (wound.Treated, wound.Festering, wound.Herbs) = (true, false, herbs);
         return true;
     }
 
@@ -1373,6 +1378,7 @@ public sealed class GameWorld
         s.Immune[id] = Day + Defs.Disease(id).ImmuneDays;
         (s.Disease, s.SickFrom, s.SickBy) = (null, null, null);
         s.DiseaseLeft = 0;
+        (s.CareLeft, s.CareHerbs, s.CareQuality, s.Cared, s.SoupLeft) = (0, false, 0, false, 0);
         return true;
     }
 
@@ -1723,8 +1729,9 @@ public sealed class GameWorld
 
     internal void AddRuinFromSave(Ruin ruin) => _ruins.Add(ruin.Id.Value, ruin);
 
-    internal void RestoreRoad(string defId, RoadId id, Vec2 start, Vec2 end, int? laid)
+    internal void RestoreRoad(string defId, RoadId id, Vec2 start, Vec2 end, int? laid, double? use = null)
     {
+        if (use is { } u) _roadUse[id.Value] = Math.Clamp(u, 0, 1);
         _roads.Add(id.Value, new Road(id, defId, start, end, OrientedRect.FromSegment(start, end, Defs.Road(defId).Width)));
         if (laid is { } n) foreach (var (resource, amount) in RoadCost(Defs.Road(defId), start.DistanceTo(end))) if (n < amount) _roadWorks[id.Value] = new RoadWork(resource, amount) { Laid = Math.Max(0, n) };
     }
@@ -1771,6 +1778,7 @@ public sealed class GameWorld
             var kind = terrain.Freezes ? GroundKind.StillWater : terrain.Water ? GroundKind.Road : GroundKind.Open;
             var blocked = false;
             var gate = false;
+            _dirtRoad[i] = 0;
             foreach (var b in _buildings.Values)
             {
                 var def = Defs.Building(b.DefId);
@@ -1782,6 +1790,7 @@ public sealed class GameWorld
             }
             if (!blocked)
             {
+                _dirtRoad[i] = _roads.Values.LastOrDefault(r => Trodden(r) && r.Footprint.Contains(centre))?.Id.Value ?? 0;
                 if (RoadUnder(centre) is { } road) (cost, kind) = ((float)(terrain.MoveCost / road.SpeedMultiplier), GroundKind.Road);
                 // Ruins are walked through, slowly (stage R9d): path costs and the walking speed both use this.
                 foreach (var ruin in _ruins.Values)
@@ -1844,9 +1853,49 @@ public sealed class GameWorld
     internal void Tread(int x, int y, double weight = 1)
     {
         var i = y * Map.Width + x;
+        if (_dirtRoad[i] is > 0 and var id && _roads.GetValueOrDefault(id) is { } road)
+        {
+            // Of the whole road only the step it is: half a road walked counts for half.
+            var steps = Math.Max(1, road.Start.DistanceTo(road.End) / Map.CellSize);
+            _roadUse[id] = Math.Min(1, RoadUse(road.Id) + Defs.Trails.RoadTread * weight / steps);
+            return;
+        }
         if (!_bare[i]) return;
         var was = Trails.At(i);
         Trails.Cells[i] = was with { Wear = Math.Min(1, was.Wear + Defs.Trails.Tread * weight) };
+    }
+
+    // ----- Drawn dirt roads grow over as well when nobody walks them -----
+
+    /// <summary>By cell: the id of the dirt road there, 0 = none.</summary>
+    private readonly int[] _dirtRoad;
+    /// <summary>How much used the dirt roads are that are not quite new, 0..1.</summary>
+    private readonly SortedDictionary<int, double> _roadUse = [];
+
+    /// <summary>1 = as good as new, 0 = grown over.</summary>
+    public double RoadUse(RoadId id) => _roadUse.GetValueOrDefault(id.Value, 1);
+
+    /// <summary>Stages in which a road grows over and gets slower, from a half of its use down.</summary>
+    public const int OvergrownStages = 4;
+    public int OvergrownStage(RoadId id) => Math.Clamp((int)Math.Floor((0.5 - RoadUse(id)) * 2 * OvergrownStages) + 1, 0, OvergrownStages);
+
+    private bool Trodden(Road r) => !_roadWorks.ContainsKey(r.Id.Value) && !Defs.Road(r.DefId).Paved;
+
+    private static RoadDef Overgrown(RoadDef def, int stage) => def with { SpeedMultiplier = 1 + (def.SpeedMultiplier - 1) * (1 - (double)stage / (OvergrownStages + 1)) };
+
+    /// <summary>Grass takes so much of the use of every dirt road; returns those of which nothing is left, taken away.</summary>
+    internal List<Road> GrowOverRoads(double fade)
+    {
+        var gone = new List<Road>();
+        foreach (var r in _roads.Values.ToList())
+        {
+            if (fade <= 0 || !Trodden(r)) continue;
+            var before = OvergrownStage(r.Id);
+            _roadUse[r.Id.Value] = Math.Max(0, RoadUse(r.Id) - fade);
+            if (_roadUse[r.Id.Value] <= 0) { RemoveRoad(r.Id); gone.Add(r); }
+            else if (OvergrownStage(r.Id) != before) { RecomputeNav(r.Footprint.Bounds()); Trails.RoadVersion++; }
+        }
+        return gone;
     }
 
     /// <summary>Walking costs follow the new stages of these cells.</summary>
