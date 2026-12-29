@@ -59,4 +59,11 @@ public sealed record FireOut(BuildingId Id) : IDomainEvent;
 public sealed record SettlerFellSick(SettlerId Id, string Disease, SicknessCause Cause) : IDomainEvent;
 /// <summary>A healer has seen to a sick one; <paramref name="By"/>: whoever stood in for the healer, null = the healer.</summary>
 public sealed record SettlerTreated(SettlerId Id, bool Herbs, bool First, SettlerId? By) : IDomainEvent;
+/// <summary>Much of the settlement is sick; it is over (С6, Б4).</summary>
+public sealed record OutbreakBegan(string Disease, int Sick) : IDomainEvent;
+public sealed record OutbreakOver(string Disease, int Sick, int Dead) : IDomainEvent;
+/// <summary>The settlement lets no strangers in, or lets them in again.</summary>
+public sealed record SettlementClosed(bool Closed) : IDomainEvent;
+/// <summary>Merchants (null = nobody's) were turned back.</summary>
+public sealed record CaravanTurnedBack(string? Faction) : IDomainEvent;
 public sealed record SettlerRecovered(SettlerId Id, bool Treated) : IDomainEvent;

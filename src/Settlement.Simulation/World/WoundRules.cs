@@ -13,7 +13,7 @@ public static class WoundRules
         !wound.Treated ? 1 : 1 + (rules.HealDays / rules.TreatedHealDays - 1) * (wound.Herbs ? 1 : 0.5);
 
     /// <summary>Lies in bed or should: does no work.</summary>
-    public static bool IsBedridden(Settler s) => s.Wound is not null;
+    public static bool IsBedridden(GameWorld w, Settler s) => s.Wound is not null || QuarantineRules.KeepsBed(w, s);
 
     /// <summary>Running for shelter nobody feels the wound: else the first bite would decide everything.</summary>
     public static double WalkSpeed(GameWorld w, Settler s) =>

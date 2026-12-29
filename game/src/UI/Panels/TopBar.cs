@@ -2,6 +2,7 @@ using Godot;
 using Settlement.Presentation.Interface;
 using Settlement.Presentation.Weather;
 using Settlement.Simulation.Buildings;
+using Settlement.Simulation.Commands;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.World;
 
@@ -79,6 +80,7 @@ public sealed partial class TopBar : HudPanel
                      ("log", "Журнал"), ("stats", "Статистика"), ("combos", "Комбінації"), ("creative", "Творчість") })
             AddButton(alertRow, key, text, () => PanelRequested?.Invoke(key));
         AddButton(alertRow, "newmap", "Нова карта", () => NewMapRequested?.Invoke());
+        AddButton(alertRow, "closed", "Нікого не впускати", () => { Sim.Enqueue(new SetClosedCommand(!QuarantineRules.IsClosed(World))); RequestRefresh(); }).ToggleMode = true;
         AddButton(alertRow, "idle:people", "", () => ShowIdle(ref _lastPerson, IdleWatch.People(World), Tools.ShowSettler), "Люди без роботи: клік показує наступного");
         AddButton(alertRow, "idle:buildings", "", () => ShowIdle(ref _lastBuilding, IdleWatch.Buildings(World), Tools.ShowBuilding), "Майстерні, що стоять: клік показує наступну");
         _alert = AddLabel(alertRow, "");
@@ -134,6 +136,9 @@ public sealed partial class TopBar : HudPanel
         RefreshEconomy();
         RefreshAlert();
         RefreshIdle();
+        Buttons["closed"].Visible = CareText.OffersClosing(World);
+        Buttons["closed"].SetPressedNoSignal(QuarantineRules.IsClosed(World));
+        Buttons["closed"].TooltipText = CareText.Closing(World);
         Buttons["weather"].Text = WeatherReport.Short(World);
         _windArrow.Show(World.Climate.WindVector);
     }
@@ -258,7 +263,7 @@ public sealed partial class TopBar : HudPanel
         var fires = w.Buildings.Count(b => w.GetState(b.Id) is { Burning: true, FireUnseen: false });
         if (fires > 0) parts.Add($"Пожежі: {fires}");
         var sick = w.Settlers.Count(s => s.Disease is not null);
-        if (sick > 0) parts.Add($"Хворих: {sick}");
+        if (sick > 0) parts.Add($"{(w.Outbreak is not null ? "Пошесть! " : "")}Хворих: {sick}");
         var wounded = w.Settlers.Count(s => s.Wound is not null);
         if (wounded > 0) parts.Add($"Поранених: {wounded}");
         var unburied = BurialRules.Unburied(w);

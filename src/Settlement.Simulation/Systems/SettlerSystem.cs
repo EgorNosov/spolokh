@@ -107,9 +107,10 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (works && PlanRescue(c, s)) return;
         if (PlanSoup(c, s)) return;
         if (PlanUrgentNeed(c, s)) return;
-        if (WoundRules.IsBedridden(s)) { PlanIdle(c, s, SettlerActivity.Recovering); return; }
+        if (WoundRules.IsBedridden(c.World, s)) { PlanIdle(c, s, SettlerActivity.Recovering); return; }
         if (AgeRules.IsFading(s)) { PlanIdle(c, s, SettlerActivity.Fading); return; }
         if (FamilyRules.LiesIn(c.World, s)) { PlanIdle(c, s, SettlerActivity.LyingIn); return; }
+        if (works && !s.IsSoldier && !AsleepNow(c, s) && PlanCare(c, s)) return;
         if (PlanSleep(c, s)) return;
         if (PlanFarewell(c, s)) return;
         if (PlanWedding(c, s)) return;
@@ -139,7 +140,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
     /// <summary>Whether something cannot wait and cannot be done with a load in hand: to lie down, or to warm the home.</summary>
     private static bool NeedsFreeHands(GameWorld w, Settler s)
     {
-        if (WoundRules.IsBedridden(s) || WoundRules.NeedsHealer(s) || AgeRules.IsFading(s) || FamilyRules.LiesIn(w, s)) return true;
+        if (WoundRules.IsBedridden(w, s) || WoundRules.NeedsHealer(s) || AgeRules.IsFading(s) || FamilyRules.LiesIn(w, s)) return true;
         if (s.Home is not { } home || !w.IsComplete(home)) return false;
         for (var i = 0; i < w.Defs.Needs.Count; i++)
         {
@@ -177,7 +178,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
     private static bool PlanUrgentNeed(SimContext c, Settler s)
     {
         var needs = c.World.Defs.Needs;
-        var inBed = WoundRules.IsBedridden(s) || AgeRules.IsFading(s) || FamilyRules.LiesIn(c.World, s); // gets up for what it must, not for the tavern
+        var inBed = WoundRules.IsBedridden(c.World, s) || AgeRules.IsFading(s) || FamilyRules.LiesIn(c.World, s); // gets up for what it must, not for the tavern
         var night = !inBed && SleepRules.WantsSleep(c.World, s, c.Tick * c.Dt); // the weak set out in good time at any hour
         var seconds = c.Tick * c.Dt;
         // Pleasures wait for the evening, unless they are badly missed; in the evening it is seen what company there is.
@@ -185,7 +186,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var free = EveningRules.IsEvening(c.World, s, seconds);
         // Those who sleep by day have no evening: they amuse themselves before their work.
         var ownTime = NightWorkRules.Keeps(c.World, s) && !NightWorkRules.IsShift(c.World, seconds);
-        double Threshold(NeedDef need) => !evening.Enabled || ownTime ? need.SeekBelow
+        // The sick wait for what others bring, but not till they faint.
+        var tended = QuarantineRules.KeepsBed(c.World, s) ? QuarantineRules.Settings(c.World) : null;
+        double Threshold(NeedDef need) => tended is not null && tended.Needs.Contains(need.Id) ? Math.Min(need.SeekBelow, tended.RisesBelow) : !evening.Enabled || ownTime ? need.SeekBelow
             : need.Kind == NeedKind.Consume && !need.Vital && WantsWarmer(c.World, s, need) ? WarmerBelow
             : need.Kind == NeedKind.Visit && !need.Vital ? free ? 0 : Math.Min(need.SeekBelow, evening.DayPleasure)
             : free && need.Id == c.World.Defs.NeedSettings.FoodNeed && s.Home is not null ? Math.Min(need.SeekBelow, evening.TooHungry) : need.SeekBelow;
@@ -215,7 +218,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         Vec2? homeAccess = null;
         if (need.AtHome)
         {
-            if (s.Home is not { } home || !w.IsComplete(home) || ReachableAccess(w, s, home) is not { } h) return false;
+            if (QuarantineRules.BedOf(w, s) is not { } home || ReachableAccess(w, s, home) is not { } h) return false;
             homeAccess = h;
         }
 
@@ -244,7 +247,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             {
                 s.Plan.Add(new TaskStep(StepKind.PickUp) { Building = b.Id, Resource = best.Id, Amount = amount, Activity = SettlerActivity.GettingSupplies });
                 s.Plan.Add(Move(ha, SettlerActivity.GoingHome));
-                s.Plan.Add(new TaskStep(StepKind.UseCargo) { Building = s.Home, Need = need.Id, Value = value, Duration = time, Activity = SettlerActivity.Resting });
+                s.Plan.Add(new TaskStep(StepKind.UseCargo) { Building = QuarantineRules.BedOf(w, s), Need = need.Id, Value = value, Duration = time, Activity = SettlerActivity.Resting });
             }
             else
             {
@@ -750,7 +753,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
     private static void PlanIdle(SimContext c, Settler s, SettlerActivity activity = SettlerActivity.Resting)
     {
         var w = c.World;
-        if (s.Home is { } home && w.IsComplete(home) && ReachableAccess(w, s, home) is { } access)
+        if (QuarantineRules.BedOf(w, s) is { } home && ReachableAccess(w, s, home) is { } access)
         {
             if (s.Position.DistanceTo(access) > w.Defs.Population.InteractDistance)
                 s.Plan.Add(Move(access, SettlerActivity.GoingHome));
@@ -1213,6 +1216,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Learn => AtBuilding(c, s, step) && ExecuteLearn(c, s, step),
             StepKind.Treat => AtBuilding(c, s, step) && ExecuteTreat(c, s, step),
             StepKind.GatherHerbs => ExecuteGatherHerbs(c, s, step),
+            StepKind.Serve => AtBuilding(c, s, step) && ExecuteServe(c, s, step),
             StepKind.TreatBeasts => AtBuilding(c, s, step) && ExecuteTreatBeasts(c, s, step),
             StepKind.HeatBath => AtBuilding(c, s, step) && ExecuteHeatBath(c, s, step),
             StepKind.Wash => AtBuilding(c, s, step) && ExecuteWash(c, s, step),

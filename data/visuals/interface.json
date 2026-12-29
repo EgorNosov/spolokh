@@ -52,6 +52,7 @@
     "quiet": "Тихий рік",
     "names": [
       { "event": "famine", "name": "Рік голоду" },
+      { "event": "plague_dead", "name": "Рік пошесті" },
       { "event": "diplomacy", "bad": true, "name": "Рік війни" },
       { "event": "war_", "name": "Рік війни" },
       { "event": "troll", "name": "Рік троля" },
@@ -59,7 +60,9 @@
       { "event": "fire", "least": 3, "name": "Рік великої пожежі" },
       { "event": "bandits", "name": "Рік бандитів" },
       { "event": "wolves", "name": "Рік вовків" },
-      { "event": "fever", "name": "Рік лихоманки" },
+      { "event": "plague:fever", "name": "Рік лихоманки" },
+      { "event": "plague:flux", "name": "Рік кривавки" },
+      { "event": "plague:chill", "name": "Рік кашлю" },
       { "event": "lightning", "name": "Рік блискавок" },
       { "event": "fire", "name": "Рік пожежі" },
       { "event": "lost:", "name": "Рік неврожаю" },

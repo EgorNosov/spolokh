@@ -158,6 +158,7 @@
   "requestDoneAttitude": 15,
   "requestRefusedAttitude": -8,
   "requestExpiredAttitude": -12,
+  "turnedAwayAttitude": -4,     // its envoy or guest was not let in while the settlement is closed
   "requestPayShare": 0.5,        // the faction pays this share of the base price
   "offerChancePerDay": 0.15,
   "offerDays": 4,

@@ -11,6 +11,12 @@ public static class CareText
     {
         if (s.Disease is null) return s.FurHat ? "На голові тепла шапка з лисячого хутра" : "";
         var lines = new List<string>();
+        if (QuarantineRules.ShouldLie(w, s))
+        {
+            var bed = QuarantineRules.BedOf(w, s);
+            lines.Add(bed is null ? "Лягти ніде: немає ні хати, ні хати для хворих. Працює через силу, повільніше" : s.Ward == bed ? "Лежить у хаті для хворих і рідних не заражає" : "Лежить удома, не працює");
+            if (bed is { } at && w.Settlers.FirstOrDefault(o => o.Reservations.Any(r => r.Kind == ReservationKind.Care && r.Building == at)) is { } carer) lines.Add($"Їжу й воду несе {carer.Name}");
+        }
         if (s.CareLeft > 0) lines.Add(s.CareHerbs ? "Травниця дала трави: хвороба минає швидше" : "Травниця доглядає, але трав бракує: користі менше");
         else if (s.Cared) lines.Add("Час знову до травниці");
         if (s.CareLeft > 0 && s.CareQuality < 1) lines[^1] += " (лікує заступник, тож користі менше)";
@@ -18,6 +24,23 @@ public static class CareText
         if (s.FurHat) lines.Add("На голові тепла шапка з лисячого хутра");
         return string.Join("\n", lines);
     }
+
+    /// <summary>The house for the sick: who lies there.</summary>
+    public static string Ward(GameWorld w, BuildingId id)
+    {
+        var patients = QuarantineRules.PatientsIn(w, id).ToList();
+        return $"Хворих: {patients.Count} із {w.Defs.Building(w.GetBuilding(id)!.DefId).SickBeds}"
+            + (patients.Count == 0 ? "\nПорожньо. Хто захворіє, сам прийде сюди" : "\n" + string.Join("\n", patients.Select(s => $"  {s.Name}: {w.Defs.Disease(s.Disease!).Name.ToLowerInvariant()}, ще ≈{HealingRules.DaysToRecover(w, s):0.#} дн.")));
+    }
+
+    /// <summary>What shutting the settlement off means, for the button.</summary>
+    public static string Closing(GameWorld w) =>
+        "Не приходитимуть переселенці, торговці, мандрівний пастух і посланці: чужинці можуть принести лихоманку.\n"
+        + $"Фракція, чийого посланця завернули, трохи ображається ({w.Defs.Diplomacy.TurnedAwayAttitude:0}). Лікаря впустять завжди."
+        + (w.ClosedSince is { } day ? $"\nНікого не впускаємо з дня {day + 1}" : "");
+
+    /// <summary>There is a reason to offer it: sickness about, sick merchants on their way, or it is shut already.</summary>
+    public static bool OffersClosing(GameWorld w) => QuarantineRules.IsClosed(w) || w.Settlers.Any(s => s.Disease is not null) || w.Caravans.Any(c => SicknessRules.IsSick(w, c));
 
     /// <summary>The healer's hut: who treats, how many wait, and the herbs there are against those wanted for the winter.</summary>
     public static string Hut(GameWorld w, BuildingId id)

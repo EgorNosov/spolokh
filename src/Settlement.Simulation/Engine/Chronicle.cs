@@ -46,6 +46,14 @@ public sealed class Chronicle
             if (_w.GetSettler(e.Id) is { Workplace: { } hut } healer && HealingRules.IsHut(_w, hut) && HealingRules.HealerAt(_w, hut) is null)
                 Bad("healer_sick", HealingRules.StandIn(_w, hut) is { } other ? $"{healer.Name}: травниця сама захворіла. Її заступає {(SkillRules.IsPupil(_w, other) ? "учень" : "той, хто знає трави")}: {other.Name}" : $"{healer.Name}: травниця сама захворіла, і лікувати нікому. Її міг би заступити учень", At(healer));
         });
+        events.Subscribe<OutbreakBegan>(e => _w.Log(Plague + e.Disease, $"Пошесть: {_w.Defs.Disease(e.Disease).Name.ToLowerInvariant()}, хворих {e.Sick}", null, bad: true, major: true));
+        events.Subscribe<OutbreakOver>(e =>
+        {
+            var text = $"Пошесть минула. Перехворіло: {e.Sick}" + (e.Dead > 0 ? $", померло: {e.Dead}" : ", не помер ніхто");
+            _w.Log(e.Dead >= QuarantineRules.Settings(_w).Deadly ? DeadlyPlague : "plague_over", text, null, major: true);
+        });
+        events.Subscribe<SettlementClosed>(e => _w.Log("closed", e.Closed ? "Нікого не впускати: переселенців, торговців і посланців завертають з дороги" : "Поселення знову приймає чужих людей", null, major: true));
+        events.Subscribe<CaravanTurnedBack>(e => Good("turned_back", $"Торговців завернули{(e.Faction is { } f ? $" ({DiplomacyRules.Name(_w, f)})" : "")}: нікого не впускаємо", null));
         events.Subscribe<SettlerWounded>(e => { if (_w.GetSettler(e.Id) is { } s) Bad("wounded", $"Поранено: {s.Name} ({CauseName(_w, e.Cause)})", At(s)); });
         events.Subscribe<SettlerDied>(e => WarnOfNoBell(e.Cause));
         events.Subscribe<WoundedCarried>(e =>
@@ -249,6 +257,8 @@ public sealed class Chronicle
     }
 
     /// <summary>EventIds of the warnings: too little food until next year's harvest, no room for the coming one, too little left for a workshop.</summary>
+    /// <summary>Beginning of the id of an outbreak, the disease follows; and of one that took lives (С6, Б4).</summary>
+    public const string Plague = "plague:", DeadlyPlague = "plague_dead";
     public const string DroverHere = "drover", HungryHerd = "hungry_herd", HayShort = "hay_short";
     public const string FoodShort = "food_short", NoRoom = "no_room", LastOf = "last_of";
     /// <summary>EventIds of stage С1: too little seed for the spring, food that went bad.</summary>

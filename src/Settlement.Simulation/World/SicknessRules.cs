@@ -91,6 +91,7 @@ public static class SicknessRules
     internal static SettlerFellSick FallSick(GameWorld w, Settler s, DiseaseDef disease, SicknessCause cause, int? by = null)
     {
         (s.Disease, s.DiseaseLeft, s.SickFrom, s.SickBy) = (disease.Id, disease.DurationDays, cause, by);
+        if (w.Outbreak is { } outbreak) outbreak.Sick++;
         return new SettlerFellSick(s.Id, disease.Id, cause);
     }
 

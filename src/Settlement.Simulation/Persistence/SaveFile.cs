@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 44;
+    public const int FormatVersion = 45;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -283,6 +283,9 @@ public static class SaveFile
                 if (root["World"]?["Settlers"] is JsonArray hurt)
                     foreach (var p in hurt.OfType<JsonObject>())
                         if (p["Wound"] is JsonObject wound && wound["Treated"]?.GetValue<bool>() == true) wound["Herbs"] = true;
+                break;
+            case 44:
+                // v45 (С6, Б4) adds beds in the house for the sick, who cared for them, the closed settlement and outbreaks: none yet.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

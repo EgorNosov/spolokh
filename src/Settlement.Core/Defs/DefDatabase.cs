@@ -1144,6 +1144,13 @@ public sealed partial class DefDatabase
         if (soup.Cure < 1 || soup.Days < 0 || soup.Time <= 0 || soup.Warm is < 0 or > 1 || soup.EatsBelow is < 0 or > 1 || soup.Resources.Any(r => s.Resources.All(x => x.Id != r || !x.Needs.ContainsKey(s.Needs.FoodNeed)))
             || t5.Diseases.Count > 0 && soup.Diseases.Any(d => t5.Diseases.All(x => x.Id != d)))
             errors.Add("threats: soup values out of range, or it names something unknown or not eaten");
+        var quarantine = sickness.Quarantine;
+        if (quarantine.RisesBelow < 0 || quarantine.NeighbourBelow < quarantine.RisesBelow || quarantine.KinBelow < quarantine.NeighbourBelow || quarantine.KinBelow > 1 || quarantine.Reach < 0 || quarantine.ServeTime <= 0
+            || quarantine.OutbreakShare is <= 0 or > 1 || quarantine.OutbreakLeast < 1 || quarantine.Deadly < 1
+            || s.Needs.Needs.Count > 0 && quarantine.Needs.Any(n => s.Needs.Needs.All(x => x.Id != n || x.AtHome || x.Kind is not (NeedKind.Consume or NeedKind.Visit))))
+            errors.Add("threats: quarantine values out of range, or a need nobody can bring");
+        foreach (var b in s.Buildings)
+            if (b.SickBeds < 0 || b.SickBeds > 0 && (b.Walkable || b.Beds > 0)) errors.Add($"building '{b.Id}': beds for the sick must not be negative and need a house nobody lives in");
         var silt = sickness.Silt;
         if (silt.Rate < 0 || silt.PerDay < 0 || silt.Most is < 0 or > 1 || silt.Clean is <= 0 or > 1 || silt.Urgent < silt.Clean || silt.CleanTime <= 0 || silt.Harm is < 0 or > 1 || silt.Foul is <= 0 or > 1)
             errors.Add("threats: values of mud in the wells out of range");

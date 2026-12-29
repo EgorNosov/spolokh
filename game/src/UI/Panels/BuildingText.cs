@@ -88,6 +88,8 @@ public static class BuildingText
             if (def.Herding is { } herding) Section("herd", "Стадо", t => t.AppendLine(LivestockText.Herd(w, b, herding, w.Livestock.Day)));
             if (def.Carting) Section("cart", "Віз", t => t.AppendLine(OxText.Shed(w)));
             if (def.Graves > 0) Section("graves", "Могили", t => Graves(t, w, def, state));
+            if (def.Healing is not null) Section("healing", "Лікування", t => t.AppendLine(CareText.Hut(w, id)));
+            if (def.SickBeds > 0) Section("ward", "Хворі", t => t.AppendLine(CareText.Ward(w, id)));
             Section("defence", "Оборона", t => Defence(t, w, def, id, state));
             if (w.BedsOf(id) > 0)
                 Section("people", $"Мешканці: {state.Residents.Count}/{w.BedsOf(id)}", t => t.AppendLine(state.Residents.Count == 0 ? "нікого" : string.Join(", ", state.Residents.Select(r => w.GetSettler(r)?.Name))));
@@ -299,7 +301,6 @@ public static class BuildingText
                 text.AppendLine($"  {unit.Name}: {equipment}");
             }
         }
-        if (def.Healing is not null) text.AppendLine(CareText.Hut(w, id));
         if (def.Trap is not null) text.AppendLine((state.SprungDay == w.Day ? "Цієї ночі вже спрацювала, насторожать до наступної" : "Насторожена: чекає на лиса") + (state.Caught > 0 ? $"\nУпіймано лисів: {state.Caught}" : ""));
     }
 

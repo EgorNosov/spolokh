@@ -86,9 +86,12 @@ public partial class AutoTest
         Check("the healer gives herbs and the sickness goes on for days", cared && patient is { Disease: not null, CareHerbs: true } && hud.InfoText.Contains("дала трави"), hud.InfoText);
         var figure = view.GetSettlerView(patient.Id)!;
         var coughed = false;
-        for (var i = 0; i < 900 && !coughed; i++) { await Step(1); coughed = figure is { Cough: > 0.6f, Visible: true, Presence: 1 }; if (patient.Disease is null) patient.Disease = "chill"; patient.DiseaseLeft = 2; }
+        // The sick keep to their beds (Б4): only thirst brings this one out to the well.
+        var thirst = world.Defs.NeedIndex("water");
+        for (var i = 0; i < 900 && !coughed; i++) { (patient.Needs[thirst], patient.Health) = (0.1, 1); await Step(1); coughed = figure is { Cough: > 0.6f, Visible: true, Presence: 1 }; if (patient.Disease is null) patient.Disease = "chill"; patient.DiseaseLeft = 2; }
         Look(patient.Position);
         await Frames(6);
+        patient.Needs[thirst] = 1;
         Check("the sick cough, and it is seen", coughed, $"{figure.Cough:0.00} {patient.Activity}");
         await Shot("91_cough");
 

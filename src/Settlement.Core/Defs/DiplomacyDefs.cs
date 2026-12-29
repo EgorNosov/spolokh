@@ -119,6 +119,8 @@ public sealed record DiplomacySettings
     public double RequestDoneAttitude { get; init; } = 15;
     public double RequestRefusedAttitude { get; init; } = -8;
     public double RequestExpiredAttitude { get; init; } = -12;
+    /// <summary>An envoy or a guest was not let in for fear of a sickness (С6, Б4).</summary>
+    public double TurnedAwayAttitude { get; init; } = -4;
     /// <summary>Share of the goods' base price the faction pays for a fulfilled request.</summary>
     public double RequestPayShare { get; init; } = 0.5;
     public double OfferChancePerDay { get; init; } = 0.15;

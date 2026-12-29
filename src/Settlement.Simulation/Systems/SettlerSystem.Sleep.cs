@@ -27,6 +27,9 @@ public sealed partial class SettlerSystem
         return true;
     }
 
+    /// <summary>It is its time to sleep: only those it lives with may wake it.</summary>
+    private static bool AsleepNow(SimContext c, Settler s) => SleepRules.WantsSleep(c.World, s, c.Tick * c.Dt);
+
     /// <summary>By the wall of the nearest store, each on a place of its own.</summary>
     private static Vec2? Shelter(GameWorld w, Settler s)
     {

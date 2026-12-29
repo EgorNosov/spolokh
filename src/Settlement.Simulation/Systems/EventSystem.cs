@@ -77,7 +77,7 @@ public sealed class EventSystem : ISimulationSystem
             ThreatKind.Disease => w.Settlers.Any(s => s.Disease is null),
             ThreatKind.Fire => FireTargets(w).Any(),
             ThreatKind.Hail => GrowingFields(w).Any(),
-            ThreatKind.Migrants => FreeBeds(w) > 0 && w.EdgeEntry(Heart(w)) is not null && FoodOutlookRules.AllowsNewcomers(w, e.Count),
+            ThreatKind.Migrants => !QuarantineRules.IsClosed(w) && FreeBeds(w) > 0 && w.EdgeEntry(Heart(w)) is not null && FoodOutlookRules.AllowsNewcomers(w, e.Count),
             _ => false,
         };
     }
@@ -179,7 +179,7 @@ public sealed class EventSystem : ISimulationSystem
     private static bool Migrants(SimContext c, EventDef e)
     {
         var w = c.World;
-        if (FreeBeds(w) <= 0 || w.EdgeEntry(Heart(w)) is not { } entry) return false;
+        if (QuarantineRules.IsClosed(w) || FreeBeds(w) <= 0 || w.EdgeEntry(Heart(w)) is not { } entry) return false;
         // Often a couple with children, sometimes people who only share the road.
         var rng = new DeterministicRng(w.Seed ^ (0xA0761D6478BD642FUL * (ulong)(w.Day + 1)) ^ 0x3A1UL);
         var family = e.Count > 1 && FamilyRules.Settings(w).Enabled && rng.NextDouble() < w.Defs.NeedSettings.Immigration.FamilyChance;

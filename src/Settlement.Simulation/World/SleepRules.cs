@@ -62,7 +62,7 @@ public static class SleepRules
     /// <summary>In bed for another reason: that is rest as well.</summary>
     public static bool LiesDown(Settler s) => s.Activity is SettlerActivity.Recovering or SettlerActivity.LyingIn or SettlerActivity.Fading or SettlerActivity.BeingTreated && s.CurrentStep?.Kind != StepKind.MoveTo;
 
-    public static bool HasBed(GameWorld w, Settler s) => s.Home is { } home && w.IsComplete(home);
+    public static bool HasBed(GameWorld w, Settler s) => QuarantineRules.BedOf(w, s) is not null;
 
     public static bool HasNightmares(GameWorld w, Settler s, double now) => s.BadDreamsUntil > now || s.Grief > 0;
 

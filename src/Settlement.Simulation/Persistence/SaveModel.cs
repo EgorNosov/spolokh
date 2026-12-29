@@ -52,6 +52,9 @@ public sealed class WorldData
     public bool ForestWarned { get; set; }
     public long LastForestDay { get; set; } = -1;
     public long? CleanWaterFrom { get; set; }
+    // Format 45 (quarantine).
+    public long? ClosedSince { get; set; }
+    public Outbreak? Outbreak { get; set; }
     public List<Clan>? Clans { get; set; }
     public List<MasterRecord>? Masters { get; set; }
     // Format 28 (old age).
@@ -330,6 +333,9 @@ public sealed class SettlerData
     public bool Cared { get; set; }
     public double SoupLeft { get; set; }
     public bool FurHat { get; set; }
+    // Format 45.
+    public int? Ward { get; set; }
+    public int SickServed { get; set; }
     public bool Hiding { get; set; }
     public string? HarmCause { get; set; }
     public int? Embassy { get; set; }

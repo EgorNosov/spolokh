@@ -102,12 +102,13 @@ public enum SettlerActivity
     GatheringHerbs,
     TreatingBeasts,
     HavingSoup,
+    CaringForSick,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell, GatherHerbs, TreatBeasts }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell, GatherHerbs, TreatBeasts, Serve }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -134,9 +135,9 @@ public sealed record TaskStep(StepKind Kind)
 }
 
 /// <summary>StorageOut/StorageIn apply to the stock named by <see cref="Reservation.Buffer"/>.</summary>
-public enum ReservationKind { StorageOut, StorageIn, SiteDelivery, Deposit, SiteBuilder, FieldWork, Firefighting, Burial, Rescue }
+public enum ReservationKind { StorageOut, StorageIn, SiteDelivery, Deposit, SiteBuilder, FieldWork, Firefighting, Burial, Rescue, Care }
 
-/// <summary>A claim a settler holds; released if the plan is abandoned. Burial: a grave of the building for the body <c>Amount</c>. Rescue: the wounded settler <c>Amount</c>.</summary>
+/// <summary>A claim a settler holds; released if the plan is abandoned. Burial: a grave of the building for the body <c>Amount</c>. Rescue: the wounded settler <c>Amount</c>. Care: the need <c>Resource</c> of those lying in the building.</summary>
 public sealed record Reservation(ReservationKind Kind)
 {
     public BuildingId? Building { get; init; }
@@ -211,6 +212,10 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     public bool Cared { get; set; }
     /// <summary>Days a hot soup still helps.</summary>
     public double SoupLeft { get; set; }
+    /// <summary>The house for the sick where it lies (С6, Б4).</summary>
+    public BuildingId? Ward { get; set; }
+    /// <summary>How often it brought something to a sick one.</summary>
+    public int SickServed { get; set; }
     /// <summary>It has a hat of fox fur.</summary>
     public bool FurHat { get; set; }
     /// <summary>What the disease came of, and the settler it was caught from or the well (its id).</summary>

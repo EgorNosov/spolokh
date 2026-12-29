@@ -31,12 +31,12 @@
   ],
   "diseases": [
     { "id": "fever", "name": "Лихоманка", "durationDays": 4, "healthLossPerDay": 0.12, "spreadChancePerDay": 0.3,
-      "spreadRadius": 6, "workSpeed": 0.5, "immuneDays": 24,
+      "spreadRadius": 6, "workSpeed": 0.5, "immuneDays": 24, "inBed": true,
       "from": { "bodies": 0.25, "strangers": 0.3, "rough": 0.015 } },
     { "id": "chill", "name": "Застуда", "durationDays": 3, "healthLossPerDay": 0.05, "spreadChancePerDay": 0.04,
-      "spreadRadius": 3, "workSpeed": 0.75, "immuneDays": 6, "from": { "cold": 0.25, "wet": 0.035, "rough": 0.04 } },
+      "spreadRadius": 3, "workSpeed": 0.75, "immuneDays": 6, "inBed": true, "from": { "cold": 0.25, "wet": 0.035, "rough": 0.04 } },
     { "id": "flux", "name": "Кривавка", "durationDays": 5, "healthLossPerDay": 0.15, "spreadChancePerDay": 0.05,
-      "spreadRadius": 2, "workSpeed": 0.4, "immuneDays": 18, "from": { "water": 0.12 } }
+      "spreadRadius": 2, "workSpeed": 0.4, "immuneDays": 18, "inBed": true, "from": { "water": 0.12 } }
   ],
   // Where diseases come from (stage С6). "from" above: chance a day while the cause works at full strength.
   // cold: the need for warmth below coldBelow; wet: outdoors in bad weather (climate.json "chill"), good clothes keep clothesShelter of it off;
@@ -59,7 +59,12 @@
     // clear it out in "cleanTime" seconds, from "urgent" on anybody does. Water worse than "foul" is talked about.
     "silt": { "above": 7, "rate": 0.1, "perDay": 0.006, "most": 0.6, "clean": 0.12, "urgent": 0.35, "cleanTime": 30, "foul": 0.2,
       // Mud less than "clean" does no harm; more of it, so much against dung and graves.
-      "harm": 0.25 }
+      "harm": 0.25 },
+    // The sick ("inBed" above) lie at home or in a house for the sick (Б4). Kin and housemates bring them "needs" when less than kinBelow is
+    // left, other neighbours within "reach" metres below neighbourBelow; below risesBelow the sick one gets up itself. serveTime: seconds.
+    // An outbreak: outbreakShare of the people sick at once, at least outbreakLeast; with "deadly" dead the year is named after them.
+    "quarantine": { "needs": [ "water", "food" ], "kinBelow": 0.5, "neighbourBelow": 0.4, "risesBelow": 0.22, "reach": 80, "serveTime": 5,
+      "outbreakShare": 0.25, "outbreakLeast": 4, "deadly": 2 }
   },
   // Wounds (realism stage С2): a blow that leaves at most "from" of the health wounds. The wounded lie at home and
   // heal in healDays (treatedHealDays when a healer dressed the wound); left alone it may fester and take health.

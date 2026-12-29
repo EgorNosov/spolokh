@@ -346,6 +346,17 @@ public sealed record SetTradeOrderCommand(string Resource, TradeMode Mode, int A
     }
 }
 
+/// <summary>Lets no strangers in, or lets them in again (С6, Б4): newcomers, merchants, envoys, the wandering herder.</summary>
+public sealed record SetClosedCommand(bool Closed) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (QuarantineRules.IsClosed(c.World) == Closed) return;
+        c.World.ClosedSince = Closed ? c.World.Day : null;
+        c.Events.Publish(new Threats.SettlementClosed(Closed));
+    }
+}
+
 public sealed record TradeOrdersChanged(string Resource) : IDomainEvent;
 
 // ----- Stage 5: military and defence -----

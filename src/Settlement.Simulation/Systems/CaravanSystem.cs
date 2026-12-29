@@ -2,6 +2,7 @@ using Settlement.Core.Geometry;
 using Settlement.Simulation.Buildings;
 using Settlement.Simulation.Diplomacy;
 using Settlement.Simulation.Navigation;
+using Settlement.Simulation.Threats;
 using Settlement.Simulation.Trade;
 using Settlement.Simulation.World;
 
@@ -23,7 +24,8 @@ public sealed class CaravanSystem : ISimulationSystem
         RecoverPrices(w);
         foreach (var caravan in w.Caravans) caravan.PreviousPosition = caravan.Position;
 
-        TrySpawn(c);
+        if (QuarantineRules.IsClosed(w)) TurnBack(c);
+        else TrySpawn(c);
         for (var i = w.Caravans.Count - 1; i >= 0; i--)
         {
             var caravan = w.Caravans[i];
@@ -32,6 +34,22 @@ public sealed class CaravanSystem : ISimulationSystem
                 w.Caravans.RemoveAt(i);
                 c.Events.Publish(new CaravanLeft(caravan.Id));
             }
+        }
+    }
+
+    /// <summary>Nobody is let in (С6, Б4): merchants on the map go home, those still on the road hear of it and turn round.</summary>
+    private static void TurnBack(SimContext c)
+    {
+        var w = c.World;
+        foreach (var caravan in w.Caravans.Where(x => x.Phase != CaravanPhase.Leaving))
+        {
+            StartLeaving(w, caravan);
+            c.Events.Publish(new CaravanTurnedBack(caravan.Faction));
+        }
+        foreach (var journey in w.Diplomacy.Journeys.Where(j => j.Kind == PartyKind.Caravan && j.ArrivesDay <= w.Day).ToList())
+        {
+            w.Diplomacy.Journeys.Remove(journey);
+            c.Events.Publish(new CaravanTurnedBack(journey.Faction));
         }
     }
 
@@ -97,7 +115,7 @@ public sealed class CaravanSystem : ISimulationSystem
     /// </summary>
     private static void PlanJourney(GameWorld w)
     {
-        if (!HasFactions(w) || w.Diplomacy.Journeys.Any(j => j.Kind == PartyKind.Caravan)) return;
+        if (QuarantineRules.IsClosed(w) || !HasFactions(w) || w.Diplomacy.Journeys.Any(j => j.Kind == PartyKind.Caravan)) return;
         if (!w.Buildings.Any(b => w.Defs.Building(b.DefId).TradePost && w.IsComplete(b.Id))) return;
         var atPeace = w.Diplomacy.Factions.Where(f => f.Stance == Stance.Peace && DiplomacyRules.Def(w, f).Trades && !DealRules.KeepsCaravans(w, f)).ToList();
         if (atPeace.Count == 0) return;

@@ -19,7 +19,7 @@ public sealed class ImmigrationSystem : ISimulationSystem
     {
         var w = c.World;
         var rules = w.Defs.NeedSettings.Immigration;
-        if (rules.MaxPerArrival <= 0 || w.Day - w.LastArrivalDay < rules.IntervalDays) return;
+        if (QuarantineRules.IsClosed(w) || rules.MaxPerArrival <= 0 || w.Day - w.LastArrivalDay < rules.IntervalDays) return;
 
         var room = NewcomerRules.Room(w); // the rest is for the children of those who live here
         if (room <= 0) return;

@@ -187,6 +187,8 @@ public sealed record BuildingDef
     public TrapDef? Trap { get; init; }
     /// <summary>People wash here in the evenings (С6).</summary>
     public BathDef? Bath { get; init; }
+    /// <summary>A house for the sick: so many of them lie here, apart from the rest (С6, Б4).</summary>
+    public int SickBeds { get; init; }
     /// <summary>A cemetery: how many graves it has room for.</summary>
     public int Graves { get; init; }
     /// <summary>A bell that warns of enemies.</summary>
@@ -1552,6 +1554,27 @@ public sealed record SicknessSettings
     /// <summary>How often those who washed lately fall sick (1 = as others).</summary>
     public double Washed { get; init; } = 1;
     public SiltSettings Silt { get; init; } = new();
+    public QuarantineSettings Quarantine { get; init; } = new();
+}
+
+/// <summary>The sick in their beds, those who look after them, and outbreaks (С6, Б4).</summary>
+public sealed record QuarantineSettings
+{
+    /// <summary>Needs that others bring to the sick.</summary>
+    public IReadOnlyList<string> Needs { get; init; } = [];
+    /// <summary>The family brings it when there is less than this left, other neighbours within "reach" metres below the second; below the third the sick one gets up itself.</summary>
+    public double KinBelow { get; init; }
+    public double NeighbourBelow { get; init; }
+    public double RisesBelow { get; init; }
+    /// <summary>0 = nobody brings anything.</summary>
+    public double Reach { get; init; }
+    /// <summary>Game seconds at the bedside.</summary>
+    public double ServeTime { get; init; } = 5;
+    /// <summary>An outbreak: so large a share of the people, and at least so many.</summary>
+    public double OutbreakShare { get; init; } = 1;
+    public int OutbreakLeast { get; init; } = 1;
+    /// <summary>With so many dead the year is remembered for them.</summary>
+    public int Deadly { get; init; } = 1;
 }
 
 /// <summary>Mud in the wells (С6, Б2); shares of a well as foul as can be.</summary>
@@ -1586,6 +1609,8 @@ public sealed record DiseaseDef
     public double SpreadRadius { get; init; }
     /// <summary>Work speed multiplier while sick.</summary>
     public double WorkSpeed { get; init; } = 1;
+    /// <summary>Keeps people in bed: no work till it is over (С6, Б4).</summary>
+    public bool InBed { get; init; }
     /// <summary>Days a recovered settler cannot catch it again.</summary>
     public double ImmuneDays { get; init; }
     /// <summary>What it comes of: chance a day while the cause works at full strength.</summary>

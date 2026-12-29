@@ -232,6 +232,11 @@ public sealed class PartySystem : ISimulationSystem
         p.Phase = PartyPhase.Returning;
         p.Path = null;
         var f = w.Diplomacy.Get(p.Faction);
+        if (QuarantineRules.IsClosed(w) && f is not null && DiplomacyRules.TurnedAway(w, p))
+        {
+            TurnAway(c, p, f);
+            return;
+        }
         switch (p.Kind)
         {
             case PartyKind.Guest when f is not null && w.Defs.Factions.First(x => x.Id == p.Faction).Specialist is { } guest:
@@ -287,6 +292,19 @@ public sealed class PartySystem : ISimulationSystem
         p.Phase = PartyPhase.Returning;
         p.StartDay = w.Day;
         p.Path = null;
+    }
+
+    /// <summary>Nobody is let in (С6, Б4): the message is not heard, and those who sent it take it ill.</summary>
+    private static void TurnAway(SimContext c, Party p, Faction f)
+    {
+        var w = c.World;
+        var who = p.Kind == PartyKind.Guest ? "Гостя" : "Посланця";
+        FactionLore.Remember(w, f, DeedKind.TurnedAway, w.Defs.Diplomacy.TurnedAwayAttitude);
+        w.Log(LogEntry.Diplomacy, $"{who} не впустили через хворобу: {DiplomacyRules.Name(w, f.Id)} трохи ображається.", new EventPlace(p.Position), bad: true);
+        // Whoever came for tribute takes a shut door for a refusal.
+        if (p.Request is { Kind: RequestKind.Tribute }) DealRules.RefuseTribute(w, f);
+        (p.Request, p.Offer) = (null, null);
+        c.Events.Publish(new DiplomacyChanged());
     }
 
     /// <summary>The envoy hands its message over: from now on the player can answer it.</summary>

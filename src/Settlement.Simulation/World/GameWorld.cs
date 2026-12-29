@@ -159,6 +159,10 @@ public sealed class GameWorld
     public long LastForestDay { get; internal set; } = -1;
     /// <summary>The day this game came from a version whose water was always clean; its wells stay clean for a while (С6). Null = begun later.</summary>
     public long? CleanWaterFrom { get; internal set; }
+    /// <summary>The day the player told people to let no strangers in (С6, Б4); null = everybody is welcome.</summary>
+    public long? ClosedSince { get; internal set; }
+    /// <summary>Non-null while much of the settlement is sick.</summary>
+    public Outbreak? Outbreak { get; internal set; }
     /// <summary>The step of the tutorial the player is at; null = an ordinary game.</summary>
     public int? TutorialStep { get; internal set; }
     /// <summary>The game of the forests.</summary>
@@ -944,6 +948,7 @@ public sealed class GameWorld
     /// <param name="grief">Share of the usual days of mourning.</param>
     internal void Die(Settler s, string cause, double now, double grief = 1)
     {
+        if (s.Disease is not null && Outbreak is not null) Outbreak.Dead++;
         Mourn(s, grief);
         Remember(s, cause);
         RemoveSettler(s.Id);
@@ -1378,6 +1383,7 @@ public sealed class GameWorld
         s.Immune[id] = Day + Defs.Disease(id).ImmuneDays;
         (s.Disease, s.SickFrom, s.SickBy) = (null, null, null);
         s.DiseaseLeft = 0;
+        s.Ward = null;
         (s.CareLeft, s.CareHerbs, s.CareQuality, s.Cared, s.SoupLeft) = (0, false, 0, false, 0);
         return true;
     }

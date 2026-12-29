@@ -667,6 +667,23 @@
         { "prop": "beehive", "at": "back", "count": [0, 1] },
         { "prop": "basket", "at": "front", "count": [0, 1] }
       ]
+    },
+    "sickhouse": {
+      "variants": [
+        { "name": "long house for the sick", "parts": [
+          { "box": [0, 0.04, 0.94, 0.74], "wall": "plaster", "roof": "thatch", "wallHeight": 2.6, "roofHeight": 2.3, "windows": [3, 1] },
+          { "kind": "chimney", "box": [0.32, -0.12, 0.07, 0.09], "wallHeight": 4.8, "wall": "stone" } ] },
+        { "name": "house for the sick with a porch", "parts": [
+          { "box": [-0.12, 0.04, 0.7, 0.76], "wall": "logs", "roof": "thatch", "wallHeight": 2.6, "roofHeight": 2.3, "windows": [2, 1] },
+          { "kind": "body", "box": [0.35, 0.08, 0.26, 0.62], "wall": "planks", "roof": "boards", "shape": "shed", "wallHeight": 2.3, "roofHeight": 0.8, "open": "front", "door": false, "windows": [0, 0] },
+          { "kind": "chimney", "box": [-0.32, -0.12, 0.08, 0.09], "wallHeight": 4.8, "wall": "stone" } ] }
+      ],
+      "decor": [
+        { "prop": "bench", "at": "front", "count": [1, 1] },
+        { "prop": "barrel", "at": "front", "count": [1, 2] },
+        { "prop": "woodpile", "at": "side", "count": [1, 1] },
+        { "prop": "basket", "at": "front", "count": [0, 1] }
+      ]
     }
   },
   // conditions (stage R9e): how the simulation's condition of a building changes its yard — keep is

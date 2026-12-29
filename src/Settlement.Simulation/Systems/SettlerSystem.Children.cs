@@ -56,7 +56,7 @@ public sealed partial class SettlerSystem
         var rules = ChildhoodRules.Settings(w);
         if (s.Home is not { } home || !w.IsComplete(home) || ReachableAccess(w, s, home) is not { } door) return false;
         var need = w.Defs.NeedIndex(rules.WaterNeed);
-        if (!w.GetState(home)!.Residents.Select(w.GetSettler).OfType<Settler>().Any(r => !r.Nursed && r.Needs[need] < 1 - rules.WaterBrought)) return false;
+        if (!w.GetState(home)!.Residents.Select(w.GetSettler).OfType<Settler>().Any(r => r is { Nursed: false, Ward: null } && r.Needs[need] < 1 - rules.WaterBrought)) return false;
         var well = w.Buildings.Where(b => w.Defs.Building(b.DefId) is { WaterSource: true } def && def.Services.ContainsKey(rules.WaterNeed) && w.IsComplete(b.Id) && b.Position.DistanceTo(door) <= rules.ChoreRadius)
             .OrderBy(b => b.Position.DistanceTo(door)).ThenBy(b => b.Id.Value).FirstOrDefault(b => ReachableAccess(w, s, b.Id) is not null);
         if (well is null) return false;
@@ -72,7 +72,7 @@ public sealed partial class SettlerSystem
         var w = c.World;
         var well = s.Plan.Take(s.StepIndex).LastOrDefault(p => p.Kind == StepKind.FetchWater)?.Building;
         foreach (var id in w.GetState(step.Building!.Value)!.Residents)
-            if (w.GetSettler(id) is { } r)
+            if (w.GetSettler(id) is { Ward: null } r)
             {
                 Satisfy(w, r, step.Need!, step.Value);
                 Drinks(c, r, well);

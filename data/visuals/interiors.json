@@ -888,6 +888,11 @@
       { "item": "herb_line" },
       { "item": "shelf" },
       { "item": "stool", "at": "near" },
-      { "item": "chest", "at": "near" } ] }
+      { "item": "chest", "at": "near" } ] },
+    "sickhouse": { "floor": "floor_boards", "furniture": [
+      { "item": "hearth", "at": "hearth" },
+      { "item": "cot", "count": 6 },
+      { "item": "stool", "at": "near" },
+      { "item": "shelf" } ] }
   }
 }

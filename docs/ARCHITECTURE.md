@@ -544,6 +544,8 @@ Persistence: Snapshot, SaveFile, SaveStore
   **Лікування** (Б3): догляд не зцілює, а лишає `Settler.CareLeft` (дні), `CareHerbs`, `CareQuality`; `DiseaseSystem` множить на них швидкість одужання (`HealingRules.Care`, `Soup`), беручи краще з догляду й знахаря в селі (Ф4), а не добуток.
   Робота травниці — `SettlerSystem.Healing`; полиця хати — звичайний `Input`-буфер. Хто заступає хвору травницю, щоразу рахує `HealingRules.StandIn` і ніде не зберігає. Кашель (`Coughs` у Presentation) — чиста функція людини й часу.
   Стадо ходить спільним шляхом (`LivestockSystem.Lane`), тому й протоптує його. Ужиток ґрунтової дороги — `GameWorld.RoadUse`; нижче половини вона сповільнюється (`Overgrown`), на нулі зникає (`RoadOvergrown`). Збереження — формат 44.
+  **Карантин** (Б4): правила — `QuarantineRules` (чисті функції стану). Де лежить хворий, вирішує `BedOf`: `Settler.Ward` (хата для хворих) або `Home`; місця там роздає `DiseaseSystem`. Догляд — `SettlerSystem.Care`: резервація `Care` тримає одну потребу одного ліжка, щоб двоє не несли те саме.
+  Зараження питає `QuarantineRules.Meets`, а не лише відстань. Зачинене поселення — `GameWorld.ClosedSince`; кожна система (переселенці, каравани, загони, пастух) перевіряє `IsClosed` сама. Поточна пошесть — `GameWorld.Outbreak`. Збереження — формат 45.
   Обличчя — `Faces.Of` у Presentation; воно частина `PersonLook`, тож докладну картинку малюють для кожного виразу окремо.
 * **Вдача нових фракцій** (Ф5) — прапорці в даних: `merciful` (лікар, біженці), `horde` (щорічний відкуп), `brigands`
   (крадіжки; подія з `"brigands": true` у `threats.json` належить їм), `trades: false`. Щоденне — `DealSystem` з окремим потоком RNG,

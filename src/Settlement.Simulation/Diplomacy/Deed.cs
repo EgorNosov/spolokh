@@ -11,6 +11,7 @@ public enum DeedKind
     LoanRepaid, LoanOverdue, Protection, ProtectionEnded, ProtectedByFoe, TributePaid, TributeRefused, Felling, Planting, GuestHungry,
     Marriage, KinDied, RefugeesTaken, RefugeesRefused, Truce, ThievesCaught,
     FriendFell, FoeFell, FoughtTogether, LostTogether, Spared,
+    TurnedAway,
 }
 
 /// <summary>

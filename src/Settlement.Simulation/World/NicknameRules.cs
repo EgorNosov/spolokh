@@ -13,6 +13,7 @@ public static class NicknameRules
         "scar" => s.Scar is not null,
         "traveller" => s.Journeys >= def.From,
         "herbs" => s.Herbalist,
+        "nurse" => s.SickServed >= def.From,
         "grey" => w.AgeOf(s) >= def.From,
         "lone" => w.AgeOf(s) >= def.From && s is { Spouse: null, Betrothed: null } && !FamilyRules.ChildrenOf(w, s).Any(),
         "cheerful" => s.Temper >= def.From,
@@ -20,7 +21,7 @@ public static class NicknameRules
         _ => false,
     };
 
-    public static readonly IReadOnlyList<string> Known = ["lame", "scar", "traveller", "herbs", "grey", "lone", "cheerful", "gloomy"];
+    public static readonly IReadOnlyList<string> Known = ["lame", "scar", "traveller", "herbs", "nurse", "grey", "lone", "cheerful", "gloomy"];
 
     public static NicknameDef? Of(GameWorld w, Settler s) => s.Nickname is { } n ? w.Defs.Population.Nicknames.FirstOrDefault(d => d.Id == n.Id) : null;
 

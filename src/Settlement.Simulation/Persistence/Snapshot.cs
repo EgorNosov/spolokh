@@ -38,6 +38,8 @@ public static partial class Snapshot
             ForestWarned = w.ForestWarned,
             LastForestDay = w.LastForestDay,
             CleanWaterFrom = w.CleanWaterFrom,
+            ClosedSince = w.ClosedSince,
+            Outbreak = w.Outbreak is { } o ? new Outbreak { Disease = o.Disease, Since = o.Since, Sick = o.Sick, Dead = o.Dead } : null,
             Clans = [.. w.Clans.Values.Select(x => x.Copy())],
             Masters = [.. w.Masters],
             Ancestors = [.. w.Ancestors.Values],
@@ -298,6 +300,7 @@ public static partial class Snapshot
         DrankWhen = s.DrankWhen,
         CleanUntil = s.CleanUntil,
         CareLeft = s.CareLeft, CareHerbs = s.CareHerbs, CareQuality = s.CareQuality, Cared = s.Cared, SoupLeft = s.SoupLeft, FurHat = s.FurHat,
+        Ward = s.Ward?.Value, SickServed = s.SickServed,
         Hiding = s.Hiding,
         HarmCause = s.HarmCause,
         Embassy = s.Embassy,
@@ -388,6 +391,9 @@ public static partial class Snapshot
         (w.LastFamilyDay, w.LastWeddingFeast) = (d.LastFamilyDay, d.LastWeddingFeast);
         (w.LastSkillDay, w.ForestWarned, w.LastForestDay) = (d.LastSkillDay, d.ForestWarned, d.LastForestDay);
         w.CleanWaterFrom = d.CleanWaterFrom;
+        w.ClosedSince = d.ClosedSince;
+        if (d.Outbreak is { } plague)
+            w.Outbreak = w.Defs.Threats.Diseases.Any(x => x.Id == plague.Disease) && plague is { Sick: >= 0, Dead: >= 0 } ? plague : throw new InvalidDataException("Outbreak out of range.");
         foreach (var clan in d.Clans ?? [])
             if (clan.Deed is { } deed ? w.Defs.Deed(deed) is not null : w.Defs.Skill(clan.Skill) is not null) w.Clans[clan.Id] = clan.Copy();
         w.Masters.AddRange((d.Masters ?? []).Where(m => w.Defs.Skill(m.Skill) is not null));
@@ -548,6 +554,7 @@ public static partial class Snapshot
                 CleanUntil = x.CleanUntil,
                 CareLeft = x is { CareLeft: >= 0, CareQuality: >= 0 and <= 1, SoupLeft: >= 0 } ? x.CareLeft : throw new InvalidDataException("Care out of range."),
                 CareHerbs = x.CareHerbs, CareQuality = x.CareQuality, Cared = x.Cared, SoupLeft = x.SoupLeft, FurHat = x.FurHat,
+                Ward = x.Ward is { } ward ? new BuildingId(ward) : null, SickServed = x.SickServed,
                 Hiding = x.Hiding,
                 HarmCause = x.HarmCause,
                 Embassy = x.Embassy,

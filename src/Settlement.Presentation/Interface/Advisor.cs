@@ -83,6 +83,12 @@ public static class Advisor
         if (Count("healer") == 0 && w.Settlers.Any(s => s.Disease is not null || s.Wound is not null))
             yield return new("healer", "У селі хворі або поранені. Поставте хату травниці.", "Без догляду рана може загноїтися.", "healer");
         if (Herbs(w) is { } herbs) yield return herbs;
+        if (w.Outbreak is not null && Count("sickhouse") == 0 && w.Settlers.Any(s => s is { Disease: not null, SickFrom: SicknessCause.Neighbour }))
+            yield return new("sickhouse", "Пошесть: хворі заражають тих, з ким живуть. Поставте хату для хворих.", "Вони лежатимуть там окремо, а їжу й воду їм носитимуть сусіди.", "sickhouse");
+        if (!QuarantineRules.IsClosed(w) && w.Caravans.Any(c => c.Phase == Settlement.Simulation.Trade.CaravanPhase.Arriving && SicknessRules.IsSick(w, c)))
+            yield return new("close", "Іде караван із хворим купцем. Можна нікого не впускати.", "Кнопка «Нікого не впускати» вгорі. Торг пропаде, зате люди не заразяться.", null);
+        if (w.ClosedSince is { } closed && w.Day - closed >= ClosedDays && w.Settlers.All(s => s.Disease is null))
+            yield return new("open", "Хворих уже немає, а чужих досі не впускають. Можна відчинити поселення.", "Без торговців і переселенців село не росте, а сусіди ображаються.", null);
 
         if (Count("bathhouse") == 0 && w.SettlerCount >= BathPeople && w.Settlers.Count(s => s.Disease is not null) >= SickEnough)
             yield return new("bathhouse", "Люди часто хворіють. Поставте лазню біля колодязя.", $"Хто помився, той кілька днів хворіє рідше на {(1 - w.Defs.Threats.Sickness.Washed) * 100:0}%. Їй потрібні дрова.", "bathhouse");
@@ -151,6 +157,8 @@ public static class Advisor
         return null;
     }
 
+    /// <summary>Shut off for so long, the player may have forgotten.</summary>
+    private const int ClosedDays = 2;
     /// <summary>So many sick of one cause, and it is worth a word.</summary>
     private const int SickEnough = 2;
     /// <summary>A smaller village has more urgent things to build than a bathhouse.</summary>

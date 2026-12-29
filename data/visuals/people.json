@@ -356,6 +356,7 @@
     { "step": "sow", "moving": false, "anim": "sow", "tool": "seedbag" },
     { "step": "reap", "moving": false, "anim": "reap", "tool": "sickle" },
     { "step": "tend", "moving": false, "anim": "tend", "inside": true, "room": "work" },
+    { "step": "serve", "moving": false, "anim": "tend", "inside": true, "room": "stand" },
     { "step": "research", "moving": false, "anim": "read", "tool": "book", "inside": true, "room": "work", "seated": "sit_read" },
     { "step": "treat", "moving": false, "anim": "tend", "inside": true, "room": "lie" },
     { "step": "extinguish", "anim": "throw", "tool": "bucket" },

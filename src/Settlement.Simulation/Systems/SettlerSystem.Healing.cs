@@ -201,7 +201,7 @@ public sealed partial class SettlerSystem
         if (s.Disease is not { } id || s.SoupLeft > 0 || !soup.Diseases.Contains(id) || s.HasCargo) return false;
         var need = w.Defs.NeedSettings.FoodNeed;
         if (s.Needs[w.Defs.NeedIndex(need)] > soup.EatsBelow || w.Defs.TryGetNeedIndex(w.Defs.Threats.Sickness.WarmthNeed, out var warmth) && s.Needs[warmth] < soup.Warm) return false;
-        if (s.Home is not { } home || !w.IsComplete(home) || SleepRules.WantsSleep(w, s, c.Tick * c.Dt) || ReachableAccess(w, s, home) is not { } door) return false;
+        if (QuarantineRules.BedOf(w, s) is not { } home || SleepRules.WantsSleep(w, s, c.Tick * c.Dt) || ReachableAccess(w, s, home) is not { } door) return false;
         foreach (var (b, storage) in w.StoragesByDistance(s.Position))
         {
             // What goes bad first goes into the pot first.

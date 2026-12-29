@@ -65,6 +65,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--herd")) await CheckHerd();
             else if (OS.GetCmdlineUserArgs().Contains("--paths")) await CheckPaths();
             else if (OS.GetCmdlineUserArgs().Contains("--healing")) await CheckHealing();
+            else if (OS.GetCmdlineUserArgs().Contains("--quarantine")) await CheckQuarantine();
             else
             {
                 await CheckScrolling();
@@ -73,6 +74,7 @@ public partial class AutoTest : Node
                 await CheckHerd();
                 await CheckPaths();
                 await CheckHealing();
+                await CheckQuarantine();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -1727,6 +1729,8 @@ public partial class AutoTest : Node
         using var raidEnded = sim.Events.Subscribe<RaidEnded>(e => raidTrace.Add($"ended {e.Raid} killed {e.Killed} escaped {e.Escaped} at {sim.GameSeconds:0.0} s"));
         using var impossible = sim.Events.Subscribe<Settlement.Simulation.Threats.ThreatImpossible>(e => raidTrace.Add($"impossible {e.EventId}"));
         await Daylight(world);
+        var before = ally.LastReinforcementDay;
+        ally.LastReinforcementDay = -1000; // it may have helped against a raid of its own while the day broke
         await TapKey(Key.F9);
         await ClickButton("event:bandits");
         await TapKey(Key.F9);
@@ -1735,7 +1739,7 @@ public partial class AutoTest : Node
         var help = parties.FirstOrDefault(p => p.Faction == ally.Id && p.Kind == PartyKind.Reinforcement);
         Check("the ally sends reinforcements", help is not null && help.Members.Count > 0 && world.EventLog.Any(e => e.Text.Contains("на допомогу")),
             string.Join(", ", parties.Select(p => $"{p.Faction} {p.Kind}")) + $"; raids {string.Join(", ", world.Raids.Select(r => $"{r.EventId} {r.Phase} {r.Members.Count}"))}; " +
-            $"ally {ally.Id} {ally.Stance} alliance {ally.Alliance} strength {ally.Strength:0}; trace: {string.Join(" | ", raidTrace)}");
+            $"ally {ally.Id} {ally.Stance} alliance {ally.Alliance} strength {ally.Strength:0}, helped on day {before} and {ally.LastReinforcementDay} of {world.Day}; trace: {string.Join(" | ", raidTrace)}");
         if (help is not null)
         {
             var reached = await StepUntil(() => !parties.Contains(help) || help.Phase == PartyPhase.Returning

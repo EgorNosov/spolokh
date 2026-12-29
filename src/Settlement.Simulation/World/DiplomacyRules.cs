@@ -180,6 +180,10 @@ public static class DiplomacyRules
     };
 
     /// <summary>Whether an envoy of the faction is on its way with a message.</summary>
+    /// <summary>Whom a closed settlement does not let in (С6, Б4): envoys and guests, but a healer is welcome.</summary>
+    public static bool TurnedAway(GameWorld w, Party p) =>
+        p.Kind == PartyKind.Envoy || p.Kind == PartyKind.Guest && w.Defs.Factions.FirstOrDefault(f => f.Id == p.Faction)?.Specialist is not ({ Treats: > 0 } or { Herbalist: true });
+
     public static bool EnvoyUnderway(GameWorld w, string faction) =>
         w.Diplomacy.Parties.Any(p => p.Faction == faction && p.Kind == PartyKind.Envoy && (p.Request is not null || p.Offer is not null))
         || w.Diplomacy.Journeys.Any(j => j.Faction == faction && j.Kind == PartyKind.Envoy);

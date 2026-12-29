@@ -1274,7 +1274,7 @@ public partial class WorldView : Node2D
             // Going in: fade out at the door; coming out: fade in there and walk off. Rest at home
             // names no building in its step; sleepers leave the windows dark unless the hearth burns.
             var asleep = SleepRules.IsAsleep(s) || SleepRules.LiesDown(s) && step?.Building is null;
-            view.Door = view.Door.Next(!action.Inside ? null : step?.Building ?? s.Home, moving, dt);
+            view.Door = view.Door.Next(!action.Inside ? null : step?.Building ?? QuarantineRules.BedOf(world, s), moving, dt);
             // Not yet through the door of an opened room.
             if (_leaving.Contains(s.Id.Value)) view.Door = view.Door with { Presence = 0 };
             if (!asleep && view.Door.Building is { } inside) _occupied.Add(inside);

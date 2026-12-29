@@ -127,7 +127,7 @@ public class SleepTests
         f.Run(20);
         var s = f.World.Settlers.First();
         s.Wound = new Wound { DaysLeft = 9 };
-        Assert.True(WoundRules.IsBedridden(s));
+        Assert.True(WoundRules.IsBedridden(f.World, s));
         var (leisure, water) = (f.World.Defs.NeedIndex("leisure"), f.World.Defs.NeedIndex("water"));
         (s.Needs[leisure], s.Needs[water]) = (0, 1);
         f.RunUntil(() => s.Activity == SettlerActivity.Recovering, 60);

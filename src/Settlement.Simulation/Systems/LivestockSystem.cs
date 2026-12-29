@@ -387,15 +387,16 @@ public sealed partial class LivestockSystem : ISimulationSystem
         drover.PreviousPosition = drover.Position;
         switch (drover.Phase)
         {
+            case DroverPhase.Arriving or DroverPhase.Staying when QuarantineRules.IsClosed(w): // nobody is let in (С6, Б4)
+                Depart();
+                break;
             case DroverPhase.Arriving when Walk():
                 drover.Phase = DroverPhase.Staying;
                 drover.LeavesAt = Now(c) + rules.StayDays;
                 c.Events.Publish(new DroverArrived(drover.Position));
                 break;
             case DroverPhase.Staying when Now(c) >= drover.LeavesAt || drover.Offers.Count == 0:
-                drover.Phase = DroverPhase.Leaving;
-                (drover.Path, drover.PathIndex) = (Pathfinder.FindPath(w.Nav, drover.Position, drover.Exit), 0);
-                c.Events.Publish(new DroverLeft());
+                Depart();
                 break;
             case DroverPhase.Leaving when Walk():
                 w.Livestock.Drover = null;
@@ -415,6 +416,13 @@ public sealed partial class LivestockSystem : ISimulationSystem
             a.Activity = moves ? AnimalActivity.Walking : drover.Phase == DroverPhase.Staying && (c.Tick / 200 + a.Id) % 3 != 0 ? AnimalActivity.Grazing : AnimalActivity.Standing;
         }
 
+        void Depart()
+        {
+            drover.Phase = DroverPhase.Leaving;
+            (drover.Path, drover.PathIndex) = (Pathfinder.FindPath(w.Nav, drover.Position, drover.Exit), 0);
+            c.Events.Publish(new DroverLeft());
+        }
+
         // A new way if the old one is cut (ice that broke up, a wall); without any he is let go.
         bool Walk()
         {
@@ -432,7 +440,7 @@ public sealed partial class LivestockSystem : ISimulationSystem
     {
         var w = c.World;
         var state = w.Livestock;
-        if (rules.Offers.Count == 0 || w.SettlerCount == 0) return;
+        if (rules.Offers.Count == 0 || w.SettlerCount == 0 || QuarantineRules.IsClosed(w)) return;
         var year = w.Day / w.Defs.Calendar.DaysPerYear;
         var day = w.Day % w.Defs.Calendar.DaysPerYear;
         // Nobody drives animals into a fight, and beginners have enough to learn.

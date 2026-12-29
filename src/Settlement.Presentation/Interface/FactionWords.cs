@@ -117,6 +117,7 @@ public static class FactionWords
             DeedKind.TreatyBroken => "ви розірвали договір",
             DeedKind.RequestDone => $"ви виконали прохання, {Goods()}",
             DeedKind.RequestRefused => "ви відмовили в проханні",
+            DeedKind.TurnedAway => "ви не впустили їхню людину",
             DeedKind.RequestIgnored => "ви не відповіли на прохання",
             DeedKind.SupportedUs => $"ви підтримали їх проти «{Faction()}»",
             DeedKind.SupportedEnemy => $"ви підтримали їхнього ворога, «{Faction()}»",
