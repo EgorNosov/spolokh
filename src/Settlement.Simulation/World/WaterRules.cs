@@ -1,3 +1,5 @@
+using Settlement.Core.Defs;
+using Settlement.Core.Geometry;
 using Settlement.Simulation.Buildings;
 
 namespace Settlement.Simulation.World;
@@ -29,7 +31,56 @@ public static class WaterRules
     public static long DaysOfGrace(GameWorld w) => w.CleanWaterFrom is { } since ? Math.Max(0, since + w.Defs.Threats.Sickness.WaterGrace - w.Day) : 0;
 
     /// <summary>0 = clean, 1 = as foul as can be.</summary>
-    public static double Dirt(GameWorld w, BuildingId well) => DaysOfGrace(w) > 0 ? 0 : Math.Min(1, Taints(w, well).Sum(t => t.Amount));
+    public static double Dirt(GameWorld w, BuildingId well) => Math.Min(1, Silt(w, well) + Seeping(w, well));
+
+    /// <summary>How dangerous its water is, 0..1: a little mud is harmless, and mud is not dung.</summary>
+    public static double Danger(GameWorld w, BuildingId well)
+    {
+        var rules = w.Defs.Threats.Sickness.Silt;
+        return Math.Min(1, Seeping(w, well) + (Silt(w, well) is var silt && silt >= rules.Clean ? silt * rules.Harm : 0));
+    }
+
+    private static double Seeping(GameWorld w, BuildingId well) => DaysOfGrace(w) > 0 ? 0 : Taints(w, well).Sum(t => t.Amount);
+
+    /// <summary>Mud in it, 0..1: storms bring it, and people can clear it out, unlike what seeps from a pen.</summary>
+    public static double Silt(GameWorld w, BuildingId well) => w.GetState(well)?.Silt ?? 0;
+
+    public static bool IsFoul(GameWorld w, BuildingId well) => Dirt(w, well) >= w.Defs.Threats.Sickness.Silt.Foul;
+
+    /// <summary>How much mud the weather washes into every well now, a day.</summary>
+    public static double MudPerDay(GameWorld w)
+    {
+        var rules = w.Defs.Threats.Sickness.Silt;
+        return rules.PerDay + rules.Rate * Math.Max(0, w.WetChangePerDay - rules.Above);
+    }
+
+    /// <summary>A pen or a graveyard: it spoils the wells near it once there are animals or graves.</summary>
+    public static bool Spoils(BuildingDef def) => def.Herding is not null || def.Graves > 0;
+
+    /// <summary>
+    /// For a building about to be placed: wells that a pen or a graveyard would spoil, or for a well those that would spoil it,
+    /// still empty or unfinished ones included; the nearest first.
+    /// </summary>
+    public static IReadOnlyList<(Building Other, double Gap)> Clashes(GameWorld w, BuildingDef def, OrientedRect plot, BuildingId? moved = null)
+    {
+        var reach = w.Defs.Threats.Sickness.WaterReach;
+        if (reach <= 0 || !def.WaterSource && !Spoils(def)) return [];
+        return [.. w.Buildings.Where(b => b.Id != moved && w.Defs.Building(b.DefId) is var other && (def.WaterSource ? Spoils(other) : other.WaterSource))
+            .Select(b => (Other: b, Gap: b.Footprint.GapTo(plot))).Where(x => x.Gap < reach).OrderBy(x => x.Gap).ThenBy(x => x.Other.Id.Value)];
+    }
+
+    /// <summary>"криниця Остапа"; just "колодязь" while nobody knows who dug it.</summary>
+    public static string NameOf(GameWorld w, BuildingId well) =>
+        w.GetState(well)?.DugBy is { } digger ? "криниця " + NameForms.Genitive(digger) : w.GetBuilding(well) is { } b ? w.Defs.Building(b.DefId).Name.ToLowerInvariant() : "колодязь";
+
+    // ----- The bathhouse -----
+
+    public static bool IsHot(GameWorld w, BuildingId bath, long tick) => w.IsComplete(bath) && w.HearthBurns(bath, tick);
+
+    /// <summary>The nearest finished well a bathhouse at this place could take water from, foul or not; null = none.</summary>
+    public static BuildingId? WellFor(GameWorld w, BathDef bath, OrientedRect plot) =>
+        w.Buildings.Where(b => IsWell(w, b.Id) && w.IsComplete(b.Id) && b.Footprint.GapTo(plot) <= bath.WellReach)
+            .OrderBy(b => IsFoul(w, b.Id)).ThenBy(b => b.Footprint.GapTo(plot)).ThenBy(b => b.Id.Value).Select(b => (BuildingId?)b.Id).FirstOrDefault();
 
     /// <summary>An empty pen and a graveyard without graves do no harm.</summary>
     private static double Filth(GameWorld w, Building b)

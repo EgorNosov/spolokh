@@ -183,6 +183,8 @@ public sealed record BuildingDef
     public BarracksDef? Barracks { get; init; }
     /// <summary>Sick settlers are treated here while a worker is present.</summary>
     public HealingDef? Healing { get; init; }
+    /// <summary>People wash here in the evenings (С6).</summary>
+    public BathDef? Bath { get; init; }
     /// <summary>A cemetery: how many graves it has room for.</summary>
     public int Graves { get; init; }
     /// <summary>A bell that warns of enemies.</summary>
@@ -1314,6 +1316,22 @@ public sealed record BarracksDef
     public List<string> Units { get; init; } = [];
 }
 
+public sealed record BathDef
+{
+    public string Fuel { get; init; } = "firewood";
+    /// <summary>One heating: so much fuel, hot for so many days.</summary>
+    public int Wood { get; init; }
+    public double HotDays { get; init; }
+    public int Places { get; init; }
+    /// <summary>Game seconds one washes.</summary>
+    public double Time { get; init; }
+    /// <summary>A well with good water must be this near, metres between the walls.</summary>
+    public double WellReach { get; init; }
+    /// <summary>For how many days one stays clean.</summary>
+    public double LastsDays { get; init; }
+    public Dictionary<string, double> Needs { get; init; } = [];
+}
+
 public sealed record HealingDef
 {
     /// <summary>Game seconds a patient spends being treated.</summary>
@@ -1459,6 +1477,30 @@ public sealed record SicknessSettings
     public double Tired { get; init; }
     public double Wounded { get; init; }
     public double Tender { get; init; }
+    /// <summary>How often those who washed lately fall sick (1 = as others).</summary>
+    public double Washed { get; init; } = 1;
+    public SiltSettings Silt { get; init; } = new();
+}
+
+/// <summary>Mud in the wells (С6, Б2); shares of a well as foul as can be.</summary>
+public sealed record SiltSettings
+{
+    /// <summary>Weather that soaks the ground faster than this a day washes mud into the wells.</summary>
+    public double Above { get; init; }
+    /// <summary>Mud a day for each unit over that.</summary>
+    public double Rate { get; init; }
+    /// <summary>What gathers by itself in a day.</summary>
+    public double PerDay { get; init; }
+    public double Most { get; init; }
+    /// <summary>From here on those without a trade clear the well, from "urgent" on anybody.</summary>
+    public double Clean { get; init; } = 1;
+    public double Urgent { get; init; } = 1;
+    /// <summary>Game seconds.</summary>
+    public double CleanTime { get; init; } = 30;
+    /// <summary>How dangerous mud is against dung and graves (1 = as much).</summary>
+    public double Harm { get; init; } = 1;
+    /// <summary>Water worse than this is talked about, and nobody washes in it.</summary>
+    public double Foul { get; init; } = 1;
 }
 
 public sealed record DiseaseDef

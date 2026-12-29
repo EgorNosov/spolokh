@@ -220,6 +220,10 @@ public sealed class BuildingData
     /// <summary>Format 37: heads of a kind a pen keeps.</summary>
     public SortedDictionary<string, int>? Keep { get; set; }
     public double Dung { get; set; }
+    /// <summary>Format 42: mud in a well, whether people know of it, and who dug it.</summary>
+    public double Silt { get; set; }
+    public bool Foul { get; set; }
+    public string? DugBy { get; set; }
     public bool Replant { get; set; }
     public bool NightShift { get; set; }
     public long LightUntil { get; set; }
@@ -300,6 +304,8 @@ public sealed class SettlerData
     public Dictionary<string, double>? Immune { get; set; }
     public int? DrankAt { get; set; }
     public double DrankWhen { get; set; }
+    /// <summary>Format 42: washed; the game day until which it tells.</summary>
+    public double CleanUntil { get; set; }
     public bool Hiding { get; set; }
     public string? HarmCause { get; set; }
     public int? Embassy { get; set; }

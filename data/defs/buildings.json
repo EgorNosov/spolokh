@@ -158,6 +158,12 @@
       "about": "Тут відпочивають після роботи. Веселі люди працюють швидше.",
       "category": "public", "width": 8, "depth": 6, "color": "#9c5b2e", "label": "Т",
       "cost": { "wood": 35, "stone": 10 }, "buildWork": 30, "services": { "leisure": 0.6 }, "serviceTime": 6 },
+    // bath: the first who comes in the evening brings "wood" and heats it, then up to "places" wash at a time while it is hot.
+    { "id": "bathhouse", "name": "Лазня",
+      "about": "Увечері тут миються. Хто чистий, той рідше хворіє. Потрібні дрова й колодязь із доброю водою поруч.",
+      "category": "public", "width": 6, "depth": 5, "color": "#7d8f8a", "label": "Лз",
+      "cost": { "wood": 25, "stone": 10 }, "buildWork": 22,
+      "bath": { "fuel": "firewood", "wood": 2, "hotDays": 0.2, "places": 6, "time": 10, "wellReach": 35, "lastsDays": 6, "needs": { "leisure": 0.2 } } },
     // Watchtowers make homes nearby feel safe; garrisoned soldiers shoot from them (damage per soldier).
     { "id": "watchtower", "name": "Сторожова вежа",
       "about": "Хати поблизу почуваються безпечно. Поставте туди солдатів, і вони стрілятимуть у ворогів згори.",

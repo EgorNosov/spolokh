@@ -45,7 +45,7 @@ public static class SicknessRules
             case SicknessCause.Rough:
                 return s.Home is null && !s.IsSoldier ? 1 : 0;
             case SicknessCause.Water:
-                return s.DrankAt is { } well && now - s.DrankWhen < rules.WaterDays ? WaterRules.Dirt(w, well) : 0;
+                return s.DrankAt is { } well && now - s.DrankWhen < rules.WaterDays ? WaterRules.Danger(w, well) : 0;
             case SicknessCause.Bodies:
                 return w.Bodies.Any(b => !b.Carried && now - b.DiedAt >= rules.BodyDays && b.Position.DistanceTo(s.Position) <= rules.BodyRadius) ? 1 : 0;
             case SicknessCause.Strangers:
@@ -67,7 +67,7 @@ public static class SicknessRules
             + rules.Tired * Below(s.Rest, rules.WeakBelow)
             + (s.Wound is not null ? rules.Wounded : 0)
             + (FamilyRules.IsChild(w, s) || AgeRules.IsOld(w, s) ? rules.Tender : 0);
-        return (1 + more) * w.Defs.Race(s.RaceId).Sickness.GetValueOrDefault(disease, 1);
+        return (1 + more) * (s.CleanUntil > w.Day ? rules.Washed : 1) * w.Defs.Race(s.RaceId).Sickness.GetValueOrDefault(disease, 1);
     }
 
     /// <summary>What makes somebody weaker before a sickness now, in words.</summary>

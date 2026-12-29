@@ -309,9 +309,9 @@ public sealed partial class SelectionPanel : HudPanel
     }
 
     /// <summary>What there is to say about a building or a ruin; null when it is gone.</summary>
-    public static PanelInfo? InfoOf(GameWorld w, BuildingId id) =>
+    public static PanelInfo? InfoOf(GameWorld w, BuildingId id, long tick) =>
         w.GetRuin(id) is { } ruin ? BuildingText.OfRuin(w, ruin)
-        : w.GetBuilding(id) is { } b && w.GetState(id) is { } state ? BuildingText.OfBuilding(w, b, state) : null;
+        : w.GetBuilding(id) is { } b && w.GetState(id) is { } state ? BuildingText.OfBuilding(w, b, state, tick) : null;
 
     private void RefreshSelected()
     {
@@ -329,7 +329,7 @@ public sealed partial class SelectionPanel : HudPanel
             ShowTextOnly(PersonText.OfAnimal(w, animal, Sim.GameSeconds / w.Defs.Calendar.SecondsPerDay));
         else if (Tools.Selected is { } ruinId && w.GetRuin(ruinId) is { } ruin)
         {
-            ShowTextOnly(InfoOf(w, ruinId)!);
+            ShowTextOnly(InfoOf(w, ruinId, Sim.Clock.CurrentTick)!);
             _showRuinRow = true;
             Buttons["ruin_clear"].Text = ruin.Clearing is null ? "Розчистити" : "Не розчищати";
         }
@@ -366,7 +366,7 @@ public sealed partial class SelectionPanel : HudPanel
         var defs = w.Defs;
         var id = b.Id;
         var def = defs.Building(b.DefId);
-        Show(InfoOf(w, id)!);
+        Show(InfoOf(w, id, Sim.Clock.CurrentTick)!);
         _priority.Text = $"{state.Priority}/{BuildingState.MaxPriority}";
         _workers.Text = NightWorkText.Workers(w, id);
         _limit.Text = state.AutoLimit ? "авто" : state.StockLimit is { } most ? most.ToString() : "немає";

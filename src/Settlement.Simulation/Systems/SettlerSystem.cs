@@ -121,6 +121,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (c.World.BodyCount > 0 && s.Disease is null && PlanBurial(c, s)) return;
         if (PlanEvening(c, s)) return;
         if (PlanToloka(c, s)) return;
+        var silt = c.World.Defs.Threats.Sickness.Silt;
+        if (!s.IsSoldier && PlanWellCleaning(c, s, silt.Urgent)) return;
 
         if (s.Workplace is { } wp && c.World.IsComplete(wp))
         {
@@ -128,7 +130,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             return;
         }
 
-        if (s.Workplace is null && !s.IsSoldier && (PlanConstruction(c, s) || PlanYardChores(c, s))) return;
+        if (s.Workplace is null && !s.IsSoldier && (PlanWellCleaning(c, s, silt.Clean) || PlanConstruction(c, s) || PlanYardChores(c, s))) return;
         PlanIdle(c, s);
     }
 
@@ -1259,6 +1261,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Tend => AtBuilding(c, s, step) && ExecuteTend(c, s, step),
             StepKind.Learn => AtBuilding(c, s, step) && ExecuteLearn(c, s, step),
             StepKind.Treat => AtBuilding(c, s, step) && ExecuteTreat(c, s, step),
+            StepKind.HeatBath => AtBuilding(c, s, step) && ExecuteHeatBath(c, s, step),
+            StepKind.Wash => AtBuilding(c, s, step) && ExecuteWash(c, s, step),
+            StepKind.CleanWell => AtBuilding(c, s, step) && ExecuteCleanWell(c, s, step),
             _ => Fail(c, s),
         };
     }
@@ -1467,6 +1472,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             if (state.Site is not null)
             {
                 w.CompleteConstruction(id);
+                if (WaterRules.IsWell(w, id)) state.DugBy = s.Name; // whoever strikes water
                 c.Events.Publish(new BuildingCompleted(id));
             }
             else if (state.Upgrade is not null)

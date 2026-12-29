@@ -1,4 +1,5 @@
 using System.Text;
+using Settlement.Presentation.Interface;
 using Settlement.Simulation.Buildings;
 using Settlement.Simulation.Engine;
 using Settlement.Simulation.World;
@@ -15,7 +16,7 @@ public static class Names
     public static string Faction(GameWorld w, string id) => w.Defs.Factions.FirstOrDefault(f => f.Id == id)?.Name ?? id;
 
     public static string? Building(GameWorld w, BuildingId? id) =>
-        id is { } v && w.GetBuilding(v) is { } b ? w.Defs.Building(b.DefId).Name : null;
+        id is { } v && w.GetBuilding(v) is { } b ? WaterText.Title(w, v) ?? w.Defs.Building(b.DefId).Name : null;
 
     public static string Need(GameWorld w, string id) =>
         w.Defs.TryGetNeedIndex(id, out var i) ? w.Defs.Needs[i].Name.ToLowerInvariant() : id;

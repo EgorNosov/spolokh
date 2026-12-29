@@ -160,7 +160,18 @@ public sealed class Chronicle
         // In the creative game everything stands at once: no news.
         events.Subscribe<BuildingCompleted>(e =>
         {
-            if (!_w.Creative.Enabled && _w.GetBuilding(e.Id) is { } b) Good(Built + b.DefId, $"Збудовано: {Name(b.DefId)}", At(e.Id));
+            if (!_w.Creative.Enabled && _w.GetBuilding(e.Id) is { } b)
+                Good(Built + b.DefId, _w.GetState(e.Id)?.DugBy is not null ? $"Викопано: {WaterRules.NameOf(_w, e.Id)}" : $"Збудовано: {Name(b.DefId)}", At(e.Id));
+        });
+        events.Subscribe<WellFouled>(e =>
+        {
+            var why = WaterRules.Silt(_w, e.Id) >= _w.Defs.Threats.Sickness.Silt.Foul / 2 ? "злива нанесла мулу"
+                : WaterRules.Taints(_w, e.Id) is { Count: > 0 } near ? $"поруч {Name(near[0].By.DefId).ToLowerInvariant()}" : "у ній мул";
+            Bad("water_foul", e.By is { } id && _w.GetSettler(id) is { } s ? $"«Вода тхне, {why}», — каже {s.Name}: {WaterRules.NameOf(_w, e.Id)}" : $"Вода тхне, {why}: {WaterRules.NameOf(_w, e.Id)}", At(e.Id));
+        });
+        events.Subscribe<WellCleaned>(e =>
+        {
+            if (e.Good && _w.GetSettler(e.By) is { } s) Good("water_clean", $"Вода знову чиста: {WaterRules.NameOf(_w, e.Id)}. Мул вибирає {s.Name}", At(e.Id));
         });
         events.Subscribe<BuildingUpgraded>(e =>
         {

@@ -15,6 +15,43 @@ namespace Settlement.Game.Debug;
 /// <summary>The herd (stage С5): the pen, the wandering herder, buying, grazing and the night; alone with --herd.</summary>
 public partial class AutoTest
 {
+    /// <summary>A clean well, mud in it and its clearing, and an evening in the bathhouse (С6, Б2).</summary>
+    private async Task CheckBath(int ticksPerDay)
+    {
+        var (world, hud, view) = (_main.Sim.World, _main.Hud, _main.WorldView);
+        var def = world.Defs.Building("well");
+        await PlaceNear("well", world.Map.StartPosition, 0, p => WaterRules.Clashes(world, def, world.BuildingFootprint(def, p, 0)).Count == 0);
+        var well = world.Buildings.Last(b => b.DefId == "well");
+        await PlaceNear("bathhouse", well.Position);
+        if (world.Buildings.FirstOrDefault(b => b.DefId == "bathhouse") is not { } bath) { Fail("the bathhouse", "no place"); return; }
+        if (!world.IsComplete(bath.Id)) { await ClickButton("cr:finish_all"); await Step(5); }
+        _main.Sim.Enqueue(new Settlement.Simulation.Commands.AddResourceCommand("firewood", 60));
+
+        world.GetState(well.Id)!.Silt = 0.5;
+        await Step(12);
+        _main.Tools.ShowBuilding(well.Id);
+        await Frames(20);
+        Check("a muddy well tells of the mud", hud.InfoText.Contains("Мулу"), hud.InfoText);
+        Check("people talk of it", world.EventLog.Any(e => e.EventId == "water_foul"));
+        var clearing = await StepUntil(() => world.Settlers.Any(s => s is { StepStarted: true, CurrentStep.Kind: StepKind.CleanWell }), ticksPerDay, 5);
+        await Shot("59c_clearing");
+        Check("somebody clears the well", clearing && await StepUntil(() => world.GetState(well.Id)!.Silt < 0.05, ticksPerDay, 5), $"{world.GetState(well.Id)!.Silt:0.00}");
+
+        _main.Tools.ShowBuilding(bath.Id);
+        await Frames(20);
+        Check("the bathhouse tells how it does", hud.InfoText.Contains("Чистих людей"), hud.InfoText);
+        var washing = await StepUntil(() => world.Settlers.Any(s => s is { StepStarted: true, CurrentStep.Kind: StepKind.Wash } && WaterRules.IsHot(world, bath.Id, _main.Sim.Clock.CurrentTick)), ticksPerDay * 2, 5);
+        await Frames(20);
+        Check("in the evening people wash", washing, string.Join(", ", world.Settlers.Select(s => $"{s.Name} {s.Activity} {s.CleanUntil:0.0}")));
+        await Shot("59d_bath");
+        Check("they are clean for days", await StepUntil(() => world.Settlers.Count(s => s.CleanUntil > world.Day + 2) >= 2, ticksPerDay, 20));
+        var clean = world.Settlers.First(s => s.CleanUntil > world.Day);
+        _main.Tools.SelectSettler(clean.Id);
+        await Frames(15);
+        Check("the panel says so", hud.InfoText.Contains("Чистота: після лазні"), hud.InfoText);
+        _main.Tools.ClearSelected();
+    }
+
     private async Task CheckHerd()
     {
         var (menus, hud, cam, view) = (_main.Menus, _main.Hud, _main.Camera, _main.WorldView);
@@ -103,6 +140,12 @@ public partial class AutoTest
         cam.CenterOn(Units.ToScreen(pen.Position));
         await Frames(10);
         await Shot("59_pen");
+        await ClickButton("build:well");
+        await MoveTo(pen.Position + new Vec2(14, 0));
+        await Frames(5);
+        Check("the ghost of a well says what would spoil its water", _main.Tools.GhostNote.Contains("Воду зіпсує") && _main.Tools.GhostNote.Contains("загін"), _main.Tools.GhostNote);
+        await Shot("59b_well_ghost");
+        await CancelTool();
         await PlaceNear("well", pen.Position, 0, _ => true);
         if (world.Buildings.LastOrDefault(b => b.DefId == "well") is { } well)
         {
@@ -113,6 +156,7 @@ public partial class AutoTest
             Check("a well by the pen tells of its foul water", foul && hud.InfoText.Contains("Вода: брудна") && hud.InfoText.Contains("загін"), $"{foul} {hud.InfoText}");
         }
         else Fail("a well by the pen tells of its foul water", "no place");
+        await CheckBath(ticksPerDay);
         await ClickButton("cat:agricultural");
         await CancelTool();
 

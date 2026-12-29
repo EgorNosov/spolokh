@@ -504,6 +504,21 @@
         { "prop": "crate", "at": "back", "count": [0, 1] }
       ]
     },
+    "bathhouse": {
+      "variants": [
+        { "name": "log bathhouse", "parts": [
+          { "box": [0, -0.02, 0.86, 0.8], "wall": "logs_dark", "roof": "boards", "wallHeight": 2.2, "roofHeight": 1.6, "windows": [1, 0] },
+          { "kind": "chimney", "box": [0.26, -0.14, 0.14, 0.14], "wallHeight": 4.4, "wall": "stone_dark" } ] },
+        { "name": "stone bathhouse", "parts": [
+          { "box": [0, -0.02, 0.86, 0.8], "wall": "stone_dark", "roof": "shingles", "wallHeight": 2.2, "roofHeight": 1.7, "windows": [1, 0] },
+          { "kind": "chimney", "box": [-0.26, -0.14, 0.14, 0.14], "wallHeight": 4.4, "wall": "stone" } ] }
+      ],
+      "decor": [
+        { "prop": "woodpile", "at": "side", "count": [1, 1] },
+        { "prop": "barrel", "at": "front", "count": [1, 2] },
+        { "prop": "bench", "at": "front", "count": [0, 1] }
+      ]
+    },
     "watchtower": {
       "yard": 1.0,
       "variants": [

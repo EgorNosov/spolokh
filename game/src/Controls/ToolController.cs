@@ -546,6 +546,11 @@ public partial class ToolController : Node2D
             if (GhostError == PlacementError.Locked) notes.Add("Потрібна технологія");
             // Combinations the building would make here: named over the ghost, linked on the ground.
             var footprint = _sim.World.BuildingFootprint(def, world, GhostRotation);
+            if (WaterText.Placement(_sim.World, def, footprint, Mode == ToolMode.MoveBuilding ? Selected : null) is { Length: > 0 } water)
+            {
+                notes.Add(water);
+                if (def.Herding is null) _reach?.Show(world, WaterText.Ring(_sim.World, def), []);
+            }
             var preview = ComboRules.Preview(_sim.World, BuildingDefId, world, GhostRotation)
                 .Where(p => Mode != ToolMode.MoveBuilding || Selected != p.Partner).ToList();
             GhostCombos = preview.Select(p => p.Rule.Id).Distinct().ToList();

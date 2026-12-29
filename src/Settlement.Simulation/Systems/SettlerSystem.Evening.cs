@@ -14,10 +14,11 @@ public sealed partial class SettlerSystem
     {
         var w = c.World;
         if (!EveningRules.IsEvening(w, s, c.Tick * c.Dt) || ReapsLate(w, s)) return false;
-        if (FamilyRules.IsChild(w, s)) return PlanListening(w, s) || PlanSupper(w, s); // a tale first: supper can wait
+        if (FamilyRules.IsChild(w, s)) return PlanWash(c, s) || PlanListening(w, s) || PlanSupper(w, s); // a tale first: supper can wait
         if (PlanYardChores(c, s) || PlanTelling(c, s)) return true;
         // After the toloka they all sit together, whoever has had fun enough too.
         if (TolokaRules.IsToday(w) && EveningRules.GoesOut(s) && PlanBonfire(c, s)) return true;
+        if (PlanWash(c, s)) return true;
         if (EveningRules.GoesOut(s) && s.Needs[w.Defs.NeedIndex(w.Defs.Population.Childhood.PlayNeed)] < EveningRules.Settings(w).OutBelow)
         {
             var fireFirst = EveningRules.IsFireDay(w);

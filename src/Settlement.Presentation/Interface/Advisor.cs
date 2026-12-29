@@ -82,6 +82,8 @@ public static class Advisor
         if (Count("healer") == 0 && w.Settlers.Any(s => s.Disease is not null || s.Wound is not null))
             yield return new("healer", "У селі хворі або поранені. Поставте хату травниці.", "Без догляду рана може загноїтися.", "healer");
 
+        if (Count("bathhouse") == 0 && w.SettlerCount >= BathPeople && w.Settlers.Count(s => s.Disease is not null) >= SickEnough)
+            yield return new("bathhouse", "Люди часто хворіють. Поставте лазню біля колодязя.", $"Хто помився, той кілька днів хворіє рідше на {(1 - w.Defs.Threats.Sickness.Washed) * 100:0}%. Їй потрібні дрова.", "bathhouse");
         if (HayRules.Of(w) is { Missing: > 0 } hay)
         {
             if (Count("haybarn") == 0 && hay.DaysToWinter > 0)
@@ -134,6 +136,8 @@ public static class Advisor
 
     /// <summary>So many sick of one cause, and it is worth a word.</summary>
     private const int SickEnough = 2;
+    /// <summary>A smaller village has more urgent things to build than a bathhouse.</summary>
+    private const int BathPeople = 14;
 
     /// <summary>What makes people sick now and how to be rid of it (С6).</summary>
     private static Advice? Sickness(GameWorld w)

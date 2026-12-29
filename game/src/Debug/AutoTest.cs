@@ -3671,9 +3671,13 @@ public partial class AutoTest : Node
             sim.Clock.Pause();
             cam.CenterOn(cam.Position);
             Check("and stops when it is moved", !cam.Chasing);
+            // Whoever went indoors meanwhile cannot be clicked, nor is it drawn anew: wait until it is out again.
+            await StepUntil(() => followed is { Visible: true, Presence: > 0.95 } && closest is { Visible: true, Presence: > 0.95 }, 6000, 5);
+            cam.CenterOn(followed!.Position - new Vector2(0, followed.FigureHeight / 2));
+            await Frames(3);
             await ClickScreen(GetViewport().GetCanvasTransform() * (followed!.Position - new Vector2(0, followed.FigureHeight / 2)), doubleClick: true);
             await Frames(3);
-            Check("a double click follows too", cam.Chasing);
+            Check("a double click follows too", cam.Chasing, $"{followed.PersonName} presence {followed.Presence:0.00}, selected {_main.Tools.SelectedSettler}, building {_main.Tools.Selected}");
             await CancelTool();
             for (var i = 0; i < 40 && cam.Zoom.X > 1.5f; i++) await Wheel(middle, MouseButton.WheelDown);
             await Frames(5);

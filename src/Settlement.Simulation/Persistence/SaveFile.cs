@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 41;
+    public const int FormatVersion = 42;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -269,6 +269,9 @@ public static class SaveFile
                         if (p["ImmuneUntilDay"]?.GetValue<double>() is > 0 and var until) p["Immune"] = new JsonObject { ["fever"] = until };
                 // Its wells may stand by a pen: they stay clean for some days, and the game warns (WaterRules.DaysOfGrace).
                 if (root["World"] is JsonObject v40) v40["CleanWaterFrom"] = v40["Day"]?.GetValue<long>() ?? 0;
+                break;
+            case 41:
+                // v42 (С6, Б2) adds the mud and the diggers of wells and who washed when. Older wells begin clean and nameless.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

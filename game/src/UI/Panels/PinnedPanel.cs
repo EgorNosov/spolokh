@@ -63,7 +63,7 @@ public sealed partial class PinnedPanel : HudPanel
             (Building, Settler) = (null, null);
             return;
         }
-        var info = Building is { } b ? SelectionPanel.InfoOf(World, b)! : PersonText.OfSettler(World, World.GetSettler(Settler!.Value)!, Tools.InsideOf(Settler.Value), Sim.GameSeconds / World.Defs.Calendar.SecondsPerDay);
+        var info = Building is { } b ? SelectionPanel.InfoOf(World, b, Sim.Clock.CurrentTick)! : PersonText.OfSettler(World, World.GetSettler(Settler!.Value)!, Tools.InsideOf(Settler.Value), Sim.GameSeconds / World.Defs.Calendar.SecondsPerDay);
         _title.Text = "Закріплено: " + info.Title;
         _view.Show(info);
     }

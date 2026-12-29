@@ -49,7 +49,15 @@
     "waterDays": 1.5, "waterReach": 12, "waterPen": 0.4, "waterGraves": 10, "waterGrace": 8,
     "bodyDays": 0.6, "bodyRadius": 14,
     "strangerRadius": 8, "sickCaravans": 0.1, "sickNewcomers": 0.04,
-    "weakBelow": 0.3, "hungry": 1.5, "tired": 1, "wounded": 0.5, "tender": 0.5
+    "weakBelow": 0.3, "hungry": 1.5, "tired": 1, "wounded": 0.5, "tender": 0.5,
+    // Whoever washed in a bathhouse lately falls sick so many times as often.
+    "washed": 0.6,
+    // Mud in the wells (Б2): weather that soaks the ground faster than "above" a day washes it in, "rate" of a full well a day
+    // for each unit over that, "perDay" gathers by itself; never more than "most". From "clean" on people without a trade
+    // clear it out in "cleanTime" seconds, from "urgent" on anybody does. Water worse than "foul" is talked about.
+    "silt": { "above": 7, "rate": 0.1, "perDay": 0.006, "most": 0.6, "clean": 0.12, "urgent": 0.35, "cleanTime": 30, "foul": 0.2,
+      // Mud less than "clean" does no harm; more of it, so much against dung and graves.
+      "harm": 0.25 }
   },
   // Wounds (realism stage С2): a blow that leaves at most "from" of the health wounds. The wounded lie at home and
   // heal in healDays (treatedHealDays when a healer dressed the wound); left alone it may fester and take health.

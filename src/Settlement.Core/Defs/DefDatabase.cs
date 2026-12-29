@@ -1093,6 +1093,9 @@ public sealed partial class DefDatabase
             }
             if (b.Healing is { } h && (h.TreatTime <= 0 || h.WorkTime <= 0 || b.Workers <= 0))
                 errors.Add($"building '{b.Id}': healing needs positive treatTime, workTime and workers");
+            if (b.Bath is { } bath && (bath.Wood <= 0 || bath.HotDays <= 0 || bath.Places <= 0 || bath.Time <= 0 || bath.WellReach <= 0 || bath.LastsDays <= 0
+                || s.Resources.All(x => x.Id != bath.Fuel) || bath.Needs.Any(n => n.Value < 0 || s.Needs.Needs.All(x => x.Id != n.Key))))
+                errors.Add($"building '{b.Id}': bath values out of range, or unknown fuel or need");
         }
 
         // ----- Creative mode -----
@@ -1124,8 +1127,11 @@ public sealed partial class DefDatabase
         if (sickness.FromDay < 0 || sickness.ColdBelow is < 0 or > 1 || sickness.ClothesShelter is < 0 or > 1 || sickness.WaterDays < 0 || sickness.WaterReach < 0
             || sickness.WaterPen is < 0 or > 1 || sickness.WaterGraves < 0 || sickness.BodyDays < 0 || sickness.BodyRadius < 0 || sickness.StrangerRadius < 0
             || sickness.SickCaravans is < 0 or > 1 || sickness.SickNewcomers is < 0 or > 1 || sickness.WeakBelow is < 0 or > 1
-            || sickness.Hungry < 0 || sickness.Tired < 0 || sickness.Wounded < 0 || sickness.Tender < 0)
+            || sickness.Hungry < 0 || sickness.Tired < 0 || sickness.Wounded < 0 || sickness.Tender < 0 || sickness.Washed is <= 0 or > 1)
             errors.Add("threats: sickness values out of range");
+        var silt = sickness.Silt;
+        if (silt.Rate < 0 || silt.PerDay < 0 || silt.Most is < 0 or > 1 || silt.Clean is <= 0 or > 1 || silt.Urgent < silt.Clean || silt.CleanTime <= 0 || silt.Harm is < 0 or > 1 || silt.Foul is <= 0 or > 1)
+            errors.Add("threats: values of mud in the wells out of range");
         foreach (var r in s.Races)
             foreach (var (disease, factor) in r.Sickness)
                 if (factor < 0 || t5.Diseases.Count > 0 && t5.Diseases.All(d => d.Id != disease)) errors.Add($"race '{r.Id}': sickness '{disease}' is unknown or its factor is negative");

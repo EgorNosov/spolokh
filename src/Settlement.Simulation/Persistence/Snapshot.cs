@@ -234,6 +234,7 @@ public static partial class Snapshot
         StockLimit = s.StockLimit,
         AutoLimit = s.AutoLimit,
         Dung = s.Dung,
+        Silt = s.Silt, Foul = s.Foul, DugBy = s.DugBy,
         Keep = s.Keep.Count > 0 ? new(s.Keep) : null,
         Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps, CullSick = s.CullSick, HearsCock = s.HearsCock,
         RepairPriority = s.RepairPriority,
@@ -294,6 +295,7 @@ public static partial class Snapshot
         Immune = s.Immune.Count > 0 ? new(s.Immune) : null,
         DrankAt = s.DrankAt?.Value,
         DrankWhen = s.DrankWhen,
+        CleanUntil = s.CleanUntil,
         Hiding = s.Hiding,
         HarmCause = s.HarmCause,
         Embassy = s.Embassy,
@@ -467,6 +469,7 @@ public static partial class Snapshot
             state.Garrison.AddRange(b.Garrison.Select(x => new SettlerId(x)));
             state.Graves.AddRange(b.Graves ?? []);
             state.Dung = Math.Max(0, b.Dung);
+            (state.Silt, state.Foul, state.DugBy) = (b.Silt is >= 0 and <= 1 ? b.Silt : throw new InvalidDataException("Mud in a well out of range."), b.Foul, b.DugBy);
             foreach (var (kind, keep) in b.Keep ?? []) if (keep >= 0) state.Keep[kind] = keep;
             w.RestoreBuilding(b.Def, new BuildingId(b.Id), b.Position, b.Rotation, state);
         }
@@ -528,6 +531,7 @@ public static partial class Snapshot
                 Immune = new(x.Immune ?? [], StringComparer.Ordinal),
                 DrankAt = x.DrankAt is { } well ? new BuildingId(well) : null,
                 DrankWhen = x.DrankWhen,
+                CleanUntil = x.CleanUntil,
                 Hiding = x.Hiding,
                 HarmCause = x.HarmCause,
                 Embassy = x.Embassy,

@@ -36,7 +36,7 @@ public static class BuildingText
         return text.Tidy();
     }
 
-    public static PanelInfo OfBuilding(GameWorld w, Building b, BuildingState state)
+    public static PanelInfo OfBuilding(GameWorld w, Building b, BuildingState state, long tick)
     {
         var defs = w.Defs;
         var id = b.Id;
@@ -68,6 +68,9 @@ public static class BuildingText
             if (state.Paused) head.AppendLine("ПРИЗУПИНЕНО");
             else if (w.WorkersOf(id) > 0) head.AppendLine($"Робота: {Units.Describe(state.Status)}");
             if (def.Levels.Count > 0) head.AppendLine($"Рівень: {state.Level} з {def.Levels.Count + 1}" + (w.WorkSpeedOf(id) > 1 ? $" (швидкість роботи ×{w.WorkSpeedOf(id):0.##})" : ""));
+
+            if (def.WaterSource) head.AppendLine(WaterText.Of(w, id));
+            if (def.Bath is not null) head.AppendLine(WaterText.Bath(w, b, tick));
 
             if (state.Burning) bars.Add(InfoBar.Harm("Вогонь", state.Fire));
             if (def.Hp > 0) bars.Add(InfoBar.Level("Міцність", state.Hp / def.Hp, $"{state.Hp:0}/{def.Hp:0}"));
@@ -104,7 +107,7 @@ public static class BuildingText
             Section("combos", "Комбінації", t => Combos(t, w, b, id), folded: true);
         }
         Section("about", "Про будівлю", t => About(t, w, b, def, state), folded: true);
-        return new PanelInfo(def.Name, head.Tidy(), bars, sections);
+        return new PanelInfo(WaterText.Title(w, id) ?? def.Name, head.Tidy(), bars, sections);
     }
 
     /// <summary>A ruin (stage R9d): what it was, why it fell, clearing and restoring.</summary>
@@ -147,12 +150,6 @@ public static class BuildingText
         if (state.Site is not null) return;
         foreach (var (need, value) in def.Services)
             text.AppendLine($"Задовольняє: {Names.Need(w, need)} +{value * 100:0}% за {def.ServiceTime:0} с");
-        if (def.WaterSource)
-        {
-            var taints = WaterRules.Taints(w, b.Id);
-            text.AppendLine(taints.Count == 0 ? "Вода: чиста"
-                : (WaterRules.DaysOfGrace(w) is > 0 and var left ? $"Вода: поки чиста, але зіпсується (ще {left} дн.). Поруч " : $"Вода: брудна на {WaterRules.Dirt(w, b.Id) * 100:0}%. Поруч ") + string.Join(", ", taints.Select(t => $"{w.Defs.Building(t.By.DefId).Name.ToLowerInvariant()} ({t.Gap:0} м)")) + ". Від брудної води хворіють на кривавку.");
-        }
         if (def.CoverageNeed is { } cover)
             text.AppendLine($"Дає {Names.Need(w, cover)} житлам у радіусі {def.CoverageRadius:0} м");
         if (def.TradePost) text.AppendLine("Сюди приходять каравани (панель «Торгівля»).");

@@ -94,12 +94,16 @@ public enum SettlerActivity
     Driving,
     CarryingDung,
     SpreadingDung,
+    // Clean water (С6).
+    HeatingBath,
+    Washing,
+    CleaningWell,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -204,6 +208,8 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     /// <summary>The well its last water came from, and when (game days).</summary>
     public BuildingId? DrankAt { get; set; }
     public double DrankWhen { get; set; }
+    /// <summary>It washed in a bathhouse and falls sick less often until this game day (С6).</summary>
+    public double CleanUntil { get; set; }
     /// <summary>Hidden in a building from enemies.</summary>
     public bool Hiding { get; set; }
     /// <summary>The embassy it belongs to: it goes to the edge of the map and leaves (Ф3).</summary>

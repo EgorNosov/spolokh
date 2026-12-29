@@ -90,6 +90,16 @@
         { "use": "work", "at": [0, -0.65, 0], "facing": "front", "rank": 1 },
         { "use": "work", "at": [-0.9, 0, 0], "facing": "right", "rank": 1 },
         { "use": "work", "at": [0.9, 0, 0], "facing": "left", "rank": 1 } ] },
+    "bath_bench": { "size": [1.6, 0.55], "solids": [
+      { "at": [-0.65, 0, 0], "size": [0.1, 0.45, 0.42], "material": "wood_dark" },
+      { "at": [0.65, 0, 0], "size": [0.1, 0.45, 0.42], "material": "wood_dark" },
+      { "at": [0, 0, 0.42], "size": [1.6, 0.5, 0.08], "material": "wood" } ],
+      "spots": [
+        { "use": "sit", "at": [-0.4, 0.05, 0.5], "facing": "front" },
+        { "use": "sit", "at": [0.4, 0.05, 0.5], "facing": "front" } ] },
+    "bath_tub": { "size": [1.2, 1.2], "solids": [
+      { "size": [1.1, 1.1, 0.6], "top": 1.06, "round": true, "material": "wood" },
+      { "at": [0, 0, 0.6], "size": [1.0, 1.0, 0.02], "round": true, "material": "water" } ] },
     "table_benches": { "size": [1.4, 1.6], "solids": [
       { "at": [-0.5, 0, 0], "size": [0.1, 0.6, 0.66], "material": "wood_dark" },
       { "at": [0.5, 0, 0], "size": [0.1, 0.6, 0.66], "material": "wood_dark" },
@@ -844,6 +854,12 @@
       { "item": "barrel", "at": "near", "count": 2 },
       { "item": "shelf" },
       { "item": "banner" } ] },
+    "bathhouse": { "floor": "floor_boards", "wall": "logs", "furniture": [
+      { "item": "hearth", "at": "hearth" },
+      { "item": "bath_bench", "count": 3 },
+      { "item": "bath_tub", "at": "centre" },
+      { "item": "barrel", "at": "near", "count": 2 },
+      { "item": "basket", "at": "near" } ] },
     "barracks": { "floor": "floor_boards", "furniture": [
       { "item": "hearth", "at": "hearth" },
       { "item": "bunk", "count": 3 },

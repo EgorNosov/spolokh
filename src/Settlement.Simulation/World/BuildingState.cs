@@ -113,6 +113,12 @@ public sealed class BuildingState
     public SortedDictionary<string, int> Keep { get; } = new(StringComparer.Ordinal);
     /// <summary>A pen: units of dung in its heap (С5).</summary>
     public double Dung { get; set; }
+    /// <summary>A well: mud in it, 0..1 (С6); storms wash it in, people clear it out.</summary>
+    public double Silt { get; set; }
+    /// <summary>A well: its water is known to be foul.</summary>
+    public bool Foul { get; set; }
+    /// <summary>A well: the name of whoever dug it; null for those of older games.</summary>
+    public string? DugBy { get; set; }
     /// <summary>A house: what its people have left for the animals of the yard (С5).</summary>
     public double Scraps { get; set; }
     /// <summary>Of a pen: its sick animals are killed at once, for their hides only (Х6).</summary>
@@ -138,6 +144,10 @@ public sealed class BuildingState
 }
 
 public sealed record BuildingCompleted(BuildingId Id) : IDomainEvent;
+/// <summary>The water of a well went foul; <paramref name="By"/> drank from it last and tells of it.</summary>
+public sealed record WellFouled(BuildingId Id, SettlerId? By) : IDomainEvent;
+/// <summary>Mud was cleared out; <paramref name="Good"/>: the water was foul and is good again.</summary>
+public sealed record WellCleaned(BuildingId Id, SettlerId By, bool Good) : IDomainEvent;
 public sealed record BuildingUpgraded(BuildingId Id, int Level) : IDomainEvent;
 /// <summary>A repair site opened on a building (stage R9c).</summary>
 public sealed record RepairStarted(BuildingId Id) : IDomainEvent;
