@@ -73,11 +73,12 @@ public sealed class GameWorld
         EnemyNav = new NavGrid(map.Width, map.Height, map.CellSize);
         _groundCost = new float[map.Width * map.Height];
         _groundKind = new GroundKind[map.Width * map.Height];
+        _bare = new bool[map.Width * map.Height];
         ThreatsEnabled = defs.Threats.Enabled;
         PlayerRace = defs.Start.Race;
         Difficulty = defs.DefaultDifficulty;
         var cheapestTerrain = defs.Terrains.Where(t => t.Walkable).Select(t => t.MoveCost).DefaultIfEmpty(1).Min();
-        var fastestRoad = defs.Roads.Select(r => r.SpeedMultiplier).DefaultIfEmpty(1).Max();
+        var fastestRoad = defs.Roads.Select(r => r.SpeedMultiplier).Concat(defs.Trails.Speed).DefaultIfEmpty(1).Max();
         Nav.MinCost = (float)Math.Min(cheapestTerrain, cheapestTerrain / fastestRoad);
         EnemyNav.MinCost = Nav.MinCost;
         RecomputeNav(0, 0, map.Width - 1, map.Height - 1);
@@ -279,12 +280,22 @@ public sealed class GameWorld
         foreach (var b in _buildings.Values)
             if (b.Id != ignore && b.Footprint.Intersects(rect)) return PlacementError.OverlapsBuilding;
         foreach (var r in _roads.Values)
-            if (r.Footprint.Intersects(rect)) return PlacementError.OverlapsRoad;
+            if (!GivesWay(r, def) && r.Footprint.Intersects(rect)) return PlacementError.OverlapsRoad;
         foreach (var ruin in _ruins.Values)
             if (ruin.Footprint.Intersects(rect)) return PlacementError.OverlapsRuin;
 
         return PlacementError.None;
     }
+
+    /// <summary>
+    /// A building may stand on a road that costs nothing: the part under it goes. Cobbles are in the way, and a line
+    /// of walls stops at any road, leaving room for a gate, which stands over it.
+    /// </summary>
+    private bool GivesWay(Road r, BuildingDef def) => def.Gate || !def.Wall && Defs.Road(r.DefId).Cost.Count == 0;
+
+    /// <summary>Roads that would lose a part under a building of this kind on the plot.</summary>
+    public IEnumerable<Road> RoadsUnder(BuildingDef def, OrientedRect plot) =>
+        def.Gate ? [] : _roads.Values.Where(r => GivesWay(r, def) && r.Footprint.Intersects(plot));
 
     public PlacementError CheckMove(BuildingId id, Vec2 position, double rotation)
     {
@@ -387,7 +398,18 @@ public sealed class GameWorld
         // A ruin is walked onto: builders clear it standing on it.
         if (b is null) return GetRuin(id) is { } ruin && Nav.IsGround(ruin.Position) ? ruin.Position : null;
         // Fields and other walkable buildings are worked from inside.
-        if (Defs.Building(b.DefId).Walkable) return Nav.IsGround(b.Position) ? b.Position : null;
+        return DoorOf(b, null);
+    }
+
+    /// <summary>The same as if the plot, too, were built up.</summary>
+    internal Vec2? DoorOf(Building b, OrientedRect? taken)
+    {
+        bool Free(Vec2 p)
+        {
+            var (x, y) = Nav.CellOf(p);
+            return Nav.IsGround(x, y) && taken?.Contains(Nav.CellCenter(x, y)) != true;
+        }
+        if (Defs.Building(b.DefId).Walkable) return Free(b.Position) ? b.Position : null;
         var f = b.Footprint;
         var gap = Map.CellSize * 0.75 + 0.1;
         Span<Vec2> candidates =
@@ -398,7 +420,7 @@ public sealed class GameWorld
         foreach (var local in candidates)
         {
             var p = f.ToWorld(local);
-            if (Map.InWorldBounds(p) && Nav.IsGround(p)) return p;
+            if (Map.InWorldBounds(p) && Free(p)) return p;
         }
         return null;
     }
@@ -796,6 +818,43 @@ public sealed class GameWorld
         if (!complete) foreach (var (resource, amount) in RoadCost(def, start.DistanceTo(end))) _roadWorks[r.Id.Value] = new RoadWork(resource, amount);
         RecomputeNav(r.Footprint.Bounds());
         return r;
+    }
+
+    /// <summary>Takes away the parts of roads under a building about to stand there; what is left keeps lying. True if there were any.</summary>
+    internal bool CutRoads(BuildingDef def, OrientedRect plot)
+    {
+        var under = RoadsUnder(def, plot).ToList();
+        foreach (var r in under)
+        {
+            RemoveRoad(r.Id);
+            var length = r.Start.DistanceTo(r.End);
+            var along = (r.End - r.Start) * (1 / length);
+            var road = Defs.Road(r.DefId);
+            var (from, to) = Covered(r, along, road.Width / 2, plot);
+            if (from - Seam >= road.MinLength) AddRoad(r.DefId, r.Start, r.Start + along * (from - Seam));
+            if (length - to - Seam >= road.MinLength) AddRoad(r.DefId, r.Start + along * (to + Seam), r.End);
+        }
+        return under.Count > 0;
+    }
+
+    /// <summary>Metres left between a wall and the road cut at it.</summary>
+    private const double Seam = 0.05;
+
+    /// <summary>The stretch of a road, metres from its start, that a plot lies on: the plot clipped to the strip of the road.</summary>
+    private static (double From, double To) Covered(Road r, Vec2 along, double half, OrientedRect plot)
+    {
+        var across = new Vec2(-along.Y, along.X);
+        var corners = plot.Corners().Select(p => p - r.Start).Select(p => new Vec2(p.X * along.X + p.Y * along.Y, p.X * across.X + p.Y * across.Y)).ToList();
+        var (from, to) = (double.MaxValue, double.MinValue);
+        void Take(double x) => (from, to) = (Math.Min(from, x), Math.Max(to, x));
+        for (var i = 0; i < corners.Count; i++)
+        {
+            var (a, b) = (corners[i], corners[(i + 1) % corners.Count]);
+            if (Math.Abs(a.Y) <= half) Take(a.X);
+            foreach (var side in (double[])[-half, half])
+                if (a.Y < side != b.Y < side) Take(a.X + (b.X - a.X) * (side - a.Y) / (b.Y - a.Y));
+        }
+        return (from, to);
     }
 
     internal bool RemoveRoad(RoadId id)
@@ -1700,6 +1759,7 @@ public sealed class GameWorld
             var i = y * Map.Width + x;
             if (!terrain.Walkable)
             {
+                _bare[i] = false;
                 _groundCost[i] = NavGrid.Blocked;
                 _groundKind[i] = terrain.Freezes ? GroundKind.StillWater : GroundKind.Blocked;
                 ApplyCover(x, y);
@@ -1731,6 +1791,12 @@ public sealed class GameWorld
                     break;
                 }
             }
+            _bare[i] = !blocked && !gate && kind == GroundKind.Open && !_buildings.Values.Any(b => b.Footprint.Contains(centre));
+            if (_bare[i] && Trails.At(i).Stage is > 0 and var trail)
+            {
+                cost = (float)(cost / Defs.Trails.Speed[trail - 1]);
+                if (trail == Defs.Trails.Stages.Count) kind = GroundKind.Road; // so much used that snow is trodden down
+            }
             _groundCost[i] = cost;
             _groundKind[i] = blocked ? GroundKind.Blocked : gate ? GroundKind.Gate : kind;
             ApplyCover(x, y);
@@ -1754,6 +1820,41 @@ public sealed class GameWorld
 
     private readonly float[] _groundCost;
     private readonly GroundKind[] _groundKind;
+
+    // ---------- Trails ----------
+
+    /// <summary>Open ground with nothing on it: neither road nor building, field nor water.</summary>
+    private readonly bool[] _bare;
+
+    /// <summary>Paths trodden by walking.</summary>
+    public Trails Trails { get; } = new();
+
+    public bool CanBeTrodden(int cell) => _bare[cell];
+
+    /// <summary>How trodden the ground is here, 0..1, and what it counts as; nothing under roads and buildings.</summary>
+    public TrailCell TrailAt(int x, int y) => _bare[y * Map.Width + x] ? Trails.At(y * Map.Width + x) : default;
+
+    public TrailCell TrailAt(Vec2 p)
+    {
+        var (x, y) = Nav.CellOf(p);
+        return TrailAt(x, y);
+    }
+
+    /// <summary>Somebody stepped onto a cell; <paramref name="weight"/> 1 for a walker.</summary>
+    internal void Tread(int x, int y, double weight = 1)
+    {
+        var i = y * Map.Width + x;
+        if (!_bare[i]) return;
+        var was = Trails.At(i);
+        Trails.Cells[i] = was with { Wear = Math.Min(1, was.Wear + Defs.Trails.Tread * weight) };
+    }
+
+    /// <summary>Walking costs follow the new stages of these cells.</summary>
+    internal void RefreshTrails(List<int> cells)
+    {
+        foreach (var i in cells) RecomputeNav(i % Map.Width, i / Map.Width, i % Map.Width, i / Map.Width);
+        if (cells.Count > 0) Trails.Version++;
+    }
 
     private void ApplyCover(int x, int y)
     {

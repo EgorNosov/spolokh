@@ -100,6 +100,8 @@ public sealed class WorldData
 
     public List<BuildingData> Buildings { get; set; } = [];
     public List<RoadData> Roads { get; set; } = [];
+    /// <summary>Format 43: paths trodden by walking.</summary>
+    public TrailData? Trails { get; set; }
     /// <summary>Ruins (stage R9d); missing in older saves.</summary>
     public List<RuinData> Ruins { get; set; } = [];
     public List<SettlerData> Settlers { get; set; } = [];
@@ -245,6 +247,15 @@ public sealed class RuinData
     public long Day { get; set; }
     public string Cause { get; set; } = "";
     public SiteData? Clearing { get; set; }
+}
+
+/// <summary>Format 43: trodden ground, three lists side by side.</summary>
+public sealed class TrailData
+{
+    public long Day { get; set; }
+    public int[] Cells { get; set; } = [];
+    public double[] Wear { get; set; } = [];
+    public int[] Stages { get; set; } = [];
 }
 
 public sealed class RoadData

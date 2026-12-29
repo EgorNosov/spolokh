@@ -51,6 +51,7 @@ godot --path game -- --autotest --bell                        # лише заг�
 godot --path game -- --autotest --tutorial                    # лише навчання, порадник і мисливець (~1 хв)
 godot --path game -- --autotest --herd                        # лише стадо: загін, мандрівний пастух, випас (~2 хв)
 godot --path game -- --autotest --deals                       # лише угоди з фракціями (~1–2 хв)
+godot --path game -- --autotest --paths                       # лише стежки, хата на дорозі, закритий прохід (~2 хв)
 godot --path game -- --showcase --seed=777 --shots=<папка>  # знімки біомів, переходів, доріг, будівель, людей
                                                             # (--only=buildings, people або interiors — лише їх)
 godot --path game --write-movie film.avi --fixed-fps 30 -- --film --scenes=title,build   # сцени відео (STATUS, «Як зняти відео»)

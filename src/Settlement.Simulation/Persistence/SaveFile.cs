@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 42;
+    public const int FormatVersion = 43;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -272,6 +272,10 @@ public static class SaveFile
                 break;
             case 41:
                 // v42 (С6, Б2) adds the mud and the diggers of wells and who washed when. Older wells begin clean and nameless.
+                break;
+            case 42:
+                // v43 (after С6, Б2) adds the paths people tread: none yet, and nothing to catch up on.
+                if (root["World"] is JsonObject v42) v42["Trails"] = new JsonObject { ["Day"] = v42["Day"]?.GetValue<long>() ?? 0 };
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

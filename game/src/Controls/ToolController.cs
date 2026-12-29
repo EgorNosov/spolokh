@@ -546,6 +546,15 @@ public partial class ToolController : Node2D
             if (GhostError == PlacementError.Locked) notes.Add("Потрібна технологія");
             // Combinations the building would make here: named over the ghost, linked on the ground.
             var footprint = _sim.World.BuildingFootprint(def, world, GhostRotation);
+            if (GhostError == PlacementError.None)
+            {
+                if (PassageText.Placement(_sim.World, def, footprint, Mode == ToolMode.MoveBuilding ? Selected : null) is { Length: > 0 } closes)
+                {
+                    notes.Insert(0, closes);
+                    _ghost.Ghost = GhostState.Risky;
+                }
+                if (PassageText.Roads(_sim.World, def, footprint) is { Length: > 0 } road) notes.Add(road);
+            }
             if (WaterText.Placement(_sim.World, def, footprint, Mode == ToolMode.MoveBuilding ? Selected : null) is { Length: > 0 } water)
             {
                 notes.Add(water);

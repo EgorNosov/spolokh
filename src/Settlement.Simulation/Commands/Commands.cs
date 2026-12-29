@@ -32,6 +32,8 @@ public sealed record PlaceBuildingCommand(string DefId, Vec2 Position, double Ro
         var error = c.World.CheckBuildingPlacement(DefId, Position, Rotation);
         if (error != PlacementError.None) { c.Reject(this, error); return; }
         var creative = c.World.Creative.Enabled;
+        var def = c.World.Defs.Building(DefId);
+        if (c.World.CutRoads(def, c.World.BuildingFootprint(def, Position, Rotation))) c.Events.Publish(new RoadsCut());
         var b = c.World.AddBuilding(DefId, Position, Rotation, complete: creative);
         c.Events.Publish(new BuildingPlaced(b));
         if (creative) c.Events.Publish(new BuildingCompleted(b.Id)); // creative mode: free and finished at once
@@ -45,6 +47,8 @@ public sealed record MoveBuildingCommand(BuildingId Id, Vec2 Position, double Ro
         // Only construction sites can be moved; finished buildings must be demolished and rebuilt.
         var error = c.World.CheckMove(Id, Position, Rotation);
         if (error != PlacementError.None) { c.Reject(this, error); return; }
+        var def = c.World.Defs.Building(c.World.GetBuilding(Id)!.DefId);
+        if (c.World.CutRoads(def, c.World.BuildingFootprint(def, Position, Rotation))) c.Events.Publish(new RoadsCut());
         c.Events.Publish(new BuildingMoved(c.World.MoveBuilding(Id, Position, Rotation)));
     }
 }

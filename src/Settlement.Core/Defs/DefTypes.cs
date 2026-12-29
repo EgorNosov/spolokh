@@ -243,6 +243,23 @@ public sealed record RoadDef
     public double LayTime { get; init; }
 }
 
+/// <summary>Paths people tread by walking: how the ground wears and grows over, and what a trodden one is good for.</summary>
+public sealed record TrailSettings
+{
+    /// <summary>Wear (0..1) a step onto a cell adds; 0 = no paths.</summary>
+    public double Tread { get; init; }
+    /// <summary>How many walkers a cart counts for.</summary>
+    public double Cart { get; init; } = 1;
+    /// <summary>Wear that grows over in a day at the growth 1 of a season (none in winter).</summary>
+    public double Fade { get; init; }
+    /// <summary>Wear from which it is a path, and then a road that snow does not cover.</summary>
+    public List<double> Stages { get; init; } = [];
+    /// <summary>A stage is lost only when the wear is so much below its limit.</summary>
+    public double Keep { get; init; }
+    /// <summary>Walking speed multiplier of each stage.</summary>
+    public List<double> Speed { get; init; } = [];
+}
+
 public sealed record RaceDef
 {
     public string Id { get; init; } = "";
@@ -779,6 +796,7 @@ public sealed record DefSet
     public List<BuildingCategoryDef> Categories { get; init; } = [];
     public List<BuildingDef> Buildings { get; init; } = [];
     public List<RoadDef> Roads { get; init; } = [];
+    public TrailSettings Trails { get; init; } = new();
     public List<RaceDef> Races { get; init; } = [];
     public WorldGenSettings WorldGen { get; init; } = new();
     public PopulationSettings Population { get; init; } = new();

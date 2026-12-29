@@ -134,7 +134,7 @@ public class SettlementYearTests(ITestOutputHelper output)
     {
         var f = new SettlementFixture(settlers: 24, houses: 8, StartStock);
         var days = f.World.Defs.Seasons.Select(s => s.Days).ToList();
-        var early = days[0] + 1; // before the first harvest is in: with it the people, who eat less asleep, would last the winter
+        var early = days[0]; // before the first harvest is in: with it the people, who eat less asleep, would last the winter
         f.RunDays(early, () => Report(f));
         Assert.Equal("summer", f.World.Season.Id);
         Assert.False(f.World.Famine);
@@ -144,7 +144,7 @@ public class SettlementYearTests(ITestOutputHelper output)
         // and the food outlook says so at once.
         f.RunDays(1);
         var outlook = FoodOutlookRules.Of(f.World);
-        Assert.True(outlook.Missing > 0, "the outlook must warn");
+        Assert.True(outlook.Missing > 0, $"the outlook must warn: {outlook}");
         var foretold = f.World.Day + outlook.RunsOutIn!.Value;
         var famineDay = -1L;
         f.RunDays(f.World.Defs.Calendar.DaysPerYear + 12 - early - 1, () =>

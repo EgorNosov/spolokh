@@ -83,10 +83,15 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
             var p = near + new Vec2(Math.Cos(a * Math.PI / 12), Math.Sin(a * Math.PI / 12)) * r;
             if (_w.CheckBuildingPlacement(def, p, 0) != PlacementError.None) continue;
             if (!d.Field && _w.Nav.RegionOf(p + new Vec2(0, d.Depth / 2.0 + 1.5)) != region) continue;
+            if (Closes(def, p)) continue;
             return p;
         }
         return null;
     }
+
+    /// <summary>The game warns when a building would wall somebody in: the player minds it.</summary>
+    private bool Closes(string def, Vec2 p) =>
+        PassageRules.Check(_w, _w.Defs.Building(def), _w.BuildingFootprint(_w.Defs.Building(def), p, 0)) is var (closed, itself) && (itself || closed.Count > 0);
 
     /// <summary>The closest free spot for the building with a good patch of the resource well within its reach.</summary>
     private Vec2? Nearest(string def, string resource)
@@ -114,7 +119,7 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
             var n = cells.Count(c => c.DistanceTo(p) < reach);
             if (n == 0) continue;
             var score = r + Math.Max(0, enough - n) * (120.0 / enough);
-            if (score < bestScore) (best, bestScore) = (p, score);
+            if (score < bestScore && !Closes(def, p)) (best, bestScore) = (p, score);
         }
         _sites[def] = (_w.Day, best);
         return best;

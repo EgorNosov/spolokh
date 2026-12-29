@@ -83,6 +83,7 @@ public static partial class Snapshot
             Livestock = CaptureLivestock(w.Livestock),
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
             Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End, Laid = w.GetRoadWork(r.Id)?.Laid }).ToList(),
+            Trails = new TrailData { Day = w.Trails.Day, Cells = [.. w.Trails.Cells.Keys], Wear = [.. w.Trails.Cells.Values.Select(t => t.Wear)], Stages = [.. w.Trails.Cells.Values.Select(t => t.Stage)] },
             Ruins = w.Ruins.Select(r => new RuinData
             {
                 Id = r.Id.Value, Def = r.DefId, Level = r.Level, Position = r.Position, Rotation = r.Rotation,
@@ -474,6 +475,16 @@ public static partial class Snapshot
             w.RestoreBuilding(b.Def, new BuildingId(b.Id), b.Position, b.Rotation, state);
         }
         foreach (var r in d.Roads) w.RestoreRoad(r.Def, new RoadId(r.Id), r.Start, r.End, r.Laid);
+        if (d.Trails is { } trails)
+        {
+            if (trails.Wear.Length != trails.Cells.Length || trails.Stages.Length != trails.Cells.Length) throw new InvalidDataException("Trails do not match.");
+            w.Trails.Day = trails.Day;
+            for (var i = 0; i < trails.Cells.Length; i++)
+            {
+                if (trails.Cells[i] < 0 || trails.Cells[i] >= w.Map.Width * w.Map.Height || trails.Wear[i] is not (>= 0 and <= 1)) throw new InvalidDataException("A trail out of range.");
+                w.Trails.Cells[trails.Cells[i]] = new TrailCell(trails.Wear[i], Math.Clamp(trails.Stages[i], 0, w.Defs.Trails.Stages.Count));
+            }
+        }
         foreach (var r in d.Ruins ?? [])
         {
             var def = w.Defs.Building(r.Def); // unknown building → KeyNotFoundException → DataMismatch

@@ -97,7 +97,7 @@ public static class OxRules
     {
         var rules = w.Defs.Livestock.Cart;
         var road = w.RoadUnder(at);
-        return road is { Paved: true } ? 0 : w.Climate.Wet * (road is null ? rules.MudOpen : rules.MudRoad);
+        return road is { Paved: true } ? 0 : w.Climate.Wet * (road is null && w.TrailAt(at).Stage < w.Defs.Trails.Stages.Count ? rules.MudOpen : rules.MudRoad);
     }
 
     /// <summary>The way of a plough over a field, 0..1: up one half and down the other.</summary>

@@ -24,3 +24,5 @@ public sealed record RoadPlaced(Road Road) : IDomainEvent;
 /// <summary>Another load of stones lies on a road.</summary>
 public sealed record RoadPaved(RoadId Id, bool Finished) : IDomainEvent;
 public sealed record RoadRemoved(RoadId Id) : IDomainEvent;
+/// <summary>A building took the place of parts of some roads.</summary>
+public sealed record RoadsCut : IDomainEvent;

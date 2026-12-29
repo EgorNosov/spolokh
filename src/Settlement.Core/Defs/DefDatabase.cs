@@ -124,6 +124,7 @@ public sealed partial class DefDatabase
     /// <summary>Buildings in file order (also the build menu order).</summary>
     public IReadOnlyList<BuildingDef> Buildings => Set.Buildings;
     public IReadOnlyList<RoadDef> Roads => Set.Roads;
+    public TrailSettings Trails => Set.Trails;
     public IReadOnlyList<RaceDef> Races => Set.Races;
     public WorldGenSettings WorldGen => Set.WorldGen;
     public PopulationSettings Population => Set.Population;
@@ -179,6 +180,7 @@ public sealed partial class DefDatabase
             Categories = buildings.Categories,
             Buildings = buildings.Buildings,
             Roads = buildings.Roads,
+            Trails = buildings.Trails,
             Races = races.Races,
             WorldGen = Read<WorldGenSettings>(directory, WorldGenFile),
             Population = Read<PopulationSettings>(directory, PopulationFile),
@@ -460,6 +462,10 @@ public sealed partial class DefDatabase
             foreach (var (res, n) in r.Cost)
                 if (n <= 0 || s.Resources.All(x => x.Id != res)) errors.Add($"road '{r.Id}': cost needs known goods and positive amounts, not '{res}'");
         }
+        var trails = s.Trails;
+        if (trails.Tread < 0 || trails.Cart < 0 || trails.Fade < 0 || trails.Keep < 0) errors.Add("trails: tread, cart, fade and keep must not be negative");
+        if (trails.Speed.Count != trails.Stages.Count || trails.Speed.Any(x => x < 1)) errors.Add("trails: every stage needs a speed of 1 or more");
+        if (trails.Stages.Any(x => x is <= 0 or > 1) || trails.Stages.Zip(trails.Stages.Skip(1)).Any(p => p.First >= p.Second) || trails.Stages.Any(x => x <= trails.Keep)) errors.Add("trails: stages must rise within (keep, 1]");
         if (s.Roads.Count == 0) errors.Add("road: at least one road type is required");
 
         // ----- Races -----
@@ -1320,6 +1326,7 @@ public sealed partial class DefDatabase
         public List<BuildingCategoryDef> Categories { get; init; } = [];
         public List<BuildingDef> Buildings { get; init; } = [];
         public List<RoadDef> Roads { get; init; } = [];
+        public TrailSettings Trails { get; init; } = new();
     }
 
     private sealed record RecipesFileModel

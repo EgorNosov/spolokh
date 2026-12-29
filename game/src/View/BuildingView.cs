@@ -13,7 +13,8 @@ using Settlement.Presentation.Iso;
 
 namespace Settlement.Game.View;
 
-public enum GhostState { None, Valid, Invalid }
+/// <summary>Risky: it may be placed, but closes somebody's way.</summary>
+public enum GhostState { None, Valid, Risky, Invalid }
 
 /// <summary>
 /// A building in the isometric world: its architecture (graphics redesign, stage R4) — parts with
@@ -26,6 +27,7 @@ public enum GhostState { None, Valid, Invalid }
 public partial class BuildingView : Node2D
 {
     private static readonly Color ValidTint = new(0.35f, 0.9f, 0.35f);
+    private static readonly Color RiskyTint = new(1f, 0.62f, 0.1f);
     private static readonly Color InvalidTint = new(0.95f, 0.25f, 0.2f);
     internal static readonly Color SelectionColour = new(1f, 0.85f, 0.2f);
     /// <summary>Light is packed in UV.y in steps of 1/LightSteps (see building.gdshader).</summary>
@@ -720,7 +722,7 @@ public partial class BuildingView : Node2D
     {
         var ghost = _ghost != GhostState.None;
         var shift = (float)(_id % 97) * 0.37f; // each building starts its patterns elsewhere
-        var tint = _ghost == GhostState.Valid ? ValidTint : InvalidTint;
+        var tint = _ghost switch { GhostState.Valid => ValidTint, GhostState.Risky => RiskyTint, _ => InvalidTint };
         var points = new Vector2[faces.Count][];
         var colours = new Color[faces.Count][];
         var uvs = new Vector2[faces.Count][];
@@ -977,7 +979,7 @@ public partial class BuildingGroundView : Node2D
 
         if (_ghost != GhostState.None)
         {
-            var tint = _ghost == GhostState.Valid ? new Color(0.35f, 0.9f, 0.35f) : new Color(0.95f, 0.25f, 0.2f);
+            var tint = _ghost == GhostState.Risky ? new Color(1f, 0.62f, 0.1f) : _ghost == GhostState.Valid ? new Color(0.35f, 0.9f, 0.35f) : new Color(0.95f, 0.25f, 0.2f);
             DrawRect(rect, tint with { A = 0.35f });
             DrawRect(rect, tint, filled: false, width: 1.5f);
         }

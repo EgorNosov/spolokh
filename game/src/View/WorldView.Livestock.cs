@@ -96,6 +96,8 @@ public partial class WorldView
         _fox = null;
         _selectedAnimal = null;
         _grazed.Clear();
+        _trails.Clear();
+        _trailsSeen = 0;
         _animalLayer.TextureFilter = TextureFilterEnum.LinearWithMipmaps;
     }
 
@@ -140,6 +142,7 @@ public partial class WorldView
         SyncHaycocks(world);
         SyncTeams(world, alpha);
         _grazed.Show(world, delta, (float)Season.Snow);
+        _trails.Show(world, delta);
 
         void Pose(Animal a)
         {

@@ -1283,7 +1283,13 @@ public sealed partial class SettlerSystem : ISimulationSystem
 
         var race = w.Defs.Race(s.RaceId);
         var pace = w.Defs.Population.WalkSpeed * race.SpeedMultiplier;
-        if (OxRules.TeamOf(w, s) is { } team) pace = Math.Min(pace, OxRules.Speed(w, team, s.Position)); // no faster than the oxen
+        var weight = 1.0;
+        var stood = w.Nav.CellOf(s.Position);
+        if (OxRules.TeamOf(w, s) is { } team)
+        {
+            pace = Math.Min(pace, OxRules.Speed(w, team, s.Position)); // no faster than the oxen
+            if (team.Cart) weight = w.Defs.Trails.Cart;
+        }
         var budget = pace * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * AgeRules.WalkSpeed(w, s) * c.Dt;
         while (budget > 1e-9 && s.PathIndex < s.Path.Count)
         {
@@ -1304,6 +1310,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
                 budget = 0;
             }
         }
+
+        // Every step wears the ground a little: ways walked often become paths.
+        if (w.Nav.CellOf(s.Position) is var now && now != stood) w.Tread(now.X, now.Y, weight);
 
         if (s.PathIndex < s.Path.Count) return false;
         return Advance(s);

@@ -165,9 +165,9 @@ public class PlacementTests
     }
 
     [Fact]
-    public void BuildingOnRoadIsRejectedAndRoadThroughBuildingIsRejected()
+    public void BuildingOnCobblesIsRejectedAndRoadThroughBuildingIsRejected()
     {
-        Run(new PlaceRoadCommand("dirt_road", new Vec2(20, 50), new Vec2(80, 50)));
+        Run(new PlaceRoadCommand("cobbled_road", new Vec2(20, 50), new Vec2(80, 50)));
         Assert.Equal(PlacementError.OverlapsRoad, _world.CheckBuildingPlacement("house", new Vec2(50, 51), 0));
         Assert.Equal(PlacementError.None, _world.CheckBuildingPlacement("house", new Vec2(50, 54), 0)); // road edge y = 51.5, house top y = 51.5
 

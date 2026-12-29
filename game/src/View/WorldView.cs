@@ -128,6 +128,9 @@ public partial class WorldView : Node2D
     public int RoadViewCount => _roadIds.Count;
     /// <summary>All roads drawn as one network.</summary>
     public RoadNetworkView Roads => _roadNetwork;
+    private TrailView _trails = null!;
+    private int _trailsSeen;
+    public TrailView Trails => _trails;
     public int SettlerViewCount => _settlers.Count;
     public int CaravanViewCount => _caravans.Count;
     public int EnemyViewCount => _enemies.Count;
@@ -184,6 +187,8 @@ public partial class WorldView : Node2D
         _ground.AddChild(_water);
         _grazed = new GrazedView { Name = "Grazed" };
         _ground.AddChild(_grazed);
+        _trails = new TrailView { Name = "Trails" };
+        _ground.AddChild(_trails);
         _ground.AddChild(_roadLayer);
         _ground.AddChild(_footprintLayer);
         _lightPools = new LightPoolsView { Name = "LightPools" };
@@ -283,6 +288,7 @@ public partial class WorldView : Node2D
         foreach (var r in sim.World.Ruins) AddRuin(r);
         foreach (var r in sim.World.Roads) _roadIds.Add(r.Id.Value);
         _roadNetwork.Rebuild(sim.World, visuals);
+        _trails.SetLook(visuals.Roads, visuals.Seasons.SnowShade);
         _roadsDirty = false;
         _water.Build(sim.World.Map, sim.World.Defs, _terrain.Painter, visuals.Flora.RiverTerrain);
         _flora.Build(sim.World.Map, sim.World.Defs, visuals.Flora, visuals.FloraSeasons, _terrain.Painter, sim.World.Seed);
@@ -309,6 +315,12 @@ public partial class WorldView : Node2D
         _subscriptions.Add(sim.Events.Subscribe<RuinRemoved>(e => { RemoveBuilding(e.Id); _roadsDirty = true; }));
         _subscriptions.Add(sim.Events.Subscribe<RoadPlaced>(e => { _roadIds.Add(e.Road.Id.Value); _roadsDirty = true; }));
         _subscriptions.Add(sim.Events.Subscribe<RoadPaved>(_ => _roadsDirty = true));
+        _subscriptions.Add(sim.Events.Subscribe<RoadsCut>(_ =>
+        {
+            _roadIds.Clear();
+            foreach (var r in sim.World.Roads) _roadIds.Add(r.Id.Value);
+            _roadsDirty = true;
+        }));
         _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Livestock.DogBarked>(e => Sounds?.Frame.Cues.Add(new SoundCue("bark", e.Place, 1_000_000 + e.Dog))));
         _subscriptions.Add(sim.Events.Subscribe<RoadRemoved>(e => { _roadIds.Remove(e.Id.Value); _roadsDirty = true; }));
         _subscriptions.Add(sim.Events.Subscribe<SettlerSpawned>(e => AddSettler(e.Settler)));
@@ -376,6 +388,11 @@ public partial class WorldView : Node2D
             _roadNetwork.Rebuild(world, _visuals);
             _roadsDirty = false;
             _roadNetworkVersion++;
+            UpdateFloraObstacles();
+        }
+        if (_trailsSeen != world.Trails.Version)
+        {
+            _trailsSeen = world.Trails.Version;
             UpdateFloraObstacles();
         }
 
@@ -539,6 +556,7 @@ public partial class WorldView : Node2D
         _terrain.SetSeason(ground, Season.Snow, Season.Ice, _visuals.Seasons.LeafyShadow(year));
         _water.SetSeason(Season.Ice, Season.Snow, _visuals.Seasons.Ice);
         _roadNetwork.SetSeason(Season.Snow, ground.Wet, _visuals.Seasons);
+        _trails.SetSeason((float)Season.Snow, (float)ground.Wet);
         BuildingView.SetSnow(Season.Snow, Units.ToColor(_visuals.Seasons.Snow), Units.ToColor(_visuals.Seasons.SnowShade));
         _lightPools.SetSnow(Season.Snow, Units.ToColor(_visuals.Seasons.Snow));
         // The scene light (stage R8): time of day and the season's sunrise and sunset give the sun's
@@ -587,6 +605,10 @@ public partial class WorldView : Node2D
             footprints.Add(f with { Width = f.Width + 2 * yard, Depth = f.Depth + 2 * yard });
         }
         foreach (var r in _sim.World.Ruins) footprints.Add(r.Footprint); // rubble, no yard
+        // Grass and bushes give way to a trodden path, by a narrower strip than to a road.
+        foreach (var (cell, trail) in _sim.World.Trails.All)
+            if (trail.Stage > 0 && _sim.World.CanBeTrodden(cell))
+                footprints.Add(new(_sim.World.Map.CellCenter(cell % _sim.World.Map.Width, cell / _sim.World.Map.Width), 1.2, 1.2, 0));
         _flora.SetObstacles(footprints, _roadNetwork.Shape);
         _decorSignature = -1;
     }

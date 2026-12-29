@@ -63,12 +63,14 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--bell")) await BellAlone();
             else if (OS.GetCmdlineUserArgs().Contains("--tutorial")) await CheckTutorial();
             else if (OS.GetCmdlineUserArgs().Contains("--herd")) await CheckHerd();
+            else if (OS.GetCmdlineUserArgs().Contains("--paths")) await CheckPaths();
             else
             {
                 await CheckScrolling();
                 await Steps();
                 await CheckTutorial();
                 await CheckHerd();
+                await CheckPaths();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -380,9 +382,7 @@ public partial class AutoTest : Node
 
         await ClickButton("build:house");
         await MoveTo(At(10, 6));
-        Check("building on road shows invalid", _main.Tools.GhostError == PlacementError.OverlapsRoad, _main.Tools.GhostError.ToString());
-        await ClickWorld(At(10, 6));
-        Check("building on road rejected", world.BuildingCount == b0 + 6);
+        Check("a dirt road gives way to a building", _main.Tools.GhostError == PlacementError.None, _main.Tools.GhostError.ToString());
         await Shot("03_built");
 
         // ---------- Terrain ----------
@@ -4209,7 +4209,8 @@ public partial class AutoTest : Node
         Check("a pupil has its lesson indoors, at the master's", learns && place is { } at && _main.Tools.InsideOf(child.Id) == at, $"{child.Activity} {place}, day {world.Day}, next lesson {child.NextLessonAt:0.00}, father {father.Activity} {father.Workplace} {father.Home}, {world.Weather.Id}, enemies {world.EnemyCount}, {SkillText.Lines(world, child)}");
         await Shot("33k_lesson");
         await StepUntil(() => child.Skills.Count > 0 && small.Visible && _main.Tools.InsideOf(child.Id) is null && !child.Sheltered // the lesson is over
-            && world.Settlers.All(o => o.Id == child.Id || o.Position.DistanceTo(child.Position) > 2), ticksPerDay * 3, 5);
+            && world.Settlers.All(o => o.Id == child.Id || o.Position.DistanceTo(child.Position) > 2)
+            && world.Diplomacy.Parties.All(o => o.Position.DistanceTo(child.Position) > 5), ticksPerDay * 3, 5); // nor a guest of the village
         cam.CenterOn(Units.ToScreen(child.Position));
         await Frames(5);
         await ClickScreen(small.GetGlobalTransformWithCanvas().Origin);
