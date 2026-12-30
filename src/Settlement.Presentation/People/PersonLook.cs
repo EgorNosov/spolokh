@@ -38,6 +38,25 @@ public static class PersonLooks
     public static PersonLook WithNamedWeapon(PersonLook person) =>
         person.Weapon is { } weapon ? person with { Weapon = weapon with { Gilt = true } } : person;
 
+    /// <summary>The same soldier as the leader of a squad (Д1): what leaders wear over the unit's gear, and with their own armour more of it.</summary>
+    public static PersonLook AsLeader(PeopleLook look, PersonLook person, bool armoured)
+    {
+        var lead = look.Leader;
+        var parts = person.Parts.ToList();
+        foreach (var id in armoured ? lead.Armoured : lead.Always)
+        {
+            if (look.Part(person.Race, id) is not { } part) continue;
+            // Armour and the helmet take the place of the unit's own; the cloak and the crest go over them.
+            if (part.Kind is "cuirass" or "helmet") parts.RemoveAll(p => p.Slot == part.Slot);
+            var at = parts.FindIndex(p => p.Slot > part.Slot);
+            parts.Insert(at < 0 ? parts.Count : at, part.Kind == "cloak" ? part with { Tint = TintKey.Leader } : part);
+        }
+        var tints = person.Tints.ToArray();
+        tints[(int)TintKey.Leader] = Rgb.Parse(lead.Cloak);
+        var size = armoured ? lead.Size : 1;
+        return person with { Parts = parts, Tints = tints, HeightScale = person.HeightScale * size, WidthScale = person.WidthScale * size };
+    }
+
     /// <summary>The same person in winter clothes: the winter cloak (with its hood) over the clothes, in place of what was worn over them and on the head.</summary>
     public static PersonLook InWinter(PeopleLook look, PersonLook person)
     {
@@ -94,7 +113,7 @@ public static class PersonLooks
         tints[(int)TintKey.None] = Rgb.White;
         foreach (var t in Enum.GetValues<TintKey>())
         {
-            if (t is TintKey.None or TintKey.Faction) continue;
+            if (t is TintKey.None or TintKey.Faction or TintKey.Leader) continue;
             var roll = Roll();
             if (race.Palettes.TryGetValue(t, out var palette))
             {

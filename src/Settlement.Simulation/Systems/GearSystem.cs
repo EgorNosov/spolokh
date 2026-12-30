@@ -17,13 +17,16 @@ public sealed class GearSystem : ISimulationSystem
             w.FieldGear.RemoveAll(g => g.Taker is null && now - g.Since > GearRules.Settings(w).FieldDays);
         }
         // Mended while the stores were full: put away once there is room.
-        if (w.WornGear.Find(g => g.Name is null && g.Condition >= GearRules.Settings(w).AsNewFrom) is { } waits)
+        if (w.WornGear.Find(g => g.Name is null && !GearRules.IsOrdered(w, g.Item) && g.Condition >= GearRules.Settings(w).AsNewFrom) is { } waits)
         {
             w.WornGear.Remove(waits);
             GearRules.PutAway(w, waits, w.Map.StartPosition);
         }
         foreach (var squad in w.Squads.Values)
+        {
             if (squad.Banner) Carry(c, squad);
+            LeaderRules.HandOver(w, squad);
+        }
     }
 
     private static void Carry(SimContext c, Squad squad)

@@ -38,12 +38,43 @@ public sealed partial class MilitaryPanel : SidePanel
         AddButton(squadRow2, "order_retreat", "Відступ", () => Give(OrderKind.Retreat));
         AddButton(squadRow2, "order_garrison", "У вежу", () => Give(OrderKind.Garrison));
         AddButton(squadRow2, "order_none", "Скасувати наказ", () => Give(OrderKind.None));
+        var leaderRow = AddRow(column);
+        AddButton(leaderRow, "leader_prev", "<", () => Appoint(-1), "Командиром стане попередній у загоні");
+        AddButton(leaderRow, "leader_next", "Інший командир >", () => Appoint(1), "Командиром стане наступний у загоні.\nПоруч із командиром інші бояться менше, а його смерть лякає весь загін");
+        AddButton(leaderRow, "leader_auto", "Хай вирішують самі", () => { if (Selected is { } squad) Sim.Enqueue(new AppointLeaderCommand(squad.Id, null)); RequestRefresh(); }, "Загін вестиме найдосвідченіший");
+        AddButton(AddRow(column), "leader_armour", "", () => { if (Selected is { } squad) Sim.Enqueue(new OrderLeaderArmourCommand(squad.Id, !squad.ArmourOrdered)); RequestRefresh(); });
         AddButton(AddRow(column), "banner", "Зробити прапор", () => { if (Selected is { } squad) Sim.Enqueue(new RaiseBannerCommand(squad.Id)); RequestRefresh(); });
         AddButton(AddRow(column), "spoils", "", () => { Sim.Enqueue(new ShareSpoilsCommand(!World.SharesSpoils)); RequestRefresh(); });
         FillCaptives(column);
         var levyRow = AddRow(column);
         AddButton(levyRow, "levy_arm", "До зброї! (списи всім)", () => { Sim.Enqueue(new CallToArmsCommand(true)); RequestRefresh(); });
         AddButton(levyRow, "levy_disarm", "Відбій", () => { Sim.Enqueue(new CallToArmsCommand(false)); RequestRefresh(); });
+    }
+
+    private void Appoint(int step)
+    {
+        if (Selected is { } squad && LeaderText.Next(World, squad, step) is { } id) Sim.Enqueue(new AppointLeaderCommand(squad.Id, id));
+        RequestRefresh();
+    }
+
+    private void RefreshLeader()
+    {
+        var w = World;
+        var squad = Selected;
+        var shown = squad is { Levy: false, Members.Count: > 1 };
+        foreach (var key in new[] { "leader_prev", "leader_next", "leader_auto" }) Buttons[key].Visible = shown;
+        if (shown)
+        {
+            var may = LeaderRules.MayAppoint(w, squad!);
+            Buttons["leader_prev"].Disabled = Buttons["leader_next"].Disabled = !may;
+            Buttons["leader_auto"].Disabled = !may || squad!.Leader is null;
+        }
+        var order = Buttons["leader_armour"];
+        order.Visible = LeaderRules.Settings(w).Enabled && squad is { Levy: false, Members.Count: > 0 } && LeaderRules.Wearer(w, squad) is null;
+        if (!order.Visible) return;
+        order.Text = squad!.ArmourOrdered ? "Скасувати обладунок командира" : "Замовити обладунок командира";
+        order.Disabled = !squad.ArmourOrdered && LeaderRules.Refuses(w, squad) != PlacementError.None;
+        order.TooltipText = LeaderText.Armour(w, squad);
     }
 
     private Label _captiveText = null!;
@@ -147,8 +178,10 @@ public sealed partial class MilitaryPanel : SidePanel
             text.AppendLine($"{(i == _squadIndex ? ">" : "  ")} {squad.Name}: {units}; здоров'я {hp * 100:0}%{MoraleText.Of(w, squad)}{GearText.Of(w, squad)}; наказ: {Units.Describe(squad.Order.Kind)}{WatchText.Of(w, squad)}");
             i++;
         }
+        RefreshLeader();
         if (Selected is { } selected)
         {
+            if (LeaderText.Of(w, selected) is { Length: > 0 } leads) text.AppendLine(leads);
             var fighting = selected.Members.Select(w.GetSettler).OfType<Settler>().Count(m => m.Activity == SettlerActivity.Fighting);
             if (fighting > 0) text.AppendLine($"У бою: {fighting}");
         }

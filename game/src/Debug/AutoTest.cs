@@ -70,6 +70,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--gear")) await CheckGear();
             else if (OS.GetCmdlineUserArgs().Contains("--captives")) await CheckCaptives();
             else if (OS.GetCmdlineUserArgs().Contains("--after")) await CheckAfterBattle();
+            else if (OS.GetCmdlineUserArgs().Contains("--leaders")) await CheckLeaders();
             else
             {
                 await CheckScrolling();
@@ -83,6 +84,7 @@ public partial class AutoTest : Node
                 await CheckGear();
                 await CheckCaptives();
                 await CheckAfterBattle();
+                await CheckLeaders();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -4112,7 +4114,7 @@ public partial class AutoTest : Node
 
         // A cradle stands in the opened house while the baby is small.
         await StepUntil(() => child.Home is not null, ticksPerDay);
-        if (child.Home is null && bride.Home is { } full)
+        if (child.Home is null && (bride.Home ?? groom.Home ?? world.Buildings.FirstOrDefault(b => b.DefId == "house" && world.IsComplete(b.Id))?.Id) is { } full)
         {
             // The long game's village has no bed left; this birth was the test's own doing, so the test makes room as well.
             child.Home = full;

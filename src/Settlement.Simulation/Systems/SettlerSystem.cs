@@ -94,7 +94,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
         }
         if (s.Embassy is { } embassy && c.World.Diplomacy.Embassies.FirstOrDefault(e => e.Id == embassy) is { } errand)
         {
-            if (CampaignRules.Halt(c.World, s, errand) is var (key, place) && PlanByTheRoad(c.World, s, key, place, SettlerActivity.SayingGoodbye)) return;
+            // An army marches fed and rested; whoever needs neither stands in the ranks.
+            if (CampaignRules.IsMustering(errand) && (PlanSoup(c, s) || PlanUrgentNeed(c, s) || PlanSleep(c, s))) return;
+            if (PlanMuster(c.World, s, errand)) return;
             // To the end of the faction's road; the embassy system takes it from there.
             var road = c.World.Diplomacy.Find(errand.Faction)!.Home;
             if (s.Position.DistanceTo(road) > 1) s.Plan.Add(Move(road, SettlerActivity.Departing));
@@ -293,7 +295,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var building = w.GetBuilding(workplaceId)!;
         var def = w.Defs.Building(building.DefId);
         var state = w.GetState(workplaceId)!;
-        if (!state.Paused && PlanMend(c, s, building, state)) return;
+        if (!state.Paused && (PlanArmour(c, s, building, state) || PlanMend(c, s, building, state))) return;
         if (state.Paused || w.IsStockLimitReached(workplaceId)) { Wait(c, s, SettlerActivity.Waiting); return; }
 
         if (def.Alarm is not null) { PlanWatch(c, s, building); return; }
@@ -625,7 +627,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         return false;
     }
 
-    private static bool PlanFetchInput(SimContext c, Settler s, Building building, BuildingState state, RecipeDef recipe, Vec2 access)
+    private static bool PlanFetchInput(SimContext c, Settler s, Building building, BuildingState state, RecipeDef recipe, Vec2 access, bool single = false)
     {
         var w = c.World;
         var input = state.Input!;
@@ -637,7 +639,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
 
         // Keep two cycles in stock. When goods are plentiful fetch a full load per trip, but never
         // hoard more than half of what is left, so other workshops using it are not starved.
-        int Target(string res, int need) =>
+        // For a single order just what it needs.
+        int Target(string res, int need) => single ? need :
             Math.Max(need * 2, Math.Min(w.Defs.Population.CarryCapacity, w.Storages().Sum(x => x.Storage.Available(res)) / 2));
 
         foreach (var (res, need, have) in candidates)
@@ -1088,20 +1091,38 @@ public sealed partial class SettlerSystem : ISimulationSystem
         s.Plan.Add(Move(spot, activity));
         s.Plan.Add(new TaskStep(StepKind.SeeOff)
         {
-            // The family looks along the road, the soldier back at the village.
-            Point = s.IsSoldier ? w.SettlementHeart() : w.SettlementHeart() + (place - w.SettlementHeart()) * 2,
-            Duration = w.Defs.Diplomacy.Campaign.FarewellTime * (s.IsSoldier ? 0.6 : 1), Activity = activity,
+            // They look at the army that gathers, or down the road by which it comes.
+            Point = key % 2 == 0 && w.Diplomacy.Embassies.FirstOrDefault(e => e.Id == key / 2)?.Muster is { } muster ? muster : w.SettlementHeart() + (place - w.SettlementHeart()) * 2,
+            Duration = w.Defs.Diplomacy.Campaign.FarewellTime, Amount = key, Activity = activity,
         });
         return true;
     }
 
     private static bool ExecuteSeeOff(SimContext c, Settler s, TaskStep step)
     {
+        var w = c.World;
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
-        // A soldier waits longer for those who are still on their way.
-        var alone = s.IsSoldier && !c.World.Settlers.Any(x => x.CurrentStep?.Kind == StepKind.SeeOff && !x.IsSoldier && x.Position.DistanceTo(s.Position) < 10 && FamilyRules.AreClose(s, x));
-        s.Timer -= alone ? c.Dt / 4 : c.Dt;
+        if (step.Activity == SettlerActivity.SeeingOff && w.Diplomacy.Embassies.FirstOrDefault(e => e.Id == step.Amount / 2) is { Phase: Diplomacy.EmbassyPhase.Gathering, Recalled: false, Marched: false } army)
+        {
+            // They stay until the army goes, and look after it for a while.
+            if (CharmRules.Give(w, s, army) is { } man) c.Events.Publish(new Military.CharmGiven(s.Id, man.Id));
+            s.Timer = Math.Min(step.Duration, 8);
+            return false;
+        }
+        s.Timer -= c.Dt;
         return s.Timer <= 1e-9 && Advance(s);
+    }
+
+    /// <summary>To one's place in the ranks by the barracks, until the army marches (Д1).</summary>
+    private static bool PlanMuster(GameWorld w, Settler s, Diplomacy.Embassy e)
+    {
+        if (!CampaignRules.IsMustering(e)) return false;
+        var place = CampaignRules.PlaceInRanks(w, e, s);
+        var region = w.Nav.RegionOf(s.Position);
+        if (region < 0 || w.Nav.RegionOf(place) != region) return false;
+        if (s.Position.DistanceTo(place) > 0.5) s.Plan.Add(Move(place, SettlerActivity.Mustering));
+        s.Plan.Add(new TaskStep(StepKind.SeeOff) { Point = place + CampaignRules.Front(w, e) * 5, Duration = 2, Activity = SettlerActivity.Mustering });
+        return true;
     }
 
     // ----- Families (С3) -----
@@ -1250,6 +1271,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.LiftBody => ExecuteLiftBody(c, s, step),
             StepKind.LiftGear => ExecuteLiftGear(c, s, step),
             StepKind.LayGear => AtBuilding(c, s, step) && ExecuteLayGear(c, s, step),
+            StepKind.ForgeArmour => AtBuilding(c, s, step) && ExecuteArmour(c, s, step),
             StepKind.Mend => AtBuilding(c, s, step) && ExecuteMend(c, s, step),
             StepKind.TakeCaptive => ExecuteTakeCaptive(c, s, step),
             StepKind.LockUp => AtBuilding(c, s, step) && ExecuteLockUp(c, s, step),
@@ -1303,6 +1325,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             pace = Math.Min(pace, OxRules.Speed(w, team, s.Position)); // no faster than the oxen
             if (team.Cart) weight = w.Defs.Trails.Cart;
         }
+        if (s.Embassy is not null) pace = Math.Min(pace, CampaignRules.Pace(w, s)); // an army keeps together
         var budget = pace * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * AgeRules.WalkSpeed(w, s) * c.Dt;
         while (budget > 1e-9 && s.PathIndex < s.Path.Count)
         {

@@ -65,6 +65,8 @@ internal static class FineFigure
         PersonSlot.Headwear when p.Kind == "hat" => Surface.Straw,
         PersonSlot.Headwear when p.Kind == "wreath" => Surface.Plain,
         PersonSlot.Headwear when p.Kind == "fur" => Surface.Fur,
+        PersonSlot.Headwear when p.Kind == "plume" => Surface.Hair,
+        PersonSlot.Over when p.Kind == "cuirass" => Surface.Metal,
         PersonSlot.Ornament => p.Kind == "twigs" ? Surface.Wood : p.Kind == "leaves" ? Surface.Plain : Surface.Eye,
         PersonSlot.Body when p.Kind == "mail" => Surface.Mail,
         _ when p.Tint == TintKey.Metal => p.Slot is PersonSlot.Body or PersonSlot.Over ? Surface.Mail : Surface.Metal,
@@ -331,6 +333,10 @@ internal static class FineFigure
             case "vest":
                 Trunk(r, g, 1.1, 0.025, c);
                 r.Capsule(g.Chest + g.Forward * (g.ChestFront * 1.1 + 0.018) + g.TorsoUp * (g.ChestUp * 0.5), g.Waist + g.Forward * (WaistFront(g) * 1.1 + 0.018), 0.012, 0.012, c * 0.45);
+                break;
+            case "cuirass":
+                FigureShapes.Cuirass(r, g, 1.12, c);
+                Belt(r, g, leather, 1.2, 0.035);
                 break;
             case "tabard":
             {

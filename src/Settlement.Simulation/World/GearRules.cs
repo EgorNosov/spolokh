@@ -23,10 +23,22 @@ public static class GearRules
         least + (1 - least) * Math.Clamp(condition / Settings(w).GoodFrom, 0, 1);
 
     public static double Attack(GameWorld w, Settler s) =>
-        s.Soldier is { } q ? q.Gear.Aggregate(1.0, (x, g) => Def(w, g.Item) is { } d ? x * Left(w, d.Attack, g.Condition) * (g.Name is null ? 1 : NamedArms.Settings(w).Strike) : x) : 1;
+        s.Soldier is { } q ? q.Gear.Aggregate(1.0, (x, g) => Def(w, g.Item) is { } d ? x * Left(w, d.Attack, g.Condition) * (1 + (d.Power - 1) * Left(w, 0, g.Condition)) * (g.Name is null ? 1 : NamedArms.Settings(w).Strike) : x) : 1;
 
     public static double Defense(GameWorld w, Settler s) =>
-        s.Soldier is { } q ? q.Gear.Aggregate(1.0, (x, g) => Def(w, g.Item) is { } d ? x * Left(w, d.Defense, g.Condition) : x) : 1;
+        s.Soldier is { } q ? q.Gear.Aggregate(1.0, (x, g) => Def(w, g.Item) is { Armour: <= 0 } d ? x * Left(w, d.Defense, g.Condition) : x) : 1;
+
+    /// <summary>Points of armour beside the unit's own: what a leader wears (Д1).</summary>
+    public static double Armour(GameWorld w, Settler s) =>
+        s.Soldier is { } q ? q.Gear.Sum(g => Def(w, g.Item) is { Armour: > 0 } d ? d.Armour * Left(w, d.Defense, g.Condition) : 0) : 0;
+
+    public static string NameOf(GameWorld w, string item) => Def(w, item)?.Name ?? w.Defs.Resource(item).Name;
+
+    /// <summary>The resource whose picture shows it.</summary>
+    public static ResourceDef LooksLike(GameWorld w, string item) => w.Defs.Resource(Def(w, item)?.Like ?? item);
+
+    /// <summary>Made to order: it has no place in the stores.</summary>
+    public static bool IsOrdered(GameWorld w, string item) => Def(w, item)?.Name is not null;
 
     /// <summary>How good the gear of a squad is on the whole; null when nobody in it has any that wears out.</summary>
     public static double? Condition(GameWorld w, Squad squad)
@@ -104,7 +116,7 @@ public static class GearRules
     /// <summary>A piece comes home: as good as new to the stores, worn to the chest.</summary>
     internal static void PutAway(GameWorld w, GearPiece piece, Vec2 near)
     {
-        if (piece.Name is not null || piece.Condition < Settings(w).AsNewFrom || w.AddToStorages(piece.Item, 1, near) > 0) w.WornGear.Add(piece);
+        if (piece.Name is not null || IsOrdered(w, piece.Item) || piece.Condition < Settings(w).AsNewFrom || w.AddToStorages(piece.Item, 1, near) > 0) w.WornGear.Add(piece);
     }
 
     // ----- The field -----
@@ -148,13 +160,20 @@ public static class GearRules
         [.. w.Settlers.Where(IsAtHome).SelectMany(s => s.Soldier!.Gear).Where(g => g.Item == item && g.Condition < Settings(w).MendBelow).OrderBy(g => g.Condition),
             .. w.WornGear.Where(g => g.Item == item && g.Condition < Settings(w).AsNewFrom).OrderByDescending(g => g.Condition)];
 
+    /// <summary>What a workshop makes, to order too.</summary>
+    public static IEnumerable<string> MadeIn(GameWorld w, string building)
+    {
+        var made = w.Defs.RecipesFor(building).SelectMany(r => r.Outputs.Keys);
+        return w.Defs.Military.Leader is { Enabled: true } leader && leader.Building == building ? made.Append(leader.Gear) : made;
+    }
+
     /// <summary>Something waits for a workshop, or is on its anvil: it needs its people.</summary>
     public static bool HasToMend(GameWorld w, string building) =>
-        w.Defs.RecipesFor(building).SelectMany(r => r.Outputs.Keys).Any(item => Def(w, item) is not null && ToMend(w, item).Count > 0);
+        MadeIn(w, building).Any(item => Def(w, item) is not null && ToMend(w, item).Count > 0);
 
     /// <summary>What a workshop mends now, if anything: the first of its goods with something waiting that nobody there is busy with.</summary>
     public static string? MendsNow(GameWorld w, string building) =>
-        w.Defs.RecipesFor(building).SelectMany(r => r.Outputs.Keys).FirstOrDefault(item => Def(w, item) is not null
+        MadeIn(w, building).FirstOrDefault(item => Def(w, item) is not null
             && ToMend(w, item).Count > w.Settlers.Count(s => s.CurrentStep is { Kind: StepKind.Mend } step && step.Resource == item) * Def(w, item)!.Pieces);
 
     /// <summary>Mends as many as one lot of material serves; returns how many.</summary>

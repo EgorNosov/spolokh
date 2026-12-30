@@ -23,9 +23,10 @@ public static class MoraleRules
     public static int Experience(GameWorld w, Settler s) =>
         Settings(w).Deeds.Sum(d => s.Deeds.GetValueOrDefault(d)) + s.Battles + (s.Soldier is { Drilled: true } ? VeteranRules.Settings(w).Drill : 0);
 
-    /// <summary>Who leads a squad: the most seasoned of those with it, the longest in it of equals. The next one steps up when they fall.</summary>
+    /// <summary>Who leads a squad: the one the player chose, while they stand; else the most seasoned of those with it, the longest in it of equals. The next one steps up when they fall.</summary>
     public static Settler? Commander(GameWorld w, Squad squad)
     {
+        if (squad.Leader is { } chosen && squad.Members.Contains(new SettlerId(chosen)) && w.GetSettler(new SettlerId(chosen)) is { Soldier.Broken: false } named) return named;
         Settler? best = null;
         var most = -1;
         foreach (var id in squad.Members)
@@ -55,6 +56,7 @@ public static class MoraleRules
             * (BannerRules.IsSeen(w, s) ? BannerRules.Settings(w).Holds : 1)
             * (WarRules.HasSpoils(w, s) ? w.Defs.Military.Spoils.Holds : 1)
             * (soldier.Gear.Exists(g => g is { Name: not null, From: not null }) ? NamedArms.Settings(w).Heir : 1)
+            * (s.Charm is null ? 1 : CharmRules.Settings(w).Holds)
             * CaptiveRules.Pride(w);
     }
 

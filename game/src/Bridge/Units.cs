@@ -148,6 +148,8 @@ public static class Units
         SettlerActivity.Fighting => "б'ється",
         SettlerActivity.GatheringGear => "збирає зброю на полі бою",
         SettlerActivity.CarryingGear => "несе зброю з поля бою",
+        SettlerActivity.Mustering => "шикується біля казарми перед походом",
+        SettlerActivity.ForgingArmour => "кує обладунок командира",
         SettlerActivity.Mending => "лагодить спорядження",
         SettlerActivity.LeadingCaptive => "веде полоненого",
         SettlerActivity.GuardingCaptives => "пильнує полонених",

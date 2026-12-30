@@ -412,6 +412,9 @@ public sealed class SettlerData
     public Military.GearPiece? Arms { get; set; }
     public double SpoilsUntil { get; set; }
     public int? SeenOff { get; set; }
+    // Format 51 (charms).
+    public Charm? Charm { get; set; }
+    public string? Keepsake { get; set; }
     // Format 30 (sleep).
     public bool NightShift { get; set; }
     public double Rest { get; set; } = 1;
@@ -623,6 +626,9 @@ public sealed class SquadData
     public bool Banner { get; set; }
     public int? Bearer { get; set; }
     public Vec2 BannerAt { get; set; }
+    // Format 51 (leaders).
+    public int? Leader { get; set; }
+    public bool ArmourOrdered { get; set; }
 }
 
 public sealed class WildlifeData

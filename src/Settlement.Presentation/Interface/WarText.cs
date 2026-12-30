@@ -40,6 +40,8 @@ public static class WarText
         if (NamedArms.Of(s) is { } arms) lines.Add(Arms(w, arms) + (s.IsSoldier ? "" : ". Висить удома"));
         if (s.Soldier is { Unpaid: > 0 } owed) lines.Add($"Без плати сезонів: {owed.Unpaid}, дух нижчий на {WarRules.Grudge(w, s) * 100:0}%");
         if (WarRules.HasSpoils(w, s)) lines.Add("Має свою частку здобичі: веселіший і сміливіший");
+        if (s.Charm is { } charm) lines.Add($"Носить оберіг, дарунок з дому ({charm.Name}): менше боїться");
+        if (s.Keepsake is { } fallen) lines.Add($"Береже оберіг, що повернувся з війни: {fallen}");
         return string.Join("\n", lines);
     }
 

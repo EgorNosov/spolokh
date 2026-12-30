@@ -76,7 +76,9 @@ public sealed class EmbassySystem : ISimulationSystem
         var reach = w.Defs.Diplomacy.Embassy.GatherRadius;
         e.People.RemoveAll(id => w.GetSettler(new SettlerId(id)) is null && w.GetAway(new SettlerId(id)) is null); // died on the way
         var here = e.People.Select(id => w.GetSettler(new SettlerId(id))).OfType<Settler>().ToList();
+        if (Muster(w, e, here, now)) return true;
         var late = e.Recalled || now >= e.End;
+        var stayed = 0;
         foreach (var s in here.ToList())
         {
             // Struck down on the way to the road's end: such a one goes home to be healed.
@@ -87,6 +89,7 @@ public sealed class EmbassySystem : ISimulationSystem
                 s.Embassy = null; // stays at home
                 w.AbortPlan(s);
                 e.People.Remove(s.Id.Value);
+                stayed++;
             }
             else
             {
@@ -94,6 +97,11 @@ public sealed class EmbassySystem : ISimulationSystem
                 c.Events.Publish(new SettlerDeparted(s.Id));
             }
             here.Remove(s);
+        }
+        if (e.Campaign && !e.Recalled && stayed > 0 && stayed >= e.People.Count)
+        {
+            e.Recalled = true; // a handful does not go against a town alone: all of them go home
+            return false;
         }
         if (here.Count > 0) return false;
         if (e.People.Count == 0 || e.Recalled)
@@ -105,6 +113,34 @@ public sealed class EmbassySystem : ISimulationSystem
         e.Phase = EmbassyPhase.Going;
         (e.Start, e.End, e.Rolls) = (now, now + e.RoadDays, 0);
         w.Log(LogEntry.Diplomacy, e.Campaign ? $"Військо вирушило на місто {e.Town}, днів дороги: {e.RoadDays}." : $"Посольство до «{DiplomacyRules.Name(w, f.Id)}» вирушило, днів дороги: {e.RoadDays}.");
+        return true;
+    }
+
+    /// <summary>
+    /// An army gathers by the barracks, its families say goodbye, and it marches off together (Д1). The last ones are not waited for longer
+    /// than the rules allow. True when it has just marched.
+    /// </summary>
+    private static bool Muster(GameWorld w, Embassy e, List<Settler> here, double now)
+    {
+        if (!CampaignRules.IsMustering(e) || here.Count == 0) return false;
+        var rules = w.Defs.Diplomacy.Campaign;
+        if (e.MusterEnds <= 0) e.MusterEnds = now + rules.MusterDays;
+        // Whoever fights is not waited for at the place, but keeps the army there.
+        var ready = here.All(s => s.Health <= CampaignRules.FitFrom || s.CurrentStep is { Kind: StepKind.SeeOff, Activity: SettlerActivity.Mustering });
+        e.ReadyAt = !ready ? 0 : e.ReadyAt > 0 ? e.ReadyAt : now;
+        // The night is slept through, but not more than a day is lost to it.
+        if (now < e.MusterEnds || now < e.Start + 1 && here.Any(SleepRules.IsAsleep))
+        {
+            if (!ready) return false;
+            var key = e.Id * 2;
+            var family = w.Settlers.Where(s => s.SeenOff == key && s.CurrentStep?.Activity == SettlerActivity.SeeingOff).ToList();
+            if (family.Any(s => s.CurrentStep!.Kind == StepKind.MoveTo)) return false;
+            var seconds = CampaignRules.AwaitsFamily(w, e, now) ? rules.FarewellTime : family.Count > 0 ? rules.FarewellTime / 2 : 4;
+            if ((now - e.ReadyAt) * w.Defs.Calendar.SecondsPerDay < seconds) return false;
+        }
+        e.Marched = true;
+        foreach (var s in here) if (s.CurrentStep?.Activity == SettlerActivity.Mustering) w.AbortPlan(s);
+        w.Log(LogEntry.Diplomacy, $"Військо зібралося біля казарми й рушає на місто {e.Town}." + (CampaignRules.Leader(w, e) is { } leader ? $" Веде {ClanRules.KnownAs(w, leader)}." : ""), new EventPlace(e.Muster!.Value));
         return true;
     }
 

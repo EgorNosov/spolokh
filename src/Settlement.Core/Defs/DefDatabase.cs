@@ -1004,7 +1004,7 @@ public sealed partial class DefDatabase
         var war = d.Campaign;
         if (war.MaxSiegeDays < 0 || war.StormDays <= 0 || war.TownWalls <= 0 || war.CapitalWalls <= 0 || war.Carry < 0 || war.TownMilitia < 0 || war.TownWatch < 0 || war.WatchDays < 0 || war.RevengeDays < 1 || war.RevengeMax < 0 || war.FeastDays < 0 || war.TributeDays < 1 || war.TributePerPerson < 0 || war.ReportsKept < 1
             || new[] { war.SiegeWeakens, war.Luck, war.WonLoss, war.LostLoss, war.Wound, war.DefendersLost, war.DefendersHurt, war.PlunderShare, war.PlunderGoods, war.TownLoss, war.AllyShare, war.RevengeShare, war.FeastMood, war.Heartless }.Any(x => x is < 0 or > 1)
-            || war.StormBlows < 0 || war.FarewellFar < 0 || war.FarewellTime <= 0 || war.MeetDays < 0
+            || war.StormBlows < 0 || war.FarewellFar < 0 || war.FarewellTime <= 0 || war.MusterDays < 0 || war.MeetDays < 0
             || war.SiegeWeakens >= 1 || war.Luck >= 1 || !Attitude(war.AllyBelow)) errors.Add("diplomacy: campaign settings out of range");
         var fame = d.Fame;
         if (fame.Days < 1 || fame.TreatyShare < 0 || fame.PriceShare < 0 || fame.FearShare < 0 || fame.ArrivalFrom <= 0 || fame.ArrivalBonus < 0 || fame.SurrenderFrom <= 0 || fame.SurrenderRatio < 1 || fame.BrigandShare < 0
@@ -1193,17 +1193,25 @@ public sealed partial class DefDatabase
         var gear = s.Military.Gear;
         foreach (var (item, g) in gear.Items)
         {
-            if (!resourceIds.Contains(item) || g.Mend.Keys.Any(r => !resourceIds.Contains(r))) errors.Add($"military: gear '{item}' names an unknown resource");
+            var ordered = item == s.Military.Leader.Gear;
+            if (ordered ? resourceIds.Contains(item) || string.IsNullOrWhiteSpace(g.Name) || g.Like is null || !resourceIds.Contains(g.Like) : g.Name is not null || g.Like is not null)
+                errors.Add($"military: gear '{item}' needs a name and a resource it looks like if it is made to order, and only then");
+            if (g.Armour < 0 || g.Power < 1) errors.Add($"military: gear '{item}' must not weaken its wearer");
+            if (!ordered && !resourceIds.Contains(item) || g.Mend.Keys.Any(r => !resourceIds.Contains(r))) errors.Add($"military: gear '{item}' names an unknown resource");
             if (g.Attack is <= 0 or > 1 || g.Defense is <= 0 or > 1 || g.Strike < 0 || g.Struck < 0 || g.Pieces <= 0 || g.MendTime <= 0 || g.Mend.Count == 0 || g.Mend.Values.Any(n => n <= 0))
                 errors.Add($"military: gear '{item}' has a value out of range");
             // Mended where it is made, of what that workshop keeps.
-            if (!s.Recipes.Any(r => r.Outputs.ContainsKey(item) && g.Mend.Keys.All(r.Inputs.ContainsKey))) errors.Add($"military: no workshop that makes '{item}' has the material to mend it");
+            if (!s.Recipes.Any(r => (ordered ? r.Building == s.Military.Leader.Building : r.Outputs.ContainsKey(item)) && g.Mend.Keys.All(r.Inputs.ContainsKey))) errors.Add($"military: no workshop that makes '{item}' has the material to mend it");
         }
         if (gear.GoodFrom is <= 0 or > 1 || gear.MendBelow is <= 0 or > 1 || gear.AsNewFrom is <= 0 or > 1 || gear.MendBelow > gear.AsNewFrom || gear.FitFrom is < 0 or > 1 || gear.Fallen is < 0 or > 1 || gear.ScrapBelow < 0
             || gear.TrophyFrom < 0 || gear.TrophyTo < gear.TrophyFrom || gear.TrophyTo > 1 || gear.ChiefDrops < 1 || gear.FieldDays <= 0 || gear.WorkersAfterDays < 0 || gear.Reach < 0 || gear.PerTrip <= 0)
             errors.Add("military: gear values out of range");
         foreach (var e in t5.Enemies)
             if (e.Drops.Any(d => !gear.Items.ContainsKey(d.Key) || d.Value is < 0 or > 1)) errors.Add($"enemy '{e.Id}': drops must name gear and a chance");
+        var (leader, charm) = (s.Military.Leader, s.Military.Charm);
+        if (leader.Enabled && (!gear.Items.ContainsKey(leader.Gear) || s.Buildings.All(b => b.Id != leader.Building) || leader.WorkTime <= 0 || leader.Cost.Count == 0 || leader.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0)))
+            errors.Add("military: leader needs gear from gear.items, a workshop, a cost and a time");
+        if (charm.Holds is <= 0 or > 1 || charm.Heart is < 0 or > 1 || charm.Grief is < 0 or > 1 || charm.Reach < 0) errors.Add("military: charm values out of range");
         var (banner, duel) = (s.Military.Banner, s.Military.Duel);
         if (banner.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0) || banner.Holds is <= 0 or > 1 || banner.Strike < 1 || banner.Lost < 0) errors.Add("military: banner values out of range");
         if (duel.Enabled && (duel.Chance > 1 || duel.BandFrom < 1 || duel.Within <= 0 || duel.AnswerSeconds <= 0 || duel.FightSeconds <= 0 || duel.YieldsBelow is <= 0 or >= 1 || duel.HealthFrom <= duel.YieldsBelow

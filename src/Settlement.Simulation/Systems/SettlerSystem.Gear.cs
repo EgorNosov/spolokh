@@ -80,6 +80,45 @@ public sealed partial class SettlerSystem
         return true;
     }
 
+    /// <summary>Armour for the leader of a squad, made to order (Д1).</summary>
+    private static bool PlanArmour(SimContext c, Settler s, Building shop, BuildingState state)
+    {
+        var w = c.World;
+        if (state.Input is not { } input || LeaderRules.Next(w, shop.DefId) is not { } squad || ReachableAccess(w, s, shop.Id) is not { } access) return false;
+        var rules = LeaderRules.Settings(w);
+        if (rules.Cost.Any(kv => input.Available(kv.Key) < kv.Value))
+            return PlanFetchInput(c, s, shop, state, new RecipeDef { Id = "leader", Inputs = rules.Cost }, access, single: true);
+        foreach (var (res, n) in rules.Cost)
+        {
+            input.ReserveOut(res, n);
+            s.Reservations.Add(new Reservation(ReservationKind.StorageOut) { Building = shop.Id, Resource = res, Amount = n, Buffer = BufferKind.Input });
+        }
+        state.Status = WorkStatus.Ok;
+        s.Plan.Add(Move(access, SettlerActivity.GoingToWork));
+        s.Plan.Add(new TaskStep(StepKind.ForgeArmour) { Building = shop.Id, Amount = squad.Id, Duration = rules.WorkTime, Activity = SettlerActivity.ForgingArmour });
+        return true;
+    }
+
+    private static bool ExecuteArmour(SimContext c, Settler s, TaskStep step)
+    {
+        var w = c.World;
+        var id = step.Building!.Value;
+        // The order was taken back, or the squad is no more: the material stays.
+        if (w.GetState(id)?.Input is not { } input || w.Squads.GetValueOrDefault(step.Amount) is not { ArmourOrdered: true } squad) return Fail(c, s);
+        if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
+        s.Timer -= WorkProgress(c, s, id);
+        if (s.Timer > 1e-9) return false;
+        foreach (var (res, n) in LeaderRules.Settings(w).Cost)
+        {
+            input.TakeReserved(res, n);
+            Consume(w, s, ReservationKind.StorageOut, id, res, BufferKind.Input);
+            w.Stats.Consumed(res, n);
+        }
+        LeaderRules.Made(w, squad);
+        c.Events.Publish(new LeaderArmourMade(squad.Id, id));
+        return Advance(s);
+    }
+
     private static bool ExecuteMend(SimContext c, Settler s, TaskStep step)
     {
         var w = c.World;

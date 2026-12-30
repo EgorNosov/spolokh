@@ -33,7 +33,7 @@ public sealed class LaborSystem : ISimulationSystem
             var state = w.GetState(b.Id)!;
             var maxWorkers = w.WorkersOf(b.Id);
             if (maxWorkers <= 0 || !state.IsComplete) continue;
-            var limitReached = w.IsStockLimitReached(b.Id) && !GearRules.HasToMend(w, b.DefId); // enough new swords, but old ones to mend
+            var limitReached = w.IsStockLimitReached(b.Id) && !GearRules.HasToMend(w, b.DefId) && !LeaderRules.HasOrder(w, b.DefId); // enough new swords, but old ones to mend
             if (state.Paused) state.Status = WorkStatus.Paused;
             else if (limitReached) state.Status = WorkStatus.StockLimitReached;
             else if (state.Status is WorkStatus.Paused or WorkStatus.StockLimitReached) state.Status = WorkStatus.Ok;

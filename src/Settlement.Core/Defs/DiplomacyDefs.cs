@@ -432,6 +432,8 @@ public sealed record CampaignSettings
     public double FarewellFar { get; init; }
     public double FarewellTime { get; init; } = 30;
     public double MeetDays { get; init; } = 0.08;
+    /// <summary>The army gathers by the barracks and marches together; it waits for the last ones at most so many days. 0 = everybody goes on their own.</summary>
+    public double MusterDays { get; init; }
 }
 
 /// <summary>The settlement's fame, −100..100: what its deeds add to it, and what it brings.</summary>

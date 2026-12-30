@@ -969,6 +969,7 @@ public sealed class GameWorld
     {
         if (s.Disease is not null && Outbreak is not null) Outbreak.Dead++;
         Mourn(s, grief);
+        CharmRules.Return(this, s);
         Remember(s, cause);
         WarRules.Fell(this, s, cause, null);
         NamedArms.PassOn(this, s);
@@ -1025,7 +1026,12 @@ public sealed class GameWorld
         Mourn(s);
         Remember(s, s.HarmCause ?? Systems.NeedsSystem.WeaknessCause);
         WarRules.Fell(this, s, s.HarmCause ?? "", town);
-        if (broughtHome) NamedArms.PassOn(this, s);
+        if (broughtHome)
+        {
+            NamedArms.PassOn(this, s);
+            CharmRules.Return(this, s);
+            LeaderRules.BringHome(this, s);
+        }
         if (s.Home is { } home) GetState(home)?.Residents.Remove(id);
         if (s.Soldier is { } soldier && Squads.GetValueOrDefault(soldier.Squad) is { } squad)
         {
@@ -1381,7 +1387,7 @@ public sealed class GameWorld
     public ICombatStats? StatsOf(Settler s) => s.Soldier is { } soldier ? Defs.Unit(soldier.Unit) : null;
 
     /// <summary>Armour of a settler: the unit's, less what is worn off it; none for civilians.</summary>
-    public double DefenseOf(Settler s) => (StatsOf(s)?.Defense ?? 0) * GearRules.Defense(this, s);
+    public double DefenseOf(Settler s) => (StatsOf(s)?.Defense ?? 0) * GearRules.Defense(this, s) + GearRules.Armour(this, s);
 
     /// <summary>Cover of the terrain under a point (forest protects).</summary>
     public double CoverAt(Vec2 p)

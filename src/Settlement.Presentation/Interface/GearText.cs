@@ -8,7 +8,7 @@ namespace Settlement.Presentation.Interface;
 /// <summary>Weapons, banners and duels in words (stage С7, К2).</summary>
 public static class GearText
 {
-    private static string Name(GameWorld w, string item) => w.Defs.Resource(item).Name.ToLowerInvariant();
+    private static string Name(GameWorld w, string item) => GearRules.NameOf(w, item).ToLowerInvariant();
 
     /// <summary>What the army panel says of a squad's gear; nothing while it is good.</summary>
     public static string Of(GameWorld w, Squad squad)
@@ -26,6 +26,7 @@ public static class GearText
             lines.Add("Спорядження: " + string.Join(", ", soldier.Gear.Select(g => $"{Name(w, g.Item)}{(g.Name is { } called ? $" «{called}»" : "")} {g.Condition * 100:0}%{(GearRules.IsWorn(w, g) ? " (зношено)" : "")}")));
         var (attack, defense) = (1 - GearRules.Attack(w, s), 1 - GearRules.Defense(w, s));
         var less = new List<string>();
+        if (LeaderRules.PieceOf(w, s) is not null) lines.Add($"Обладунок командира: захист +{GearRules.Armour(w, s):0.#}, удар сильніший");
         if (attack > 0.005) less.Add($"удар −{attack * 100:0}%");
         if (defense > 0.005 && w.Defs.Unit(soldier.Unit).Defense > 0) less.Add($"захист −{defense * 100:0}%");
         if (less.Count > 0) lines.Add($"Через знос: {string.Join(", ", less)}. Лагодять у майстерні, коли солдат удома й не на посту");
@@ -36,20 +37,23 @@ public static class GearText
     /// <summary>Worn things at home, for the panel of a barracks.</summary>
     public static string Chest(GameWorld w)
     {
-        if (w.WornGear.Count == 0) return "";
-        return "Зношене чекає на майстра: " + string.Join(", ", w.WornGear.GroupBy(g => g.Item).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{Name(w, g.Key)} ×{g.Count()}"));
+        // The leader's armour as good as new waits for its leader, not for the smith.
+        var worn = w.WornGear.Where(g => !GearRules.IsOrdered(w, g.Item) || g.Condition < GearRules.Settings(w).AsNewFrom).ToList();
+        if (worn.Count == 0) return "";
+        return "Зношене чекає на майстра: " + string.Join(", ", worn.GroupBy(g => g.Item).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{Name(w, g.Key)} ×{g.Count()}"));
     }
 
     /// <summary>What a workshop has to mend; empty for others.</summary>
     public static string Shop(GameWorld w, Building b)
     {
         var lines = new List<string>();
-        foreach (var item in w.Defs.RecipesFor(b.DefId).SelectMany(r => r.Outputs.Keys).Distinct())
+        foreach (var item in GearRules.MadeIn(w, b.DefId).Distinct())
             if (GearRules.Def(w, item) is { } def)
             {
                 var waiting = GearRules.ToMend(w, item).Count;
                 lines.Add($"Лагодить: {Name(w, item)}, {string.Join(", ", def.Mend.Select(kv => $"{kv.Value} {w.Defs.Resource(kv.Key).Name.ToLowerInvariant()}"))} на {def.Pieces} шт. " + (waiting > 0 ? $"Чекає ремонту: {waiting}" : "Зараз лагодити нічого"));
             }
+        if (LeaderRules.HasOrder(w, b.DefId)) lines.Add($"Замовлено обладунків командира: {w.Squads.Values.Count(q => q.ArmourOrdered)}");
         return string.Join("\n", lines);
     }
 

@@ -171,12 +171,12 @@ public class StormTests
         f.RunUntil(() =>
         {
             off |= wife.CurrentStep?.Kind == StepKind.SeeOff && wife.Activity == SettlerActivity.SeeingOff;
-            together |= off && men[0].Activity == SettlerActivity.SayingGoodbye && men[0].Position.DistanceTo(wife.Position) < 8;
+            together |= off && men[0].Activity == SettlerActivity.Mustering && men[0].Position.DistanceTo(wife.Position) < 9;
             met |= wife.CurrentStep?.Kind == StepKind.SeeOff && wife.Activity == SettlerActivity.Meeting;
             return met;
         }, Day(w) * 20, fail: false);
-        Assert.True(off, "she stands by the road when they leave");
-        Assert.True(together, "he stops to say goodbye");
+        Assert.True(off, "she comes to the barracks when they leave");
+        Assert.True(together, "he stands in the ranks before her");
         // She meets them unless they come by night, or he fell.
         if (e.People.Contains(men[0].Id.Value) && !met) Assert.NotEqual(e.Id * 2 + 1, wife.SeenOff);
         Assert.Null(stranger.SeenOff);

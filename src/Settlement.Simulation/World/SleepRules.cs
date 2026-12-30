@@ -40,7 +40,12 @@ public static class SleepRules
     /// <summary>Would lie down now: it is night, or it cannot stand any longer. A night that a creative player holds still is slept through once.</summary>
     public static bool WantsSleep(GameWorld w, Settler s, double seconds)
     {
-        if (!Settings(w).Enabled || s.Nursed || s.Embassy is not null) return false;
+        if (!Settings(w).Enabled || s.Nursed) return false;
+        if (s.Embassy is not null)
+        {
+            if (!CampaignRules.Gathers(w, s)) return false;
+            if (s.Rest < Settings(w).TiredBelow) return true; // before a march the tired lie down at any hour
+        }
         if (s.Rest <= Settings(w).Collapse) return true;
         return IsBedtime(w, s, seconds) && (w.Creative.TimeOfDay is null || s.Rest < Settings(w).GetsUp);
     }

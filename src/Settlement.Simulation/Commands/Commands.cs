@@ -470,6 +470,31 @@ public sealed record RaiseBannerCommand(int Squad) : IGameCommand
     }
 }
 
+/// <summary>Puts a member in command of a squad (Д1); null = the most seasoned leads, as they settle it themselves. Not while they fight.</summary>
+public sealed record AppointLeaderCommand(int Squad, int? Settler) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.Squads.GetValueOrDefault(Squad) is not { } squad) { c.Reject(this, PlacementError.NotFound); return; }
+        if (!LeaderRules.MayAppoint(w, squad) || Settler is { } id && !squad.Members.Contains(new Population.SettlerId(id))) { c.Reject(this, PlacementError.NotAvailable); return; }
+        squad.Leader = Settler;
+        if (MoraleRules.Commander(w, squad) is { } leader) c.Events.Publish(new Military.LeaderAppointed(squad.Id, leader.Id));
+    }
+}
+
+/// <summary>Orders armour for the leader of a squad from the workshop that makes it (Д1), or takes the order back.</summary>
+public sealed record OrderLeaderArmourCommand(int Squad, bool Wanted) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.Squads.GetValueOrDefault(Squad) is not { } squad) { c.Reject(this, PlacementError.NotFound); return; }
+        if (Wanted && LeaderRules.Refuses(w, squad) is not PlacementError.None and var why) { c.Reject(this, why); return; }
+        squad.ArmourOrdered = Wanted;
+    }
+}
+
 /// <summary>Answers the leader of a band who calls the commander out (stage С7, К2).</summary>
 public sealed record AnswerDuelCommand(int Raid, bool Accept) : IGameCommand
 {

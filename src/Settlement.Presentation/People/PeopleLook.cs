@@ -13,7 +13,7 @@ public enum Facing { SouthEast, SouthWest, NorthWest, NorthEast }
 public enum PersonSlot { Legs, Feet, Body, Over, Beard, Hair, Headwear, Ornament }
 
 /// <summary>Which colour of a person a layer is multiplied by when drawn (<see cref="PersonLook"/>).</summary>
-public enum TintKey { None, Skin, Hair, Cloth, Cloth2, Leather, Metal, Faction }
+public enum TintKey { None, Skin, Hair, Cloth, Cloth2, Leather, Metal, Faction, Leader }
 
 /// <summary>Joints of the biped rig a pose sets (degrees, forward positive; missing = 0 = standing straight).</summary>
 public enum Joint
@@ -120,6 +120,16 @@ public sealed record WinterWear(string? Over, double Chance, double ColdFrom, do
 }
 
 /// <summary>Gear soldiers wear over their clothes, by unit id ("default" for the rest).</summary>
+/// <summary>Pieces of shared gear every leader wears over the unit's, those of one in their own armour, and how much bigger the latter stands.</summary>
+public sealed record LeaderLook
+{
+    public IReadOnlyList<string> Always { get; init; } = [];
+    public IReadOnlyList<string> Armoured { get; init; } = [];
+    /// <summary>Colour of the cloak: the shared one is dyed, so it needs no pictures of its own.</summary>
+    public string Cloak { get; init; } = "#8a1f1a";
+    public double Size { get; init; } = 1;
+}
+
 public sealed record SoldierGear(string? Helmet, string? Over, string? Weapon, string? Shield);
 
 /// <summary>
@@ -211,6 +221,8 @@ public sealed class PeopleLook
     /// <summary>The hat of fox fur (С6), a piece of shared gear.</summary>
     public string? FurHat { get; private init; }
     public Coughs Coughs { get; private init; } = new();
+    /// <summary>What sets the leader of a squad apart (Д1).</summary>
+    public LeaderLook Leader { get; private init; } = new();
     public GreyHair Grey { get; private init; } = GreyHair.None;
     /// <summary>Winter clothes (stage R7, looks only): who puts them on and when.</summary>
     public WinterWear Winter { get; private init; } = WinterWear.None;
@@ -321,7 +333,7 @@ public sealed class PeopleLook
             var palettes = new Dictionary<TintKey, IReadOnlyList<Rgb>>();
             foreach (var (key, list) in r.Palettes ?? [])
             {
-                if (key is TintKey.None or TintKey.Faction) { errors.Add($"{where}: palette '{key}' cannot be set"); continue; }
+                if (key is TintKey.None or TintKey.Faction or TintKey.Leader) { errors.Add($"{where}: palette '{key}' cannot be set"); continue; }
                 palettes[key] = [.. list.Select(h => Colour(h, where))];
                 if (list.Count == 0) errors.Add($"{where}: palette '{key}' is empty");
             }
@@ -463,6 +475,7 @@ public sealed class PeopleLook
             else grey = new GreyHair(from[0], from[1], gd.Years, Colour(gd.Color, $"{FileName}: grey color", "#d3cfc6"));
         }
         if (file.FurHat is not null && (!(file.Gear ?? []).TryGetValue(file.FurHat, out var fur) || fur.Slot != PersonSlot.Headwear)) errors.Add($"{FileName}: furHat must name shared gear worn on the head");
+        if (file.Leader is { } leads && (leads.Size is < 1 or > 1.3 || leads.Always.Concat(leads.Armoured).Any(id => file.Gear?.ContainsKey(id) != true))) errors.Add($"{FileName}: leader must name shared gear and a size of 1..1.3");
         if (file.Coughs is { } coughs && (coughs.Every <= coughs.Lasts || coughs.Lasts <= 0)) errors.Add($"{FileName}: coughs need every > lasts > 0");
         if (file.Growth is { } growth && (growth.Newborn is <= 0.1 or > 1 || growth.Grown < 1)) errors.Add($"{FileName}: growth needs newborn 0.1..1 and grown >= 1");
         var winter = WinterWear.None;
@@ -485,6 +498,7 @@ public sealed class PeopleLook
             Winter = winter,
             Grey = grey,
             Growth = file.Growth ?? new GrowthLook(),
+            Leader = file.Leader ?? new LeaderLook(),
             FurHat = file.FurHat, Coughs = file.Coughs ?? new Coughs(),
             _enemies = enemies,
         };
@@ -535,6 +549,7 @@ public sealed class PeopleLook
         public GrowthLook? Growth { get; set; }
         public string? FurHat { get; set; }
         public Coughs? Coughs { get; set; }
+        public LeaderLook? Leader { get; set; }
         public Dictionary<string, RaceData>? Races { get; set; }
         public Dictionary<string, SetData>? AnimationSets { get; set; }
         public Dictionary<string, PropData>? Props { get; set; }

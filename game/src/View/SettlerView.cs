@@ -199,6 +199,8 @@ public partial class SettlerView : Node2D
 
     /// <summary>Bears a weapon with a name (stage С7, К5).</summary>
     public bool Named;
+    /// <summary>0 = no leader, 1 = leads a squad, 2 = in the armour of a leader (Д1).</summary>
+    public int Leads;
 
     /// <summary>How brightly it gleams now, 0..1.</summary>
     public float Gleam

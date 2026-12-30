@@ -236,7 +236,7 @@ public static class FactionWords
 
     private static string March(GameWorld w, Embassy e, string left) => $"Ваш похід на місто {e.Town} · {DiplomacyRules.Name(w, e.Faction)} · " + e.Phase switch
     {
-        EmbassyPhase.Gathering => "військо збирається",
+        EmbassyPhase.Gathering => e.Marched ? "військо виходить" : "військо збирається",
         EmbassyPhase.Going => $"у дорозі, буде там через {left}",
         EmbassyPhase.Staying => $"облога, штурм через {left}",
         EmbassyPhase.TurningBack => "повертає додому",

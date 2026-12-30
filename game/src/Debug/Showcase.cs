@@ -1058,6 +1058,22 @@ public partial class Showcase : Node
         }
         await Shot("people_factions", At(4, 1), 4f, magnify: 2);
 
+        // Leaders of squads (Д1): a soldier, the leader with a crest, and in their own armour, of every race.
+        gallery.Clear();
+        for (var r = 0; r < look.Races.Count; r++)
+        {
+            var plain = PeopleSprites.Person(look.Races[r].Id, appearances[r % 3], seed, 3500 + r, look.Soldier("infantry"), PeopleSprites.ToColor(look.SettlementColour));
+            gallery.Add(new(plain, "idle", 0, Facing.SouthEast, At(0, r)));
+            gallery.Add(new(PersonLooks.AsLeader(look, plain, false), "idle", 0, Facing.SouthEast, At(1, r)));
+            var full = PersonLooks.AsLeader(look, plain, true);
+            gallery.Add(new(full, "idle", 0, Facing.SouthEast, At(2, r)));
+            gallery.Add(new(full, "walk", 1, Facing.SouthWest, At(3, r)));
+            gallery.Add(new(full, "fight", 1, Facing.SouthEast, At(4, r)));
+            gallery.Add(new(full, "idle", 0, Facing.NorthWest, At(5, r)));
+        }
+        await Shot("people_leaders", At(2, 1), 4f, magnify: 2);
+        await Shot("people_leaders_near", At(2, 1), 10f);
+
         // Enemies that are people (stage В1): every set of gear standing, walking and striking.
         gallery.Clear();
         var bandits = look.Enemy("bandit")!;

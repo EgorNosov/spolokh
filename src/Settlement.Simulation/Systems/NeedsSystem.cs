@@ -49,7 +49,7 @@ public sealed class NeedsSystem : ISimulationSystem
         foreach (var s in w.Settlers)
         {
             if (babies.TryGetValue(s.Id.Value, out var nurse)) nurse.Needs.CopyTo(s.Needs, 0);
-            else for (var i = 0; i < defs.Needs.Count; i++)
+            else if (!CampaignRules.OnTheRoad(w, s)) for (var i = 0; i < defs.Needs.Count; i++)
             {
                 var need = defs.Needs[i];
                 var delta = need.DecayPerDay * days;

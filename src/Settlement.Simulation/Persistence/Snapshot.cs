@@ -168,7 +168,7 @@ public static partial class Snapshot
             Squads = w.Squads.Values.Select(q => new SquadData
             {
                 Id = q.Id, Name = q.Name, Home = q.Home.Value, Members = q.Members.Select(m => m.Value).ToList(), Order = q.Order, Levy = q.Levy, Routed = q.Routed,
-                Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt,
+                Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt, Leader = q.Leader, ArmourOrdered = q.ArmourOrdered,
             }).ToList(),
             EventLog = w.EventLog.ToList(),
             EventLastDay = new(w.EventLastDay, StringComparer.Ordinal),
@@ -347,7 +347,7 @@ public static partial class Snapshot
         FadesUntil = s.FadesUntil,
         Farewells = s.Farewells.Count > 0 ? [.. s.Farewells] : null,
         Heirloom = s.Heirloom,
-        Battles = s.Battles, Arms = s.Arms is null ? null : s.Arms with { }, SpoilsUntil = s.SpoilsUntil, SeenOff = s.SeenOff,
+        Battles = s.Battles, Arms = s.Arms is null ? null : s.Arms with { }, SpoilsUntil = s.SpoilsUntil, SeenOff = s.SeenOff, Charm = s.Charm, Keepsake = s.Keepsake,
         Rest = s.Rest, NightShift = s.NightShift,
         BadDreamsUntil = s.BadDreamsUntil,
         Evening = s.Evening,
@@ -604,7 +604,7 @@ public static partial class Snapshot
                 FadesUntil = x.FadesUntil,
                 Farewells = [.. x.Farewells ?? []],
                 Heirloom = x.Heirloom,
-                Battles = x.Battles, Arms = x.Arms is null ? null : x.Arms with { }, SpoilsUntil = x.SpoilsUntil, SeenOff = x.SeenOff,
+                Battles = x.Battles, Arms = x.Arms is null ? null : x.Arms with { }, SpoilsUntil = x.SpoilsUntil, SeenOff = x.SeenOff, Charm = x.Charm, Keepsake = x.Keepsake,
                 Rest = x.Rest, NightShift = x.NightShift,
                 BadDreamsUntil = x.BadDreamsUntil,
                 Evening = x.Evening,
@@ -734,7 +734,7 @@ public static partial class Snapshot
         }
         foreach (var q in d.Squads)
         {
-            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy, Routed = q.Routed, Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt };
+            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy, Routed = q.Routed, Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt, Leader = q.Leader, ArmourOrdered = q.ArmourOrdered };
             squad.Members.AddRange(q.Members.Select(m => new SettlerId(m)));
             w.Squads.Add(q.Id, squad);
         }

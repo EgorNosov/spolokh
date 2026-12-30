@@ -28,10 +28,10 @@ internal static class FigureShapes
         PersonSlot.Legs => Set("trousers", "hose"),
         PersonSlot.Feet => Set("shoes", "boots"),
         PersonSlot.Body => Set("tunic", "dress", "shirt", "robe", "mail"),
-        PersonSlot.Over => Set("apron", "cloak", "vest", "tabard", "shawl", "mantle"),
+        PersonSlot.Over => Set("apron", "cloak", "vest", "cuirass", "tabard", "shawl", "mantle"),
         PersonSlot.Beard => Set("short", "long", "braided", "moustache", "forked"),
         PersonSlot.Hair => Set("bald", "short", "long", "bun", "braids", "ponytail", "mane", "crop"),
-        PersonSlot.Headwear => Set("cap", "hood", "kerchief", "hat", "fur", "helmet", "wreath"),
+        PersonSlot.Headwear => Set("cap", "hood", "kerchief", "hat", "fur", "helmet", "plume", "wreath"),
         PersonSlot.Ornament => Set("leaves", "twigs", "beads"),
         _ => Set(),
     };
@@ -253,6 +253,9 @@ internal static class FigureShapes
             case "vest":
                 Torso(r, g, 1.1, 0.025, c);
                 break;
+            case "cuirass":
+                Cuirass(r, g, 1.14, c);
+                break;
             case "tabard":
             {
                 var len = g.Chest.Z * p.Param("length", 0.62);
@@ -283,6 +286,23 @@ internal static class FigureShapes
                 r.Ellipsoid(g.NeckBase - g.TorsoUp * (g.ChestUp * 0.45), g.Right * (g.ChestSide * 1.15 + 0.03), g.Forward * (g.ChestFront * 1.18 + 0.03),
                     g.TorsoUp * (g.ChestUp * 0.6), c);
                 break;
+        }
+    }
+
+    /// <summary>A breastplate with round shoulders and a skirt of plates; the edges darker, so it does not look like cloth.</summary>
+    internal static void Cuirass(FigureRaster r, FigureRig g, double inflate, Rgb c)
+    {
+        Torso(r, g, inflate, 0.03, c);
+        // The ridge down the breast.
+        var front = g.Forward * (g.ChestFront * inflate + 0.03);
+        r.Capsule(g.Chest + front + g.TorsoUp * (g.ChestUp * 0.55), g.Waist + g.Forward * (g.HipFront * inflate + 0.03) + g.TorsoUp * (g.HipUp * 0.4), 0.018, 0.012, c * 1.12);
+        r.Ellipsoid(g.Waist + g.TorsoUp * (g.HipUp * 0.25), g.Right * (g.HipSide * 1.2 + 0.03), g.Forward * (g.HipFront * 1.22 + 0.03), g.TorsoUp * 0.035, c * 0.5);
+        var top = g.Waist + g.TorsoUp * (g.HipUp * 0.1);
+        r.Tube(top, -g.Up, top.Z * 0.24, g.Right, g.Forward, g.HipSide * 1.16 + 0.02, g.HipSide * 1.36 + 0.03, g.HipFront * 1.2 + 0.02, g.HipFront * 1.45 + 0.03, c * 0.82);
+        foreach (var at in new[] { g.ShoulderL, g.ShoulderR })
+        {
+            r.Ellipsoid(at + g.TorsoUp * 0.015, g.Right * (g.UpperArmRadius * 1.9), g.Forward * (g.UpperArmRadius * 1.8), g.TorsoUp * (g.UpperArmRadius * 1.35), c);
+            r.Ellipsoid(at - g.TorsoUp * (g.UpperArmRadius * 0.55), g.Right * (g.UpperArmRadius * 1.75), g.Forward * (g.UpperArmRadius * 1.65), g.TorsoUp * (g.UpperArmRadius * 0.7), c * 0.72);
         }
     }
 
@@ -441,6 +461,22 @@ internal static class FigureShapes
                 // Nose guard.
                 r.Box(h + g.Forward * (g.HeadRadiusFront * 1.08) - g.Up * (g.HeadRadiusUp * 0.1), g.Right, g.HeadRadiusSide * 0.09, g.Up, g.HeadRadiusUp * 0.32, g.Forward, 0.006, c * 0.8);
                 break;
+            case "plume":
+            {
+                // A crest of horsehair over the helmet, from the brow to the nape, and its tail behind: seen from far off.
+                var (u, f, side) = (g.HeadRadiusUp, g.HeadRadiusFront, g.HeadRadiusSide);
+                const int Locks = 9;
+                for (var i = 0; i <= Locks; i++)
+                {
+                    var a = Math.PI * (0.2 + 0.75 * i / Locks); // from the brow over the crown
+                    var way = g.Forward * Math.Cos(a) + g.Up * Math.Sin(a);
+                    var root = h + g.Up * (u * 0.28) + g.Forward * (Math.Cos(a) * f * 1.1) + g.Up * (Math.Sin(a) * u * 0.86);
+                    r.Capsule(root, root + way * (u * (0.55 + 0.12 * (i % 2))) - g.Forward * (f * 0.12), side * 0.2, side * 0.13, c * (i % 2 == 0 ? 1 : 0.86));
+                }
+                var nape = h + g.Up * (u * 0.35) - g.Forward * (f * 1.5);
+                r.Capsule(nape, nape - g.Up * (u * 1.5) - g.Forward * (f * 0.35), side * 0.24, side * 0.1, c * 0.92);
+                break;
+            }
             case "wreath":
             {
                 var leaf = p.Tint == TintKey.None ? p.Colour : Grey;

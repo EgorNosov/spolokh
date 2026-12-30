@@ -63,6 +63,15 @@ public sealed class Chronicle
         {
             if (_w.Squads.GetValueOrDefault(e.Squad) is { } squad && BannerRules.Bearer(_w, squad) is { } s) Good("banner", $"{squad.Name}: загін має прапор. Його несе {s.Name}", At(s));
         });
+        events.Subscribe<LeaderAppointed>(e =>
+        {
+            if (_w.Squads.GetValueOrDefault(e.Squad) is { } squad && _w.GetSettler(e.Leader) is { } s) Good("leader", $"{squad.Name}: загін веде {ClanRules.KnownAs(_w, s)}", At(s));
+        });
+        events.Subscribe<LeaderArmourMade>(e => Good("leader_armour", $"{_w.Squads.GetValueOrDefault(e.Squad)?.Name ?? "Загін"}: обладунок командира готовий", _w.AccessPoint(e.Shop) is { } door ? new EventPlace(door) : null));
+        events.Subscribe<CharmGiven>(e =>
+        {
+            if (_w.GetSettler(e.From) is { } from && _w.GetSettler(e.To) is { } to) Good("charm", $"{from.Name} дає в дорогу оберіг: {ClanRules.KnownAs(_w, to)}", At(to));
+        });
         events.Subscribe<BannerPassed>(e =>
         {
             if (_w.Squads.GetValueOrDefault(e.Squad) is { } squad && _w.GetSettler(e.Bearer) is { } s) Good("banner", $"{squad.Name}: прапор підхоплює {s.Name}", At(s));

@@ -33,6 +33,7 @@ public sealed record SendCampaignCommand(string Faction, string Town, IReadOnlyL
         {
             Id = w.Diplomacy.NextEmbassyId++, Faction = f.Id, Purpose = EmbassyPurpose.Assault, People = people.Select(s => s.Id.Value).ToList(), Phase = EmbassyPhase.Gathering,
             Start = w.Day, End = w.Day + 1 + w.Defs.Diplomacy.Embassy.GatherDays, RoadDays = WorldMapRules.DaysToPlayer(w, town), Place = town.Position,
+            Muster = CampaignRules.MusterPlace(w, f, people),
             Town = town.Name, SiegeDays = SiegeDays, Aim = Aim, Allies = forces.Select(a => new AllyForce { Faction = a.Id, Men = CampaignRules.MenOf(w, a) }).ToList(),
         };
         w.Diplomacy.Embassies.Add(campaign);

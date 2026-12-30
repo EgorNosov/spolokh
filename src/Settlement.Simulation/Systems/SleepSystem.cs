@@ -23,7 +23,7 @@ public sealed class SleepSystem : ISimulationSystem
             if (s.Hiding && w.EnemyCount > 0 && s.BadDreamsUntil <= now && SleepRules.TakesFright(w, s)) s.BadDreamsUntil = now + rules.NightmareDays;
             if (s.Nursed) s.Rest = 1;
             else if (SleepRules.IsAsleep(s) || SleepRules.LiesDown(s)) s.Rest = Math.Min(1, s.Rest + rules.SleepPerDay * SleepRules.Quality(w, s, now) * days);
-            else s.Rest = Math.Max(0, s.Rest - rules.TirePerDay * days);
+            else if (!CampaignRules.OnTheRoad(w, s)) s.Rest = Math.Max(0, s.Rest - rules.TirePerDay * days);
         }
     }
 }

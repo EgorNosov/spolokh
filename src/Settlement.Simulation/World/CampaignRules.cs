@@ -39,7 +39,7 @@ public static class CampaignRules
     }
 
     /// <summary>The spirit one goes to a storm with: fright passes on the way, but debts, weariness of war, hunger and wounds go along.</summary>
-    public static double Heart(GameWorld w, Settler s) => s.IsSoldier && MoraleRules.Enabled(w) ? MoraleRules.Ceiling(w, s) : 1;
+    public static double Heart(GameWorld w, Settler s) => s.IsSoldier && MoraleRules.Enabled(w) ? 1 - (1 - MoraleRules.Ceiling(w, s)) * (s.Charm is null ? 1 : 1 - CharmRules.Settings(w).Heart) : 1;
 
     public static double Heart(GameWorld w, IReadOnlyCollection<Settler> people) => people.Count == 0 ? 1 : people.Average(s => Heart(w, s));
 
@@ -167,20 +167,91 @@ public static class CampaignRules
             if (!e.Campaign || e.Recalled) continue;
             var back = e.Phase == EmbassyPhase.Returning && e.End - days <= Settings(w).MeetDays;
             var key = e.Id * 2 + (back ? 1 : 0);
-            if (!back && e.Phase != EmbassyPhase.Gathering || s.SeenOff == key) continue;
+            if (!back && (e.Phase != EmbassyPhase.Gathering || e.Marched) || s.SeenOff == key) continue;
             if (!e.People.Any(id => (w.GetSettler(new SettlerId(id)) ?? w.GetAway(new SettlerId(id))) is { } x && FamilyRules.AreClose(s, x))) continue;
-            if (ByTheRoad(w, e) is { } place) return (key, place);
+            if (ByTheRoad(w, e) is { } road) return (key, !back && e.Muster is { } muster ? muster + Front(w, e) * 5 : road);
         }
         return null;
     }
 
-    /// <summary>One who sets out stops there once, if somebody of the family comes to say goodbye.</summary>
-    public static (int Key, Vec2 Place)? Halt(GameWorld w, Settler s, Embassy e)
+    // ----- Gathering (Д1) -----
+
+    /// <summary>The army gathers by the barracks and has not marched yet.</summary>
+    public static bool IsMustering(Embassy e) => e is { Campaign: true, Phase: EmbassyPhase.Gathering, Recalled: false, Marched: false, Muster: not null };
+
+    /// <summary>Called to an army that has not marched yet.</summary>
+    public static bool Gathers(GameWorld w, Settler s) => s.Embassy is { } id && w.Diplomacy.Embassies.FirstOrDefault(e => e.Id == id) is { } e && IsMustering(e);
+
+    /// <summary>Has set out and walks to the end of the map: it lives on what it carries, as everyone beyond the map does.</summary>
+    public static bool OnTheRoad(GameWorld w, Settler s) =>
+        s.Embassy is { } id && w.Diplomacy.Embassies.FirstOrDefault(e => e.Id == id) is { Phase: EmbassyPhase.Gathering, Recalled: false } e && !IsMustering(e);
+
+    /// <summary>The way the ranks look: down the road they will take.</summary>
+    public static Vec2 Front(GameWorld w, Embassy e) => Towards(e.Muster ?? default, w.Diplomacy.Find(e.Faction)?.Home ?? default);
+
+    private static Vec2 Towards(Vec2 from, Vec2 to) => (to - from) is var way && way.Length > 1e-6 ? way * (1 / way.Length) : new Vec2(1, 0);
+
+    /// <summary>The place of the n-th in the ranks: the leader before the others, who stand in rows of four.</summary>
+    private static Vec2 Rank(Vec2 at, Vec2 front, int n)
     {
-        if (!e.Campaign || e.Recalled || e.Phase != EmbassyPhase.Gathering || s.SeenOff == e.Id * 2 || w.EnemyCount > 0) return null;
-        if (!w.Settlers.Any(x => !x.IsSoldier && x.Embassy is null && x is { Disease: null, Nursed: false } && FamilyRules.AreClose(s, x))) return null;
-        return ByTheRoad(w, e) is { } place ? (e.Id * 2, place) : null;
+        if (n == 0) return at + front * 2;
+        var (row, col) = ((n - 1) / 4, (n - 1) % 4);
+        return at - front * (row * 1.7) + new Vec2(-front.Y, front.X) * ((col - 1.5) * 1.6);
     }
+
+    /// <summary>Who leads the army out: the leader of a squad among them, the most seasoned of several.</summary>
+    public static Settler? Leader(GameWorld w, Embassy e)
+    {
+        var people = e.People.Select(id => w.GetSettler(new SettlerId(id)) ?? w.GetAway(new SettlerId(id))).OfType<Settler>().ToList();
+        return people.OrderBy(s => s.Soldier is { } q && w.Squads.GetValueOrDefault(q.Squad) is { } squad && (LeaderRules.PieceOf(w, s) is not null || MoraleRules.Commander(w, squad)?.Id == s.Id) ? 0 : 1)
+            .ThenByDescending(s => MoraleRules.Experience(w, s)).ThenBy(s => s.Id.Value).FirstOrDefault();
+    }
+
+    public static Vec2 PlaceInRanks(GameWorld w, Embassy e, Settler s)
+    {
+        var at = e.Muster!.Value;
+        var leader = Leader(w, e)?.Id.Value;
+        var n = s.Id.Value == leader ? 0 : 1 + e.People.Where(id => id != leader).TakeWhile(id => id != s.Id.Value).Count();
+        var place = Rank(at, Front(w, e), n);
+        return w.Map.InWorldBounds(place) && w.Nav.IsWalkable(place) && w.Nav.RegionOf(place) == w.Nav.RegionOf(at) ? place : at;
+    }
+
+    /// <summary>Open ground by the barracks of the squad most of them belong to; the nearest where the ranks find room.</summary>
+    internal static Vec2? MusterPlace(GameWorld w, Faction f, IReadOnlyList<Settler> people)
+    {
+        if (Settings(w).MusterDays <= 0) return null;
+        var home = people.Select(s => w.Squads.GetValueOrDefault(s.Soldier!.Squad)).OfType<Military.Squad>().GroupBy(q => q.Home).OrderByDescending(g => g.Count()).ThenBy(g => g.Key.Value).FirstOrDefault()?.Key;
+        var door = (home is { } id ? w.AccessPoint(id) : null) ?? w.SettlementHeart();
+        var region = w.Nav.RegionOf(door);
+        if (region < 0) return null;
+        bool Open(Vec2 p) => w.Map.InWorldBounds(p) && w.Nav.IsWalkable(p) && w.Nav.RegionOf(p) == region;
+        bool Free(Vec2 p) => Open(p) && w.Map.CellOf(p) is var (x, y) && !w.Map.Deposits.HasDeposit(x, y);
+        Vec2? best = null;
+        var most = 0.0;
+        for (var i = 0; i < 260; i++)
+        {
+            // A spiral around the door.
+            var at = door + new Vec2(Math.Cos(i * 2.39996), Math.Sin(i * 2.39996)) * (2 + 1.6 * Math.Sqrt(i));
+            if (!Open(at)) continue;
+            var front = Towards(at, f.Home);
+            // Room for the ranks, and for the families before them.
+            var room = Enumerable.Range(0, people.Count).Count(n => Open(Rank(at, front, n))) + Enumerable.Range(-2, 5).Count(n => Open(at + front * 5 + new Vec2(-front.Y, front.X) * n));
+            // Rather on open ground, where all can see them, than in a yard or under the trees; but not far from the door.
+            var clear = Enumerable.Range(0, 24).Count(n => Free(at + new Vec2(Math.Cos(n * Math.PI / 6), Math.Sin(n * Math.PI / 6)) * (n < 12 ? 4 : 9)));
+            var worth = room * 2 + clear * 1.5 - at.DistanceTo(door) * 0.1;
+            if (worth > most) (best, most) = (at, worth);
+        }
+        return best;
+    }
+
+    /// <summary>Somebody at home who would come to say goodbye and has not yet.</summary>
+    internal static bool AwaitsFamily(GameWorld w, Embassy e, double days) =>
+        w.EnemyCount == 0 && w.Settlers.Any(s => s is { Disease: null, Nursed: false } && !SleepRules.IsAsleep(s) && Farewell(w, s, days) is not null);
+
+    /// <summary>An army on its way over the map goes as fast as the slowest in it.</summary>
+    public static double Pace(GameWorld w, Settler s) =>
+        w.Diplomacy.Embassies.FirstOrDefault(e => e.Id == s.Embassy) is not { Campaign: true, Marched: true } e ? double.MaxValue
+            : e.People.Select(id => w.GetSettler(new SettlerId(id))).OfType<Settler>().Select(x => w.Defs.Population.WalkSpeed * w.Defs.Race(x.RaceId).SpeedMultiplier).DefaultIfEmpty(double.MaxValue).Min();
 
     private static Vec2? ByTheRoad(GameWorld w, Embassy e)
     {

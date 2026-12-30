@@ -911,7 +911,7 @@ public partial class WorldView : Node2D
             if (!_dropped.TryGetValue(gear.Id, out var view))
             {
                 if (!_gearIcons.TryGetValue(gear.Piece.Item, out var icon))
-                    _gearIcons[gear.Piece.Item] = icon = UI.UiArt.ToTexture(Settlement.Presentation.Interface.IconArt.Resource(world.Defs.Resource(gear.Piece.Item), _visuals, 64));
+                    _gearIcons[gear.Piece.Item] = icon = UI.UiArt.ToTexture(Settlement.Presentation.Interface.IconArt.Resource(GearRules.LooksLike(world, gear.Piece.Item), _visuals, 64));
                 _settlerLayer.AddChild(_dropped[gear.Id] = view = DroppedView.Create(gear, icon));
             }
             view.Visible = !gear.Carried;
@@ -1230,8 +1230,14 @@ public partial class WorldView : Node2D
     private PersonLook SettlerLook(Settler s)
     {
         var person = BareLook(s);
+        if (LeadsAs(s) is > 0 and var rank) person = PersonLooks.AsLeader(PeopleSprites.Look, person, armoured: rank > 1);
         return IsNamed(s) ? PersonLooks.WithNamedWeapon(person) : person;
     }
+
+    /// <summary>0 = one of the squad, 1 = its leader, 2 = the leader in their own armour (Д1).</summary>
+    private int LeadsAs(Settler s) =>
+        s.Soldier is not { } soldier || _sim.World.Squads.GetValueOrDefault(soldier.Squad) is not { Levy: false } squad ? 0
+            : LeaderRules.PieceOf(_sim.World, s) is not null ? 2 : squad.Members.Count > 1 && MoraleRules.Commander(_sim.World, squad)?.Id == s.Id ? 1 : 0;
 
     /// <summary>Whether a soldier bears a weapon with a name (stage С7, К4).</summary>
     private static bool IsNamed(Settler s) => s.Soldier is not null && NamedArms.Of(s) is not null;
@@ -1275,7 +1281,8 @@ public partial class WorldView : Node2D
         if (_xray.Visible != silhouettes) _xray.Visible = silhouettes;
         var look = PeopleSprites.Look;
         var findHidden = false;
-        if (clock.CurrentTick != _crowdTick)
+        var newTick = clock.CurrentTick != _crowdTick; // who leads changes only with the simulation
+        if (newTick)
         {
             _crowdTick = clock.CurrentTick;
             var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -1296,14 +1303,15 @@ public partial class WorldView : Node2D
             if (s.Nursed) { view.Visible = false; continue; } // in the cradle or in arms
             var age = world.AgeOf(s);
             var fur = s.FurHat && s.Soldier is null && Season.Cold >= look.Winter.ColdFrom;
+            var leads = newTick || view.GearUnit != s.Soldier?.Unit ? LeadsAs(s) : view.Leads;
             var (grey, size) = (PersonLooks.Greyness(look, world.Seed, s.Id.Value, age), look.Growth.At(age));
-            if (view.GearUnit != s.Soldier?.Unit || view.Winter != winter || view.Fur != fur || view.Grey != grey || view.Size != size || view.Named != IsNamed(s) || view.Face != Faces.Of(s, view.Face))
+            if (view.GearUnit != s.Soldier?.Unit || view.Winter != winter || view.Fur != fur || view.Grey != grey || view.Size != size || view.Named != IsNamed(s) || view.Leads != leads || view.Face != Faces.Of(s, view.Face))
             {
                 var person = SettlerLook(s);
                 view.Face = Faces.Of(s, view.Face);
                 if (winter) person = PersonLooks.InWinter(look, person);
                 view.SetPerson((fur ? PersonLooks.InFur(look, person) : person) with { Face = view.Face }, s.Soldier?.Unit);
-                (view.Winter, view.Fur, view.Named) = (winter, fur, IsNamed(s));
+                (view.Winter, view.Fur, view.Named, view.Leads) = (winter, fur, IsNamed(s), leads);
                 (view.Grey, view.Size) = (grey, size);
             }
             // Settlers move once per tick; draw them between the last two ticks for smooth motion.

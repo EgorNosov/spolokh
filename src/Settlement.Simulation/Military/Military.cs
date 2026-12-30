@@ -50,6 +50,10 @@ public sealed class Squad(int id, string name, BuildingId home)
     public bool Banner { get; set; }
     public int? Bearer { get; set; }
     public Vec2 BannerAt { get; set; }
+    /// <summary>Whom the player put in command (Д1), by settler id; null = the most seasoned leads.</summary>
+    public int? Leader { get; set; }
+    /// <summary>Armour for its leader is ordered and not made yet.</summary>
+    public bool ArmourOrdered { get; set; }
 }
 
 public enum RaidPhase { Attacking, Leaving }
@@ -135,6 +139,9 @@ public sealed record SquadRouted(int Squad, bool Running) : IDomainEvent;
 public sealed record GearGathered(SettlerId Settler, int Pieces) : IDomainEvent;
 public sealed record GearMended(BuildingId Shop, string Item, int Pieces) : IDomainEvent;
 public sealed record BannerRaised(int Squad) : IDomainEvent;
+public sealed record LeaderAppointed(int Squad, SettlerId Leader) : IDomainEvent;
+public sealed record LeaderArmourMade(int Squad, BuildingId Shop) : IDomainEvent;
+public sealed record CharmGiven(SettlerId From, SettlerId To) : IDomainEvent;
 public sealed record BannerPassed(int Squad, SettlerId Bearer) : IDomainEvent;
 public sealed record BannerLost(int Squad, Vec2 Position) : IDomainEvent;
 public sealed record DuelOffered(int Raid, SettlerId Champion) : IDomainEvent;

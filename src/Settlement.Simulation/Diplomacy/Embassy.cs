@@ -72,6 +72,11 @@ public sealed class Embassy
     /// <summary>Days on the road already looked at for adventures.</summary>
     public int Rolls { get; set; }
     // ----- A campaign (Ф6): soldiers against a town; it "stays" while it besieges -----
+    /// <summary>Where the army gathers (Д1), until when at most and since when everybody is there (game days; 0 = not yet), and whether it has marched off.</summary>
+    public Vec2? Muster { get; set; }
+    public double MusterEnds { get; set; }
+    public double ReadyAt { get; set; }
+    public bool Marched { get; set; }
     public string? Town { get; set; }
     public int SiegeDays { get; set; }
     public CampaignAim Aim { get; set; }

@@ -30,6 +30,8 @@
   "winter": { "over": "winter_cloak", "chance": 0.8, "cold": [0.3, 0.75] },
 
   "furHat": "fur_hat",
+  // The leader of a squad: shared gear over the unit's own, more of it in the armour made for a leader; "size": how much bigger that one stands.
+  "leader": { "always": [ "helmet", "crest" ], "armoured": [ "helmet", "crest", "gilt_cuirass", "envoy_cloak" ], "cloak": "#8a1f1a", "size": 1.07 },
   // The sick cough and sneeze (С6): about once in "every" game seconds, for "lasts"; "bow": pixels the figure bends. of: disease → sounds of sound.json.
   "coughs": { "every": 8, "lasts": 0.7, "bow": 1.8, "of": { "chill": [ "sneeze", "cough" ], "fever": [ "cough" ] } },
 
@@ -189,6 +191,9 @@
     "helmet": { "slot": "headwear", "kind": "helmet", "tint": "metal" },
     "tabard": { "slot": "over", "kind": "tabard", "tint": "faction" },
     "mail": { "slot": "over", "kind": "vest", "tint": "metal" },
+    // The leader of a squad: a red crest, and with their own armour a gilded cuirass under a long cloak.
+    "crest": { "slot": "headwear", "kind": "plume", "tint": "none", "color": "#b8281e" },
+    "gilt_cuirass": { "slot": "over", "kind": "cuirass", "tint": "none", "color": "#c79a3e" },
     "envoy_cloak": { "slot": "over", "kind": "cloak", "tint": "faction", "params": { "length": 0.8 } },
     "winter_cloak": { "slot": "over", "kind": "cloak", "tint": "cloth2", "params": { "length": 0.85, "hood": 1 } },
     // Of the fox a trap caught (С6); worn when the cold comes.
@@ -301,6 +306,8 @@
     { "activity": "listeningToTales", "moving": false, "anim": "sit" },
     { "activity": "byTheFire", "moving": false, "anim": "sit_eat" },
     { "activity": "havingSoup", "step": "useCargo", "moving": false, "anim": "eat", "inside": true, "room": "sit", "seated": "sit_eat" },
+    { "step": "mend", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
+    { "step": "forgeArmour", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
     { "step": "gatherHerbs", "moving": false, "anim": "gather", "tool": "sickle" },
     { "step": "treatBeasts", "moving": false, "anim": "tend", "tool": "ladle" },
     { "step": "kindle", "moving": false, "anim": "handle" },

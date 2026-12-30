@@ -1505,6 +1505,36 @@ public sealed record GearDef
     public Dictionary<string, int> Mend { get; init; } = new();
     public int Pieces { get; init; } = 1;
     public double MendTime { get; init; } = 1;
+    /// <summary>What it is called and which resource it looks like, when it is no resource itself (made to order, never kept in the stores).</summary>
+    public string? Name { get; init; }
+    public string? Like { get; init; }
+    /// <summary>Points of armour it adds to the unit's own (then "defense" is the share of these left when it is useless), and how much harder its wearer strikes.</summary>
+    public double Armour { get; init; }
+    public double Power { get; init; } = 1;
+}
+
+/// <summary>What a squad's leader wears (Д1; military.json, "leader"): made to order in one workshop, handed on with the command.</summary>
+public sealed record LeaderSettings
+{
+    /// <summary>Its entry in gear.items.</summary>
+    public string Gear { get; init; } = "";
+    public string Building { get; init; } = "";
+    public Dictionary<string, int> Cost { get; init; } = new();
+    public double WorkTime { get; init; } = 1;
+    public bool Enabled => Gear.Length > 0;
+}
+
+/// <summary>What the family gives a soldier who marches (Д1; military.json, "charm").</summary>
+public sealed record CharmSettings
+{
+    /// <summary>Share of a fright that gets through to who carries it.</summary>
+    public double Holds { get; init; } = 1;
+    /// <summary>Share of the spirit missing at a storm that it makes up for.</summary>
+    public double Heart { get; init; }
+    /// <summary>Share of the mourning left to the one it comes back to.</summary>
+    public double Grief { get; init; } = 1;
+    /// <summary>Metres within which it is handed over; 0 = nobody gives any.</summary>
+    public double Reach { get; init; }
 }
 
 public sealed record GearSettings
@@ -1704,6 +1734,8 @@ public sealed record MilitarySettings
     public NamedSettings Named { get; init; } = new();
     public GearSettings Gear { get; init; } = new();
     public BannerSettings Banner { get; init; } = new();
+    public LeaderSettings Leader { get; init; } = new();
+    public CharmSettings Charm { get; init; } = new();
     public DuelSettings Duel { get; init; } = new();
     public MoraleSettings Morale { get; init; } = new();
     public List<UnitDef> Units { get; init; } = [];
