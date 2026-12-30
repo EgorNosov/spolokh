@@ -69,6 +69,9 @@ public static class Advisor
             if (Count("hunter") == 0) yield return new("hunt", "Сіяти пізно, а їжі бракує. Поставте мисливця біля лісу.", "Полювати можна навіть узимку.", "hunter");
             if (Count("gatherer") == 0 && !w.IsHarvestBlocked("berries")) yield return new("gather", "Їжі бракує. Поставте збирача біля ягід.", "Ягоди є, поки не настане зима.", "gatherer");
         }
+        // A sickness takes days, and so does the hut: this cannot wait for the bread.
+        if (Count("healer") == 0 && w.Settlers.FirstOrDefault(s => HealingRules.IsDying(w, s)) is { } dying)
+            yield return new("dying", $"Хвороба може забрати життя: {dying.Name}. Поставте хату травниці.", "Діти, старі, голодні й невиспані без неї часто вмирають.", "healer");
         if (Count("farm") > 0 && Count("mill") == 0) yield return new("mill", "Зерна не їдять. Поставте млин.", "Він меле зерно на борошно для пекарні.", "mill");
         if (Count("mill") > 0 && Count("bakery") == 0) yield return new("bakery", "Борошно є кому молоти, а пекти хліб — ні. Поставте пекарню.", "Хліб — найситніша їжа.", "bakery");
 
@@ -81,10 +84,10 @@ public static class Advisor
             yield return new("belfry", "Скоро з лісу вийдуть вовки. Поставте дзвіницю.", "Дзвін зажене людей по хатах, а сторожа побачить ворога вночі.", "belfry");
         if (Sickness(w) is { } sickness) yield return sickness;
         if (Count("healer") == 0 && w.Settlers.Any(s => s.Disease is not null || s.Wound is not null))
-            yield return new("healer", "У селі хворі або поранені. Поставте хату травниці.", "Без догляду рана може загноїтися.", "healer");
+            yield return new("healer", "У селі хворі або поранені. Поставте хату травниці.", "Без догляду рана може загноїтися, а слабкі вмирають від хвороб.", "healer");
         if (Herbs(w) is { } herbs) yield return herbs;
         if (w.Outbreak is not null && Count("sickhouse") == 0 && w.Settlers.Any(s => s is { Disease: not null, SickFrom: SicknessCause.Neighbour }))
-            yield return new("sickhouse", "Пошесть: хворі заражають тих, з ким живуть. Поставте хату для хворих.", "Вони лежатимуть там окремо, а їжу й воду їм носитимуть сусіди.", "sickhouse");
+            yield return new("sickhouse", "Пошесть: хворі заражають тих, з ким живуть. Поставте хату для хворих.", "Вони лежатимуть там окремо, а їжу, воду й дрова їм носитимуть сусіди.", "sickhouse");
         if (!QuarantineRules.IsClosed(w) && w.Caravans.Any(c => c.Phase == Settlement.Simulation.Trade.CaravanPhase.Arriving && SicknessRules.IsSick(w, c)))
             yield return new("close", "Іде караван із хворим купцем. Можна нікого не впускати.", "Кнопка «Нікого не впускати» вгорі. Торг пропаде, зате люди не заразяться.", null);
         if (w.ClosedSince is { } closed && w.Day - closed >= ClosedDays && w.Settlers.All(s => s.Disease is null))

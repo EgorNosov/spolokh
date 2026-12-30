@@ -60,14 +60,20 @@ public static class SicknessRules
         IsOn(w) && BirthRoll.Unit(w.Seed, caravan.Id, 0x6_51C_0001UL) < Settings(w).SickCaravans * w.Difficulty.Sickness;
 
     /// <summary>How much more easily than a well-fed, rested grown-up of a common race somebody falls sick.</summary>
-    public static double Frailty(GameWorld w, Settler s, string disease)
+    public static double Frailty(GameWorld w, Settler s, string disease) =>
+        (1 + Weakness(w, s)) * (s.CleanUntil > w.Day ? Settings(w).Washed : 1) * w.Defs.Race(s.RaceId).Sickness.GetValueOrDefault(disease, 1);
+
+    /// <summary>How much harder than such a grown-up somebody bears a sickness.</summary>
+    public static double Burden(GameWorld w, Settler s) => 1 + Weakness(w, s) * Settings(w).WeakHarm;
+
+    /// <summary>Hunger, want of sleep, a wound, being small or old; 0 = strong.</summary>
+    private static double Weakness(GameWorld w, Settler s)
     {
         var rules = Settings(w);
-        var more = rules.Hungry * Below(Need(w, s, w.Defs.NeedSettings.FoodNeed), rules.WeakBelow)
+        return rules.Hungry * Below(Need(w, s, w.Defs.NeedSettings.FoodNeed), rules.WeakBelow)
             + rules.Tired * Below(s.Rest, rules.WeakBelow)
             + (s.Wound is not null ? rules.Wounded : 0)
             + (FamilyRules.IsChild(w, s) || AgeRules.IsOld(w, s) ? rules.Tender : 0);
-        return (1 + more) * (s.CleanUntil > w.Day ? rules.Washed : 1) * w.Defs.Race(s.RaceId).Sickness.GetValueOrDefault(disease, 1);
     }
 
     /// <summary>What makes somebody weaker before a sickness now, in words.</summary>
@@ -77,6 +83,8 @@ public static class SicknessRules
         if (Need(w, s, w.Defs.NeedSettings.FoodNeed) < rules.WeakBelow) yield return "голод";
         if (s.Rest < rules.WeakBelow) yield return "недосипання";
         if (s.Wound is not null) yield return "рана";
+        if (FamilyRules.IsChild(w, s)) yield return "малий вік";
+        else if (AgeRules.IsOld(w, s)) yield return "старість";
     }
 
     /// <summary>Chance a day that this disease comes of this cause.</summary>

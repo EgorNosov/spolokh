@@ -1498,14 +1498,17 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var (used, amount) = (s.CargoResource!, s.CargoAmount);
         c.World.Stats.Consumed(used, amount);
         DropCargo(s, amount);
-        // Fuel used at home keeps its hearth burning for a while (smoke and glow; no effect on the game).
-        if (c.World.Defs.TryGetResource(used, out var fuel) && fuel.BurnDays > 0
-            && step.Building is { } hearth && c.World.GetState(hearth) is { } home)
-            home.HearthUntil = Math.Max(home.HearthUntil,
-                c.Tick + (long)Math.Ceiling(fuel.BurnDays * amount * c.World.Defs.Calendar.SecondsPerDay / c.Dt));
+        if (step.Building is { } hearth) Burn(c, hearth, used, amount);
         Satisfy(c.World, s, step.Need!, step.Value * amount);
         if (step.Activity == SettlerActivity.HavingSoup) s.SoupLeft = c.World.Defs.Threats.Sickness.Soup.Days;
         return Advance(s);
+    }
+
+    /// <summary>Fuel used at home keeps its hearth burning for a while (smoke and glow; no effect on the game).</summary>
+    private static void Burn(SimContext c, BuildingId hearth, string used, int amount)
+    {
+        if (c.World.Defs.TryGetResource(used, out var fuel) && fuel.BurnDays > 0 && c.World.GetState(hearth) is { } home)
+            home.HearthUntil = Math.Max(home.HearthUntil, c.Tick + (long)Math.Ceiling(fuel.BurnDays * amount * c.World.Defs.Calendar.SecondsPerDay / c.Dt));
     }
 
     private static bool ExecuteVisit(SimContext c, Settler s, TaskStep step)

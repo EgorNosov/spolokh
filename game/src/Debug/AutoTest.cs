@@ -3961,7 +3961,9 @@ public partial class AutoTest : Node
         hurt.Health = 0.5;
         await Step(3);
         await Frames(15);
-        Check("the top bar counts the wounded", hud.AlertLabel.Text.Contains("Поранених: 1"), hud.AlertLabel.Text);
+        // Someone may still be laid up from the fights before.
+        var wounded = world.Settlers.Count(s => s.Wound is not null);
+        Check("the top bar counts the wounded", wounded >= 1 && hud.AlertLabel.Text.Contains($"Поранених: {wounded}"), $"{hud.AlertLabel.Text}, really {wounded}");
         Check("the wounded are marked", view.GetSettlerView(hurt.Id)!.Sick);
         Check("the panel tells of the wound", Settlement.Presentation.Interface.WoundText.Of(world, hurt).Contains("Поранення"));
 

@@ -54,7 +54,7 @@ public sealed partial class SettlerSystem
             if (!WaterRules.IsHot(w, b.Id, c.Tick) && !IsBeingHeated(w, b.Id))
             {
                 if (FamilyRules.IsChild(w, s)) continue;
-                if (w.StockTotal(bath.Fuel) < bath.Wood + EveningRules.Settings(w).FuelKept * w.SettlerCount) continue; // the homes come first
+                if (!WaterRules.CanSpareFuel(w, bath)) continue; // the homes come first
                 var store = w.StoragesByDistance(s.Position).Select(x => (x.Building, x.Storage, Access: ReachableAccess(w, s, x.Building.Id)))
                     .FirstOrDefault(x => x.Access is not null && x.Storage.Available(bath.Fuel) >= bath.Wood);
                 if (store.Access is not { } access || access.DistanceTo(s.Position) + access.DistanceTo(door) > reach) continue;

@@ -10,6 +10,7 @@ using Settlement.Simulation.World;
 // Balance check: plays many games by script and prints how the settlements fare.
 //   dotnet run -c Release --project tools/Settlement.Balance -- [--styles=careful,slow] [--seeds=1-40]
 //     (herder, cowherd, yarder keep animals: --days=192 shows four years of it)
+//     (healthy does all against sickness, unwell nothing: --sickness tells the difference)
 //     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--csv=<file>] [--battles] [--losses] [--sickness] [--defs=<folder>]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 var options = args.Select(a => a.TrimStart('-').Split('=', 2)).ToDictionary(a => a[0], a => a.Length > 1 ? a[1] : "true");
@@ -63,6 +64,13 @@ if (options.ContainsKey("sickness"))
         var r = results.Where(x => x.Style == style.Name).ToList();
         string Each(IEnumerable<IReadOnlyDictionary<string, int>> of) { var all = of.ToList(); return string.Join(", ", all.SelectMany(x => x.Keys).Distinct().Order(StringComparer.Ordinal).Select(k => $"{k} {all.Average(x => x.GetValueOrDefault(k)):0.0}")); }
         Console.WriteLine($"{style.Name}: fell sick a game: {Each(r.Select(x => x.Sick))}; died of: {Each(r.Select(x => x.Deaths))}; starved on seeds {string.Join(", ", r.Where(x => x.Starved > 0).OrderBy(x => x.Seed).Select(x => $"{x.Seed} ({x.Starved}, {x.People} left, {x.AliveAfterHunger(3):0%})"))}");
+        var h = r.Select(x => x.Health).ToList();
+        Console.WriteLine($"{style.Name}: died sick {r.Average(x => x.DiedSick):0.00} a game; sick {h.Sum(x => x.SickDays) / Math.Max(1.0, h.Sum(x => x.PeopleDays)):0.0%} of the time, most at once {Median(h.Select(x => (double)x.MostSick)):0.#}; "
+            + $"of it cared for {h.Sum(x => x.Cared) / Math.Max(1.0, h.Sum(x => x.SickDays)):0%}, in the sick house {h.Sum(x => x.InWard) / Math.Max(1.0, h.Sum(x => x.SickDays)):0%}; washed {h.Sum(x => x.Washed) / Math.Max(1.0, h.Sum(x => x.PeopleDays)):0%}; "
+            + $"outbreaks {h.Average(x => x.Outbreaks):0.0}, their days {h.Average(x => x.OutbreakDays):0.0}; closed {h.Average(x => x.ClosedDays):0.0} days");
+        Console.WriteLine($"  those who got well: " + string.Join("; ", h.SelectMany(x => x.Cases).GroupBy(x => (x.Disease, x.Treated)).OrderBy(g => g.Key.Disease, StringComparer.Ordinal).ThenBy(g => g.Key.Treated)
+            .Select(g => $"{g.Key.Disease}{(g.Key.Treated ? " treated" : "")} x{g.Count()}: {g.Average(x => x.Days):0.0} days, health {g.Average(x => x.Before):0.00} to {g.Average(x => x.After):0.00}, least {g.Min(x => x.After):0.00}")));
+        if (options.ContainsKey("losses")) foreach (var x in r.OrderBy(x => x.Seed)) Console.WriteLine($"  seed {x.Seed}: " + string.Join("; ", x.Health.Notes));
     }
 
 foreach (var style in styles.Where(s => s.UnderArms > 0))

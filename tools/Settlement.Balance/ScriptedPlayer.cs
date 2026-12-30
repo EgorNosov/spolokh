@@ -14,13 +14,14 @@ namespace Settlement.Balance;
 /// <param name="Prepares">Lays in firewood and storage room before winter.</param>
 /// <param name="UnderArms">Share of the people it makes soldiers and marches on towns with (see <see cref="WarPlayer"/>); 0 = lives in peace.</param>
 /// <param name="Herd">Keeps cows and sheep (see <see cref="HerdPlayer"/>).</param>
+/// <param name="Health">What it does against sickness (see <see cref="HealthPlayer"/>).</param>
 /// <param name="Yard">Keeps pigs, hens and a dog by the houses.</param>
 public sealed record PlayStyle(string Name, int Every = 1, bool WatchFood = true, int MaxHouses = 8, int SpareBeds = 3,
-    double Fields = 1, bool Prepares = true, double UnderArms = 0, bool Herd = false, bool Yard = false)
+    double Fields = 1, bool Prepares = true, double UnderArms = 0, bool Herd = false, bool Yard = false, HealthCare Health = HealthCare.Healer)
 {
     public static readonly PlayStyle Careful = new("careful");
     public static readonly PlayStyle Slow = new("slow", Every: 3);
-    public static readonly PlayStyle Careless = new("careless", WatchFood: false, Fields: 0.67, Prepares: false);
+    public static readonly PlayStyle Careless = new("careless", WatchFood: false, Fields: 0.67, Prepares: false, Health: HealthCare.None);
     public static readonly PlayStyle Fast = new("fast", MaxHouses: 16, SpareBeds: 7);
     /// <summary>Careful at home, but lives by war.</summary>
     public static readonly PlayStyle Raider = new("raider", UnderArms: 0.3);
@@ -30,7 +31,11 @@ public sealed record PlayStyle(string Name, int Every = 1, bool WatchFood = true
     public static readonly PlayStyle Cowherd = new("cowherd", Herd: true);
     public static readonly PlayStyle Yarder = new("yarder", Yard: true);
 
-    public static IReadOnlyList<PlayStyle> All { get; } = [Careful, Slow, Careless, Fast, Raider, Herder, Cowherd, Yarder];
+    /// <summary>Careful, and does everything against sickness; careful, and does nothing against it.</summary>
+    public static readonly PlayStyle Healthy = new("healthy", Health: HealthCare.All);
+    public static readonly PlayStyle Unwell = new("unwell", Health: HealthCare.None);
+
+    public static IReadOnlyList<PlayStyle> All { get; } = [Careful, Slow, Careless, Fast, Raider, Herder, Cowherd, Yarder, Healthy, Unwell];
 }
 
 /// <summary>
@@ -53,6 +58,7 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
     private readonly WarPlayer? _war = style.UnderArms > 0 ? new WarPlayer(sim, style) : null;
 
     private HerdPlayer? _herd;
+    private HealthPlayer? _health;
 
     /// <summary>What it placed and when.</summary>
     public List<string> Log { get; } = [];
@@ -242,7 +248,7 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
         if (style.WatchFood && day >= 7 && Count("belfry") == 0) Place("belfry", _start + new Vec2(4, 8), 4);
         // The top bar says who has no grave and who is hurt (stage С2).
         if (_w.BodyCount > 0 && !BurialRules.HasRoom(_w) && _w.ConstructionSites().All(x => x.Building.DefId != "cemetery")) Place("cemetery", _start + new Vec2(34, 34), 4);
-        if (style.WatchFood && Count("healer") == 0 && _w.Settlers.Any(WoundRules.NeedsHealer)) Place("healer", _start + new Vec2(8, -12), 4);
+        (_health ??= new HealthPlayer(sim, style.Health, this)).Plan();
         if (day >= 10 && Count("tavern") == 0) Place("tavern", _start + new Vec2(0, -20));
         if (day >= 12 && _w.SettlerCount >= 14 && Count("woodcutter") < 2) PlaceAtDeposit("woodcutter", "wood");
         if (day >= 14 && _w.SettlerCount >= 16 && Count("bakery") < 2) Place("bakery", _start + new Vec2(-22, -4));

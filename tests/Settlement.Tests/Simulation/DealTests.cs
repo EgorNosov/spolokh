@@ -232,7 +232,7 @@ public class DealTests
             return s.DiseaseLeft;
         }
         var (with, without) = (5 - Left(true), 5 - Left(false));
-        Assert.Equal(w.Defs.Diplomacy.Deals.HerbalistCure, with / without, 1);
+        Assert.Equal(HealingRules.Settings(w)!.BareCure, with / without, 1); // home remedies: a healer's hut does more
     }
 
     [Fact]

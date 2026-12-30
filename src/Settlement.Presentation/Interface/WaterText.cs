@@ -52,7 +52,7 @@ public static class WaterText
         var now = WaterRules.WellFor(w, bath, b.Footprint) is not { } well ? $"Не працює: немає колодязя в межах {bath.WellReach:0} м."
             : WaterRules.IsFoul(w, well) ? "Не працює: вода в колодязі брудна."
             : WaterRules.IsHot(w, b.Id, tick) ? "Натоплено, люди миються."
-            : w.StockTotal(bath.Fuel) < bath.Wood + EveningRules.Settings(w).FuelKept * w.SettlerCount ? "Не топлять: дров ледве стане на хати."
+            : !WaterRules.CanSpareFuel(w, bath) ? "Не топлять: дров ледве стане на хати."
             : "Топлять увечері, коли є кому митися.";
         return $"{now}\nЧистих людей: {clean} з {w.SettlerCount}. Вони хворіють рідше на {(1 - w.Defs.Threats.Sickness.Washed) * 100:0}% ще {bath.LastsDays:0} дн. після лазні.";
     }

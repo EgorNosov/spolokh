@@ -163,7 +163,7 @@
       "about": "Увечері тут миються. Хто чистий, той рідше хворіє. Потрібні дрова й колодязь із доброю водою поруч.",
       "category": "public", "width": 6, "depth": 5, "color": "#7d8f8a", "label": "Лз",
       "cost": { "wood": 25, "stone": 10 }, "buildWork": 22,
-      "bath": { "fuel": "firewood", "wood": 2, "hotDays": 0.2, "places": 6, "time": 10, "wellReach": 35, "lastsDays": 6, "needs": { "leisure": 0.2 } } },
+      "bath": { "fuel": "firewood", "wood": 2, "hotDays": 0.2, "keptDays": 3, "places": 6, "time": 10, "wellReach": 35, "lastsDays": 6, "needs": { "leisure": 0.2 } } },
     // Watchtowers make homes nearby feel safe; garrisoned soldiers shoot from them (damage per soldier).
     { "id": "watchtower", "name": "Сторожова вежа",
       "about": "Хати поблизу почуваються безпечно. Поставте туди солдатів, і вони стрілятимуть у ворогів згори.",
@@ -230,7 +230,7 @@
         "beastTime": 6, "beastDays": 1, "beastCure": 1.8, "beastHarm": 0.35 } },
     // sickBeds: the sick lie here apart from the rest (threats.json "quarantine").
     { "id": "sickhouse", "name": "Хата для хворих",
-      "about": "Хворі лежать тут, а не вдома, і не заражають рідних. Їжу й воду їм носять сусіди. Ставте біля складу й колодязя.",
+      "about": "Хворі лежать тут, а не вдома, і не заражають рідних. Їжу, воду й дрова їм носять сусіди. Ставте біля складу й колодязя.",
       "category": "public", "width": 8, "depth": 6, "color": "#8a9a8a", "label": "Хв",
       "cost": { "wood": 35, "stone": 5 }, "buildWork": 25, "sickBeds": 6 },
     // reach: metres from the way of a fox; chance: that it is caught, once a night.

@@ -477,7 +477,7 @@ public sealed record SpecialistDef
     public string Does { get; init; } = "";
     /// <summary>Work speed at buildings: by building id, else by category; "construction" for building sites.</summary>
     public Dictionary<string, double> Work { get; init; } = [];
-    /// <summary>It knows herbs: the sick recover as with a herbalist (deals: herbalistCure, herbalistHarm).</summary>
+    /// <summary>It knows herbs: while it stays the sick recover faster (deals: herbalistCure, herbalistHarm).</summary>
     public bool Herbalist { get; init; }
     /// <summary>The soldiers' attack is multiplied by this.</summary>
     public double SoldierAttack { get; init; } = 1;

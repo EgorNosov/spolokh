@@ -171,6 +171,41 @@ public class SicknessTests
         Assert.True(SicknessRules.Frailty(w, dwarf, "chill") < usual);
     }
 
+    [Theory]
+    [InlineData("fever")]
+    [InlineData("flux")]
+    [InlineData("chill")]
+    public void AStrongGrownUpOutlivesASicknessAndAWeakOneNeedsCare(string id)
+    {
+        var w = World();
+        var s = Housed(w);
+        s.Born = w.Day - w.Defs.Population.Life.DaysPerYear * 30;
+        (s.Health, s.Rest, s.Disease, s.DiseaseLeft) = (1, 1, id, w.Defs.Disease(id).DurationDays);
+        var strong = HealingRules.Course(w, s).Harm;
+        Assert.False(HealingRules.IsDying(w, s));
+        (s.Rest, s.Needs[w.Defs.NeedIndex("food")]) = (0, 0);
+        Assert.Equal(strong * SicknessRules.Burden(w, s), HealingRules.Course(w, s).Harm, 9);
+        Assert.True(HealingRules.Course(w, s).Harm > strong * 2);
+        if (id == "chill") return; // nobody dies of a cold alone
+        Assert.True(HealingRules.IsDying(w, s));
+        Assert.Contains("Без травниці може не встояти", Settlement.Presentation.Interface.CareText.Of(w, s));
+        Assert.Contains("голод, недосипання", Settlement.Presentation.Interface.CareText.Of(w, s));
+    }
+
+    /// <summary>A child that nobody treats dies of a fever; with a healer's herbs it lives.</summary>
+    [Fact]
+    public void AChildWithAFeverLivesOnlyWithCare()
+    {
+        var w = World();
+        var s = Housed(w);
+        s.Born = w.Day - w.Defs.Population.Life.DaysPerYear * 5;
+        (s.Health, s.Rest, s.Disease, s.DiseaseLeft) = (1, 1, "fever", w.Defs.Disease("fever").DurationDays);
+        Assert.True(HealingRules.IsDying(w, s));
+        Assert.Contains(Settlement.Presentation.Interface.Advisor.All(w), a => a.Id == "dying" && a.Text.Contains(s.Name) && a.Building == "healer");
+        HealingRules.Give(s, 1, herbs: true, quality: 1);
+        Assert.False(HealingRules.IsDying(w, s));
+    }
+
     /// <summary>The village lives beside its pen: people fall sick of the water, and the game says so.</summary>
     [Fact]
     public void PeopleWhoDrinkFoulWaterFallSickAndTheCauseIsTold()

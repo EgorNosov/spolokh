@@ -6,6 +6,7 @@ using Settlement.Core.Defs;
 using Settlement.Core.Geometry;
 using Settlement.Game.Bridge;
 using Settlement.Game.UI;
+using Settlement.Presentation.Interface;
 using Settlement.Presentation.Interiors;
 using Settlement.Simulation.Commands;
 using Settlement.Simulation.Population;
@@ -67,12 +68,24 @@ public partial class AutoTest
             var told = hud.InfoText;
             _main.Tools.SelectSettler(carer.Id);
             await Frames(20);
-            Check("a neighbour carries food and water to the sick", carried && told.Contains("Їжу й воду несе") && hud.InfoText.Contains("носить їжу хворому"), $"{told} | {hud.InfoText}");
+            Check("a neighbour carries food and water to the sick", carried && told.Contains("Їжу, воду чи дрова несе") && hud.InfoText.Contains("доглядає хворого"), $"{told} | {hud.InfoText}");
             await Shot("96_carer");
         }
         else Fail("a neighbour carries food and water to the sick", string.Join(", ", world.Settlers.Select(s => s.Activity)));
         Check("the sick one eats and drinks without getting up", await StepUntil(() => patient.Needs[food] > 0.5 && patient.Needs[water] > 0.5, ticksPerDay, 5) && world.Settlers.Sum(s => s.SickServed) >= 2,
             $"{patient.Needs[food]:0.00} {patient.Needs[water]:0.00} {patient.Activity}");
+
+        // ---- Too weak to come through it alone ----
+        var weak = world.Settlers.First(s => s.Id != patient.Id && !s.Nursed && s.Disease is null && !FamilyRules.IsChild(world, s));
+        Ail(weak, "fever", world.Defs.Disease("fever").DurationDays);
+        (weak.Rest, weak.Health) = (0.05, 1);
+        _main.Tools.SelectSettler(weak.Id);
+        await Frames(20);
+        var advice = Advisor.All(world).ToList();
+        Check("the panel and the advice say who may not come through it", hud.InfoText.Contains("Без травниці може не встояти") && hud.InfoText.Contains("недосипання") && advice.Any(a => a.Id == "dying" && a.Text.Contains(weak.Name)),
+            $"{hud.InfoText.ReplaceLineEndings(" / ")} | {string.Join("; ", advice.Select(a => a.Text))}");
+        await Shot("96_weak");
+        (weak.Disease, weak.DiseaseLeft, weak.Rest) = (null, 0, 1);
 
         // ---- An outbreak ----
         foreach (var s in world.Settlers.Where(s => !s.Nursed).Take(4)) Ail(s, "fever");

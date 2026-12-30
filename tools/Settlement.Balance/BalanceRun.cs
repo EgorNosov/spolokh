@@ -11,7 +11,7 @@ public sealed record BalanceDay(long Day, string Season, int People, int Childre
     int Berries, int Firewood, int Wood, int Stone, int Fields, int FoodWorkers, int FreeSpace, FoodOutlook Outlook, int Journeymen, int Masters, int Families, double? ForestDays, int DeedNames, int Old, int Nicknames, int[] Evenings);
 
 /// <summary>One game played by a scripted player.</summary>
-public sealed record BalanceResult(string Style, ulong Seed, IReadOnlyList<BalanceDay> Days, IReadOnlyDictionary<string, int> Deaths, WarTally War, IReadOnlyList<string> Battles, HerdTally Herd, IReadOnlyDictionary<string, int> Sick)
+public sealed record BalanceResult(string Style, ulong Seed, IReadOnlyList<BalanceDay> Days, IReadOnlyDictionary<string, int> Deaths, WarTally War, IReadOnlyList<string> Battles, HerdTally Herd, IReadOnlyDictionary<string, int> Sick, HealthTally Health)
 {
     public int People => Days[^1].People;
     public int MostPeople => Days.Max(d => d.People);
@@ -20,6 +20,8 @@ public sealed record BalanceResult(string Style, ulong Seed, IReadOnlyList<Balan
     public int StarvedDays => Days.Count(d => d.Starving > 0);
     public int TotalDeaths => Deaths.Values.Sum();
     public int OldAge => Deaths.GetValueOrDefault(AgeRules.Cause);
+    /// <summary>Those whom a disease took.</summary>
+    public int DiedSick { get; init; }
     public int Starved => Deaths.GetValueOrDefault("food");
     /// <summary>Share of the people who make food, on average.</summary>
     public double FoodWorkShare => Days.Where(d => d.People > 0).Select(d => (double)d.FoodWorkers / d.People).DefaultIfEmpty().Average();
@@ -51,6 +53,8 @@ public static class BalanceRun
         sim.Events.Subscribe<SettlerDied>(e => deaths[e.Cause] = deaths.GetValueOrDefault(e.Cause) + 1);
         var sick = new SortedDictionary<string, int>(StringComparer.Ordinal);
         sim.Events.Subscribe<SettlerFellSick>(e => sick[$"{e.Disease} {e.Cause}"] = sick.GetValueOrDefault($"{e.Disease} {e.Cause}") + 1);
+        var health = new HealthTally();
+        HealthPlayer.Watch(sim, health);
         var herd = new HerdTally();
         HerdPlayer.Watch(sim, herd);
         var ticksPerDay = (int)(defs.Calendar.SecondsPerDay * sim.Clock.TicksPerSecond);
@@ -74,9 +78,10 @@ public static class BalanceRun
                 [.. Enum.GetValues<EveningKind>().Select(k => w.Settlers.Count(s => s.Evening == k && sim.GameSeconds / defs.Calendar.SecondsPerDay - s.EveningAt < 1))]));
             WarPlayer.Count(w, war, battles);
             HerdPlayer.Count(w, herd);
+            HealthPlayer.Count(w, sim.GameSeconds / defs.Calendar.SecondsPerDay, health);
             eachDay?.Invoke(sim);
         }
-        return new BalanceResult(style.Name, seed, log, deaths, war, battles, herd, sick);
+        return new BalanceResult(style.Name, seed, log, deaths, war, battles, herd, sick, health) { DiedSick = defs.Threats.Diseases.Sum(x => deaths.GetValueOrDefault(x.Id)) };
     }
 
     /// <summary>The given definitions with the starting food and wood times a factor (a poor or a rich start).</summary>

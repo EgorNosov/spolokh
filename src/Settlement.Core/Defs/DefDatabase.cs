@@ -1104,7 +1104,7 @@ public sealed partial class DefDatabase
                 || herbal.BeastTime <= 0 || herbal.BeastDays <= 0 || herbal.BeastCure < 1 || herbal.BeastHarm is < 0 or > 1))
                 errors.Add($"building '{b.Id}': healing values out of range, or unknown herb");
             if (b.Trap is { } trap && (trap.Reach <= 0 || trap.Chance is <= 0 or > 1)) errors.Add($"building '{b.Id}': a trap needs a reach and a chance");
-            if (b.Bath is { } bath && (bath.Wood <= 0 || bath.HotDays <= 0 || bath.Places <= 0 || bath.Time <= 0 || bath.WellReach <= 0 || bath.LastsDays <= 0
+            if (b.Bath is { } bath && (bath.Wood <= 0 || bath.HotDays <= 0 || bath.KeptDays < 0 || bath.Places <= 0 || bath.Time <= 0 || bath.WellReach <= 0 || bath.LastsDays <= 0
                 || s.Resources.All(x => x.Id != bath.Fuel) || bath.Needs.Any(n => n.Value < 0 || s.Needs.Needs.All(x => x.Id != n.Key))))
                 errors.Add($"building '{b.Id}': bath values out of range, or unknown fuel or need");
         }
@@ -1147,7 +1147,7 @@ public sealed partial class DefDatabase
         var quarantine = sickness.Quarantine;
         if (quarantine.RisesBelow < 0 || quarantine.NeighbourBelow < quarantine.RisesBelow || quarantine.KinBelow < quarantine.NeighbourBelow || quarantine.KinBelow > 1 || quarantine.Reach < 0 || quarantine.ServeTime <= 0
             || quarantine.OutbreakShare is <= 0 or > 1 || quarantine.OutbreakLeast < 1 || quarantine.Deadly < 1
-            || s.Needs.Needs.Count > 0 && quarantine.Needs.Any(n => s.Needs.Needs.All(x => x.Id != n || x.AtHome || x.Kind is not (NeedKind.Consume or NeedKind.Visit))))
+            || s.Needs.Needs.Count > 0 && quarantine.Needs.Any(n => s.Needs.Needs.All(x => x.Id != n || x.Kind is not (NeedKind.Consume or NeedKind.Visit))))
             errors.Add("threats: quarantine values out of range, or a need nobody can bring");
         foreach (var b in s.Buildings)
             if (b.SickBeds < 0 || b.SickBeds > 0 && (b.Walkable || b.Beds > 0)) errors.Add($"building '{b.Id}': beds for the sick must not be negative and need a house nobody lives in");

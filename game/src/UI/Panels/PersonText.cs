@@ -49,7 +49,7 @@ public static class PersonText
             $"Робота: {Names.Building(w, s.Workplace) ?? (FamilyRules.IsChild(w, s) ? "ще мала дитина" : "різнороб (будівництво)")}\n" +
             $"Інструменти: {(s.HasTools ? $"є ({s.ToolLife / defs.Population.ToolLifetime * 100:0}%)" : "немає")}\n" +
             $"Одяг: {(s.Wears is { } wears ? defs.Resource(wears).Name.ToLowerInvariant() : "звичайний")}" +
-            (s.Journeys > 0 ? $"\nПосольства: {s.Journeys} (дар слова +{EmbassyRules.Practice(w, s) * 100:0}%)" : "") + (s.Herbalist ? "\nЗнає трави: хвороби в поселенні минають швидше" : "") +
+            (s.Journeys > 0 ? $"\nПосольства: {s.Journeys} (дар слова +{EmbassyRules.Practice(w, s) * 100:0}%)" : "") + (s.Herbalist ? "\nЗнає трави: домашні засоби трохи допомагають усім, а травницю може заступити" : "") +
             (DealRules.CraftOf(w, s) is { } craft ? $"\nВміння від гостя ({craft.Name}): половина його користі" : "") +
             SkillText.Lines(w, s) + FamilyText.Lines(w, s), []));
         if (KinText.Of(w, s) is { Length: > 0 } kin) sections.Add(new InfoSection("kin", "Родовід", kin, []));

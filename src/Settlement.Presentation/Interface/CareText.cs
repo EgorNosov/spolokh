@@ -11,11 +11,13 @@ public static class CareText
     {
         if (s.Disease is null) return s.FurHat ? "На голові тепла шапка з лисячого хутра" : "";
         var lines = new List<string>();
+        if (SicknessRules.Weaknesses(w, s).ToList() is { Count: > 0 } weak) lines.Add($"Хвороба шкодить сильніше: {string.Join(", ", weak)}");
+        if (HealingRules.IsDying(w, s)) lines.Add(s.CareLeft > 0 ? "Дуже слабне й може не встояти" : "Без травниці може не встояти");
         if (QuarantineRules.ShouldLie(w, s))
         {
             var bed = QuarantineRules.BedOf(w, s);
             lines.Add(bed is null ? "Лягти ніде: немає ні хати, ні хати для хворих. Працює через силу, повільніше" : s.Ward == bed ? "Лежить у хаті для хворих і рідних не заражає" : "Лежить удома, не працює");
-            if (bed is { } at && w.Settlers.FirstOrDefault(o => o.Reservations.Any(r => r.Kind == ReservationKind.Care && r.Building == at)) is { } carer) lines.Add($"Їжу й воду несе {carer.Name}");
+            if (bed is { } at && w.Settlers.FirstOrDefault(o => o.Reservations.Any(r => r.Kind == ReservationKind.Care && r.Building == at)) is { } carer) lines.Add($"Їжу, воду чи дрова несе {carer.Name}");
         }
         if (s.CareLeft > 0) lines.Add(s.CareHerbs ? "Травниця дала трави: хвороба минає швидше" : "Травниця доглядає, але трав бракує: користі менше");
         else if (s.Cared) lines.Add("Час знову до травниці");

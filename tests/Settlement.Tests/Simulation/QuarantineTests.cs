@@ -76,6 +76,22 @@ public class QuarantineTests
         Assert.Equal(w.Buildings.First(b => b.DefId == "well").Id, s.DrankAt);
     }
 
+    /// <summary>Those in bed would freeze otherwise, and get up to fetch the wood.</summary>
+    [Fact]
+    public void NeighboursKeepTheHearthOfTheSickBurning()
+    {
+        var f = Village(3);
+        var w = f.World;
+        w.AddToStorages("firewood", 40, EconomyFixture.StorePos);
+        var s = w.Settlers.First();
+        Ail(s, "flux");
+        f.RunUntil(() => QuarantineRules.LiesAt(w, s) == s.Home, 60);
+        s.Needs[Warmth] = 0.38;
+        f.RunUntil(() => s.Needs[Warmth] > 0.6, Day / 2);
+        Assert.Contains(w.Settlers, o => o.Id != s.Id && o.SickServed > 0);
+        Assert.True(w.GetState(s.Home!.Value)!.HearthUntil > f.Sim.Clock.CurrentTick);
+    }
+
     [Fact]
     public void OnePotFeedsTheWholeRoom()
     {

@@ -28,16 +28,12 @@ public sealed class DiseaseSystem : ISimulationSystem
         if (sick.Count == 0) return;
         var rng = new DeterministicRng(w.Seed ^ (0xA24BAED4963EE407UL * (ulong)(c.Tick + 1)) ^ 0x51C4UL);
 
-        // Somebody who knows the herbs helps everyone (Ф4); a healer's own care counts instead where it is better.
-        var deals = w.Defs.Diplomacy.Deals;
-        var (common, eased) = DealRules.HasHerbalist(w) ? (deals.HerbalistCure, deals.HerbalistHarm) : (1, 1);
         foreach (var s in sick)
         {
             var disease = w.Defs.Disease(s.Disease!);
-            var care = HealingRules.Care(w, s);
-            var (cure, harm) = (Math.Max(common, care.Cure) * HealingRules.Soup(w, s), Math.Min(eased, care.Harm));
+            var (cure, harm) = HealingRules.Course(w, s);
             (s.CareLeft, s.SoupLeft) = (Math.Max(0, s.CareLeft - days), Math.Max(0, s.SoupLeft - days));
-            s.Health = Math.Max(0, s.Health - disease.HealthLossPerDay * harm * days);
+            s.Health = Math.Max(0, s.Health - harm * days);
             s.HarmCause = disease.Id;
             s.DiseaseLeft -= days * cure;
 

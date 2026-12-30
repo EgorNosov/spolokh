@@ -194,6 +194,23 @@ public class WaterTests
         Assert.StartsWith("Не ", WaterText.Bath(f.World, f.World.Buildings.First(b => b.DefId == "bathhouse"), f.Sim.Clock.CurrentTick));
     }
 
+    /// <summary>What was enough for a summer evening is not enough in winter: the homes burn more.</summary>
+    [Fact]
+    public void InWinterMoreWoodIsKeptForTheHomes()
+    {
+        var f = Village(bath: true, firewood: 0, ages: [30, 30, 30, 30, 30, 30, 30, 30]);
+        var bath = f.World.Defs.Building("bathhouse").Bath!;
+        int Needed(string season)
+        {
+            ClimateTests.SetClimate(f.World, season, "clear");
+            f.World.AddToStorages("firewood", 1, EconomyFixture.StorePos);
+            while (!WaterRules.CanSpareFuel(f.World, bath)) f.World.AddToStorages("firewood", 1, EconomyFixture.StorePos);
+            return f.World.StockTotal("firewood");
+        }
+        var summer = Needed("summer");
+        Assert.True(Needed("winter") > summer);
+    }
+
     // ----- Placing and names -----
 
     [Fact]

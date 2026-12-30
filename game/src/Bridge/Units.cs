@@ -79,7 +79,7 @@ public static class Units
         SettlerActivity.CleaningWell => "чистить колодязь",
         SettlerActivity.GatheringHerbs => "збирає трави",
         SettlerActivity.TreatingBeasts => "лікує худобу",
-        SettlerActivity.CaringForSick => "носить їжу хворому",
+        SettlerActivity.CaringForSick => "доглядає хворого",
         SettlerActivity.HavingSoup => "їсть гарячу юшку",
         SettlerActivity.AtTheTavern => "вечір у таверні",
         SettlerActivity.ByTheFire => "сидить біля вогнища",

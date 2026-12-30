@@ -4,7 +4,7 @@ using Settlement.Simulation.World;
 
 namespace Settlement.Simulation.Systems;
 
-/// <summary>Neighbours bring food and water to the sick who lie in bed (stage С6, Б4).</summary>
+/// <summary>Neighbours bring food, water and firewood to the sick who lie in bed (stage С6, Б4).</summary>
 public sealed partial class SettlerSystem
 {
     /// <summary>
@@ -94,6 +94,7 @@ public sealed partial class SettlerSystem
             }
             else Drinks(c, sick, well);
             Satisfy(w, sick, step.Need!, step.Value);
+            if (step.Resource is { } used) Burn(c, bed, used, 1);
             s.SickServed++;
         }
         s.Reservations.RemoveAll(r => r.Kind == ReservationKind.Care);

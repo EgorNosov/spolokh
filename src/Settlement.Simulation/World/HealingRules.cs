@@ -51,8 +51,29 @@ public static class HealingRules
         s.SoupLeft > 0 && s.Disease is { } id && w.Defs.Threats.Sickness.Soup is var soup && soup.Diseases.Contains(id) ? soup.Cure : 1;
 
     /// <summary>Days until somebody is well at the care it has now; the care itself runs out sooner.</summary>
-    public static double DaysToRecover(GameWorld w, Settler s) =>
-        s.DiseaseLeft / (Math.Max(Care(w, s).Cure, DealRules.HasHerbalist(w) ? w.Defs.Diplomacy.Deals.HerbalistCure : 1) * Soup(w, s));
+    public static double DaysToRecover(GameWorld w, Settler s) => s.DiseaseLeft / Course(w, s).Cure;
+
+    /// <summary>What everybody has without going to a healer: a guest who heals (Ф4) sees to all; one of the people who has learnt the herbs has only home remedies.</summary>
+    private static (double Cure, double Harm) Common(GameWorld w)
+    {
+        var deals = w.Defs.Diplomacy.Deals;
+        if (DealRules.Guests(w).Any(g => g.Herbalist)) return (deals.HerbalistCure, deals.HerbalistHarm);
+        return !w.Settlers.Any(s => s.Herbalist && IsFit(s)) ? (1, 1) : Settings(w) is { } h ? (h.BareCure, h.BareHarm) : (deals.HerbalistCure, deals.HerbalistHarm);
+    }
+
+    /// <summary>
+    /// How fast the sickness passes and how much health it takes a day, all help counted. A guest or a neighbour who knows
+    /// the herbs helps everyone; a healer's own care counts instead where it is better. The weak bear it worse.
+    /// </summary>
+    public static (double Cure, double Harm) Course(GameWorld w, Settler s)
+    {
+        var (common, eased) = Common(w);
+        var care = Care(w, s);
+        return (Math.Max(common, care.Cure) * Soup(w, s), w.Defs.Disease(s.Disease!).HealthLossPerDay * Math.Min(eased, care.Harm) * SicknessRules.Burden(w, s));
+    }
+
+    /// <summary>At the care it has now, the sickness takes this one before it passes.</summary>
+    public static bool IsDying(GameWorld w, Settler s) => s.Disease is not null && Course(w, s) is var (cure, harm) && s.Health - harm * s.DiseaseLeft / cure <= 0;
 
     internal static void Give(Settler s, double days, bool herbs, double quality) => (s.CareLeft, s.CareHerbs, s.CareQuality, s.Cared) = (days, herbs, quality, true);
 

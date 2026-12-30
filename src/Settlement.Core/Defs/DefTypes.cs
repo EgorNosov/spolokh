@@ -1349,6 +1349,8 @@ public sealed record BathDef
     /// <summary>One heating: so much fuel, hot for so many days.</summary>
     public int Wood { get; init; }
     public double HotDays { get; init; }
+    /// <summary>It is heated only while the homes have fuel left for so many days of the present season.</summary>
+    public double KeptDays { get; init; }
     public int Places { get; init; }
     /// <summary>Game seconds one washes.</summary>
     public double Time { get; init; }
@@ -1551,6 +1553,8 @@ public sealed record SicknessSettings
     public double Tired { get; init; }
     public double Wounded { get; init; }
     public double Tender { get; init; }
+    /// <summary>A sickness harms the weak more too: how much of the above counts for that (0 = it harms everybody alike).</summary>
+    public double WeakHarm { get; init; }
     /// <summary>How often those who washed lately fall sick (1 = as others).</summary>
     public double Washed { get; init; } = 1;
     public SiltSettings Silt { get; init; } = new();

@@ -75,6 +75,15 @@ public static class WaterRules
 
     // ----- The bathhouse -----
 
+    public static bool CanSpareFuel(GameWorld w, BathDef bath)
+    {
+        // The homes come first: a bathhouse that burnt the wood of the winter would make more people sick than it keeps well.
+        var kept = EveningRules.Settings(w).FuelKept * w.SettlerCount;
+        foreach (var (need, value) in w.Defs.Resource(bath.Fuel).Needs)
+            kept = Math.Max(kept, w.Settlers.Sum(s => w.NeedFactor(s, need)) * w.Defs.NeedPerDay(need) * w.Season.NeedDecay.GetValueOrDefault(need, 1) * bath.KeptDays / value);
+        return w.StockTotal(bath.Fuel) >= bath.Wood + kept;
+    }
+
     public static bool IsHot(GameWorld w, BuildingId bath, long tick) => w.IsComplete(bath) && w.HearthBurns(bath, tick);
 
     /// <summary>The nearest finished well a bathhouse at this place could take water from, foul or not; null = none.</summary>
