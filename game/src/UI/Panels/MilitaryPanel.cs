@@ -38,6 +38,7 @@ public sealed partial class MilitaryPanel : SidePanel
         AddButton(squadRow2, "order_retreat", "Відступ", () => Give(OrderKind.Retreat));
         AddButton(squadRow2, "order_garrison", "У вежу", () => Give(OrderKind.Garrison));
         AddButton(squadRow2, "order_none", "Скасувати наказ", () => Give(OrderKind.None));
+        AddButton(AddRow(column), "banner", "Зробити прапор", () => { if (Selected is { } squad) Sim.Enqueue(new RaiseBannerCommand(squad.Id)); RequestRefresh(); });
         var levyRow = AddRow(column);
         AddButton(levyRow, "levy_arm", "До зброї! (списи всім)", () => { Sim.Enqueue(new CallToArmsCommand(true)); RequestRefresh(); });
         AddButton(levyRow, "levy_disarm", "Відбій", () => { Sim.Enqueue(new CallToArmsCommand(false)); RequestRefresh(); });
@@ -77,7 +78,7 @@ public sealed partial class MilitaryPanel : SidePanel
             var members = squad.Members.Select(w.GetSettler).OfType<Settler>().ToList();
             var units = string.Join(", ", members.GroupBy(m => m.Soldier!.Unit).Select(g => $"{w.Defs.Unit(g.Key).Name} ×{g.Count()}"));
             var hp = members.Count == 0 ? 0 : members.Average(m => m.Health);
-            text.AppendLine($"{(i == _squadIndex ? ">" : "  ")} {squad.Name}: {units}; здоров'я {hp * 100:0}%{MoraleText.Of(w, squad)}; наказ: {Units.Describe(squad.Order.Kind)}{WatchText.Of(w, squad)}");
+            text.AppendLine($"{(i == _squadIndex ? ">" : "  ")} {squad.Name}: {units}; здоров'я {hp * 100:0}%{MoraleText.Of(w, squad)}{GearText.Of(w, squad)}; наказ: {Units.Describe(squad.Order.Kind)}{WatchText.Of(w, squad)}");
             i++;
         }
         if (Selected is { } selected)
@@ -87,8 +88,15 @@ public sealed partial class MilitaryPanel : SidePanel
         }
         _bars.Show(Selected is { Members.Count: > 0 } led
             ? [InfoBar.Level("Здоров'я загону", led.Members.Select(w.GetSettler).OfType<Settler>().Select(m => m.Health).DefaultIfEmpty(0).Average()),
-               .. MoraleRules.Enabled(w) ? new[] { InfoBar.Level("Дух загону", MoraleRules.SpiritOf(w, led)) } : []]
+               .. MoraleRules.Enabled(w) ? new[] { InfoBar.Level("Дух загону", MoraleRules.SpiritOf(w, led)) } : [],
+               .. GearRules.Condition(w, led) is { } good ? new[] { InfoBar.Level("Спорядження загону", good) } : []]
             : []);
+        if (GearText.Chest(w) is { Length: > 0 } chest) text.AppendLine(chest);
+        if (w.FieldGear.Count > 0) text.AppendLine($"На полі бою лежить речей: {w.FieldGear.Count}. Їх зберуть вільні люди, коли поруч не буде ворогів");
+        var banner = Buttons["banner"];
+        banner.Visible = Selected is { Banner: false, Levy: false } && BannerRules.Settings(w).Enabled;
+        banner.Disabled = Selected is not { } bare || !BannerRules.CanMake(w, bare);
+        banner.TooltipText = $"Потрібно: {string.Join(", ", BannerRules.Settings(w).Cost.Select(kv => $"{w.Defs.Resource(kv.Key).Name.ToLowerInvariant()} {kv.Value}"))}\nХто бачить прапор, той б'ється краще й менше боїться.\nЯкщо прапор втратять у бою, весь загін занепаде духом.";
         text.AppendLine("Накази: Рух/Охорона — клацніть місце; Атака — ворога; У вежу — вежу.");
         var levyUnit = w.Defs.Military.LevyUnit;
         if (levyUnit.Length > 0)

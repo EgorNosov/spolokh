@@ -34,7 +34,7 @@ public sealed class MoraleSystem : ISimulationSystem
                     var step = rules.CalmPerDay * days;
                     soldier.Spirit = soldier.Spirit < most ? Math.Min(most, soldier.Spirit + step) : Math.Max(most, soldier.Spirit - step);
                 }
-                if (!soldier.Broken && threatened && soldier.Spirit < rules.BreaksBelow)
+                if (!soldier.Broken && threatened && DuelRules.FoeOf(w, s) is null && soldier.Spirit < rules.BreaksBelow)
                 {
                     var led = MoraleRules.Commander(w, squad)?.Id == id;
                     (soldier.Broken, soldier.Target, s.Path) = (true, null, null);
@@ -54,7 +54,7 @@ public sealed class MoraleSystem : ISimulationSystem
             else if (squad.Routed && broken == 0) { squad.Routed = false; if (members.Count > 0) c.Events.Publish(new SquadRouted(squad.Id, false)); }
         }
 
-        foreach (var e in w.Enemies.Where(e => !e.Leaving && MoraleRules.Fears(w, e)).ToList())
+        foreach (var e in w.Enemies.Where(e => !e.Leaving && MoraleRules.Fears(w, e) && !DuelRules.IsTruce(w, e)).ToList())
         {
             if (e.Leaving) continue;
             if (MoraleRules.Standing(w, e.Position).Any()) MoraleRules.Scare(w, e, rules.Outnumbered * MoraleRules.Odds(w, e.Position, forEnemy: true) * seconds);

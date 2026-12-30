@@ -318,6 +318,8 @@
     { "activity": "beingCarried", "anim": "idle" },
     { "activity": "awaitingHelp", "anim": "idle" },
     { "step": "liftBody", "moving": false, "anim": "handle" },
+    { "step": "liftGear", "moving": false, "anim": "handle" },
+    { "activity": "carryingGear", "moving": true, "anim": "carry" },
     { "step": "bury", "moving": false, "anim": "mine", "tool": "pickaxe" },
     { "step": "harvest", "moving": false, "resource": "wood", "anim": "chop", "tool": "axe" },
     { "step": "harvest", "moving": false, "resource": "stone", "anim": "mine", "tool": "pickaxe" },

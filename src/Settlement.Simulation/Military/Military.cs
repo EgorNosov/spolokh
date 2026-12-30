@@ -46,6 +46,10 @@ public sealed class Squad(int id, string name, BuildingId home)
     public bool Levy { get; init; }
     /// <summary>Half of it or more ran, and not all are back yet (told of once).</summary>
     public bool Routed { get; set; }
+    /// <summary>It has a banner (С7, К2), carried by this member; where it was last seen.</summary>
+    public bool Banner { get; set; }
+    public int? Bearer { get; set; }
+    public Vec2 BannerAt { get; set; }
 }
 
 public enum RaidPhase { Attacking, Leaving }
@@ -72,6 +76,9 @@ public sealed class Raid(int id, string eventId, string enemy, Vec2 exit, double
     /// <summary>Livestock driven away, by kind, and meat the beasts have had (Х6).</summary>
     public SortedDictionary<string, int> Driven { get; } = new(StringComparer.Ordinal);
     public double Fed { get; set; }
+    /// <summary>The call to a duel (С7, К2): at most one a raid.</summary>
+    public bool DuelAsked { get; set; }
+    public Duel? Duel { get; set; }
 }
 
 public sealed class Enemy(int id, string defId, int raid, Vec2 position, double hp)
@@ -121,6 +128,14 @@ public sealed record SoldierBroke(SettlerId Settler, int Squad) : IDomainEvent;
 public sealed record SoldierRallied(SettlerId Settler, int Squad) : IDomainEvent;
 /// <summary>Half of a squad or more runs (<paramref name="Running"/>), or all are back.</summary>
 public sealed record SquadRouted(int Squad, bool Running) : IDomainEvent;
+public sealed record GearGathered(SettlerId Settler, int Pieces) : IDomainEvent;
+public sealed record GearMended(BuildingId Shop, string Item, int Pieces) : IDomainEvent;
+public sealed record BannerRaised(int Squad) : IDomainEvent;
+public sealed record BannerPassed(int Squad, SettlerId Bearer) : IDomainEvent;
+public sealed record BannerLost(int Squad, Vec2 Position) : IDomainEvent;
+public sealed record DuelOffered(int Raid, SettlerId Champion) : IDomainEvent;
+public sealed record DuelAccepted(int Raid, SettlerId Champion) : IDomainEvent;
+public sealed record DuelOver(int Raid, SettlerId Champion, DuelPhase Outcome) : IDomainEvent;
 public sealed record EnemyBroke(int Enemy, int Raid) : IDomainEvent;
 public sealed record SquadOrdered(int Squad, OrderKind Kind) : IDomainEvent;
 public sealed record RaidArrived(int Raid, string EventId, string Enemy, int Count) : IDomainEvent;

@@ -34,6 +34,7 @@ public partial class Hud : CanvasLayer
     private TopBar _top = null!;
     private BuildBar _build = null!;
     private ConfirmPanel _confirm = null!;
+    private DuelPanel _duel = null!;
     private SelectionPanel _selection = null!;
     private PinnedPanel _pinned = null!;
     private FeedPanel _feed = null!;
@@ -146,6 +147,7 @@ public partial class Hud : CanvasLayer
     public string? GiftResource => _diplomacy.GiftResource;
     public IReadOnlyList<(int Id, bool IsOffer)> Appeals => _diplomacy.Appeals;
     public PanelContainer ConfirmPanel => _confirm;
+    public DuelPanel DuelPanel => _duel;
     public Label ConfirmText => _confirm.Text;
     public PanelContainer DebugPanel => _debug;
 
@@ -202,6 +204,7 @@ public partial class Hud : CanvasLayer
         _diplomacy.CloseRequested += () => OpenSide(null);
         _help = AddSide("help", new HelpPanel());
         _debug = Add(new DebugPanel());
+        _duel = Add(new DuelPanel()); // it waits but a minute: over everything else
         _top.Resized += Arrange;
         _build.Resized += Arrange;
     }
@@ -302,6 +305,7 @@ public partial class Hud : CanvasLayer
             _top.Refresh();
             _selection.Refresh();
             _pinned.Refresh();
+            _duel.Refresh();
             RefreshSide();
             _build.Refresh();
             _map.Refresh();

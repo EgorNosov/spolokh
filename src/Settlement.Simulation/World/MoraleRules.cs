@@ -41,7 +41,7 @@ public static class MoraleRules
 
     private static double Want(GameWorld w, double level) => Math.Clamp(1 - level / Settings(w).WeakBelow, 0, 1);
 
-    /// <summary>How much of a fright gets through to somebody: by training, experience, the commander beside them, walls and the bell.</summary>
+    /// <summary>How much of a fright gets through to somebody: by training, experience, the commander beside them, walls, the bell and the banner.</summary>
     public static double Fear(GameWorld w, Settler s)
     {
         if (s.Soldier is not { GarrisonedIn: null } soldier) return 0; // nobody is afraid in a tower
@@ -50,7 +50,8 @@ public static class MoraleRules
             * (1 - Math.Min(rules.SeasonedMost, Experience(w, s) * rules.Seasoned))
             * (HasCommander(w, s) ? rules.Commander : 1)
             * (BehindWalls(w, s) ? rules.Walls : 1)
-            * (HearsBell(w, s) ? rules.Bell : 1);
+            * (HearsBell(w, s) ? rules.Bell : 1)
+            * (BannerRules.IsSeen(w, s) ? BannerRules.Settings(w).Holds : 1);
     }
 
     /// <summary>The commander stands near; whoever leads has only themselves.</summary>
@@ -69,7 +70,7 @@ public static class MoraleRules
 
     /// <summary>Enemies who still fight near a point, as far as our own know of them.</summary>
     public static IEnumerable<Enemy> Foes(GameWorld w, Vec2 at) =>
-        w.Enemies.Where(e => !e.Leaving && AlarmRules.Frightens(w, e) && e.Position.DistanceTo(at) <= Settings(w).Near);
+        w.Enemies.Where(e => !e.Leaving && !DuelRules.IsTruce(w, e) && AlarmRules.Frightens(w, e) && e.Position.DistanceTo(at) <= Settings(w).Near);
 
     /// <summary>How much stronger the enemies near a point are than our own there, by strength left: 0 = no stronger, 1 = twice; at most <see cref="MoraleSettings.OddsMost"/>.</summary>
     public static double Odds(GameWorld w, Vec2 at, bool forEnemy = false)

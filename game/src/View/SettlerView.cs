@@ -197,6 +197,30 @@ public partial class SettlerView : Node2D
         DrawCircle(tip + new Vector2(0, -size * 0.5f), size * 0.5f, Shine(TorchCore), true, -1, true);
     }
 
+    /// <summary>The colour of the banner it carries (stage С7, К2), null = none.</summary>
+    public Color? Banner
+    {
+        get => _banner;
+        set { if (_banner == value) return; _banner = value; QueueRedraw(); }
+    }
+
+    private Color? _banner;
+
+    /// <summary>A tall pole at the side and a swallow-tailed cloth that stirs as the figure moves.</summary>
+    private void DrawBanner(Color cloth)
+    {
+        var h = FigureHeight;
+        var side = -Units.ToPixels(PeopleSprites.Look.RadiusOf(_person)) * 1.05f;
+        var (foot, top) = (new Vector2(side, 0), new Vector2(side, -h * 1.95f));
+        DrawLine(foot, top, new Color(0.36f, 0.25f, 0.15f, _alpha), Mathf.Max(1f, h * 0.045f), true);
+        DrawCircle(top, Mathf.Max(0.8f, h * 0.04f), new Color(0.85f, 0.7f, 0.35f, _alpha), true, -1, true);
+        var (long_, high, stir) = (h * 0.72f, h * 0.46f, h * 0.05f * Mathf.Sin(_frame * 1.7f));
+        var at = top + new Vector2(0, h * 0.06f);
+        var body = cloth with { A = _alpha };
+        DrawColoredPolygon([at, at + new Vector2(-long_ * 0.5f, stir), at + new Vector2(-long_, 0), at + new Vector2(-long_ * 0.72f, high * 0.5f + stir), at + new Vector2(-long_, high), at + new Vector2(-long_ * 0.5f, high + stir), at + new Vector2(0, high)], body);
+        DrawLine(at + new Vector2(0, high * 0.5f), at + new Vector2(-long_ * 0.72f, high * 0.5f + stir), new Color(0.95f, 0.88f, 0.65f, _alpha), h * 0.07f, true);
+    }
+
     /// <summary>A little breath before the mouth.</summary>
     private void DrawPuff()
     {
@@ -247,6 +271,7 @@ public partial class SettlerView : Node2D
             PeopleSprites.Draw(this, Vector2.Zero, _person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), _alpha);
             if (_lying || _cough > 0) DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             if (_cough > 0 && !_lying && _facing is not (Facing.NorthEast or Facing.NorthWest)) DrawPuff();
+            if (_banner is { } cloth && !_lying) DrawBanner(cloth);
             if (_torch) DrawTorch();
         }
     }

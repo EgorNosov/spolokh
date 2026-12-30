@@ -17,7 +17,7 @@ public class CombatTests
     internal static Raid Spawn(EconomyFixture f, string enemy, int count, Vec2 at)
     {
         var w = f.World;
-        var raid = new Raid(w.NextRaidId++, "test", enemy, new Vec2(1, at.Y), f.Sim.GameSeconds) { InitialCount = count };
+        var raid = new Raid(w.NextRaidId++, "test", enemy, new Vec2(1, at.Y), f.Sim.GameSeconds) { InitialCount = count, DuelAsked = true }; // duels have tests of their own
         w.Raids.Add(raid);
         for (var i = 0; i < count; i++) raid.Members.Add(w.AddEnemy(enemy, raid.Id, at + new Vec2(0, i * 1.5)).Id);
         return raid;

@@ -133,6 +133,16 @@ public sealed class EnemySystem : ISimulationSystem
             return;
         }
 
+        // A duel: the leaders go for each other, the rest stand and watch (С7, К2).
+        if (raid.Duel is { Going: true })
+        {
+            if (DuelRules.FoeOf(w, e) is not { } champion) return;
+            e.TargetSettler = champion.Id;
+            if (champion.Position.DistanceTo(e.Position) <= def.Range) HitSettler(c, e, def, champion);
+            else MoveTo(c, e, def, champion.Position);
+            return;
+        }
+
         // 1. Fight whoever is close.
         var region = w.EnemyNav.RegionOf(e.Position);
         var sight = w.InSight(def.AggroRadius); // fog hides people from them too
@@ -243,8 +253,12 @@ public sealed class EnemySystem : ISimulationSystem
         var w = c.World;
         e.Cooldown = def.Cooldown;
         Noise(w, e);
-        var defense = w.StatsOf(victim)?.Defense ?? 0;
-        if (w.HurtSettler(victim, Combat.Damage(w.EnemyAttack(e), defense, w.CoverAt(victim.Position), w.Defs.Military.MinDamage), def.Id))
+        GearRules.Struck(w, victim);
+        var attack = w.EnemyAttack(e) * DuelRules.Attack(w, e);
+        var defense = w.DefenseOf(victim);
+        var damage = Combat.Damage(attack, defense, w.CoverAt(victim.Position), w.Defs.Military.MinDamage);
+        if (DuelRules.FoeOf(w, e) is not null) damage = DuelRules.Spare(damage, victim.Health * w.MaxHpOf(victim));
+        if (w.HurtSettler(victim, damage, def.Id))
             c.Events.Publish(new SettlerWounded(victim.Id, def.Id));
         if (victim.Health <= 0)
         {

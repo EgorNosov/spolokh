@@ -59,7 +59,7 @@ public sealed class UiArt
 
     public static Color ToColor(Rgb c) => new((float)c.R, (float)c.G, (float)c.B);
 
-    private static ImageTexture ToTexture(IconImage icon, bool mipmaps = true)
+    internal static ImageTexture ToTexture(IconImage icon, bool mipmaps = true)
     {
         var image = Image.CreateFromData(icon.Width, icon.Height, false, Image.Format.Rgba8, icon.Rgba);
         if (mipmaps) image.GenerateMipmaps();

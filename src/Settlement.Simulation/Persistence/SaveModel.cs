@@ -113,6 +113,10 @@ public sealed class WorldData
 
     /// <summary>The dead not buried yet (format 21); none in older saves.</summary>
     public List<BodyData> Bodies { get; set; } = [];
+    // Format 47 (gear).
+    public List<Military.FieldGear> FieldGear { get; set; } = [];
+    public List<Military.GearPiece> WornGear { get; set; } = [];
+    public int NextFieldGearId { get; set; } = 1;
 
     public ClimateData Climate { get; set; } = new();
     public ResearchData Research { get; set; } = new();
@@ -281,6 +285,8 @@ public sealed class SoldierData
 {
     public string Unit { get; set; } = "";
     public int Squad { get; set; }
+    // Format 47 (gear); null = as new.
+    public List<Military.GearPiece>? Gear { get; set; }
     // Format 46 (morale).
     public double Spirit { get; set; } = 1;
     public bool Broken { get; set; }
@@ -580,6 +586,9 @@ public sealed class RaidData
     public bool Unseen { get; set; }
     public SortedDictionary<string, int> Driven { get; set; } = new(StringComparer.Ordinal);
     public double Fed { get; set; }
+    // Format 47.
+    public bool DuelAsked { get; set; }
+    public Military.Duel? Duel { get; set; }
 }
 
 public sealed class SquadData
@@ -591,6 +600,10 @@ public sealed class SquadData
     public SquadOrder Order { get; set; } = SquadOrder.None;
     public bool Levy { get; set; }
     public bool Routed { get; set; } // format 46
+    // Format 47.
+    public bool Banner { get; set; }
+    public int? Bearer { get; set; }
+    public Vec2 BannerAt { get; set; }
 }
 
 public sealed class WildlifeData

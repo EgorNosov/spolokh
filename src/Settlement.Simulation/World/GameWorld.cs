@@ -938,6 +938,11 @@ public sealed class GameWorld
 
     // ----- The dead (realism stage С2) -----
 
+    /// <summary>Things lying where a fight was, and worn ones at home that wait to be mended (С7, К2).</summary>
+    public List<FieldGear> FieldGear { get; } = [];
+    public List<GearPiece> WornGear { get; } = [];
+    internal int NextFieldGearId { get; set; } = 1;
+
     private readonly SortedDictionary<int, Body> _bodies = [];
     /// <summary>Those who died on the map and are not buried, by id.</summary>
     public IEnumerable<Body> Bodies => _bodies.Values;
@@ -952,6 +957,7 @@ public sealed class GameWorld
         Mourn(s, grief);
         Remember(s, cause);
         if (s.Soldier is { Broken: false } soldier) MoraleRules.Lost(this, s, Defs.Military.Morale.Fallen, Squads.GetValueOrDefault(soldier.Squad) is { } squad && MoraleRules.Commander(this, squad) == s);
+        GearRules.DropAll(this, s, now);
         RemoveSettler(s.Id);
         LayDown(new Body { Id = s.Id, Name = s.Name, RaceId = s.RaceId, Appearance = s.Appearance, Age = AgeOf(s), Position = s.Position, DiedAt = now, Cause = cause });
     }
@@ -1004,8 +1010,15 @@ public sealed class GameWorld
         if (s.Soldier is { } soldier && Squads.GetValueOrDefault(soldier.Squad) is { } squad)
         {
             squad.Members.Remove(id);
-            if (squad.Members.Count == 0) Squads.Remove(squad.Id);
+            if (squad.Members.Count == 0) Dissolve(squad, AccessPoint(squad.Home) ?? Map.StartPosition);
         }
+    }
+
+    /// <summary>Nobody is left in it: its banner is laid up in the stores.</summary>
+    private void Dissolve(Squad squad, Vec2 near)
+    {
+        Squads.Remove(squad.Id);
+        if (squad.Banner) foreach (var (res, n) in Defs.Military.Banner.Cost.OrderBy(kv => kv.Key, StringComparer.Ordinal)) AddToStorages(res, n, near);
     }
 
     /// <summary>A soldier leaves the tower and whatever duty they had (they stay in their squad).</summary>
@@ -1259,6 +1272,8 @@ public sealed class GameWorld
         // Whoever carries a body lays it down.
         foreach (var r in s.Reservations)
             if (r.Kind == ReservationKind.Burial && GetBody(new SettlerId(r.Amount)) is { Carried: true } body) (body.Carried, body.Position) = (false, s.Position);
+        foreach (var g in FieldGear)
+            if (g.Carried && g.Taker == s.Id.Value) (g.Carried, g.Position) = (false, s.Position);
         foreach (var r in s.Reservations) Release(r);
         s.Reservations.Clear();
         s.Plan.Clear();
@@ -1287,6 +1302,9 @@ public sealed class GameWorld
             case ReservationKind.Burial when GetBody(new SettlerId(r.Amount)) is { } body:
                 body.Bearer = null;
                 break;
+            case ReservationKind.Gear when FieldGear.FirstOrDefault(g => g.Id == r.Amount) is { } gear:
+                gear.Taker = null;
+                break;
             case ReservationKind.Rescue when GetSettler(new SettlerId(r.Amount)) is { } wounded:
                 wounded.Carrier = null; // set down where the bearer stands
                 break;
@@ -1313,7 +1331,7 @@ public sealed class GameWorld
 
     /// <summary>Attack of a settler: the unit's for soldiers, the civilian one otherwise, times the race's.</summary>
     public double AttackOf(Settler s) =>
-        (s.Soldier is { } soldier ? Defs.Unit(soldier.Unit).Attack * DealRules.SoldierAttack(this) * DealRules.CraftAttack(this, s) : Defs.Military.CivilianAttack) * SleepRules.Attack(this, s) * Defs.Race(s.RaceId).AttackMultiplier * WoundRules.Attack(this, s);
+        (s.Soldier is { } soldier ? Defs.Unit(soldier.Unit).Attack * DealRules.SoldierAttack(this) * DealRules.CraftAttack(this, s) : Defs.Military.CivilianAttack) * GearRules.Attack(this, s) * (BannerRules.IsSeen(this, s) ? Defs.Military.Banner.Strike : 1) * SleepRules.Attack(this, s) * Defs.Race(s.RaceId).AttackMultiplier * WoundRules.Attack(this, s);
 
     /// <summary>
     /// The race's work speed at a building: by building id, else by its category; on a building site,
@@ -1338,6 +1356,9 @@ public sealed class GameWorld
         * (s.FurHat && needId == Defs.Threats.Sickness.WarmthNeed ? Defs.Livestock.Fox.Hat : 1);
 
     public ICombatStats? StatsOf(Settler s) => s.Soldier is { } soldier ? Defs.Unit(soldier.Unit) : null;
+
+    /// <summary>Armour of a settler: the unit's, less what is worn off it; none for civilians.</summary>
+    public double DefenseOf(Settler s) => (StatsOf(s)?.Defense ?? 0) * GearRules.Defense(this, s);
 
     /// <summary>Cover of the terrain under a point (forest protects).</summary>
     public double CoverAt(Vec2 p)
@@ -1657,16 +1678,16 @@ public sealed class GameWorld
     }
 
     /// <summary>Makes a settler a soldier of a unit in a squad (equipment must already be taken).</summary>
-    internal void Enlist(Settler recruit, string unit, Squad squad)
+    internal void Enlist(Settler recruit, string unit, Squad squad, List<GearPiece>? gear = null)
     {
         if (recruit.Workplace is { } work) GetState(work)?.Workers.Remove(recruit.Id);
         recruit.Workplace = null;
         AbortPlan(recruit);
         squad.Members.Add(recruit.Id);
-        recruit.Soldier = new SoldierInfo(unit, squad.Id);
+        recruit.Soldier = new SoldierInfo(unit, squad.Id) { Gear = gear ?? GearRules.New(this, unit) };
     }
 
-    /// <summary>A soldier becomes a settler again; the equipment goes back to storage.</summary>
+    /// <summary>A soldier becomes a settler again; the equipment goes back to storage, what is worn to the chest.</summary>
     internal void Discharge(Settler s)
     {
         if (s.Soldier is not { } soldier) return;
@@ -1678,10 +1699,11 @@ public sealed class GameWorld
         if (Squads.GetValueOrDefault(soldier.Squad) is { } squad)
         {
             squad.Members.Remove(s.Id);
-            if (squad.Members.Count == 0) Squads.Remove(squad.Id);
+            if (squad.Members.Count == 0) Dissolve(squad, s.Position);
         }
         foreach (var (res, n) in Defs.Unit(soldier.Unit).Equipment.OrderBy(kv => kv.Key, StringComparer.Ordinal))
-            AddToStorages(res, n, s.Position);
+            if (GearRules.Def(this, res) is null) AddToStorages(res, n, s.Position);
+        foreach (var g in soldier.Gear) GearRules.PutAway(this, g, s.Position);
         AbortPlan(s);
         s.Soldier = null;
     }

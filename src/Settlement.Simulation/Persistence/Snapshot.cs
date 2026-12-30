@@ -98,6 +98,9 @@ public static partial class Snapshot
                 Id = b.Id.Value, Name = b.Name, Race = b.RaceId, Appearance = b.Appearance, Age = b.Age, Position = b.Position, DiedAt = b.DiedAt, Cause = b.Cause,
                 Bearer = b.Bearer?.Value, Carried = b.Carried,
             }).ToList(),
+            FieldGear = w.FieldGear.Select(g => g with { Piece = g.Piece with { } }).ToList(),
+            WornGear = w.WornGear.Select(g => g with { }).ToList(),
+            NextFieldGearId = w.NextFieldGearId,
             Climate = new ClimateData
             {
                 Season = w.Climate.Season, Weather = w.Climate.Weather, WeatherDay = w.Climate.WeatherDay,
@@ -157,11 +160,12 @@ public static partial class Snapshot
                 Id = r.Id, EventId = r.EventId, Enemy = r.Enemy, Exit = r.Exit, StartSeconds = r.StartSeconds,
                 Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount,
                 Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction, Unseen = r.Unseen,
-                Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed,
+                Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { },
             }).ToList(),
             Squads = w.Squads.Values.Select(q => new SquadData
             {
                 Id = q.Id, Name = q.Name, Home = q.Home.Value, Members = q.Members.Select(m => m.Value).ToList(), Order = q.Order, Levy = q.Levy, Routed = q.Routed,
+                Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt,
             }).ToList(),
             EventLog = w.EventLog.ToList(),
             EventLastDay = new(w.EventLastDay, StringComparer.Ordinal),
@@ -288,7 +292,7 @@ public static partial class Snapshot
         ToolLife = s.ToolLife,
         Soldier = s.Soldier is { } q ? new SoldierData
         {
-            Unit = q.Unit, Squad = q.Squad, Spirit = q.Spirit, Broken = q.Broken, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
+            Unit = q.Unit, Squad = q.Squad, Gear = q.Gear.Select(g => g with { }).ToList(), Spirit = q.Spirit, Broken = q.Broken, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
             Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
         } : null,
         Disease = s.Disease,
@@ -541,7 +545,7 @@ public static partial class Snapshot
                 ToolLife = x.ToolLife,
                 Soldier = x.Soldier is { } q ? new SoldierInfo(q.Unit, q.Squad)
                 {
-                    Spirit = q.Spirit, Broken = q.Broken, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
+                    Gear = q.Gear?.Select(g => g with { }).ToList() ?? GearRules.New(w, q.Unit), Spirit = q.Spirit, Broken = q.Broken, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
                     Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
                 } : null,
                 Disease = x.Disease,
@@ -609,6 +613,10 @@ public static partial class Snapshot
             if (away) w.RestoreAway(s);
             else w.RestoreSettler(s);
         }
+        if (d.WornGear.Concat(d.FieldGear.Select(g => g.Piece)).Any(g => GearRules.Def(w, g.Item) is null || !(g.Condition is >= 0 and <= 1))) throw new InvalidDataException("A worn thing is unknown or its condition out of range.");
+        w.FieldGear.AddRange(d.FieldGear.Select(g => g with { Piece = g.Piece with { } }));
+        w.WornGear.AddRange(d.WornGear.Select(g => g with { }));
+        w.NextFieldGearId = d.NextFieldGearId;
         foreach (var b in d.Bodies ?? [])
         {
             _ = w.Defs.Race(b.Race); // unknown race → KeyNotFoundException → DataMismatch
@@ -702,7 +710,7 @@ public static partial class Snapshot
         }
         foreach (var r in d.Raids)
         {
-            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed };
+            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
             raid.Members.AddRange(r.Members);
             foreach (var (k, v) in r.Stolen) raid.Stolen[k] = v;
             foreach (var (k, v) in r.Driven) raid.Driven[k] = v;
@@ -710,7 +718,7 @@ public static partial class Snapshot
         }
         foreach (var q in d.Squads)
         {
-            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy, Routed = q.Routed };
+            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy, Routed = q.Routed, Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt };
             squad.Members.AddRange(q.Members.Select(m => new SettlerId(m)));
             w.Squads.Add(q.Id, squad);
         }

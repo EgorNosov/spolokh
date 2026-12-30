@@ -379,7 +379,7 @@ public sealed record TrainSoldierCommand(BuildingId Barracks, string Unit) : IGa
             return;
         }
         if (!w.Research.IsDone(unit.RequiresTech)) { c.Reject(this, PlacementError.Locked); return; }
-        if (unit.Equipment.Any(kv => w.Storages().Sum(x => x.Storage.Available(kv.Key)) < kv.Value))
+        if (!GearRules.CanEquip(w, unit))
         {
             c.Reject(this, PlacementError.NotEnoughResources);
             return;
@@ -390,9 +390,9 @@ public sealed record TrainSoldierCommand(BuildingId Barracks, string Unit) : IGa
             .FirstOrDefault();
         if (recruit is null) { c.Reject(this, PlacementError.NoOneAvailable); return; }
 
-        foreach (var (res, n) in unit.Equipment.OrderBy(kv => kv.Key, StringComparer.Ordinal)) w.TakeFromStorages(res, n, b.Position);
+        var gear = GearRules.Take(w, unit, b.Position);
         var squad = w.SquadFor(Barracks);
-        w.Enlist(recruit, Unit, squad);
+        w.Enlist(recruit, Unit, squad, gear);
         c.Events.Publish(new Military.SoldierTrained(recruit.Id, Unit, squad.Id));
     }
 }
@@ -435,7 +435,7 @@ public sealed record CallToArmsCommand(bool Arm) : IGameCommand
             return;
         }
         var unit = w.Defs.Unit(levyUnit);
-        bool Equipped() => unit.Equipment.All(kv => w.Storages().Sum(x => x.Storage.Available(kv.Key)) >= kv.Value);
+        bool Equipped() => GearRules.CanEquip(w, unit);
         if (!Equipped()) { c.Reject(this, PlacementError.NotEnoughResources); return; }
         var recruits = w.Settlers
             .Where(s => s is { IsSoldier: false, Disease: null, Wound: null, HasCargo: false, Embassy: null } && FamilyRules.CanFight(w, s))
@@ -445,12 +445,41 @@ public sealed record CallToArmsCommand(bool Arm) : IGameCommand
         foreach (var s in recruits)
         {
             if (!Equipped()) break;
-            foreach (var (res, n) in unit.Equipment.OrderBy(kv => kv.Key, StringComparer.Ordinal)) w.TakeFromStorages(res, n, s.Position);
+            var gear = GearRules.Take(w, unit, s.Position);
             var squad = w.LevySquad(home.Id);
-            w.Enlist(s, levyUnit, squad);
+            w.Enlist(s, levyUnit, squad, gear);
             c.Events.Publish(new Military.SoldierTrained(s.Id, levyUnit, squad.Id));
         }
         c.Events.Publish(new Military.LevyChanged(w.Settlers.Count(s => s.Soldier?.Unit == levyUnit)));
+    }
+}
+
+/// <summary>Makes a banner for a squad (stage С7, К2): cloth and a pole from the stores.</summary>
+public sealed record RaiseBannerCommand(int Squad) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.Squads.GetValueOrDefault(Squad) is not { } squad) { c.Reject(this, PlacementError.NotFound); return; }
+        if (squad.Banner || squad.Levy || !BannerRules.Settings(w).Enabled || BannerRules.Choose(w, squad) is not { } bearer) { c.Reject(this, PlacementError.NotAvailable); return; }
+        if (!BannerRules.CanMake(w, squad)) { c.Reject(this, PlacementError.NotEnoughResources); return; }
+        foreach (var (res, n) in BannerRules.Settings(w).Cost.OrderBy(kv => kv.Key, StringComparer.Ordinal)) w.Stats.Consumed(res, w.TakeFromStorages(res, n, bearer.Position));
+        (squad.Banner, squad.Bearer, squad.BannerAt) = (true, bearer.Id.Value, bearer.Position);
+        c.Events.Publish(new Military.BannerRaised(squad.Id));
+    }
+}
+
+/// <summary>Answers the leader of a band who calls the commander out (stage С7, К2).</summary>
+public sealed record AnswerDuelCommand(int Raid, bool Accept) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.Raids.FirstOrDefault(r => r.Id == Raid) is not { Duel: { Phase: Military.DuelPhase.Offered } duel }) { c.Reject(this, PlacementError.NotAvailable); return; }
+        // What follows from a refusal is settled by the duel system.
+        if (!Accept) { duel.Left = 0; return; }
+        (duel.Phase, duel.Left) = (Military.DuelPhase.Fighting, DuelRules.Settings(w).FightSeconds);
+        c.Events.Publish(new Military.DuelAccepted(Raid, new Population.SettlerId(duel.Champion)));
     }
 }
 

@@ -67,6 +67,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--healing")) await CheckHealing();
             else if (OS.GetCmdlineUserArgs().Contains("--quarantine")) await CheckQuarantine();
             else if (OS.GetCmdlineUserArgs().Contains("--morale")) await CheckMorale();
+            else if (OS.GetCmdlineUserArgs().Contains("--gear")) await CheckGear();
             else
             {
                 await CheckScrolling();
@@ -77,6 +78,7 @@ public partial class AutoTest : Node
                 await CheckHealing();
                 await CheckQuarantine();
                 await CheckMorale();
+                await CheckGear();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -4064,9 +4066,15 @@ public partial class AutoTest : Node
         bride.WeddingDay = groom.WeddingDay = world.Day + 1;
         Check("the panel tells of the promise", FamilyText.Lines(world, bride).Contains($"Заручини: {groom.Name}, весілля завтра"), FamilyText.Lines(world, bride));
         var ticksPerDay = (int)(world.Defs.Calendar.SecondsPerDay * _main.Sim.Clock.TicksPerSecond);
-        var wed = await StepUntil(() => bride.Spouse == groom.Id.Value, ticksPerDay * 3, 5); // the feast begins with the day: not a moment of it may be missed
+        // Whoever falls sick on the eve lies at home instead of dancing: the couple is kept in health.
+        bool Healthy()
+        {
+            foreach (var s in new[] { bride, groom }) (s.Disease, s.Wound, s.Health) = (null, null, 1);
+            return true;
+        }
+        var wed = await StepUntil(() => Healthy() && bride.Spouse == groom.Id.Value, ticksPerDay * 3, 5); // the feast begins with the day: not a moment of it may be missed
         Check("the promised marry", wed && groom.Spouse == bride.Id.Value, $"day {world.Day}, enemies {world.EnemyCount}");
-        var danced = await StepTill(() => bride.Activity == SettlerActivity.Celebrating && bride.CurrentStep?.Kind == StepKind.Celebrate, ticksPerDay);
+        var danced = await StepTill(() => Healthy() && bride.Activity == SettlerActivity.Celebrating && bride.CurrentStep?.Kind == StepKind.Celebrate, ticksPerDay);
         await Step(20); // she has come to a stop
         var zoomBefore = cam.Zoom;
         cam.Zoom = new Vector2(3.5f, 3.5f);
@@ -4130,7 +4138,8 @@ public partial class AutoTest : Node
         var grown = view.GetSettlerView(groom.Id)!;
         Check("a child is drawn smaller", small.Size is > 0.5 and < 0.75 && small.Person.HeightScale < grown.Person.HeightScale * 0.85, $"{small.Size}, {small.Person.HeightScale} / {grown.Person.HeightScale}");
         // A click among people picks the one nearest to it, so nobody may stand close by.
-        bool Alone(Settler s) => world.Settlers.All(o => o.Id == s.Id || o.Position.DistanceTo(s.Position) > 2);
+        bool Alone(Settler s) => world.Settlers.All(o => o.Id == s.Id || o.Position.DistanceTo(s.Position) > 2)
+            && world.Diplomacy.Parties.All(p => p.Position.DistanceTo(s.Position) > 8);
         var outside = await StepUntil(() => small.Visible && small.Presence > 0.99 && !child.Sheltered && child.Activity != SettlerActivity.Resting && Alone(child), ticksPerDay * 3, 5);
         cam.CenterOn(Units.ToScreen(child.Position));
         await Frames(5);

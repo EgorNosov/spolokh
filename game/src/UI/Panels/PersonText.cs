@@ -44,6 +44,7 @@ public static class PersonText
             var squad = w.Squads.GetValueOrDefault(soldier.Squad);
             sections.Add(new InfoSection("soldier", "Солдат", $"{unit.Name} (атака {unit.Attack:0}, захист {unit.Defense:0}, дальність {unit.Range:0.#} м)\n" +
                 $"Загін: {squad?.Name ?? "—"}, наказ: {Units.Describe(squad?.Order.Kind ?? OrderKind.None)}" +
+                (GearText.Of(w, s) is { Length: > 0 } gear ? "\n" + gear : "") +
                 (MoraleText.Of(w, s) is { Length: > 0 } heart ? "\n" + heart : ""),
                 []));
         }
@@ -88,6 +89,7 @@ public static class PersonText
         text.AppendLine(enemy.Leaving ? enemy.Spirit < MoraleRules.Settings(w).BreaksBelow ? "Злякався й тікає з карти" : "Тікає з карти" : enemy.TargetSettler is not null ? "Нападає на мешканця"
             : enemy.TargetAnimal is { } ta && w.Livestock.Animals.GetValueOrDefault(ta) is { } beast ? $"Ціль: {LivestockText.Title(w, beast, w.Livestock.Day)}"
             : enemy.TargetBuilding is { } tb ? $"Ціль: {Names.Building(w, tb)}" : "Шукає здобич");
+        if (DuelRules.IsTruce(w, enemy)) text.AppendLine(DuelRules.FoeOf(w, enemy) is { } rival ? $"Б'ється на поєдинку: {rival.Name}" : "Стоїть і чекає, чим скінчиться поєдинок");
         text.AppendLine($"Атака {w.EnemyAttack(enemy):0}, захист {def.Defense:0}");
         if (enemy.LootResource is { } loot && enemy.LootAmount > 0) text.AppendLine($"Несе: {defs.Resource(loot).Name} × {enemy.LootAmount}");
         if (enemy.Driving is { } led && w.Livestock.Animals.GetValueOrDefault(led) is { } herded) text.AppendLine($"Жене з собою: {LivestockText.Title(w, herded, w.Livestock.Day)}");

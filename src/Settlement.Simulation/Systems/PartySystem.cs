@@ -136,7 +136,7 @@ public sealed class PartySystem : ISimulationSystem
         var w = c.World;
         var raiders = w.Raids.Where(r => r.Phase == RaidPhase.Attacking).SelectMany(r => r.Members).ToHashSet();
         var target = w.Enemies
-            .Where(e => raiders.Contains(e.Id) && !e.Leaving)
+            .Where(e => raiders.Contains(e.Id) && !e.Leaving && !DuelRules.IsTruce(w, e))
             .OrderBy(e => e.Position.DistanceTo(p.Position)).ThenBy(e => e.Id)
             .FirstOrDefault();
         if (target is null)
@@ -162,7 +162,7 @@ public sealed class PartySystem : ISimulationSystem
         if (target.Hp <= 0) EnemyDeaths.Kill(c, target);
 
         // The attackers close by strike back at the reinforcements.
-        foreach (var e in w.Enemies.Where(e => raiders.Contains(e.Id) && e.Cooldown <= 0 && e.Position.DistanceTo(p.Position) <= w.Defs.Enemy(e.DefId).Range + 0.5).ToList())
+        foreach (var e in w.Enemies.Where(e => raiders.Contains(e.Id) && !DuelRules.IsTruce(w, e) && e.Cooldown <= 0 && e.Position.DistanceTo(p.Position) <= w.Defs.Enemy(e.DefId).Range + 0.5).ToList())
         {
             if (p.Members.Count == 0) break;
             e.Cooldown = w.Defs.Enemy(e.DefId).Cooldown;

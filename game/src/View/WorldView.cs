@@ -254,6 +254,10 @@ public partial class WorldView : Node2D
         _fallen.Clear();
         foreach (var v in _bodies.Values) v.QueueFree();
         _bodies.Clear();
+        foreach (var v in _dropped.Values) v.QueueFree();
+        _dropped.Clear();
+        _duel?.QueueFree();
+        _duel = null;
         _selectedEnemy = null;
         ClearLivestock();
         foreach (var v in _parties.Values) v.QueueFree();
@@ -408,6 +412,7 @@ public partial class WorldView : Node2D
         SyncEnemies(world, alpha);
         SyncLivestock(world, alpha, delta);
         SyncBodies(world);
+        SyncField(world);
         SyncWedding(world);
         SyncBonfire(world);
         SyncParties(world, alpha);
@@ -889,6 +894,45 @@ public partial class WorldView : Node2D
         }
     }
 
+    private static readonly Color[] BannerColours = [new(0.68f, 0.14f, 0.13f), new(0.16f, 0.3f, 0.6f), new(0.2f, 0.45f, 0.22f), new(0.72f, 0.5f, 0.12f), new(0.42f, 0.2f, 0.45f)];
+    private readonly Dictionary<int, DroppedView> _dropped = new();
+    private readonly Dictionary<string, Texture2D> _gearIcons = new(StringComparer.Ordinal);
+    private DuelView? _duel;
+    /// <summary>Weapons and armour lying about after a fight, and the ring of a duel (stage С7, К2).</summary>
+    public IReadOnlyDictionary<int, DroppedView> Dropped => _dropped;
+    public DuelView? Duel => _duel;
+
+    private void SyncField(GameWorld world)
+    {
+        foreach (var gear in world.FieldGear)
+        {
+            if (!_dropped.TryGetValue(gear.Id, out var view))
+            {
+                if (!_gearIcons.TryGetValue(gear.Piece.Item, out var icon))
+                    _gearIcons[gear.Piece.Item] = icon = UI.UiArt.ToTexture(Settlement.Presentation.Interface.IconArt.Resource(world.Defs.Resource(gear.Piece.Item), _visuals, 64));
+                _settlerLayer.AddChild(_dropped[gear.Id] = view = DroppedView.Create(gear, icon));
+            }
+            view.Visible = !gear.Carried;
+            view.Position = Units.ToScreen(gear.Position);
+        }
+        if (_dropped.Count > world.FieldGear.Count)
+            foreach (var id in _dropped.Keys.Where(id => world.FieldGear.All(g => g.Id != id)).ToList())
+            {
+                _dropped.Remove(id, out var gone);
+                gone!.QueueFree();
+            }
+
+        if (DuelRules.Now(world) is not { Duel: { Phase: Settlement.Simulation.Military.DuelPhase.Fighting } duel }
+            || world.GetEnemy(duel.Chief) is not { } chief || world.GetSettler(new SettlerId(duel.Champion)) is not { } ours)
+        {
+            _duel?.QueueFree();
+            _duel = null;
+            return;
+        }
+        if (_duel is null) _settlerLayer.AddChild(_duel = new DuelView { Name = "Duel" });
+        _duel.Show(Units.ToScreen((chief.Position + ours.Position) * 0.5), Units.ToPixels(Math.Clamp(chief.Position.DistanceTo(ours.Position) / 2 + 2, 3, 5)));
+    }
+
     private readonly List<WeddingView> _wedding = [];
     private (long Day, bool Feast, Vec2 Place)? _weddingShown;
     /// <summary>What is set up for today's wedding (stage С3).</summary>
@@ -1332,6 +1376,8 @@ public partial class WorldView : Node2D
             if (view.Torch || watch && view.Visible && torches) _torches.Add((p, (ulong)s.Id.Value, watch ? LightKind.Watch : LightKind.Torch));
             if (view.Visible) visible++;
             view.Soldier = s.Soldier is { } soldier ? world.Defs.Unit(soldier.Unit) is { Label.Length: > 0 } unit ? unit.Label : soldier.Unit[..1] : null;
+            view.Banner = s.Soldier is { } bearer && world.Squads.GetValueOrDefault(bearer.Squad) is { Banner: true } squad && squad.Bearer == s.Id.Value
+                ? BannerColours[squad.Id % BannerColours.Length] : null;
             view.Sick = s.Disease is not null || s.Wound is not null;
             view.Health = (float)s.Health;
         }

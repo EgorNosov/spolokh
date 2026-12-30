@@ -58,6 +58,32 @@ public sealed class Chronicle
             var at = squad.Members.Select(_w.GetSettler).OfType<Settler>().FirstOrDefault();
             _w.Log("rout", e.Running ? $"{squad.Name}: солдати злякались і тікають до казарми" : $"{squad.Name}: усі оговтались і знову слухають наказів", at is null ? null : At(at), bad: e.Running, major: e.Running);
         });
+        events.Subscribe<GearGathered>(e => { if (_w.GetSettler(e.Settler) is { } s) Good("gear", $"{s.Name}: принесено спорядження з поля бою, речей: {e.Pieces}", At(s)); });
+        events.Subscribe<BannerRaised>(e =>
+        {
+            if (_w.Squads.GetValueOrDefault(e.Squad) is { } squad && BannerRules.Bearer(_w, squad) is { } s) Good("banner", $"{squad.Name}: загін має прапор. Його несе {s.Name}", At(s));
+        });
+        events.Subscribe<BannerPassed>(e =>
+        {
+            if (_w.Squads.GetValueOrDefault(e.Squad) is { } squad && _w.GetSettler(e.Bearer) is { } s) Good("banner", $"{squad.Name}: прапор підхоплює {s.Name}", At(s));
+        });
+        events.Subscribe<BannerLost>(e => _w.Log("banner_lost", $"{_w.Squads.GetValueOrDefault(e.Squad)?.Name ?? "Загін"}: прапор втрачено", new EventPlace(e.Position), bad: true, major: true));
+        events.Subscribe<DuelOffered>(e =>
+        {
+            if (_w.GetSettler(e.Champion) is { } s) _w.Log("duel", $"Отаман кличе на поєдинок: {s.Name}", At(s), bad: true, major: true);
+        });
+        events.Subscribe<DuelOver>(e =>
+        {
+            var s = _w.GetSettler(e.Champion);
+            var who = s?.Name ?? "Командир";
+            _w.Log("duel", e.Outcome switch
+            {
+                DuelPhase.Won => $"Поєдинок виграно! {who} перемагає отамана, і його ватага злякалась",
+                DuelPhase.Lost => $"Поєдинок програно: {who} не може битися далі, і загін злякався",
+                DuelPhase.Drawn => $"Поєдинок скінчився нічиєю: {who} і отаман розходяться",
+                _ => "На виклик отамана ніхто не вийшов",
+            }, s is null ? null : At(s), bad: e.Outcome is DuelPhase.Lost or DuelPhase.Refused, major: e.Outcome is DuelPhase.Won or DuelPhase.Lost);
+        });
         events.Subscribe<SettlementClosed>(e => _w.Log("closed", e.Closed ? "Нікого не впускати: переселенців, торговців і посланців завертають з дороги" : "Поселення знову приймає чужих людей", null, major: true));
         events.Subscribe<CaravanTurnedBack>(e => Good("turned_back", $"Торговців завернули{(e.Faction is { } f ? $" ({DiplomacyRules.Name(_w, f)})" : "")}: нікого не впускаємо", null));
         events.Subscribe<SettlerWounded>(e => { if (_w.GetSettler(e.Id) is { } s) Bad("wounded", $"Поранено: {s.Name} ({CauseName(_w, e.Cause)})", At(s)); });

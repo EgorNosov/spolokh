@@ -99,7 +99,8 @@ public sealed class MilitarySystem : ISimulationSystem
 
         if (soldier.Broken) { Run(c, s, unit, squad, slot); return; }
 
-        var target = ChooseTarget(w, s, unit, order);
+        var duel = DuelRules.FoeOf(w, s);
+        var target = duel ?? ChooseTarget(w, s, unit, order);
         var onDuty = order.Kind != OrderKind.None || target is not null;
         if (!onDuty)
         {
@@ -119,8 +120,9 @@ public sealed class MilitarySystem : ISimulationSystem
         if (target is not null)
         {
             s.Activity = SettlerActivity.Fighting;
-            if (target.Position.DistanceTo(s.Position) <= w.InSight(unit.Range)) Hit(c, s, unit, target);
-            else if (order.Kind != OrderKind.Hold) MoveTo(c, s, unit, target.Position);
+            // A duel is fought hand to hand, whatever the weapon.
+            if (target.Position.DistanceTo(s.Position) <= (duel is null ? w.InSight(unit.Range) : w.Defs.Military.MeleeRange)) Hit(c, s, unit, target);
+            else if (duel is not null || order.Kind != OrderKind.Hold) MoveTo(c, s, unit, target.Position);
             return;
         }
 
@@ -228,12 +230,12 @@ public sealed class MilitarySystem : ISimulationSystem
             case OrderKind.Garrison:
                 return null;
             case OrderKind.Attack:
-                return order.Enemy is { } id ? w.GetEnemy(id) : null;
+                return order.Enemy is { } id && w.GetEnemy(id) is { } foe && !DuelRules.IsTruce(w, foe) ? foe : null;
         }
         var reach = w.InSight(order.Kind == OrderKind.Hold ? unit.Range : w.Defs.Military.AggroRadius);
         var region = w.Nav.RegionOf(s.Position);
         return w.Enemies
-            .Where(e => !WatchRules.IsUnseen(w, e))
+            .Where(e => !WatchRules.IsUnseen(w, e) && !DuelRules.IsTruce(w, e))
             .Where(e => e.Position.DistanceTo(s.Position) is var d && (d <= reach || order.Kind != OrderKind.Hold && d <= w.Defs.Enemy(e.DefId).NoticedFrom))
             .Where(e => order.Kind != OrderKind.Guard || e.Position.DistanceTo(order.Point) <= Math.Max(w.Defs.Military.GuardRadius, w.Defs.Enemy(e.DefId).NoticedFrom))
             // Archers shoot over obstacles; others must be able to walk there.
@@ -249,7 +251,10 @@ public sealed class MilitarySystem : ISimulationSystem
         soldier.Cooldown = unit.Cooldown;
         var w = c.World;
         var def = w.Defs.Enemy(target.DefId);
-        if (w.HurtEnemy(target, Combat.Damage(w.AttackOf(s), def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, target, s);
+        var damage = Combat.Damage(w.AttackOf(s), def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage);
+        GearRules.Strikes(w, s);
+        if (DuelRules.FoeOf(w, s) == target) damage = DuelRules.Spare(damage, target.Hp);
+        if (w.HurtEnemy(target, damage)) EnemyDeaths.Kill(c, target, s);
     }
 
     private static void Towers(SimContext c)
@@ -264,7 +269,7 @@ public sealed class MilitarySystem : ISimulationSystem
             state.DefenseCooldown = Math.Max(0, state.DefenseCooldown - c.Dt);
             if (state.Garrison.Count == 0 || state.DefenseCooldown > 0 || !w.IsComplete(b.Id)) continue;
             var target = w.Enemies
-                .Where(e => !WatchRules.IsUnseen(w, e) && e.Position.DistanceTo(b.Position) <= defense.Range * visibility)
+                .Where(e => !WatchRules.IsUnseen(w, e) && !DuelRules.IsTruce(w, e) && e.Position.DistanceTo(b.Position) <= defense.Range * visibility)
                 .OrderBy(e => e.Position.DistanceTo(b.Position)).ThenBy(e => e.Id)
                 .FirstOrDefault();
             if (target is null) continue;

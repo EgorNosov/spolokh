@@ -389,6 +389,8 @@ Persistence: Snapshot, SaveFile, SaveStore
   `levyUnit` в окремому загоні (`Squad.Levy`); «Відбій» роззброює.
 * **Стіни**: `PlaceWallCommand` ставить лінію сегментів по клітинках; ворота прохідні для своїх,
   стіни блокують навігацію ворогів, які обходять або ламають їх. Вежі приймають гарнізон.
+* **Спорядження** (С7, К2): `SoldierInfo.Gear`, `GameWorld.WornGear` (зношене вдома), `GameWorld.FieldGear` (на полі). На складах речі завжди як нові, тому видають і повертають спорядження лише через `GearRules.Take/PutAway`. Числа — `military.json`: `gear`, `banner`, `duel`.
+  Ремонт і збирання — робота мешканців (`SettlerSystem.Gear`), прапор веде `GearSystem`, поєдинок — `DuelSystem`; поки `DuelRules.IsTruce`, ватагу ніхто не б'є й вона не б'є нікого.
 * **Бойовий дух** (С7, К1): `SoldierInfo.Spirit/Broken`, `Enemy.Spirit`; правила — `MoraleRules` (чисті функції стану), числа — `military.json`, `morale`. Удари й смерті лякають там,
   де стаються (`HurtSettler`, `HurtEnemy`, `Die`, `EnemyDeaths.Kill`), а `MoraleSystem` веде дух у часі й вирішує, хто зламався. Сам рух утікача — у `MilitarySystem.Run`
   і `EnemySystem` (`Leaving`). Ворог із `fear` 0 (звірі, троль, злодій) духу не має й відступає за `fleeBelow` усім гуртом. Шкоду ворогові завдавати лише через `HurtEnemy`.

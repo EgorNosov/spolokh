@@ -1486,8 +1486,90 @@ public sealed record MoraleSettings
     public double RunSpeed { get; init; } = 1;
 }
 
+/// <summary>A thing that wears out in fights (stage С7, К2; military.json, "gear").</summary>
+public sealed record GearDef
+{
+    /// <summary>Share of the unit's blow and of its armour left when the thing is of no more use (1 = does not matter).</summary>
+    public double Attack { get; init; } = 1;
+    public double Defense { get; init; } = 1;
+    /// <summary>Wear of a blow given and of a blow taken.</summary>
+    public double Strike { get; init; }
+    public double Struck { get; init; }
+    /// <summary>Material of one mending, how many pieces it serves and seconds it takes.</summary>
+    public Dictionary<string, int> Mend { get; init; } = new();
+    public int Pieces { get; init; } = 1;
+    public double MendTime { get; init; } = 1;
+}
+
+public sealed record GearSettings
+{
+    public Dictionary<string, GearDef> Items { get; init; } = new();
+    /// <summary>Down to this condition a thing serves as a new one.</summary>
+    public double GoodFrom { get; init; } = 1;
+    public double MendBelow { get; init; } = 1;
+    /// <summary>From here on it goes back among the new ones in the stores; below fitFrom nobody is armed with it.</summary>
+    public double AsNewFrom { get; init; } = 1;
+    public double FitFrom { get; init; }
+    /// <summary>What is left of the condition of a fallen soldier's things; below scrapBelow they are scrap.</summary>
+    public double Fallen { get; init; } = 1;
+    public double ScrapBelow { get; init; }
+    /// <summary>Condition of what enemies leave, and how many times likelier their leader does.</summary>
+    public double TrophyFrom { get; init; }
+    public double TrophyTo { get; init; } = 1;
+    public double ChiefDrops { get; init; } = 1;
+    /// <summary>Days things lie on the field before they rust away; those at work go for them after so many.</summary>
+    public double FieldDays { get; init; } = 1;
+    public double WorkersAfterDays { get; init; }
+    /// <summary>Metres around the first thing within which others are taken along, and how many at a time.</summary>
+    public double Reach { get; init; } = 1;
+    public int PerTrip { get; init; } = 1;
+}
+
+/// <summary>The banner of a squad (С7, К2; military.json, "banner").</summary>
+public sealed record BannerSettings
+{
+    public Dictionary<string, int> Cost { get; init; } = new();
+    /// <summary>Share of a fright that gets through to those who see it, and what its loss takes from everybody in the squad.</summary>
+    public double Holds { get; init; } = 1;
+    /// <summary>How much harder those strike who see it.</summary>
+    public double Strike { get; init; } = 1;
+    public double Lost { get; init; }
+    public bool Enabled => Cost.Count > 0;
+}
+
+/// <summary>The duel of leaders (С7, К2; military.json, "duel").</summary>
+public sealed record DuelSettings
+{
+    /// <summary>Chance that a leader is of that sort; 0 = there are no duels.</summary>
+    public double Chance { get; init; }
+    public int BandFrom { get; init; } = 2;
+    /// <summary>Metres between the two when the call comes.</summary>
+    public double Within { get; init; }
+    public double AnswerSeconds { get; init; }
+    /// <summary>Fought longer than this, it is a draw.</summary>
+    public double FightSeconds { get; init; }
+    public double HealthFrom { get; init; }
+    /// <summary>The share of health at which one yields.</summary>
+    public double YieldsBelow { get; init; }
+    /// <summary>A leader fights for his name: his blow is so many times stronger.</summary>
+    public double ChiefAttack { get; init; } = 1;
+    /// <summary>Nobody knows beforehand quite how good he is: his blow differs by up to so much.</summary>
+    public double Luck { get; init; }
+    /// <summary>Spirit the band loses when its leader is beaten; ours when the commander is, or did not go; what the victors gain.</summary>
+    public double Won { get; init; }
+    public double Lost { get; init; }
+    public double Refused { get; init; }
+    public double Cheer { get; init; }
+    /// <summary>What it is remembered as (skills.json, "deeds").</summary>
+    public string Deed { get; init; } = "";
+    public bool Enabled => Chance > 0;
+}
+
 public sealed record MilitarySettings
 {
+    public GearSettings Gear { get; init; } = new();
+    public BannerSettings Banner { get; init; } = new();
+    public DuelSettings Duel { get; init; } = new();
     public MoraleSettings Morale { get; init; } = new();
     public List<UnitDef> Units { get; init; } = [];
     /// <summary>Most soldiers in one squad.</summary>
@@ -1539,6 +1621,8 @@ public sealed record EnemyDef : ICombatStats
     public int Loot { get; init; }
     /// <summary>The group runs when its remaining hit points fall below this share.</summary>
     public double FleeBelow { get; init; }
+    /// <summary>Weapons and armour it may leave when slain: resource and chance.</summary>
+    public Dictionary<string, double> Drops { get; init; } = new();
     /// <summary>How easily one of them loses heart and runs alone (military.json, "morale"); 0 = never: the band goes together, below <see cref="FleeBelow"/>.</summary>
     public double Fear { get; init; }
     /// <summary>Multiplier of the attack against buildings.</summary>

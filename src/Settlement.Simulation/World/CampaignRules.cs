@@ -27,7 +27,7 @@ public static class CampaignRules
     {
         var foe = PartyRules.Unit(w);
         var min = w.Defs.Military.MinDamage;
-        var defense = w.StatsOf(s)?.Defense ?? 0;
+        var defense = w.DefenseOf(s);
         double Hit(double attack, double armour) => Math.Max(min, attack - armour);
         var ours = w.MaxHpOf(s) * s.Health / Hit(foe.Attack, defense) * Hit(w.AttackOf(s), foe.Defense);
         var even = foe.Hp / Hit(foe.Attack, foe.Defense) * Hit(foe.Attack, foe.Defense);

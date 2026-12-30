@@ -10,6 +10,8 @@ public sealed class SoldierInfo(string unit, int squad)
     public int Squad { get; set; } = squad;
     /// <summary>Controlled by the military system this tick (fighting or following an order).</summary>
     public bool OnDuty { get; set; }
+    /// <summary>Its weapons and armour, those that wear out (С7, К2).</summary>
+    public List<Military.GearPiece> Gear { get; init; } = [];
     /// <summary>The will to fight, 0..1 (С7, <see cref="World.MoraleRules"/>).</summary>
     public double Spirit { get; set; } = 1;
     /// <summary>Lost heart: runs to the barracks and heeds no orders until calm again.</summary>

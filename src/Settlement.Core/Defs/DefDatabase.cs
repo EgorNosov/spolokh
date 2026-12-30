@@ -1189,6 +1189,25 @@ public sealed partial class DefDatabase
             || new[] { morale.Near, morale.WeakBelow, morale.RunSpeed, morale.OddsMost }.Any(x => x <= 0) || new[] { morale.Commander, morale.Walls, morale.Bell }.Any(x => x is <= 0 or > 1)
             || morale.SeasonedMost is < 0 or >= 1 || morale.LeaderLost < 1 || s.Military.Units.Any(u => u.Fear < 0) || t5.Enemies.Any(e => e.Fear < 0))
             errors.Add("military: morale values out of range, or those who run could never come back");
+        var gear = s.Military.Gear;
+        foreach (var (item, g) in gear.Items)
+        {
+            if (!resourceIds.Contains(item) || g.Mend.Keys.Any(r => !resourceIds.Contains(r))) errors.Add($"military: gear '{item}' names an unknown resource");
+            if (g.Attack is <= 0 or > 1 || g.Defense is <= 0 or > 1 || g.Strike < 0 || g.Struck < 0 || g.Pieces <= 0 || g.MendTime <= 0 || g.Mend.Count == 0 || g.Mend.Values.Any(n => n <= 0))
+                errors.Add($"military: gear '{item}' has a value out of range");
+            // Mended where it is made, of what that workshop keeps.
+            if (!s.Recipes.Any(r => r.Outputs.ContainsKey(item) && g.Mend.Keys.All(r.Inputs.ContainsKey))) errors.Add($"military: no workshop that makes '{item}' has the material to mend it");
+        }
+        if (gear.GoodFrom is <= 0 or > 1 || gear.MendBelow is <= 0 or > 1 || gear.AsNewFrom is <= 0 or > 1 || gear.MendBelow > gear.AsNewFrom || gear.FitFrom is < 0 or > 1 || gear.Fallen is < 0 or > 1 || gear.ScrapBelow < 0
+            || gear.TrophyFrom < 0 || gear.TrophyTo < gear.TrophyFrom || gear.TrophyTo > 1 || gear.ChiefDrops < 1 || gear.FieldDays <= 0 || gear.WorkersAfterDays < 0 || gear.Reach < 0 || gear.PerTrip <= 0)
+            errors.Add("military: gear values out of range");
+        foreach (var e in t5.Enemies)
+            if (e.Drops.Any(d => !gear.Items.ContainsKey(d.Key) || d.Value is < 0 or > 1)) errors.Add($"enemy '{e.Id}': drops must name gear and a chance");
+        var (banner, duel) = (s.Military.Banner, s.Military.Duel);
+        if (banner.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0) || banner.Holds is <= 0 or > 1 || banner.Strike < 1 || banner.Lost < 0) errors.Add("military: banner values out of range");
+        if (duel.Enabled && (duel.Chance > 1 || duel.BandFrom < 1 || duel.Within <= 0 || duel.AnswerSeconds <= 0 || duel.FightSeconds <= 0 || duel.YieldsBelow is <= 0 or >= 1 || duel.HealthFrom <= duel.YieldsBelow
+            || duel.ChiefAttack < 1 || duel.Luck is < 0 or >= 1 || duel.Won < 0 || duel.Lost < 0 || duel.Refused < 0 || duel.Cheer < 0 || s.Skills.Deeds.All(d => d.Id != duel.Deed)))
+            errors.Add("military: duel values out of range or an unknown deed");
         foreach (var id in morale.Deeds)
             if (s.Skills.Deeds.All(d => d.Id != id)) errors.Add($"military: morale names an unknown deed '{id}'");
         if (t5.DailyChance is < 0 or > 1) errors.Add("threats: dailyChance must be in 0..1");

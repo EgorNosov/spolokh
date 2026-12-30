@@ -13,6 +13,7 @@ internal static class EnemyDeaths
     {
         var w = c.World;
         if (!w.RemoveEnemy(target.Id)) return;
+        GearRules.DropOf(w, target, w.Raids.FirstOrDefault(r => r.Id == target.Raid) is { } band && MoraleRules.IsChief(band, target), c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
         MoraleRules.Lost(w, target, w.Raids.FirstOrDefault(r => r.Id == target.Raid), w.Defs.Military.Morale.Fallen);
         if (by is not null) SkillRules.Slew(w, by, target.DefId);
         if (target.LootResource is { } res && target.LootAmount > 0) w.AddToStorages(res, target.LootAmount, target.Position);

@@ -126,6 +126,7 @@ public static class Advisor
             }
 
         if (Oxen(w) is { } oxen) yield return oxen;
+        if (Worn(w) is { } worn) yield return worn;
         if (YardRules.All(w).Any(a => a.Satiety < 0.1)) yield return new("yard", "Свині й кури голодують: у дворах бракує решток, а зайвого зерна немає.", "Вони їдять те, що лишають люди. Восени зайвих заріжуть, а взимку стане в пригоді запас зерна.", null);
         if (w.StockTotal("tallow") >= 6 && Count("chandler") == 0 && w.Buildings.Any(b => NightWorkRules.IsOn(w, b.Id)))
             yield return new("chandler", "Є лій, а нічна зміна світить дровами. Поставте свічкарню.", "Зі свічками вночі працюють швидше, і пожежі рідші.", "chandler");
@@ -133,6 +134,16 @@ public static class Advisor
         if (food.Missing <= 0 && FamilyRules.FreeBeds(w) <= 0 && w.Day > 3)
             yield return new("grow", "Їжі досить, а вільних ліжок немає. Поставте ще хату.", "Новачки приходять, лише коли є де спати.", "house");
         if (people >= 12 && Count("tavern") == 0) yield return new("tavern", "Людям ніде відпочити. Поставте таверну.", "Веселі люди працюють швидше.", "tavern");
+    }
+
+    /// <summary>Soldiers go about with worn things and there is no workshop to mend them (С7, К2).</summary>
+    private static Advice? Worn(GameWorld w)
+    {
+        var worn = w.Settlers.Where(s => s.IsSoldier).SelectMany(s => s.Soldier!.Gear).Where(g => GearRules.IsWorn(w, g)).ToList();
+        if (worn.Count < 2) return null;
+        var item = worn.GroupBy(g => g.Item).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).First().Key;
+        if (w.Defs.Buildings.FirstOrDefault(b => w.Defs.RecipesFor(b.Id).Any(r => r.Outputs.ContainsKey(item))) is not { } shop || w.Buildings.Any(b => b.DefId == shop.Id)) return null;
+        return new("worn", $"Спорядження солдатів зношене, а лагодити його нікому. Поставте: {shop.Name}.", "Зношена зброя б'є слабше, а зношені обладунки гірше захищають.", shop.Id);
     }
 
     /// <summary>An older game whose wells are about to go foul: there are only some days, so this goes first.</summary>

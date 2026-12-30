@@ -175,6 +175,7 @@ public static class BuildingText
             var outputs = string.Join(" + ", recipe.Outputs.Select(kv => $"{kv.Value} {defs.Resource(kv.Key).Name}"));
             text.AppendLine($"Рецепт: {inputs} → {outputs} ({recipe.WorkTime:0} с)");
         }
+        if (GearText.Shop(w, b) is { Length: > 0 } mends) text.AppendLine(mends);
         if (def.Herding is null && state.Input is { } input) text.AppendLine($"  Сировина: {Contents(w, input)}");
         if (state.Output is { } output) text.AppendLine(def.Herding is null ? $"  Вироби: {Contents(w, output)}" : $"Чекає, щоб віднести: {Contents(w, output)}");
         foreach (var made in w.ProductsOf(def))
@@ -300,6 +301,7 @@ public static class BuildingText
                     : string.Join(", ", unit.Equipment.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value} (є {w.StockTotal(kv.Key)})"));
                 text.AppendLine($"  {unit.Name}: {equipment}");
             }
+            if (GearText.Chest(w) is { Length: > 0 } chest) text.AppendLine(chest);
         }
         if (def.Trap is not null) text.AppendLine((state.SprungDay == w.Day ? "Цієї ночі вже спрацювала, насторожать до наступної" : "Насторожена: чекає на лиса") + (state.Caught > 0 ? $"\nУпіймано лисів: {state.Caught}" : ""));
     }

@@ -1,6 +1,7 @@
 using Settlement.Simulation.Commands;
 using Settlement.Simulation.Diplomacy;
 using Settlement.Simulation.Engine;
+using Settlement.Simulation.Military;
 using Settlement.Simulation.World;
 
 namespace Settlement.Balance;
@@ -51,6 +52,9 @@ public sealed class WarPlayer(GameSimulation sim, PlayStyle style)
         if (!hungry && people >= FewestPeople && soldiers < Math.Min(MostMen, (int)(people * style.UnderArms))
             && _w.Buildings.FirstOrDefault(b => b.DefId == "barracks" && _w.IsComplete(b.Id)) is { } barracks)
             sim.Enqueue(new TrainSoldierCommand(barracks.Id, _w.StockTotal("weapons") > 0 ? "infantry" : "militia"));
+
+        if (DuelRules.Now(_w) is { Duel.Phase: DuelPhase.Offered } call && _w.GetSettler(new(call.Duel.Champion)) is { } called && _w.GetEnemy(call.Duel.Chief) is { } chief)
+            sim.Enqueue(new AnswerDuelCommand(call.Raid.Id, DuelRules.Odds(_w, called, chief) >= 1.15));
 
         var d = _w.Diplomacy;
         if (d.Embassies.Count > 0) return; // one campaign at a time
