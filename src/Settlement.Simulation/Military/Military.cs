@@ -81,6 +81,8 @@ public sealed class Raid(int id, string eventId, string enemy, Vec2 exit, double
     /// <summary>The call to a duel (С7, К2): at most one a raid.</summary>
     public bool DuelAsked { get; set; }
     public Duel? Duel { get; set; }
+    /// <summary>Soldiers who gave or took a blow (С7, К4), by id.</summary>
+    public SortedSet<int> Fighters { get; } = [];
 }
 
 public sealed class Enemy(int id, string defId, int raid, Vec2 position, double hp)

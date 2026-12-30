@@ -1214,6 +1214,14 @@ public sealed partial class DefDatabase
             || new[] { captives.WorkersAfterDays, captives.StarvePerDay, captives.HealPerDay, captives.Warder, captives.Watchman, captives.LabourEscape, captives.HungryEscape, captives.ChiefEscape, captives.Catch, captives.AsksAfterDays }.Any(x => x < 0)
             || captives.Hungry >= captives.FeedBelow || captives.Ransom < 0 || captives.ChiefRansom < captives.Ransom || captives.ChiefWorth < 1 || !resourceIds.Contains(captives.LabourResource)))
             errors.Add("military: captives values out of range or an unknown resource of labour");
+        var (pay, spoils, weary, veterans, named) = (s.Military.Pay, s.Military.Spoils, s.Military.Weariness, s.Military.Veterans, s.Military.Named);
+        if (pay.Unpaid < 0 || pay.UnpaidMost is < 0 or > 1 || pay.LeavesAfter < 1 || s.Military.Units.Any(u => u.Pay < 0)) errors.Add("military: pay values out of range");
+        if (spoils.Share is < 0 or > 1 || spoils.Holds is <= 0 or > 1 || spoils.Days < 0 || spoils.Mood is < 0 or > 1) errors.Add("military: spoils values out of range");
+        if (new[] { weary.Fallen, weary.Captured, weary.AwayPerDay, weary.FadePerDay, weary.Victory, weary.Peace, weary.From }.Any(x => x < 0) || weary.Stone < 1 || weary.From >= 1 || weary.Mood is < 0 or > 1 || weary.Spirit is < 0 or > 1)
+            errors.Add("military: weariness values out of range");
+        if (veterans.Battles < 0 || veterans.Strike < 1 || veterans.Drill < 0) errors.Add("military: veterans values out of range");
+        if (named.Strike < 1 || named.Wear is < 0 or > 1 || named.Heir is <= 0 or > 1 || named.Deeds.Any(d => s.Skills.Deeds.All(x => x.Id != d)) || named.Names.Any(n => n.Value.Count == 0 || !s.Military.Gear.Items.ContainsKey(n.Key)))
+            errors.Add("military: named weapons need known deeds, items that wear out, and names");
         if (trophies.BandFrom < 0 || trophies.Most < 0 || trophies.Holds < 0 || trophies.Holds * trophies.Most >= 1) errors.Add("military: trophies values out of range");
         foreach (var b in s.Buildings)
             if (b.Cells < 0 || b.Cells > 0 && (b.Walkable || b.Workers <= 0)) errors.Add($"building '{b.Id}': cells must not be negative and need a warder's place");

@@ -131,6 +131,10 @@ public static class Advisor
             yield return new("captive-hungry", $"Полонений голодує: {starving.Name}. Нагодуйте його або відпустіть.", "Якщо помре з голоду, сусіди довго це пам'ятатимуть.");
         if (Count("stockade") == 0 && (w.Captives.Count > 0 || Count("barracks") > 0 && w.Raids.Any(r => r.Killed > 0)))
             yield return new("stockade", "Вороги можуть здатися, а вести їх нікуди. Поставте острог.", "За полоненого дають викуп, його міняють на своїх, а дехто проситься лишитися.", "stockade");
+        if (WarRules.Debt(w) > 0)
+            yield return new("pay", $"Солдатам не заплачено, винні {WarRules.Debt(w)} монет.", "Дух у них падає, а після кількох сезонів без плати вони складуть зброю. Монети дають торгівля, викуп і здобич; ополченцям платити не треба.");
+        if (w.IsWeary && Count("memorial_stone") == 0)
+            yield return new("weary", "Село втомилося від війни. Поставте камінь пам'яті.", "Настрій падає, коли гине багато людей. Час і мир лікують, а біля каменя це минає швидше.", "memorial_stone");
         if (Worn(w) is { } worn) yield return worn;
         if (YardRules.All(w).Any(a => a.Satiety < 0.1)) yield return new("yard", "Свині й кури голодують: у дворах бракує решток, а зайвого зерна немає.", "Вони їдять те, що лишають люди. Восени зайвих заріжуть, а взимку стане в пригоді запас зерна.", null);
         if (w.StockTotal("tallow") >= 6 && Count("chandler") == 0 && w.Buildings.Any(b => NightWorkRules.IsOn(w, b.Id)))

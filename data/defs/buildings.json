@@ -247,7 +247,12 @@
     { "id": "cemetery", "name": "Цвинтар",
       "about": "Тут ховають загиблих. Поки тіло лежить непоховане, сумує все село.",
       "category": "public", "width": 12, "depth": 10, "color": "#6f7d5e", "label": "",
-      "cost": { "wood": 10 }, "buildWork": 10, "walkable": true, "flammable": false, "wearDays": 0, "stormFactor": 0, "graves": 20 }
+      "cost": { "wood": 10 }, "buildWork": 10, "walkable": true, "flammable": false, "wearDays": 0, "stormFactor": 0, "graves": 20 },
+    // memorial: the names of those who fell in war (С7, К4); weariness of war fades faster beside it (military.json).
+    { "id": "memorial_stone", "name": "Камінь пам'яті",
+      "about": "На ньому вирізають імена полеглих, навіть тих, хто не повернувся з походу. З ним село швидше оговтується від війни.",
+      "category": "public", "width": 3, "depth": 3, "color": "#8d8f92", "label": "",
+      "cost": { "stone": 15 }, "buildWork": 15, "flammable": false, "wearDays": 0, "stormFactor": 0, "memorial": true }
   ],
   "roads": [
     // TEMP: drawn dirt roads are free and there at once, nobody builds them (people also tread their own, see trails).

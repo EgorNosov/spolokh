@@ -1044,7 +1044,11 @@ public sealed partial class SettlerSystem : ISimulationSystem
             .OrderBy(b => b.Position.DistanceTo(s.Position)).ThenBy(b => b.Id.Value).FirstOrDefault();
         if (yard is null) return false;
         var def = w.Defs.Building(yard.DefId);
-        var spot = BurialRules.GraveSpot(def, yard.Footprint, (s.Id.Value * 7) % def.Graves);
+        // Everybody by a grave of their own; around a stone, in a ring.
+        var turn = s.Id.Value * 2.4;
+        var spot = def.Graves > 0 ? BurialRules.GraveSpot(def, yard.Footprint, (s.Id.Value * 7) % def.Graves)
+            : yard.Position + new Vec2(Math.Cos(turn), Math.Sin(turn)) * (Math.Max(def.Width, def.Depth) / 2 + 1.5 + s.Id.Value % 3);
+        if (!w.Map.InWorldBounds(spot)) spot = yard.Position;
         if (w.Nav.RegionOf(spot) != w.Nav.RegionOf(s.Position)) spot = ReachableAccess(w, s, yard.Id)!.Value;
         s.Plan.Add(Move(spot, SettlerActivity.Remembering));
         s.Plan.Add(new TaskStep(StepKind.Remember) { Building = yard.Id, Duration = w.Defs.Threats.Memorial.Time, Activity = SettlerActivity.Remembering });

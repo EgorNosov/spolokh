@@ -8,6 +8,10 @@ public sealed record GearPiece
     /// <summary>The resource it is made as.</summary>
     public string Item { get; init; } = "";
     public double Condition { get; set; } = 1;
+    /// <summary>The name it was given for a deed (С7, К4), what for, and whose it was before (null = the one who earned it still has it).</summary>
+    public string? Name { get; set; }
+    public string? Deed { get; set; }
+    public string? From { get; set; }
 }
 
 /// <summary>A piece lying where its owner fell, until somebody brings it in or it rusts away.</summary>

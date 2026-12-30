@@ -32,12 +32,14 @@ public static class MoraleText
         if (soldier.GarrisonedIn is not null) up.Add("у вежі не страшно");
         else if (MoraleRules.BehindWalls(w, s)) up.Add("мури поруч");
         if (MoraleRules.HearsBell(w, s)) up.Add("дзвін");
-        if (MoraleRules.Experience(w, s) is > 0 and var fights) up.Add($"перемоги в боях ({fights})");
+        if (MoraleRules.Experience(w, s) is > 0 and var fights) up.Add($"досвід боїв ({fights})");
         var weak = MoraleRules.Settings(w).WeakBelow;
         if (s.Needs[w.Defs.NeedIndex(w.Defs.NeedSettings.FoodNeed)] < weak) down.Add("голод");
         if (s.Rest < weak) down.Add("утома");
         if (s.Wound is not null) down.Add("рана");
         if (MoraleRules.Odds(w, s.Position) > 0) down.Add("ворог сильніший");
+        if (WarRules.Grudge(w, s) > 0) down.Add("без плати");
+        if (WarRules.SpiritLoss(w) > 0) down.Add("втома від війни");
         if (up.Count > 0) lines.Add($"Тримає дух: {string.Join(", ", up)}");
         if (down.Count > 0) lines.Add($"Гнітить: {string.Join(", ", down)}");
         return string.Join("\n", lines);

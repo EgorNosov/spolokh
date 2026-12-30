@@ -328,6 +328,23 @@ public sealed class EmbassySystem : ISimulationSystem
         w.Log(LogEntry.Diplomacy, $"Молода пара вдома: {s.Name} і {kin.Name}. Тепер ви родичі: {DiplomacyRules.Name(w, f.Id)}.", new EventPlace(f.Home), major: true);
     }
 
+    /// <summary>Those who went get their part of the coins (С7, К4), and with it all they are owed.</summary>
+    private static void ShareSpoils(SimContext c, Embassy e)
+    {
+        var w = c.World;
+        var coins = w.Defs.Trade.Currency;
+        if (WarRules.Share(w, e.Loot.GetValueOrDefault(coins)) is not (> 0 and var share)) return;
+        e.Loot[coins] -= share;
+        var until = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay + w.Defs.Military.Spoils.Days;
+        foreach (var id in e.People)
+            if (w.GetSettler(new SettlerId(id)) is { } s)
+            {
+                s.SpoilsUntil = until;
+                if (s.Soldier is { } soldier) soldier.Unpaid = 0;
+            }
+        w.Log("spoils", $"Здобич поділено: військо отримало {share} монет, решта пішла до комори.", major: true);
+    }
+
     private static void ComeHome(SimContext c, Embassy e, Faction f, bool quietly = false)
     {
         var w = c.World;
@@ -345,6 +362,7 @@ public sealed class EmbassySystem : ISimulationSystem
             c.Events.Publish(new SettlerSpawned(s));
             if (e.Betrothed == id && f.Kin is null) Wed(c, f, s);
         }
+        if (e.Campaign && !quietly) ShareSpoils(c, e);
         foreach (var (resource, n) in e.Loot)
             if (w.AddToStorages(resource, n, w.Map.StartPosition) is > 0 and var over) w.LogLost(resource, over, w.Map.StartPosition);
         foreach (var (resource, n) in new[] { (e.Resource, e.Amount), (e.Product, e.Unsold), (w.Defs.Diplomacy.Embassy.Weapon, e.Weapons) })

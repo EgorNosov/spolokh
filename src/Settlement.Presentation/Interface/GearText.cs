@@ -23,7 +23,7 @@ public static class GearText
         if (s.Soldier is not { } soldier) return "";
         var lines = new List<string>();
         if (soldier.Gear.Count > 0)
-            lines.Add("Спорядження: " + string.Join(", ", soldier.Gear.Select(g => $"{Name(w, g.Item)} {g.Condition * 100:0}%{(GearRules.IsWorn(w, g) ? " (зношено)" : "")}")));
+            lines.Add("Спорядження: " + string.Join(", ", soldier.Gear.Select(g => $"{Name(w, g.Item)}{(g.Name is { } called ? $" «{called}»" : "")} {g.Condition * 100:0}%{(GearRules.IsWorn(w, g) ? " (зношено)" : "")}")));
         var (attack, defense) = (1 - GearRules.Attack(w, s), 1 - GearRules.Defense(w, s));
         var less = new List<string>();
         if (attack > 0.005) less.Add($"удар −{attack * 100:0}%");

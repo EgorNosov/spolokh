@@ -13,6 +13,7 @@ public enum DeedKind
     FriendFell, FoeFell, FoughtTogether, LostTogether, Spared,
     TurnedAway,
     CaptiveFreed, CaptiveWorked, CaptiveStarved, CaptivesExchanged,
+    BannerReturned,
 }
 
 /// <summary>

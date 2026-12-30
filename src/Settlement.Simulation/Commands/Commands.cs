@@ -379,18 +379,19 @@ public sealed record TrainSoldierCommand(BuildingId Barracks, string Unit) : IGa
             return;
         }
         if (!w.Research.IsDone(unit.RequiresTech)) { c.Reject(this, PlacementError.Locked); return; }
-        if (!GearRules.CanEquip(w, unit))
+        // Without anything in the stores there are still those with a weapon of their own.
+        if (!GearRules.CanEquip(w, unit) && !w.Settlers.Any(s => s.Arms is not null && GearRules.CanEquip(w, unit, s)))
         {
             c.Reject(this, PlacementError.NotEnoughResources);
             return;
         }
         var recruit = w.Settlers
-            .Where(s => s is { IsSoldier: false, Disease: null, Wound: null, HasCargo: false, Embassy: null } && FamilyRules.CanFight(w, s))
-            .OrderBy(s => s.Workplace is null ? 0 : 1).ThenBy(s => s.Position.DistanceTo(b.Position)).ThenBy(s => s.Id.Value)
+            .Where(s => GearRules.CanEquip(w, unit, s) && s is { IsSoldier: false, Disease: null, Wound: null, HasCargo: false, Embassy: null } && FamilyRules.CanFight(w, s))
+            .OrderBy(s => s.Workplace is null ? 0 : 1).ThenBy(s => s.Arms is { } own && unit.Equipment.ContainsKey(own.Item) ? 0 : 1).ThenBy(s => s.Position.DistanceTo(b.Position)).ThenBy(s => s.Id.Value)
             .FirstOrDefault();
         if (recruit is null) { c.Reject(this, PlacementError.NoOneAvailable); return; }
 
-        var gear = GearRules.Take(w, unit, b.Position);
+        var gear = GearRules.Take(w, unit, b.Position, recruit);
         var squad = w.SquadFor(Barracks);
         w.Enlist(recruit, Unit, squad, gear);
         c.Events.Publish(new Military.SoldierTrained(recruit.Id, Unit, squad.Id));
@@ -445,7 +446,7 @@ public sealed record CallToArmsCommand(bool Arm) : IGameCommand
         foreach (var s in recruits)
         {
             if (!Equipped()) break;
-            var gear = GearRules.Take(w, unit, s.Position);
+            var gear = GearRules.Take(w, unit, s.Position, s);
             var squad = w.LevySquad(home.Id);
             w.Enlist(s, levyUnit, squad, gear);
             c.Events.Publish(new Military.SoldierTrained(s.Id, levyUnit, squad.Id));

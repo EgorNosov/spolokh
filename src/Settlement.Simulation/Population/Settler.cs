@@ -306,6 +306,13 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     /// <summary>Settler ids of those who came to say goodbye in its last days.</summary>
     public List<int> Farewells { get; init; } = [];
     public Heirloom? Heirloom { get; set; }
+    // ----- After the battle (С7, К4) -----
+    /// <summary>Battles come through as a soldier.</summary>
+    public int Battles { get; set; }
+    /// <summary>A named weapon that hangs at home: one's own or left by the family.</summary>
+    public Military.GearPiece? Arms { get; set; }
+    /// <summary>Game days until which the share of the spoils is remembered.</summary>
+    public double SpoilsUntil { get; set; }
     public Nickname? Nickname { get; set; }
     /// <summary>What its mood has been like for long, 0..1.</summary>
     public double Temper { get; set; } = 0.65;

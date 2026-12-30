@@ -49,19 +49,38 @@
     "labourResource": "stone", "labourPerDay": 4, "asksAfterDays": 8, "asks": 0.5, "cattlePrice": 0.8
   },
   // A faction's band of bandFrom or more has a banner; each one taken takes "holds" off every fright, at most "most" of them count.
-  "trophies": { "bandFrom": 4, "holds": 0.05, "most": 3 },
+  // returned: attitude of a faction to whom its banner is given back in peace.
+  "trophies": { "bandFrom": 4, "holds": 0.05, "most": 3, "returned": 10 },
+  // After the battle (stage С7, К4). Every season's first day each soldier gets the coins of the unit's "pay" (none for militia and the levy).
+  // unpaid: so much lower is the most spirit for every season owed (at most unpaidMost); owed more than leavesAfter seasons, one lays the arms down.
+  "pay": { "unpaid": 0.1, "unpaidMost": 0.3, "leavesAfter": 3 },
+  // The share of the coins of a campaign given to those who went, if the player shares: their mood for so many days, and the share of a fright that gets through.
+  "spoils": { "share": 0.25, "days": 8, "mood": 0.08, "holds": 0.85 },
+  // Weariness of war, 0..1: a fallen (captured) one adds this much divided by the number of people, a campaign away so much a day; it fades,
+  // "stone" times as fast with a memorial stone; a victory and a peace take some at once. From "from" on it gnaws: up to so much of everybody's mood and of soldiers' spirit.
+  "weariness": { "fallen": 2.5, "captured": 1, "awayPerDay": 0.015, "fadePerDay": 0.025, "stone": 1.5, "victory": 0.1, "peace": 0.3, "from": 0.15, "tellFrom": 0.4, "mood": 0.15, "spirit": 0.15 },
+  // A veteran has come through so many battles: strikes harder, and whoever is trained while one lives here begins as if seasoned by "drill" deeds.
+  "veterans": { "battles": 4, "strike": 1.1, "drill": 2 },
+  // A weapon gets a name for a great deed of its owner, goes on to the eldest child, strikes harder and wears out slower.
+  // heir: the share of a fright that gets through to one who bears a weapon left by the family.
+  "named": { "deeds": [ "duel", "storm", "troll" ], "strike": 1.1, "wear": 0.5, "heir": 0.9,
+    "names": {
+      "weapons": [ "Вірна", "Гроза", "Зоря", "Вдовиця", "Блискавка", "Правда", "Сестра", "Полинова", "Іскра", "Завірюха" ],
+      "bows": [ "Співучий", "Яструб", "Вітер", "Шепіт", "Далекий" ],
+      "spears": [ "Жало", "Осика", "Журавель", "Промінь", "Клик" ]
+    } },
   "units": [
     { "id": "militia",        "name": "Ополченець", "label": "О",    "hp": 60,  "attack": 6,  "defense": 1, "range": 1.5, "cooldown": 1.2, "speed": 1.0, "fear": 1.2 },
-    { "id": "infantry",       "name": "Піхотинець", "label": "П",    "hp": 100, "attack": 12, "defense": 4, "range": 1.5, "cooldown": 1.2, "speed": 1.0, "fear": 1,
+    { "id": "infantry",       "name": "Піхотинець", "label": "П",    "hp": 100, "attack": 12, "defense": 4, "range": 1.5, "cooldown": 1.2, "speed": 1.0, "fear": 1, "pay": 2,
       "equipment": { "weapons": 1 } },
-    { "id": "archer",         "name": "Лучник", "label": "Л",        "hp": 70,  "attack": 9,  "defense": 1, "range": 22,  "cooldown": 2.0, "speed": 1.0, "fear": 1.1,
+    { "id": "archer",         "name": "Лучник", "label": "Л",        "hp": 70,  "attack": 9,  "defense": 1, "range": 22,  "cooldown": 2.0, "speed": 1.0, "fear": 1.1, "pay": 2,
       "equipment": { "bows": 1 } },
-    { "id": "heavy_infantry", "name": "Важкий піхотинець", "label": "В", "hp": 150, "attack": 14, "defense": 9, "range": 1.5, "cooldown": 1.4, "speed": 0.8, "fear": 0.7,
+    { "id": "heavy_infantry", "name": "Важкий піхотинець", "label": "В", "hp": 150, "attack": 14, "defense": 9, "range": 1.5, "cooldown": 1.4, "speed": 0.8, "fear": 0.7, "pay": 4,
       "equipment": { "weapons": 1, "armor": 1 }, "requiresTech": "guilds" },
     // Levy: an ordinary settler with a spear from storage, called up with "До зброї!" (not trained in barracks).
     { "id": "levy", "label": "С", "name": "Селянин зі списом", "hp": 50, "attack": 7, "defense": 1, "range": 2.0, "cooldown": 1.3, "speed": 1.0, "fear": 1.5,
       "equipment": { "spears": 1 } },
-    { "id": "cavalry",        "name": "Вершник", "label": "К",       "hp": 120, "attack": 13, "defense": 3, "range": 1.8, "cooldown": 1.1, "speed": 1.8, "fear": 0.9,
+    { "id": "cavalry",        "name": "Вершник", "label": "К",       "hp": 120, "attack": 13, "defense": 3, "range": 1.8, "cooldown": 1.1, "speed": 1.8, "fear": 0.9, "pay": 4,
       "equipment": { "weapons": 1, "horses": 1 } }
   ],
   "squadSize": 8,

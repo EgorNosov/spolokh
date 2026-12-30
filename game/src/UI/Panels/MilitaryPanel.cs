@@ -39,6 +39,7 @@ public sealed partial class MilitaryPanel : SidePanel
         AddButton(squadRow2, "order_garrison", "У вежу", () => Give(OrderKind.Garrison));
         AddButton(squadRow2, "order_none", "Скасувати наказ", () => Give(OrderKind.None));
         AddButton(AddRow(column), "banner", "Зробити прапор", () => { if (Selected is { } squad) Sim.Enqueue(new RaiseBannerCommand(squad.Id)); RequestRefresh(); });
+        AddButton(AddRow(column), "spoils", "", () => { Sim.Enqueue(new ShareSpoilsCommand(!World.SharesSpoils)); RequestRefresh(); });
         FillCaptives(column);
         var levyRow = AddRow(column);
         AddButton(levyRow, "levy_arm", "До зброї! (списи всім)", () => { Sim.Enqueue(new CallToArmsCommand(true)); RequestRefresh(); });
@@ -156,6 +157,10 @@ public sealed partial class MilitaryPanel : SidePanel
                .. MoraleRules.Enabled(w) ? new[] { InfoBar.Level("Дух загону", MoraleRules.SpiritOf(w, led)) } : [],
                .. GearRules.Condition(w, led) is { } good ? new[] { InfoBar.Level("Спорядження загону", good) } : []]
             : []);
+        if (WarText.Army(w) is { Length: > 0 } war) text.AppendLine(war);
+        Buttons["spoils"].Visible = soldiers > 0;
+        Buttons["spoils"].TooltipText = $"З походу військо приносить монети. Якщо ділити, {w.Defs.Military.Spoils.Share * 100:0}% дістається тим, хто ходив:\nборг їм забуто, кілька днів вони веселіші й менше бояться";
+        Buttons["spoils"].Text = w.SharesSpoils ? "Здобич: ділити з військом" : "Здобич: усе до комори";
         if (GearText.Chest(w) is { Length: > 0 } chest) text.AppendLine(chest);
         if (w.FieldGear.Count > 0) text.AppendLine($"На полі бою лежить речей: {w.FieldGear.Count}. Їх зберуть вільні люди, коли поруч не буде ворогів");
         var banner = Buttons["banner"];

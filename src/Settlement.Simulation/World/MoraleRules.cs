@@ -19,8 +19,9 @@ public static class MoraleRules
 
     // ----- Our own -----
 
-    /// <summary>Fights somebody has come through: enemies struck down and towns taken.</summary>
-    public static int Experience(GameWorld w, Settler s) => Settings(w).Deeds.Sum(d => s.Deeds.GetValueOrDefault(d));
+    /// <summary>What has seasoned somebody: battles come through, enemies struck down, towns taken, and the lessons of a veteran.</summary>
+    public static int Experience(GameWorld w, Settler s) =>
+        Settings(w).Deeds.Sum(d => s.Deeds.GetValueOrDefault(d)) + s.Battles + (s.Soldier is { Drilled: true } ? VeteranRules.Settings(w).Drill : 0);
 
     /// <summary>Who leads a squad: the most seasoned of those with it, the longest in it of equals. The next one steps up when they fall.</summary>
     public static Settler? Commander(GameWorld w, Squad squad)
@@ -36,7 +37,7 @@ public static class MoraleRules
     public static double Ceiling(GameWorld w, Settler s)
     {
         var rules = Settings(w);
-        return 1 - rules.Hungry * Want(w, s.Needs[w.Defs.NeedIndex(w.Defs.NeedSettings.FoodNeed)]) - rules.Tired * Want(w, s.Rest) - (s.Wound is null ? 0 : rules.Wounded);
+        return Math.Max(rules.RalliesAt, 1 - WarRules.Grudge(w, s) - WarRules.SpiritLoss(w) - rules.Hungry * Want(w, s.Needs[w.Defs.NeedIndex(w.Defs.NeedSettings.FoodNeed)]) - rules.Tired * Want(w, s.Rest) - (s.Wound is null ? 0 : rules.Wounded)); // whoever ran must be able to calm down
     }
 
     private static double Want(GameWorld w, double level) => Math.Clamp(1 - level / Settings(w).WeakBelow, 0, 1);
@@ -52,6 +53,8 @@ public static class MoraleRules
             * (BehindWalls(w, s) ? rules.Walls : 1)
             * (HearsBell(w, s) ? rules.Bell : 1)
             * (BannerRules.IsSeen(w, s) ? BannerRules.Settings(w).Holds : 1)
+            * (WarRules.HasSpoils(w, s) ? w.Defs.Military.Spoils.Holds : 1)
+            * (soldier.Gear.Exists(g => g is { Name: not null, From: not null }) ? NamedArms.Settings(w).Heir : 1)
             * CaptiveRules.Pride(w);
     }
 

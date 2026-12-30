@@ -191,6 +191,8 @@ public sealed record BuildingDef
     public int SickBeds { get; init; }
     /// <summary>A stockade: so many captives are kept here (С7, К3).</summary>
     public int Cells { get; init; }
+    /// <summary>A memorial stone with the names of the fallen (С7, К4).</summary>
+    public bool Memorial { get; init; }
     /// <summary>A cemetery: how many graves it has room for.</summary>
     public int Graves { get; init; }
     /// <summary>A bell that warns of enemies.</summary>
@@ -1446,6 +1448,8 @@ public sealed record UnitDef : ICombatStats
     public double Speed { get; init; } = 1;
     /// <summary>How easily it loses heart (1 = as a trained footman; more = sooner).</summary>
     public double Fear { get; init; } = 1;
+    /// <summary>Coins a season (С7, К4); 0 = serves for nothing.</summary>
+    public int Pay { get; init; }
     /// <summary>Taken from storage when a settler is trained, returned when disbanded.</summary>
     public Dictionary<string, int> Equipment { get; init; } = new();
     public string? RequiresTech { get; init; }
@@ -1623,12 +1627,81 @@ public sealed record TrophySettings
     /// <summary>Each in the barracks takes this share off every fright of our soldiers, up to so many of them.</summary>
     public double Holds { get; init; }
     public int Most { get; init; }
+    /// <summary>Attitude of the faction to whom its banner is given back.</summary>
+    public double Returned { get; init; }
+}
+
+/// <summary>Wages of soldiers (С7, К4; military.json, "pay"; how much: "pay" of a unit).</summary>
+public sealed record PaySettings
+{
+    /// <summary>What a season's debt takes off the most spirit one can have, and the most it takes.</summary>
+    public double Unpaid { get; init; }
+    public double UnpaidMost { get; init; }
+    /// <summary>Owed for more seasons than this, one lays the arms down.</summary>
+    public int LeavesAfter { get; init; } = 3;
+}
+
+/// <summary>The part of a campaign's coins given to those who went (С7, К4; military.json, "spoils").</summary>
+public sealed record SpoilsSettings
+{
+    public double Share { get; init; }
+    public double Days { get; init; }
+    public double Mood { get; init; }
+    /// <summary>Share of a fright that gets through to those who got theirs.</summary>
+    public double Holds { get; init; } = 1;
+}
+
+/// <summary>The settlement tires of war (С7, К4; military.json, "weariness").</summary>
+public sealed record WearinessSettings
+{
+    /// <summary>Added by one fallen and one captured, divided by the number of people; and by a campaign for every day away.</summary>
+    public double Fallen { get; init; }
+    public double Captured { get; init; }
+    public double AwayPerDay { get; init; }
+    public double FadePerDay { get; init; }
+    /// <summary>So many times faster with a memorial stone.</summary>
+    public double Stone { get; init; } = 1;
+    public double Victory { get; init; }
+    public double Peace { get; init; }
+    /// <summary>Felt from here on; told of from <see cref="TellFrom"/>.</summary>
+    public double From { get; init; }
+    public double TellFrom { get; init; } = 1;
+    /// <summary>What the greatest weariness takes from everybody's mood and from the most spirit of soldiers.</summary>
+    public double Mood { get; init; }
+    public double Spirit { get; init; }
+}
+
+/// <summary>Those who came through many battles (С7, К4; military.json, "veterans").</summary>
+public sealed record VeteranSettings
+{
+    /// <summary>0 = nobody is one.</summary>
+    public int Battles { get; init; }
+    public double Strike { get; init; } = 1;
+    /// <summary>Whoever is trained while a veteran lives here begins as if seasoned by so many deeds.</summary>
+    public int Drill { get; init; }
+}
+
+/// <summary>Weapons with a name (С7, К4; military.json, "named").</summary>
+public sealed record NamedSettings
+{
+    public List<string> Deeds { get; init; } = [];
+    public double Strike { get; init; } = 1;
+    public double Wear { get; init; } = 1;
+    /// <summary>Share of a fright that gets through to one with a weapon left by the family.</summary>
+    public double Heir { get; init; } = 1;
+    /// <summary>Names by item.</summary>
+    public Dictionary<string, List<string>> Names { get; init; } = new();
 }
 
 public sealed record MilitarySettings
 {
     public CaptiveSettings Captives { get; init; } = new();
     public TrophySettings Trophies { get; init; } = new();
+    public PaySettings Pay { get; init; } = new();
+    public SpoilsSettings Spoils { get; init; } = new();
+    public WearinessSettings Weariness { get; init; } = new();
+    public VeteranSettings Veterans { get; init; } = new();
+    public NamedSettings Named { get; init; } = new();
     public GearSettings Gear { get; init; } = new();
     public BannerSettings Banner { get; init; } = new();
     public DuelSettings Duel { get; init; } = new();

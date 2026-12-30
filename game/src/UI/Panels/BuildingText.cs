@@ -88,6 +88,7 @@ public static class BuildingText
             if (def.Herding is { } herding) Section("herd", "Стадо", t => t.AppendLine(LivestockText.Herd(w, b, herding, w.Livestock.Day)));
             if (def.Carting) Section("cart", "Віз", t => t.AppendLine(OxText.Shed(w)));
             if (def.Graves > 0) Section("graves", "Могили", t => Graves(t, w, def, state));
+            if (def.Memorial) Section("fallen", "Імена на камені", t => t.AppendLine(WarText.Stone(w)));
             if (def.Healing is not null) Section("healing", "Лікування", t => t.AppendLine(CareText.Hut(w, id)));
             if (def.SickBeds > 0) Section("ward", "Хворі", t => t.AppendLine(CareText.Ward(w, id)));
             if (def.Cells > 0) Section("cells", "Полонені", t => t.AppendLine(CaptiveText.Ward(w, id)));

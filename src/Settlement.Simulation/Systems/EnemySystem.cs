@@ -44,7 +44,7 @@ public sealed class EnemySystem : ISimulationSystem
                 if (raid.Unseen) { NightOver(c, raid, escaped); continue; }
                 var stolen = raid.Stolen.Count == 0 ? raid.Driven.Count > 0 ? "самої худоби" : "нічого" : string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"));
                 w.Log(raid.EventId, $"Напад відбито: вбито {raid.Killed}{(raid.Captured > 0 ? $", здалося {raid.Captured}" : "")}, втекло {escaped}, вкрадено: {stolen}.{Herded(w, raid)}", bad: raid.Driven.Count > 0);
-                c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen, raid.Captured));
+                Ended(c, raid, escaped);
                 continue;
             }
             if (raid.Phase == RaidPhase.Leaving) continue;
@@ -64,6 +64,12 @@ public sealed class EnemySystem : ISimulationSystem
         foreach (var e in w.Enemies.ToList()) Act(c, e);
     }
 
+    private static void Ended(SimContext c, Raid raid, int escaped)
+    {
+        VeteranRules.Over(c.World, raid);
+        c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen, raid.Captured));
+    }
+
     private const string Advice = " Уночі ніхто не вартує: призначте сторожу в дзвіниці.";
     private static bool Guarded(GameWorld w) => w.Settlers.Any(s => WatchRules.Keeps(w, s));
 
@@ -77,7 +83,7 @@ public sealed class EnemySystem : ISimulationSystem
             ? $"Уночі непомічені вороги винесли зі складу: {string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"))}.{Herded(w, raid)}"
             + (Guarded(w) ? "" : Advice)
             : $"Уранці біля хат знайшли сліди: {w.Defs.Enemy(raid.Enemy).Name} ×{raid.InitialCount}.", new EventPlace(raid.Exit), bad: true, major: raid.Stolen.Count + raid.Driven.Count > 0);
-        c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen, raid.Captured));
+        Ended(c, raid, escaped);
     }
 
     /// <summary>The last thief of a night is caught (what they had went back to the stores) or away.</summary>
@@ -98,7 +104,7 @@ public sealed class EnemySystem : ISimulationSystem
         }
         else if (raid.Unseen) w.Log(LogEntry.Theft, $"Уранці біля складу знайшли чужі сліди ({gang}).");
         else w.Log(LogEntry.Theft, $"Злодій пішов ні з чим ({gang}).");
-        c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, raid.InitialCount - raid.Killed - raid.Captured, raid.Stolen, raid.Captured));
+        Ended(c, raid, raid.InitialCount - raid.Killed - raid.Captured);
     }
 
     private static void Act(SimContext c, Enemy e)
@@ -255,6 +261,7 @@ public sealed class EnemySystem : ISimulationSystem
         e.Cooldown = def.Cooldown;
         Noise(w, e);
         GearRules.Struck(w, victim);
+        if (victim.IsSoldier) w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Fighters.Add(victim.Id.Value);
         var attack = w.EnemyAttack(e) * DuelRules.Attack(w, e);
         var defense = w.DefenseOf(victim);
         var damage = Combat.Damage(attack, defense, w.CoverAt(victim.Position), w.Defs.Military.MinDamage);

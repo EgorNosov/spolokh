@@ -325,6 +325,16 @@
         { "prop": "fence", "at": "side", "count": [2, 3] },
         { "prop": "bench", "at": "front", "count": [1, 1] }
       ] },
+    // The stone with the names of the fallen (С7, К4): a tall slab on a step, flowers before it.
+    "memorial_stone": { "yard": 0.8,
+      "variants": [
+        { "name": "slab", "parts": [
+          { "box": [0, 0, 0.9, 0.9], "wall": "stone", "shape": "flat", "wallHeight": 0.3, "roofHeight": 0, "overhang": 0, "door": false, "windows": [0, 0] },
+          { "box": [0, -0.05, 0.42, 0.2], "wall": "stone", "roof": "slate", "wallHeight": 3.0, "roofHeight": 0.4, "overhang": 0, "door": false, "windows": [0, 0] } ] } ],
+      "decor": [
+        { "prop": "flowerbed", "at": "front", "count": [1, 1] },
+        { "prop": "bench", "at": "side", "count": [1, 1] }
+      ] },
     // A pen (С5): trodden ground within a fence, a trough and hay.
     "pen": { "field": true, "yard": 0.6,
       "decor": [

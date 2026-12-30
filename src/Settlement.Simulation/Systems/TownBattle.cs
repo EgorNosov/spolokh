@@ -59,7 +59,7 @@ internal static class TownBattle
                 continue;
             }
             report.Dead.Add(x.Name);
-            w.RemoveAway(x.Id);
+            w.RemoveAway(x.Id, town.Name, report.Won);
             c.Events.Publish(new SettlerDied(x.Id, ClanRules.KnownAs(w, x), d.WarEnemy, f.Home, w.AgeOf(x), x.Sex));
         }
         foreach (var a in surrendered ? [] : e.Allies)
@@ -75,6 +75,8 @@ internal static class TownBattle
         w.Diplomacy.Battles.Add(report);
         while (w.Diplomacy.Battles.Count > s.ReportsKept) w.Diplomacy.Battles.RemoveAt(0);
         e.Victory = report.Won;
+        if (!surrendered) foreach (var x in EmbassyRules.People(w, e)) VeteranRules.Fought(w, x);
+        if (report.Won) WarRules.Weary(w, -w.Defs.Military.Weariness.Victory);
         if (taken.Count > 0) EmbassyRules.Captured(w, e, f, taken, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
         if (report.Won && !report.Surrendered)
             foreach (var kind in f.Cattle.Keys.ToList()) CaptiveRules.SendCattle(w, f, kind, f.Cattle[kind], w.Day + e.RoadDays);

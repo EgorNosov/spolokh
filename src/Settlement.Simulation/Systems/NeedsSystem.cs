@@ -34,7 +34,7 @@ public sealed class NeedsSystem : ISimulationSystem
         var now = c.Tick * c.Dt / defs.Calendar.SecondsPerDay;
         var (wounds, burial) = (defs.Threats.Wounds, defs.Threats.Burial);
         var council = ElderRules.Mood(w);
-        var unburied = BurialRules.MoodLoss(w, now);
+        var unburied = BurialRules.MoodLoss(w, now) + WarRules.MoodLoss(w);
 
         // Babies live as those who look after them do, and those eat for both (С3).
         var nurses = new Dictionary<int, double>();
@@ -69,7 +69,7 @@ public sealed class NeedsSystem : ISimulationSystem
             // Combinations make some homes nicer to live in (stage R5).
             if (s.Home is { } home) s.Mood = Math.Min(1, s.Mood + w.Combos.BonusOf(home).Mood);
             if (s.Spouse is not null && DealRules.HomeTogether(w, s)) s.Mood = Math.Min(1, s.Mood + defs.Diplomacy.Deals.CoupleMood);
-            s.Mood = Math.Min(1, s.Mood + feast + MemorialRules.Mood(w, s, now) + FamilyRules.Mood(w, s, now) + EveningRules.Mood(w, s, now) + council);
+            s.Mood = Math.Min(1, s.Mood + feast + MemorialRules.Mood(w, s, now) + FamilyRules.Mood(w, s, now) + EveningRules.Mood(w, s, now) + council + (WarRules.HasSpoils(w, s) ? defs.Military.Spoils.Mood : 0));
             s.Mood = Math.Max(0, s.Mood - unburied - (s.Grief > 0 ? burial.GriefMood : 0) - SleepRules.MoodLoss(w, s));
             s.Efficiency = minEfficiency + (1 - minEfficiency) * s.Mood;
             s.Efficiency *= AgeRules.WorkSpeed(w, s, s.Workplace) * SleepRules.WorkSpeed(w, s);

@@ -23,7 +23,7 @@ public static class GearRules
         least + (1 - least) * Math.Clamp(condition / Settings(w).GoodFrom, 0, 1);
 
     public static double Attack(GameWorld w, Settler s) =>
-        s.Soldier is { } q ? q.Gear.Aggregate(1.0, (x, g) => Def(w, g.Item) is { } d ? x * Left(w, d.Attack, g.Condition) : x) : 1;
+        s.Soldier is { } q ? q.Gear.Aggregate(1.0, (x, g) => Def(w, g.Item) is { } d ? x * Left(w, d.Attack, g.Condition) * (g.Name is null ? 1 : NamedArms.Settings(w).Strike) : x) : 1;
 
     public static double Defense(GameWorld w, Settler s) =>
         s.Soldier is { } q ? q.Gear.Aggregate(1.0, (x, g) => Def(w, g.Item) is { } d ? x * Left(w, d.Defense, g.Condition) : x) : 1;
@@ -46,7 +46,7 @@ public static class GearRules
     {
         if (s.Soldier is not { } q) return;
         foreach (var g in q.Gear)
-            if (Def(w, g.Item) is { } d) g.Condition = Math.Max(0, g.Condition - by(d));
+            if (Def(w, g.Item) is { } d) g.Condition = Math.Max(0, g.Condition - by(d) * (g.Name is null ? 1 : NamedArms.Settings(w).Wear));
     }
 
     // ----- Taking and giving back -----
@@ -57,12 +57,22 @@ public static class GearRules
 
     public static bool CanEquip(GameWorld w, UnitDef unit) => unit.Equipment.All(kv => Available(w, kv.Key) >= kv.Value);
 
-    /// <summary>Takes the equipment of a unit: new things first, then the best of the worn.</summary>
-    internal static List<GearPiece> Take(GameWorld w, UnitDef unit, Vec2 near)
+    /// <summary>The same for one who may have a weapon of their own at home.</summary>
+    public static bool CanEquip(GameWorld w, UnitDef unit, Settler s) => unit.Equipment.All(kv => Available(w, kv.Key) + (s.Arms?.Item == kv.Key ? 1 : 0) >= kv.Value);
+
+    /// <summary>Takes the equipment of a unit: one's own weapon, then new things, then the best of the worn.</summary>
+    internal static List<GearPiece> Take(GameWorld w, UnitDef unit, Vec2 near, Settler? recruit = null)
     {
         var gear = new List<GearPiece>();
-        foreach (var (item, n) in unit.Equipment.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        foreach (var (item, needed) in unit.Equipment.OrderBy(kv => kv.Key, StringComparer.Ordinal))
         {
+            var n = needed;
+            if (recruit?.Arms is { } own && own.Item == item && n > 0)
+            {
+                gear.Add(own);
+                recruit.Arms = null;
+                n--;
+            }
             var fresh = w.TakeFromStorages(item, n, near);
             if (Def(w, item) is null) continue;
             for (var i = 0; i < n; i++)
@@ -84,7 +94,7 @@ public static class GearRules
     /// <summary>A piece comes home: as good as new to the stores, worn to the chest.</summary>
     internal static void PutAway(GameWorld w, GearPiece piece, Vec2 near)
     {
-        if (piece.Condition < Settings(w).AsNewFrom || w.AddToStorages(piece.Item, 1, near) > 0) w.WornGear.Add(piece);
+        if (piece.Name is not null || piece.Condition < Settings(w).AsNewFrom || w.AddToStorages(piece.Item, 1, near) > 0) w.WornGear.Add(piece);
     }
 
     // ----- The field -----
@@ -97,7 +107,7 @@ public static class GearRules
     {
         if (s.Soldier is not { } q) return;
         foreach (var g in q.Gear)
-            if (g.Condition * Settings(w).Fallen is var left && left >= Settings(w).ScrapBelow) Drop(w, g with { Condition = left }, s.Position, now);
+            if (g.Condition * Settings(w).Fallen is var left && (left >= Settings(w).ScrapBelow || g.Name is not null)) Drop(w, g with { Condition = left }, s.Position, now);
         q.Gear.Clear();
     }
 

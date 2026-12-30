@@ -113,3 +113,25 @@ public sealed record ReclaimCattleCommand(string Faction, string Kind, int? ForC
         DiplomacyGuard.Changed(c);
     }
 }
+
+/// <summary>Gives a faction one of its banners back (stage С7, К4): in peace only.</summary>
+public sealed record ReturnBannerCommand(string Faction) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (DiplomacyGuard.Faction(c, this, Faction) is not { } f) return;
+        var w = c.World;
+        var i = w.Trophies.FindIndex(t => t.Faction == Faction);
+        if (i < 0 || f.Stance != Stance.Peace) { c.Reject(this, PlacementError.NotAvailable); return; }
+        w.Trophies.RemoveAt(i);
+        FactionLore.Remember(w, f, DeedKind.BannerReturned, w.Defs.Military.Trophies.Returned);
+        w.Log(LogEntry.Diplomacy, $"Прапор повернуто: {DiplomacyRules.Name(w, f.Id)} цього не забуде.", DiplomacyRules.RoadPlace(w, f.Id), major: true);
+        DiplomacyGuard.Changed(c);
+    }
+}
+
+/// <summary>Whether part of the coins of campaigns goes to those who went (stage С7, К4).</summary>
+public sealed record ShareSpoilsCommand(bool Share) : IGameCommand
+{
+    public void Execute(CommandContext c) => c.World.SharesSpoils = Share;
+}

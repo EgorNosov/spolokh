@@ -33,6 +33,7 @@ public class CampaignTests
         var f = new EconomyFixture(settlers: 12, forest: false, defs: defs ?? Calm());
         var w = f.World;
         w.ThreatsEnabled = true;
+        w.SharesSpoils = false; // shares have tests of their own (AfterBattleTests)
         w.AddBuilding("well", new(36, 76), 0, complete: true);
         w.AddBuilding("storehouse", new(20, 60), 0, complete: true);
         w.AddBuilding("storehouse", new(20, 40), 0, complete: true);
@@ -98,7 +99,8 @@ public class CampaignTests
         Assert.True(coins > 0);
         var paid = w.EventLog.Count(e => e.Text.Contains("платить данину"));
         f.RunUntil(() => w.EventLog.Count(e => e.Text.Contains("платить данину")) > paid, Day(w) * 13);
-        Assert.True(f.Stock("coins") > coins);
+        // The soldiers have had their wages of it meanwhile (С7, К4).
+        Assert.Equal(coins + CampaignRules.TownTribute(w, town) - w.EventLog.Count(e => e.EventId == "pay") * WarRules.Wages(w), f.Stock("coins"));
         foreach (var s in w.Settlers.Where(s => s.IsSoldier).ToList()) w.Discharge(s);
         f.RunUntil(() => town.TributeUntil < 0, Day(w) * 13);
         Assert.Contains(w.EventLog, e => e.Text.Contains("відмовляється платити"));

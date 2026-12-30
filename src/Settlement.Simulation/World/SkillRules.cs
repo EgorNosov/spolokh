@@ -65,6 +65,7 @@ public static class SkillRules
     internal static void Did(GameWorld w, Settler s, string deed)
     {
         if (w.Defs.Deed(deed) is not null) s.Deeds[deed] = s.Deeds.GetValueOrDefault(deed) + 1;
+        NamedArms.Earned(w, s, deed);
     }
 
     /// <summary>Somebody struck an enemy down.</summary>

@@ -149,6 +149,7 @@ public static class EmbassyRules
             s.Embassy = held.Id;
         }
         w.Diplomacy.Embassies.Add(held);
+        WarRules.Lost(w, w.Defs.Military.Weariness.Captured, people.Count);
         w.Log(Threats.LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, f.Id)} тримає в полоні: {string.Join(", ", people.Select(s => s.Name))}. Викуп: {Ransom(w, held)} монет.", bad: true, major: true);
     }
 

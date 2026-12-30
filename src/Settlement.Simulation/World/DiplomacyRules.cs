@@ -156,6 +156,11 @@ public static class DiplomacyRules
         w.Diplomacy.Journeys.RemoveAll(j => j.Faction == f.Id && j.AgainstPlayer);
         foreach (var e in w.Diplomacy.Embassies.Where(e => e.Faction == f.Id && e.Phase == EmbassyPhase.Held)) e.Phase = EmbassyPhase.TurningBack;
         foreach (var e in w.Diplomacy.Embassies.Where(e => e.Faction == f.Id && e.Campaign)) CampaignRules.TurnBack(e); // no blow after the peace
+        // Peace frees both sides' captives.
+        var men = w.Captives.Where(x => x.Faction == f.Id && x.State is not (Military.CaptiveState.Leaving or Military.CaptiveState.Fleeing)).ToList();
+        foreach (var x in men) CaptiveRules.Release(w, x);
+        if (men.Count > 0) w.Log(LogEntry.Diplomacy, $"Мир: їхніх полонених відпущено додому ({string.Join(", ", men.Select(x => x.Name))}).", RoadPlace(w, f.Id));
+        WarRules.Weary(w, -w.Defs.Military.Weariness.Peace);
         w.Diplomacy.Offers.RemoveAll(o => o.Faction == f.Id && o.Kind == OfferKind.Peace);
         w.Log(LogEntry.Diplomacy, $"Укладено мир: {Def(w, f).Name}.", RoadPlace(w, f.Id), major: true);
     }

@@ -17,7 +17,7 @@ public sealed class GearSystem : ISimulationSystem
             w.FieldGear.RemoveAll(g => g.Taker is null && now - g.Since > GearRules.Settings(w).FieldDays);
         }
         // Mended while the stores were full: put away once there is room.
-        if (w.WornGear.Find(g => g.Condition >= GearRules.Settings(w).AsNewFrom) is { } waits)
+        if (w.WornGear.Find(g => g.Name is null && g.Condition >= GearRules.Settings(w).AsNewFrom) is { } waits)
         {
             w.WornGear.Remove(waits);
             GearRules.PutAway(w, waits, w.Map.StartPosition);

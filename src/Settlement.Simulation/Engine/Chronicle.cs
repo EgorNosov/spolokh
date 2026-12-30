@@ -109,6 +109,13 @@ public sealed class Chronicle
         events.Subscribe<CaptiveBrokeOut>(e => _w.Log("captive_out", $"{e.Name}: полонений вирвався з острогу й тікає", new EventPlace(e.Position), bad: true, major: true));
         events.Subscribe<CaptiveCaught>(e => Good("captive_caught", $"{e.Name}: втікача спіймали солдати", new EventPlace(e.Position)));
         events.Subscribe<CaptiveAsksToStay>(e => { if (CaptiveRules.Find(_w, e.Captive) is { } x) _w.Log("captive_asks", $"{x.Name}: полонений просить лишитися й жити з вами", x.Prison is { } p ? At(p) : null, major: true); });
+        events.Subscribe<SoldiersPaid>(e =>
+        {
+            if (e.Unpaid > 0) _w.Log("pay", $"Солдатам нічим платити: без грошей лишилося {e.Unpaid}. Дух у них падає", null, bad: true, major: true);
+            else if (e.Coins > 0) Good("pay", $"Солдатам виплачено {e.Coins} монет", null);
+        });
+        events.Subscribe<SoldierQuit>(e => { if (_w.GetSettler(e.Settler) is { } s) _w.Log("quit", $"{ClanRules.KnownAs(_w, s)}: служби без плати досить, зброю складено", new EventPlace(s.Position), bad: true, major: true); });
+        events.Subscribe<WearinessChanged>(e => _w.Log("weary", e.Weary ? "Село втомилося від війни: забагато своїх полягло. Настрій падає" : "Втома від війни минула", null, bad: e.Weary, major: true));
         events.Subscribe<TrophyTaken>(e => _w.Log("trophy", $"Ворожий прапор ваш ({DiplomacyRules.Name(_w, e.Faction)})! Він висітиме в казармі", new EventPlace(e.Position), major: true));
         events.Subscribe<SettlementClosed>(e => _w.Log("closed", e.Closed ? "Нікого не впускати: переселенців, торговців і посланців завертають з дороги" : "Поселення знову приймає чужих людей", null, major: true));
         events.Subscribe<CaravanTurnedBack>(e => Good("turned_back", $"Торговців завернули{(e.Faction is { } f ? $" ({DiplomacyRules.Name(_w, f)})" : "")}: нікого не впускаємо", null));
@@ -398,7 +405,7 @@ public sealed class Chronicle
 
     private void TellMemorial()
     {
-        if (MemorialRules.IsDay(_w) && MemorialRules.Graveyards(_w).FirstOrDefault() is { } yard) Good(Memorial, "День пам'яті: село збирається на цвинтарі", At(yard.Id));
+        if (MemorialRules.IsDay(_w) && MemorialRules.Graveyards(_w).FirstOrDefault() is { } yard) Good(Memorial, _w.GetState(yard.Id)!.Graves.Count > 0 ? "День пам'яті: село збирається на цвинтарі" : "День пам'яті: село збирається біля каменя з іменами", At(yard.Id));
     }
 
     /// <summary>EventId of the warning that the woodcutters will soon have nothing to fell.</summary>

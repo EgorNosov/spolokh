@@ -32,6 +32,7 @@ public static class PersonText
         if (CareText.Of(w, s) is { Length: > 0 } care) head.AppendLine(care);
         if (s.Disease is null && SicknessRules.Weaknesses(w, s).ToList() is { Count: > 0 } weak) head.AppendLine($"Легко захворіє: {string.Join(", ", weak)}");
         if (WaterText.Of(w, s, now) is { Length: > 0 } water) head.AppendLine(water);
+        if (WarText.Of(w, s) is { Length: > 0 } war) head.AppendLine(war);
         if (WoundText.Of(w, s) is { Length: > 0 } wound) head.AppendLine(wound);
 
         var sections = new List<InfoSection>

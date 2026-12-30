@@ -254,6 +254,7 @@ public sealed class MilitarySystem : ISimulationSystem
         var def = w.Defs.Enemy(target.DefId);
         var damage = Combat.Damage(w.AttackOf(s), def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage);
         GearRules.Strikes(w, s);
+        w.Raids.FirstOrDefault(r => r.Id == target.Raid)?.Fighters.Add(s.Id.Value);
         if (DuelRules.FoeOf(w, s) == target) damage = DuelRules.Spare(damage, target.Hp);
         if (w.HurtEnemy(target, damage)) EnemyDeaths.Kill(c, target, s);
     }

@@ -16,6 +16,10 @@ public sealed class SoldierInfo(string unit, int squad)
     public double Spirit { get; set; } = 1;
     /// <summary>Lost heart: runs to the barracks and heeds no orders until calm again.</summary>
     public bool Broken { get; set; }
+    /// <summary>Seasons it has served without pay (С7, К4).</summary>
+    public int Unpaid { get; set; }
+    /// <summary>Was taught by a veteran.</summary>
+    public bool Drilled { get; set; }
     /// <summary>Its turn to sleep at the post.</summary>
     public bool Resting { get; set; }
     /// <summary>Tower the soldier sits in, if garrisoned.</summary>

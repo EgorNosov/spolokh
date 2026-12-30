@@ -92,6 +92,8 @@ public sealed partial class DiplomacyPanel
             if (Selected is { } f && StolenBy(f) is { } kind && CaptiveRules.Theirs(World, f.Id).FirstOrDefault() is { } man) Sim.Enqueue(new ReclaimCattleCommand(f.Id, kind, man.Id));
             RequestRefresh();
         }, "Віддати за худобу їхнього полоненого. Можна й під час війни");
+        AddButton(_captiveDeals, "dip:banner", "Повернути прапор", () => { if (Selected is { } f) Sim.Enqueue(new ReturnBannerCommand(f.Id)); RequestRefresh(); },
+            "Віддати їм здобутий у бою прапор. Лише в мирі.\nВони це довго пам'ятатимуть, а ваші солдати втратять трофей, який додає їм сміливості");
     }
 
     private Container _captiveDeals = null!;
@@ -104,7 +106,10 @@ public sealed partial class DiplomacyPanel
         var w = World;
         var ours = CaptiveRules.Ours(w, f.Id).Sum(e => e.People.Count);
         var (price, kind, man) = (CaptiveRules.Price(w, f.Id), StolenBy(f), CaptiveRules.Theirs(w, f.Id).FirstOrDefault());
-        _captiveDeals.Visible = ours > 0 || kind is not null;
+        var banners = w.Trophies.Count(t => t.Faction == f.Id);
+        _captiveDeals.Visible = ours > 0 || kind is not null || banners > 0;
+        Buttons["dip:banner"].Visible = banners > 0;
+        Buttons["dip:banner"].Disabled = f.Stance != Stance.Peace;
         var exchange = Buttons["dip:exchange"];
         exchange.Visible = ours > 0;
         exchange.Disabled = price is null;

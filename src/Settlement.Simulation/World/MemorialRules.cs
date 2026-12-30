@@ -9,8 +9,9 @@ public static class MemorialRules
     public static bool IsDay(GameWorld w) => w.Defs.Threats.Memorial is { Season: not "" } rules
         && w.Season.Id == rules.Season && w.Defs.DayOfSeason(w.Day) == rules.Day;
 
-    /// <summary>Cemeteries with somebody in them.</summary>
-    public static IEnumerable<Building> Graveyards(GameWorld w) => w.Buildings.Where(b => w.GetState(b.Id) is { Graves.Count: > 0 } && w.IsComplete(b.Id));
+    /// <summary>Where the dead are remembered: cemeteries with somebody in them and a stone with names on it.</summary>
+    public static IEnumerable<Building> Graveyards(GameWorld w) =>
+        w.Buildings.Where(b => (w.GetState(b.Id) is { Graves.Count: > 0 } || w.Fallen.Count > 0 && w.Defs.Building(b.DefId).Memorial) && w.IsComplete(b.Id));
 
     /// <summary>It is the day, there are graves to visit and no enemy about.</summary>
     public static bool Gathers(GameWorld w) => IsDay(w) && w.EnemyCount == 0 && Graveyards(w).Any();

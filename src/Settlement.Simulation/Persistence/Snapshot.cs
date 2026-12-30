@@ -103,6 +103,7 @@ public static partial class Snapshot
             NextFieldGearId = w.NextFieldGearId,
             Captives = w.Captives.Select(x => x with { Path = x.Path?.ToList() }).ToList(),
             Trophies = [.. w.Trophies],
+            Fallen = [.. w.Fallen], Weariness = w.Weariness, IsWeary = w.IsWeary, SharesSpoils = w.SharesSpoils, PaidOn = w.PaidOn,
             Climate = new ClimateData
             {
                 Season = w.Climate.Season, Weather = w.Climate.Weather, WeatherDay = w.Climate.WeatherDay,
@@ -162,7 +163,7 @@ public static partial class Snapshot
                 Id = r.Id, EventId = r.EventId, Enemy = r.Enemy, Exit = r.Exit, StartSeconds = r.StartSeconds,
                 Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount,
                 Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction, Unseen = r.Unseen,
-                Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed, Captured = r.Captured, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { },
+                Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed, Captured = r.Captured, DuelAsked = r.DuelAsked, Fighters = [.. r.Fighters], Duel = r.Duel is null ? null : r.Duel with { },
             }).ToList(),
             Squads = w.Squads.Values.Select(q => new SquadData
             {
@@ -294,7 +295,7 @@ public static partial class Snapshot
         ToolLife = s.ToolLife,
         Soldier = s.Soldier is { } q ? new SoldierData
         {
-            Unit = q.Unit, Squad = q.Squad, Gear = q.Gear.Select(g => g with { }).ToList(), Spirit = q.Spirit, Broken = q.Broken, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
+            Unit = q.Unit, Squad = q.Squad, Gear = q.Gear.Select(g => g with { }).ToList(), Spirit = q.Spirit, Broken = q.Broken, Unpaid = q.Unpaid, Drilled = q.Drilled, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
             Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
         } : null,
         Disease = s.Disease,
@@ -346,6 +347,7 @@ public static partial class Snapshot
         FadesUntil = s.FadesUntil,
         Farewells = s.Farewells.Count > 0 ? [.. s.Farewells] : null,
         Heirloom = s.Heirloom,
+        Battles = s.Battles, Arms = s.Arms is null ? null : s.Arms with { }, SpoilsUntil = s.SpoilsUntil,
         Rest = s.Rest, NightShift = s.NightShift,
         BadDreamsUntil = s.BadDreamsUntil,
         Evening = s.Evening,
@@ -547,7 +549,7 @@ public static partial class Snapshot
                 ToolLife = x.ToolLife,
                 Soldier = x.Soldier is { } q ? new SoldierInfo(q.Unit, q.Squad)
                 {
-                    Gear = q.Gear?.Select(g => g with { }).ToList() ?? GearRules.New(w, q.Unit), Spirit = q.Spirit, Broken = q.Broken, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
+                    Gear = q.Gear?.Select(g => g with { }).ToList() ?? GearRules.New(w, q.Unit), Spirit = q.Spirit, Broken = q.Broken, Unpaid = q.Unpaid, Drilled = q.Drilled, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
                     Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
                 } : null,
                 Disease = x.Disease,
@@ -602,6 +604,7 @@ public static partial class Snapshot
                 FadesUntil = x.FadesUntil,
                 Farewells = [.. x.Farewells ?? []],
                 Heirloom = x.Heirloom,
+                Battles = x.Battles, Arms = x.Arms is null ? null : x.Arms with { }, SpoilsUntil = x.SpoilsUntil,
                 Rest = x.Rest, NightShift = x.NightShift,
                 BadDreamsUntil = x.BadDreamsUntil,
                 Evening = x.Evening,
@@ -626,6 +629,9 @@ public static partial class Snapshot
             w.Captives.Add(x with { Path = x.Path?.ToList() });
         }
         w.Trophies.AddRange(d.Trophies);
+        w.Fallen.AddRange(d.Fallen);
+        if (!(d.Weariness is >= 0 and <= 1)) throw new InvalidDataException("The weariness of war is out of range.");
+        (w.Weariness, w.IsWeary, w.SharesSpoils, w.PaidOn) = (d.Weariness, d.IsWeary, d.SharesSpoils, d.PaidOn);
         foreach (var b in d.Bodies ?? [])
         {
             _ = w.Defs.Race(b.Race); // unknown race → KeyNotFoundException → DataMismatch
@@ -720,6 +726,7 @@ public static partial class Snapshot
         foreach (var r in d.Raids)
         {
             var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, Captured = r.Captured, InitialCount = r.InitialCount, Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
+            raid.Fighters.UnionWith(r.Fighters);
             raid.Members.AddRange(r.Members);
             foreach (var (k, v) in r.Stolen) raid.Stolen[k] = v;
             foreach (var (k, v) in r.Driven) raid.Driven[k] = v;

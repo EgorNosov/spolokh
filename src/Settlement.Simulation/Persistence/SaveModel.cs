@@ -120,6 +120,12 @@ public sealed class WorldData
     // Format 48 (captives).
     public List<Military.Captive> Captives { get; set; } = [];
     public List<Military.Trophy> Trophies { get; set; } = [];
+    // Format 49 (after the battle).
+    public List<Military.Fallen> Fallen { get; set; } = [];
+    public double Weariness { get; set; }
+    public bool IsWeary { get; set; }
+    public bool SharesSpoils { get; set; } = true;
+    public long? PaidOn { get; set; }
 
     public ClimateData Climate { get; set; } = new();
     public ResearchData Research { get; set; } = new();
@@ -293,6 +299,9 @@ public sealed class SoldierData
     // Format 46 (morale).
     public double Spirit { get; set; } = 1;
     public bool Broken { get; set; }
+    // Format 49 (wages, veterans).
+    public int Unpaid { get; set; }
+    public bool Drilled { get; set; }
     public bool OnDuty { get; set; }
     public bool Resting { get; set; }
     public int? GarrisonedIn { get; set; }
@@ -398,6 +407,10 @@ public sealed class SettlerData
     // Format 29 (farewells and what the old leave).
     public List<int>? Farewells { get; set; }
     public Heirloom? Heirloom { get; set; }
+    // Format 49 (after the battle).
+    public int Battles { get; set; }
+    public Military.GearPiece? Arms { get; set; }
+    public double SpoilsUntil { get; set; }
     // Format 30 (sleep).
     public bool NightShift { get; set; }
     public double Rest { get; set; } = 1;
@@ -591,6 +604,7 @@ public sealed class RaidData
     public double Fed { get; set; }
     // Format 47.
     public bool DuelAsked { get; set; }
+    public List<int> Fighters { get; set; } = [];
     public Military.Duel? Duel { get; set; }
     public int Captured { get; set; } // format 48
 }

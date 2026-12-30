@@ -153,6 +153,7 @@ public static class FactionWords
             DeedKind.CaptiveWorked => "ви змусили їхнього полоненого тяжко працювати",
             DeedKind.CaptiveStarved => "у вас помер з голоду їхній полонений",
             DeedKind.CaptivesExchanged => "обмін полоненими",
+            DeedKind.BannerReturned => "ви повернули їхній прапор",
             DeedKind.GuestHungry => "їхнього гостя не нагодували",
             _ => "укладено мир",
         };
