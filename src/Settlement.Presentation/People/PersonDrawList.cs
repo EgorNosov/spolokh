@@ -40,11 +40,14 @@ public static class PersonDrawList
         foreach (var prop in props)
         {
             if (prop is null) continue;
-            Add(atlas.Prop(b, prop, false, a, frame, facing), default, Rgb.White, into);
+            // From afar a named weapon is only of a warmer colour; the gilding is painted from close by.
+            Add(atlas.Prop(b, prop, false, a, frame, facing), default, prop.Gilt ? Golden : Rgb.White, into);
             if (prop.Tint != TintKey.None) Add(atlas.Prop(b, prop, true, a, frame, facing), default, person.Tint(prop.Tint), into);
         }
         return n;
     }
+
+    private static readonly Rgb Golden = new(1, 0.86, 0.5);
 
     /// <summary>Enough room for every layer of a person.</summary>
     public const int MaxLayers = 16;

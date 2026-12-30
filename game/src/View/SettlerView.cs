@@ -197,6 +197,34 @@ public partial class SettlerView : Node2D
         DrawCircle(tip + new Vector2(0, -size * 0.5f), size * 0.5f, Shine(TorchCore), true, -1, true);
     }
 
+    /// <summary>Bears a weapon with a name (stage С7, К5).</summary>
+    public bool Named;
+
+    /// <summary>How brightly it gleams now, 0..1.</summary>
+    public float Gleam
+    {
+        get => _gleam;
+        set { if (_gleam == value || Mathf.Abs(_gleam - value) < 0.1f && value > 0) return; _gleam = value; QueueRedraw(); }
+    }
+
+    private float _gleam;
+
+    /// <summary>A small star on the tip of the blade, as bright by night as by day.</summary>
+    private void DrawGleam()
+    {
+        if (WeaponGleam.At(PeopleSprites.Look, _person, _action, _frame, _facing, Units.Iso) is not { } tip) return;
+        var s = (float)PeopleSprites.Look.FigureScale;
+        var at = new Vector2((float)(tip.X * _person.WidthScale), (float)(tip.Y * _person.HeightScale)) * s;
+        var a = PeopleSprites.Ambient;
+        var c = new Color(1f / Mathf.Max(a.R, 0.05f), 0.95f / Mathf.Max(a.G, 0.05f), 0.7f / Mathf.Max(a.B, 0.05f), _gleam * _alpha);
+        // Four thin petals and a soft glow.
+        var ray = FigureHeight * 0.085f * (0.5f + 0.5f * _gleam);
+        var waist = ray * 0.13f;
+        DrawCircle(at, ray * 0.55f, c with { A = c.A * 0.18f }, true, -1, true);
+        DrawColoredPolygon([at + new Vector2(0, -ray * 1.4f), at + new Vector2(waist, -waist), at + new Vector2(ray, 0), at + new Vector2(waist, waist),
+            at + new Vector2(0, ray * 1.4f), at + new Vector2(-waist, waist), at + new Vector2(-ray, 0), at + new Vector2(-waist, -waist)], c);
+    }
+
     /// <summary>The colour of the banner it carries (stage С7, К2), null = none.</summary>
     public Color? Banner
     {
@@ -260,6 +288,7 @@ public partial class SettlerView : Node2D
             if (_cough > 0 && !_lying && _facing is not (Facing.NorthEast or Facing.NorthWest)) DrawPuff();
             if (_banner is { } cloth && !_lying) DrawBanner(cloth);
             if (_torch) DrawTorch();
+            if (_gleam > 0 && !_lying) DrawGleam();
         }
     }
 

@@ -44,6 +44,30 @@ public class NearFigureTests
             }
     }
 
+    [Theory]
+    [InlineData("infantry")]
+    [InlineData("heavy_infantry")]
+    [InlineData("archer")]
+    public void AWeaponWithANameIsGildedAndGleams(string unit)
+    {
+        var plain = PersonLooks.For(People, "human", Appearance.Masculine, 777, 5, People.Soldier(unit), People.SettlementColour);
+        var named = PersonLooks.WithNamedWeapon(plain);
+        Assert.NotEqual(NearFigures.IdentityOf(plain), NearFigures.IdentityOf(named));
+        var idle = People.AnimationIndex("idle");
+        var near = Painter();
+        var (a, b) = (near.Person(plain, idle, null, null, Facing.SouthEast), near.Person(named, idle, null, null, Facing.SouthEast));
+        Assert.False(a.Rgba.AsSpan().SequenceEqual(b.Rgba));
+        var action = new PersonAction(idle, null, null, false);
+        Assert.Null(WeaponGleam.At(People, plain, action, 0, Facing.SouthEast, Iso));
+        var tip = WeaponGleam.At(People, named, action, 0, Facing.SouthEast, Iso)!.Value;
+        // The gleam sits on the weapon: within the picture of the figure.
+        var f = b.Frames[0];
+        Assert.InRange(tip.X * Scale, -f.AnchorX - 1, f.Width - f.AnchorX + 1);
+        Assert.InRange(tip.Y * Scale, -f.AnchorY - 1, f.Height - f.AnchorY + 1);
+        Assert.Contains(Enumerable.Range(0, 64).Select(i => WeaponGleam.Brightness(i * 0.1, 5)), x => x > 0.8);
+        Assert.Contains(Enumerable.Range(0, 64).Select(i => WeaponGleam.Brightness(i * 0.1, 5)), x => x == 0);
+    }
+
     [Fact]
     public void ANearFigureStandsWhereTheFarOneDoesAndIsAsTall()
     {

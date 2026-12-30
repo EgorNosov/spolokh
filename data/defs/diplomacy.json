@@ -92,7 +92,9 @@
     "allyBelow": -20, "allyShare": 0.75, "allyDares": 0.6, "allyAnger": -15, "allyPleased": 8, "allySorry": -6,
     "fallReaction": 30, "reportsKept": 10,
     "revengeDays": 10, "revengeShare": 0.04, "revengeMax": 5, // kinsmen of a fallen faction come once
-    "feastMood": 0.1, "feastDays": 1                 // soldiers home from a victory
+    "feastMood": 0.1, "feastDays": 1,                // soldiers home from a victory
+    "heartless": 0.5, "stormBlows": 12,              // strength lost with all the spirit; a storm wears the gear like so many blows
+    "farewellFar": 20, "farewellTime": 30, "meetDays": 0.08 // families see the army off and meet it, so far down its road
   },
 
   // Fame, -100..100: tales of the player's deeds go by the roads from town to town and fade.

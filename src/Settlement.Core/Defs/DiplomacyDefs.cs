@@ -425,6 +425,13 @@ public sealed record CampaignSettings
     /// <summary>When soldiers come home from a victory the settlement feasts: everybody's mood, for so long.</summary>
     public double FeastMood { get; init; } = 0.1;
     public double FeastDays { get; init; } = 1;
+    /// <summary>С7, К5. A soldier without any spirit is worth so much less at a storm (a share); every storm wears weapons and armour like so many blows, more the harder it was.</summary>
+    public double Heartless { get; init; }
+    public double StormBlows { get; init; }
+    /// <summary>The families see the army off and meet it: metres from the settlement's heart on its road, seconds they stand there, days before it is back that they set out. 0 metres = nobody does.</summary>
+    public double FarewellFar { get; init; }
+    public double FarewellTime { get; init; } = 30;
+    public double MeetDays { get; init; } = 0.08;
 }
 
 /// <summary>The settlement's fame, −100..100: what its deeds add to it, and what it brings.</summary>

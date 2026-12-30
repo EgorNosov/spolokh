@@ -133,6 +133,8 @@ public static class Units
         SettlerActivity.CarryingWounded => "несе пораненого до травниці",
         SettlerActivity.BeingCarried => "на руках у сусіда",
         SettlerActivity.AwaitingHelp => "лежить і чекає на допомогу",
+        SettlerActivity.SeeingOff => "проводжає військо",
+        SettlerActivity.Meeting => "виглядає військо з походу",
         SettlerActivity.Remembering => "згадує померлих",
         SettlerActivity.Celebrating => "гуляє на весіллі",
         SettlerActivity.Fading => "лежить, доживає віку",

@@ -79,9 +79,11 @@ public sealed class EmbassySystem : ISimulationSystem
         var late = e.Recalled || now >= e.End;
         foreach (var s in here.ToList())
         {
-            if (s.Position.DistanceTo(f.Home) > reach || s.HasCargo || e.Recalled)
+            // Struck down on the way to the road's end: such a one goes home to be healed.
+            var hurt = e.Campaign && s is { Soldier.OnDuty: false, Health: <= CampaignRules.FitFrom };
+            if (hurt || s.Position.DistanceTo(f.Home) > reach || s.HasCargo || e.Recalled || s.Soldier is { OnDuty: true }) // nobody walks out of a fight
             {
-                if (!late) continue;
+                if (!late && !hurt) continue;
                 s.Embassy = null; // stays at home
                 w.AbortPlan(s);
                 e.People.Remove(s.Id.Value);

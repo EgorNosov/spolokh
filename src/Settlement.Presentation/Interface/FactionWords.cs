@@ -261,6 +261,28 @@ public static class FactionWords
         _ => "піде з вами",
     };
 
+    /// <summary>With what spirit and gear the army would go (С7, К5); only what weakens it is explained.</summary>
+    public static string Readiness(GameWorld w, IReadOnlyList<Simulation.Population.Settler> people)
+    {
+        if (people.Count == 0) return "";
+        var heart = CampaignRules.Heart(w, people);
+        var gear = GearRules.Condition(people);
+        return $"Дух {heart * 100:0}%" + (gear is { } g ? $", спорядження {g * 100:0}%" : "")
+            + (heart < 0.9 ? $". Без духу сили менше на {w.Defs.Diplomacy.Campaign.Heartless * (1 - heart) * 100:0}%: {string.Join(", ", WhyLow(w, people))}" : "")
+            + (gear < GearRules.Settings(w).GoodFrom ? ". Зброя сточена: полагодьте її до походу" : "") + ".";
+    }
+
+    /// <summary>What keeps the spirit of these people down.</summary>
+    public static IEnumerable<string> WhyLow(GameWorld w, IReadOnlyList<Simulation.Population.Settler> people)
+    {
+        if (people.Any(s => WarRules.Grudge(w, s) > 0)) yield return "немає плати";
+        if (WarRules.SpiritLoss(w) > 0) yield return "село втомилося від війни";
+        var weak = MoraleRules.Settings(w).WeakBelow;
+        if (people.Any(s => s.Needs[w.Defs.NeedIndex(w.Defs.NeedSettings.FoodNeed)] < weak)) yield return "голод";
+        if (people.Any(s => s.Rest < weak)) yield return "недосип";
+        if (people.Any(s => s.Wound is not null)) yield return "рани";
+    }
+
     /// <summary>The report of a battle for a town, line by line.</summary>
     public static string Report(GameWorld w, BattleReport r)
     {
@@ -271,6 +293,7 @@ public static class FactionWords
         };
         lines.Add("  Полягли: " + (r.Dead.Count == 0 ? "ніхто" : string.Join(", ", r.Dead)) + (r.Wounded.Count == 0 ? "." : $". Поранені: {string.Join(", ", r.Wounded)}."));
         if (r.Captured.Count > 0) lines.Add($"  У полоні: {string.Join(", ", r.Captured)}. Їх можна викупити або обміняти.");
+        if (r is { Surrendered: false, Heart: { } heart }) lines.Add($"  Дух перед штурмом: {heart * 100:0}%." + (r.Gear is { } gear ? $" Спорядження після нього: {gear * 100:0}%." : ""));
         foreach (var a in r.Allies) lines.Add($"  {DiplomacyRules.Name(w, a.Faction)}: воїнів {a.Men}, полягло {a.Lost}.");
         if (r.Loot.Count > 0) lines.Add("  Здобич: " + string.Join(", ", r.Loot.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}")) + ".");
         if (r.Spared) lines.Add("  Місто пощаджено.");

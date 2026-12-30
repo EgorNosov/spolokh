@@ -1227,7 +1227,16 @@ public partial class WorldView : Node2D
     }
 
     /// <summary>A settler's figure: its race and appearance, its own clothes, or its unit's gear in the settlement's colour.</summary>
-    private PersonLook SettlerLook(Settler s) =>
+    private PersonLook SettlerLook(Settler s)
+    {
+        var person = BareLook(s);
+        return IsNamed(s) ? PersonLooks.WithNamedWeapon(person) : person;
+    }
+
+    /// <summary>Whether a soldier bears a weapon with a name (stage С7, К4).</summary>
+    private static bool IsNamed(Settler s) => s.Soldier is not null && NamedArms.Of(s) is not null;
+
+    private PersonLook BareLook(Settler s) =>
         PersonLooks.AtAge(PeopleSprites.Look, PersonLooks.For(PeopleSprites.Look, s.RaceId, s.Appearance, _sim.World.Seed, s.Id.Value,
             s.Soldier is { } soldier ? PeopleSprites.Look.Soldier(soldier.Unit) : null,
             s.Soldier is null ? null : PeopleSprites.Look.SettlementColour), _sim.World.Seed, s.Id.Value, _sim.World.AgeOf(s));
@@ -1288,13 +1297,13 @@ public partial class WorldView : Node2D
             var age = world.AgeOf(s);
             var fur = s.FurHat && s.Soldier is null && Season.Cold >= look.Winter.ColdFrom;
             var (grey, size) = (PersonLooks.Greyness(look, world.Seed, s.Id.Value, age), look.Growth.At(age));
-            if (view.GearUnit != s.Soldier?.Unit || view.Winter != winter || view.Fur != fur || view.Grey != grey || view.Size != size || view.Face != Faces.Of(s, view.Face))
+            if (view.GearUnit != s.Soldier?.Unit || view.Winter != winter || view.Fur != fur || view.Grey != grey || view.Size != size || view.Named != IsNamed(s) || view.Face != Faces.Of(s, view.Face))
             {
                 var person = SettlerLook(s);
                 view.Face = Faces.Of(s, view.Face);
                 if (winter) person = PersonLooks.InWinter(look, person);
                 view.SetPerson((fur ? PersonLooks.InFur(look, person) : person) with { Face = view.Face }, s.Soldier?.Unit);
-                (view.Winter, view.Fur) = (winter, fur);
+                (view.Winter, view.Fur, view.Named) = (winter, fur, IsNamed(s));
                 (view.Grey, view.Size) = (grey, size);
             }
             // Settlers move once per tick; draw them between the last two ticks for smooth motion.
@@ -1314,7 +1323,7 @@ public partial class WorldView : Node2D
             // Facing: where it walks; standing, towards the building it works at.
             var dir = moving ? s.Position - s.PreviousPosition
                 : building is not null && building.Position.DistanceTo(p) > 0.3 ? building.Position - p
-                : step is { Kind: StepKind.SpendEvening or StepKind.Kindle, Building: null } ? step.Point - p : default;
+                : step is { Kind: StepKind.SpendEvening or StepKind.Kindle or StepKind.SeeOff, Building: null } ? step.Point - p : default;
             if (!moving && step?.Kind == StepKind.Fish) dir = step.Point - p; // towards the water
             var facing = PersonAnimator.FacingOf(dir, view.Facing);
 
@@ -1379,6 +1388,7 @@ public partial class WorldView : Node2D
             if (view.Torch || watch && view.Visible && torches) _torches.Add((p, (ulong)s.Id.Value, watch ? LightKind.Watch : LightKind.Torch));
             if (view.Visible) visible++;
             view.Soldier = s.Soldier is { } soldier ? world.Defs.Unit(soldier.Unit) is { Label.Length: > 0 } unit ? unit.Label : soldier.Unit[..1] : null;
+            view.Gleam = view.Named && !simplified ? (float)WeaponGleam.Brightness(gameTime, s.Id.Value) : 0;
             view.Banner = s.Soldier is { } bearer && world.Squads.GetValueOrDefault(bearer.Squad) is { Banner: true } squad && squad.Bearer == s.Id.Value
                 ? BannerColours[squad.Id % BannerColours.Length] : null;
             view.Sick = s.Disease is not null || s.Wound is not null;

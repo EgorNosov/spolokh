@@ -25,7 +25,7 @@ public sealed class MoraleSystem : ISimulationSystem
         {
             foreach (var id in squad.Members.ToList())
             {
-                if (w.GetSettler(id) is not { Soldier: { } soldier, Embassy: null, Health: > 0 } s) continue;
+                if (w.GetSettler(id) is not { Soldier: { } soldier, Health: > 0 } s) continue;
                 var threatened = soldier.GarrisonedIn is null && MoraleRules.Foes(w, s.Position).Any();
                 if (threatened) { if (!soldier.Broken) MoraleRules.Scare(w, s, rules.Outnumbered * MoraleRules.Odds(w, s.Position) * seconds); }
                 else

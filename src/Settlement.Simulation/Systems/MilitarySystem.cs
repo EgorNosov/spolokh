@@ -35,8 +35,8 @@ public sealed class MilitarySystem : ISimulationSystem
         foreach (var squad in w.Squads.Values)
         {
             for (var i = 0; i < squad.Members.Count; i++)
-                if (w.GetSettler(squad.Members[i]) is { Soldier: not null, Embassy: null } s) // whoever leaves on a campaign walks by itself
-                    Act(c, s, squad, i);
+                if (w.GetSettler(squad.Members[i]) is { Soldier: not null } s)
+                    Act(c, s, squad, i, s.Embassy is null ? squad.Order : OnTheRoad);
             // A squad with nothing left to do drops its order (Move becomes Guard on arrival elsewhere).
             if (squad.Order.Kind == OrderKind.Attack && (squad.Order.Enemy is not { } id || w.GetEnemy(id) is null))
                 squad.Order = new SquadOrder(OrderKind.Guard) { Point = Centre(w, squad) };
@@ -67,6 +67,9 @@ public sealed class MilitarySystem : ISimulationSystem
         Hit(c, s, unit, foe);
     }
 
+    /// <summary>Whoever leaves on a campaign walks by itself and heeds no order, but strikes at an enemy it meets.</summary>
+    private static readonly SquadOrder OnTheRoad = new(OrderKind.None);
+
     private static Vec2 Centre(GameWorld w, Squad squad)
     {
         var members = squad.Members.Select(w.GetSettler).OfType<Settler>().ToList();
@@ -74,12 +77,11 @@ public sealed class MilitarySystem : ISimulationSystem
         return new Vec2(members.Average(s => s.Position.X), members.Average(s => s.Position.Y));
     }
 
-    private static void Act(SimContext c, Settler s, Squad squad, int slot)
+    private static void Act(SimContext c, Settler s, Squad squad, int slot, SquadOrder order)
     {
         var w = c.World;
         var soldier = s.Soldier!;
         var unit = w.Defs.Unit(soldier.Unit);
-        var order = squad.Order;
         soldier.Cooldown = Math.Max(0, soldier.Cooldown - c.Dt);
         var rested = soldier.Resting;
         soldier.Resting = false;

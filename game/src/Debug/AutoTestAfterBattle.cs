@@ -80,6 +80,31 @@ public partial class AutoTest
         await Frames(20);
         Check("a veteran and his weapon are known", hud.InfoText.Contains("Ветеран, боїв: 4") && hud.InfoText.Contains("«Гроза»") && hud.InfoText.Contains("Спадок: Остап") && hud.InfoText.Contains("частку здобичі"), hud.InfoText.ReplaceLineEndings(" / "));
         await Shot("102_veteran");
+        await CancelTool();
+        // Where no roof hides him.
+        for (var i = 0; i < 400; i++)
+        {
+            var at = start + new Vec2(System.Math.Cos(i * 2.4), System.Math.Sin(i * 2.4)) * (6 + i * 0.1);
+            if (!world.Nav.IsWalkable(at) || world.Buildings.Any(b => b.Position.DistanceTo(at) < 13)) continue;
+            hero.Position = hero.PreviousPosition = at;
+            break;
+        }
+        cam.Zoom = new Vector2(12, 12);
+        cam.CenterOn(Units.ToScreen(hero.Position));
+        await Frames(20);
+        Check("his weapon is gilded", _main.WorldView.GetSettlerView(hero.Id) is { Named: true });
+        var gleamed = false;
+        for (var i = 0; i < 80 && !gleamed; i++)
+        {
+            await Step(1);
+            await Frames(1);
+            cam.CenterOn(Units.ToScreen(hero.Position));
+            gleamed = _main.WorldView.GetSettlerView(hero.Id) is { Gleam: > 0.8f };
+        }
+        Check("…and gleams now and then", gleamed);
+        await Frames(3);
+        await Shot("102_gleam");
+        cam.Zoom = new Vector2(3, 3);
 
         // ---- The stone ----
         world.Fallen.Clear();
@@ -120,6 +145,32 @@ public partial class AutoTest
         await Step(3);
         await Frames(20);
         Check("they are grateful for it", world.Trophies.Count == 0 && faction.Attitude > before + 5 && !hud.Buttons["dip:banner"].IsVisibleInTree(), $"{before} -> {faction.Attitude}");
+
+        // ---- The army sets out (К5) ----
+        Send(new DeclareWarCommand(foe));
+        await Step(2);
+        foreach (var s in soldiers) s.Soldier!.Unpaid = 2;
+        await ClickButton("dip:campaign");
+        await Frames(20);
+        Check("the campaign window tells of spirit and gear", hud.Diplomacy.CampaignText.Contains("спорядження") && hud.Diplomacy.CampaignText.Contains("Без духу сили менше") && hud.Diplomacy.CampaignText.Contains("немає плати"), hud.Diplomacy.CampaignText);
+        await Shot("102_readiness");
         await ClickButton("diplomacy");
+        // Everybody at home has somebody among the soldiers.
+        var family = world.Settlers.Where(s => !s.IsSoldier).ToList();
+        for (var i = 0; i < family.Count; i++) family[i].Guardian = soldiers[i % soldiers.Count].Id.Value;
+        Send(new SendCampaignCommand(foe, faction.Towns.First(t => !t.Capital).Name, [.. soldiers.Select(s => s.Id.Value)], 0, CampaignAim.Spare, []));
+        var seen = await StepUntil(() => world.Settlers.Where(s => s.CurrentStep?.Kind == StepKind.SeeOff).ToList() is var there && there.Count(s => !s.IsSoldier) >= 2 && there.Count(s => s.IsSoldier) >= 2, ticksPerDay / 2, 5);
+        var waiting = world.Settlers.Where(s => s.CurrentStep?.Kind == StepKind.SeeOff && !s.IsSoldier).ToList();
+        // The army passes by while they stand there.
+        var place = waiting.Count > 0 ? waiting[0].Position : start;
+        var nearest = soldiers.Where(s => world.GetSettler(s.Id) is not null).Select(s => s.Position.DistanceTo(place)).DefaultIfEmpty(999).Min();
+        GD.Print($"AUTOTEST farewell: the nearest soldier is {nearest:0} m away");
+        Check("the soldiers stop to say goodbye", nearest < 8, $"{nearest:0} m");
+        if (waiting.Count > 0) cam.CenterOn(Units.ToScreen(waiting[0].Position));
+        await Frames(20);
+        await CancelTool();
+        await Frames(5);
+        Check("families see the army off by the road", seen, $"{waiting.Count} by the road");
+        await Shot("102_farewell");
     }
 }

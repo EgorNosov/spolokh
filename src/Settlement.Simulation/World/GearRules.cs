@@ -35,12 +35,22 @@ public static class GearRules
         return all.Count == 0 ? null : all.Average(g => g.Condition);
     }
 
+    /// <summary>The same of anybody, on a campaign too.</summary>
+    public static double? Condition(IEnumerable<Settler> people)
+    {
+        var all = people.Where(s => s.Soldier is not null).SelectMany(s => s.Soldier!.Gear).ToList();
+        return all.Count == 0 ? null : all.Average(g => g.Condition);
+    }
+
     public static bool IsWorn(GameWorld w, GearPiece g) => g.Condition < Settings(w).GoodFrom;
 
     // ----- Wear -----
 
     internal static void Struck(GameWorld w, Settler s) => Wear(w, s, d => d.Struck);
     internal static void Strikes(GameWorld w, Settler s) => Wear(w, s, d => d.Strike);
+
+    /// <summary>A storm of a town is reckoned, not played: it wears the gear like so many blows given and taken (С7, К5).</summary>
+    internal static void Stormed(GameWorld w, Settler s, double blows) => Wear(w, s, d => (d.Strike + d.Struck) * blows);
 
     private static void Wear(GameWorld w, Settler s, Func<GearDef, double> by)
     {

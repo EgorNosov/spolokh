@@ -42,6 +42,8 @@ public sealed record PartLook(
 /// <summary>A hand-held tool, a weapon or a carried load (painted for every race by the same code).</summary>
 public sealed record PropLook(string Id, int Index, string Kind, TintKey Tint, Rgb Colour, IReadOnlyDictionary<string, double> Params)
 {
+    /// <summary>A weapon with a name (С7, К5): the same one, gilded and bright.</summary>
+    public bool Gilt { get; init; }
     public double Param(string key, double fallback) => Params.TryGetValue(key, out var v) ? v : fallback;
 }
 

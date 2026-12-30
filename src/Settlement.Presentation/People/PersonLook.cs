@@ -34,6 +34,10 @@ public static class PersonLooks
         return cold >= threshold;
     }
 
+    /// <summary>The same soldier with a weapon that has a name.</summary>
+    public static PersonLook WithNamedWeapon(PersonLook person) =>
+        person.Weapon is { } weapon ? person with { Weapon = weapon with { Gilt = true } } : person;
+
     /// <summary>The same person in winter clothes: the winter cloak (with its hood) over the clothes, in place of what was worn over them and on the head.</summary>
     public static PersonLook InWinter(PeopleLook look, PersonLook person)
     {

@@ -33,6 +33,7 @@ internal static class TownBattle
         var report = new BattleReport
         {
             Day = w.Day, Faction = f.Id, Town = town.Name, Won = surrendered || ratio >= 1, Surrendered = surrendered, Ours = own, Allied = allied, Theirs = defence, Sent = people.Count, Allies = e.Allies,
+            Heart = CampaignRules.Heart(w, people),
         };
 
         var hit = surrendered ? 0 : report.Won ? s.WonLoss / (ratio * ratio) : s.LostLoss;
@@ -75,7 +76,13 @@ internal static class TownBattle
         w.Diplomacy.Battles.Add(report);
         while (w.Diplomacy.Battles.Count > s.ReportsKept) w.Diplomacy.Battles.RemoveAt(0);
         e.Victory = report.Won;
-        if (!surrendered) foreach (var x in EmbassyRules.People(w, e)) VeteranRules.Fought(w, x);
+        if (!surrendered)
+            foreach (var x in EmbassyRules.People(w, e))
+            {
+                VeteranRules.Fought(w, x);
+                GearRules.Stormed(w, x, s.StormBlows * Math.Clamp(1 / ratio, 0.5, 1.5)); // an easy victory spares the blades
+            }
+        report.Gear = GearRules.Condition(EmbassyRules.People(w, e));
         if (report.Won) WarRules.Weary(w, -w.Defs.Military.Weariness.Victory);
         if (taken.Count > 0) EmbassyRules.Captured(w, e, f, taken, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
         if (report.Won && !report.Surrendered)

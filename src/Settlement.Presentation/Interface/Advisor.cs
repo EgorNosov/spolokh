@@ -133,6 +133,9 @@ public static class Advisor
             yield return new("stockade", "Вороги можуть здатися, а вести їх нікуди. Поставте острог.", "За полоненого дають викуп, його міняють на своїх, а дехто проситься лишитися.", "stockade");
         if (WarRules.Debt(w) > 0)
             yield return new("pay", $"Солдатам не заплачено, винні {WarRules.Debt(w)} монет.", "Дух у них падає, а після кількох сезонів без плати вони складуть зброю. Монети дають торгівля, викуп і здобич; ополченцям платити не треба.");
+        if (WarRules.Debt(w) == 0 && w.Diplomacy.Factions.Any(f => f.Stance == Settlement.Simulation.Diplomacy.Stance.War)
+            && w.Settlers.Where(s => s.IsSoldier).ToList() is { Count: > 0 } army && CampaignRules.Heart(w, army) < 0.8)
+            yield return new("spirit", $"Війська мають мало духу: {string.Join(", ", FactionWords.WhyLow(w, army))}. Не ведіть їх у похід.", "Без духу військо слабше на штурмі й швидше тікає. Дайте йому відпочити й поїсти.");
         if (w.IsWeary && Count("memorial_stone") == 0)
             yield return new("weary", "Село втомилося від війни. Поставте камінь пам'яті.", "Настрій падає, коли гине багато людей. Час і мир лікують, а біля каменя це минає швидше.", "memorial_stone");
         if (Worn(w) is { } worn) yield return worn;

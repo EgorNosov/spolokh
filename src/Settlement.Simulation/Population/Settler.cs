@@ -112,12 +112,15 @@ public enum SettlerActivity
     LeadingCaptive,
     GuardingCaptives,
     FeedingCaptives,
+    // С7, К5: by the road of the army.
+    SeeingOff,
+    Meeting,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell, GatherHerbs, TreatBeasts, Serve, LiftGear, LayGear, Mend, TakeCaptive, LockUp, FeedCaptives }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell, GatherHerbs, TreatBeasts, Serve, LiftGear, LayGear, Mend, TakeCaptive, LockUp, FeedCaptives, SeeOff }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -313,6 +316,8 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     public Military.GearPiece? Arms { get; set; }
     /// <summary>Game days until which the share of the spoils is remembered.</summary>
     public double SpoilsUntil { get; set; }
+    /// <summary>The last army it saw off or met (<see cref="CampaignRules.Farewell"/>).</summary>
+    public int? SeenOff { get; set; }
     public Nickname? Nickname { get; set; }
     /// <summary>What its mood has been like for long, 0..1.</summary>
     public double Temper { get; set; } = 0.65;

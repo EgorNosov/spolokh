@@ -14,6 +14,8 @@ internal static class FigureShapes
     internal static readonly Rgb Wood = Rgb.Parse("#7a5634");
     internal static readonly Rgb DarkWood = Rgb.Parse("#553a22");
     private static readonly Rgb Steel = Rgb.Parse("#a9b0b8");
+    private static readonly Rgb Bright = Rgb.Parse("#dfe6ee");
+    private static readonly Rgb Gold = Rgb.Parse("#d9a93c");
 
     public static readonly IReadOnlySet<string> ToolKinds = new HashSet<string>(StringComparer.Ordinal)
         { "axe", "club", "pickaxe", "hammer", "sickle", "scythe", "knife", "spear", "sword", "bow", "shield", "banner", "staff", "book", "bucket", "basket", "seedbag", "ladle", "rod" };
@@ -485,6 +487,16 @@ internal static class FigureShapes
     // Props
     // =====================================================================
 
+    /// <summary>The end of a blade, a spear or a bow, in metres from the foot: where a named weapon gleams.</summary>
+    public static Vec3 TipOf(FigureRig g, PropLook p)
+    {
+        var len = p.Param("length", 0.7);
+        if (p.Kind == "bow") return g.HandL + g.Up * (len * 0.66);
+        if (p.Kind != "spear") return g.HandR + g.ToolDirection * (len * 0.8);
+        var hanging = Vec3.Dot(g.HandR - g.ShoulderR, g.Up) < -0.6 * (g.HandR - g.ShoulderR).Length;
+        return g.HandR + (hanging ? (g.Up + g.Forward * 0.08).Normalized() : g.ToolDirection) * (len + 0.08);
+    }
+
     /// <summary>
     /// Paints a prop for the pose: tools in the hand along the grip, loads between the hands.
     /// <paramref name="tintedPart"/>: true paints only the parts that take the person's or the
@@ -585,16 +597,18 @@ internal static class FigureShapes
                 var side = hanging ? Vec3.Cross(shaft, g.Right).Normalized() : perp;
                 var back = hanging ? Math.Max(0.1, Vec3.Dot(hand - g.Pelvis, g.Up) + 0.9) : len * 0.35;
                 if (Fixed()) r.Capsule(hand - shaft * back, hand + shaft * len, 0.017, 0.015, Wood);
-                if (Main()) r.Box(hand + shaft * (len + 0.08), shaft, 0.09, side, 0.025, g.Right, 0.008, tinted ? main : Steel);
+                if (Main()) r.Box(hand + shaft * (len + 0.08), shaft, 0.09, side, 0.025, g.Right, 0.008, tinted ? main : p.Gilt ? Bright : Steel);
+                if (p.Gilt) r.Capsule(hand + shaft * (len - 0.09), hand + shaft * (len + 0.01), 0.026, 0.026, Gold);
                 break;
             }
             case "sword":
                 if (Fixed())
                 {
                     r.Capsule(hand - dir * 0.06, hand + dir * 0.05, 0.016, 0.016, DarkWood);
-                    r.Box(hand + dir * 0.07, perp, 0.08, dir, 0.012, g.Right, 0.012, Steel * 0.8);
+                    r.Box(hand + dir * 0.07, perp, 0.08, dir, 0.012, g.Right, 0.012, p.Gilt ? Gold : Steel * 0.8);
+                    if (p.Gilt) r.Sphere(hand - dir * 0.07, 0.026, Gold);
                 }
-                if (Main()) r.Box(hand + dir * (0.07 + len / 2), dir, len / 2, perp, 0.022, g.Right, 0.005, tinted ? main : Steel);
+                if (Main()) r.Box(hand + dir * (0.07 + len / 2), dir, len / 2, perp, 0.022, g.Right, 0.005, tinted ? main : p.Gilt ? Bright : Steel);
                 break;
             case "bow":
             {
@@ -603,7 +617,7 @@ internal static class FigureShapes
                 for (var i = 0; i <= 16; i++)
                 {
                     var a = (i / 16.0 - 0.5) * Math.PI * 0.8;
-                    Bead(i, at + g.Up * (Math.Sin(a) * len * 0.7) + g.Forward * ((Math.Cos(a) - 0.6) * 0.18), 0.015, tinted ? main : Wood);
+                    Bead(i, at + g.Up * (Math.Sin(a) * len * 0.7) + g.Forward * ((Math.Cos(a) - 0.6) * 0.18), 0.015, tinted ? main : p.Gilt && i is < 3 or > 13 ? Gold : Wood);
                 }
                 if (r.Fine)
                 {

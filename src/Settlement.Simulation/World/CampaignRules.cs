@@ -1,4 +1,5 @@
 using Settlement.Core.Defs;
+using Settlement.Core.Geometry;
 using Settlement.Simulation.Diplomacy;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.Threats;
@@ -20,7 +21,10 @@ public static class CampaignRules
 
     /// <summary>Trained soldiers in good health; levied villagers defend their homes only.</summary>
     public static bool MayMarch(GameWorld w, Settler s) =>
-        s is { Soldier: { } soldier, Disease: null, Embassy: null } && !soldier.Broken && soldier.Unit != w.Defs.Military.LevyUnit && s.Health > 0.5;
+        s is { Soldier: { } soldier, Disease: null, Embassy: null } && !soldier.Broken && soldier.Unit != w.Defs.Military.LevyUnit && s.Health > FitFrom;
+
+    /// <summary>With less health nobody marches.</summary>
+    public const double FitFrom = 0.5;
 
     /// <summary>What a soldier is worth: how long they last against a faction's warrior and how fast they beat one, as a share of an even fight.</summary>
     public static double Worth(GameWorld w, Settler s)
@@ -31,8 +35,13 @@ public static class CampaignRules
         double Hit(double attack, double armour) => Math.Max(min, attack - armour);
         var ours = w.MaxHpOf(s) * s.Health / Hit(foe.Attack, defense) * Hit(w.AttackOf(s), foe.Defense);
         var even = foe.Hp / Hit(foe.Attack, foe.Defense) * Hit(foe.Attack, foe.Defense);
-        return Math.Sqrt(ours / even) * w.Defs.Diplomacy.StrengthPerWarrior;
+        return Math.Sqrt(ours / even) * w.Defs.Diplomacy.StrengthPerWarrior * (1 - Settings(w).Heartless * (1 - Heart(w, s)));
     }
+
+    /// <summary>The spirit one goes to a storm with: fright passes on the way, but debts, weariness of war, hunger and wounds go along.</summary>
+    public static double Heart(GameWorld w, Settler s) => s.IsSoldier && MoraleRules.Enabled(w) ? MoraleRules.Ceiling(w, s) : 1;
+
+    public static double Heart(GameWorld w, IReadOnlyCollection<Settler> people) => people.Count == 0 ? 1 : people.Average(s => Heart(w, s));
 
     public static double Worth(GameWorld w, IEnumerable<Settler> people) => people.Sum(s => Worth(w, s));
 
@@ -143,6 +152,43 @@ public static class CampaignRules
 
     /// <summary>The settlement feasts a victory; nobody does in a famine.</summary>
     public static bool Feasts(GameWorld w, double days) => !w.Famine && days < w.Diplomacy.FeastUntil;
+
+    // ----- Seeing them off -----
+
+    /// <summary>
+    /// The army somebody of whose family sets out now, or is about to be back, and where they stand by its road.
+    /// The key tells one farewell and one meeting of a campaign from all the others.
+    /// </summary>
+    public static (int Key, Vec2 Place)? Farewell(GameWorld w, Settler s, double days)
+    {
+        if (s.IsSoldier || s.Embassy is not null || w.EnemyCount > 0) return null;
+        foreach (var e in w.Diplomacy.Embassies)
+        {
+            if (!e.Campaign || e.Recalled) continue;
+            var back = e.Phase == EmbassyPhase.Returning && e.End - days <= Settings(w).MeetDays;
+            var key = e.Id * 2 + (back ? 1 : 0);
+            if (!back && e.Phase != EmbassyPhase.Gathering || s.SeenOff == key) continue;
+            if (!e.People.Any(id => (w.GetSettler(new SettlerId(id)) ?? w.GetAway(new SettlerId(id))) is { } x && FamilyRules.AreClose(s, x))) continue;
+            if (ByTheRoad(w, e) is { } place) return (key, place);
+        }
+        return null;
+    }
+
+    /// <summary>One who sets out stops there once, if somebody of the family comes to say goodbye.</summary>
+    public static (int Key, Vec2 Place)? Halt(GameWorld w, Settler s, Embassy e)
+    {
+        if (!e.Campaign || e.Recalled || e.Phase != EmbassyPhase.Gathering || s.SeenOff == e.Id * 2 || w.EnemyCount > 0) return null;
+        if (!w.Settlers.Any(x => !x.IsSoldier && x.Embassy is null && x is { Disease: null, Nursed: false } && FamilyRules.AreClose(s, x))) return null;
+        return ByTheRoad(w, e) is { } place ? (e.Id * 2, place) : null;
+    }
+
+    private static Vec2? ByTheRoad(GameWorld w, Embassy e)
+    {
+        if (Settings(w).FarewellFar <= 0 || w.Diplomacy.Find(e.Faction) is not { } f) return null;
+        var heart = w.SettlementHeart();
+        var road = f.Home - heart;
+        return road.Length < 1 ? null : heart + road * (Math.Min(Settings(w).FarewellFar, road.Length / 2) / road.Length);
+    }
 
     /// <summary>Whoever is on the way to a place, or in it, goes home.</summary>
     internal static void TurnBack(Embassy e)

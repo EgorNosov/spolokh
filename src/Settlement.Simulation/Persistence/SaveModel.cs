@@ -411,6 +411,7 @@ public sealed class SettlerData
     public int Battles { get; set; }
     public Military.GearPiece? Arms { get; set; }
     public double SpoilsUntil { get; set; }
+    public int? SeenOff { get; set; }
     // Format 30 (sleep).
     public bool NightShift { get; set; }
     public double Rest { get; set; } = 1;

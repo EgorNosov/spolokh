@@ -43,7 +43,7 @@ public sealed class NearFigures(PeopleLook people, BeastLooks beasts, IsoProject
 
     /// <summary>All that a person's picture depends on besides the pose: people with the same one share it.</summary>
     public static string IdentityOf(PersonLook p) => string.Join('|',
-        p.Race.Id, p.Appearance, string.Join(',', p.Parts.Select(x => x.Id)), string.Join(',', p.Tints), (int)(p.Phase * 5), p.Weapon?.Id, p.Shield?.Id, p.Face);
+        p.Race.Id, p.Appearance, string.Join(',', p.Parts.Select(x => x.Id)), string.Join(',', p.Tints), (int)(p.Phase * 5), p.Weapon?.Id, p.Weapon?.Gilt, p.Shield?.Id, p.Face);
 
     /// <summary>The sad and the sick go with a bowed head and rounded shoulders, the glad hold it high: a face alone is small.</summary>
     private static double[] Borne(double[] pose, Face face)

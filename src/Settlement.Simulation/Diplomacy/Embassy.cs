@@ -108,6 +108,9 @@ public sealed class BattleReport
     /// <summary>The town opened its gates without a fight; or it was taken and nothing was taken from it (Ф8).</summary>
     public bool Surrendered { get; set; }
     public bool Spared { get; set; }
+    /// <summary>Spirit of the attackers before the storm and the state of their gear after it, 0..1; null = unknown or none (С7, К5).</summary>
+    public double? Heart { get; set; }
+    public double? Gear { get; set; }
 }
 
 /// <summary>A storm of a town is over.</summary>

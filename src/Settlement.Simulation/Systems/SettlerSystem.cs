@@ -94,6 +94,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         }
         if (s.Embassy is { } embassy && c.World.Diplomacy.Embassies.FirstOrDefault(e => e.Id == embassy) is { } errand)
         {
+            if (CampaignRules.Halt(c.World, s, errand) is var (key, place) && PlanByTheRoad(c.World, s, key, place, SettlerActivity.SayingGoodbye)) return;
             // To the end of the faction's road; the embassy system takes it from there.
             var road = c.World.Diplomacy.Find(errand.Faction)!.Home;
             if (s.Position.DistanceTo(road) > 1) s.Plan.Add(Move(road, SettlerActivity.Departing));
@@ -115,6 +116,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (PlanFarewell(c, s)) return;
         if (PlanWedding(c, s)) return;
         if (PlanMemorial(c, s)) return;
+        if (PlanSeeOff(c, s)) return;
         if (PlanStandIn(c.World, s)) return;
         if (!works)
         {
@@ -1064,6 +1066,44 @@ public sealed partial class SettlerSystem : ISimulationSystem
         return Advance(s);
     }
 
+    /// <summary>The family of a soldier stands by the road when the army leaves and when it comes back (С7, К5).</summary>
+    private static bool PlanSeeOff(SimContext c, Settler s)
+    {
+        var w = c.World;
+        if (w.Diplomacy.Embassies.Count == 0 || s.Disease is not null) return false;
+        if (CampaignRules.Farewell(w, s, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay) is not var (key, place)) return false;
+        return PlanByTheRoad(w, s, key, place, key % 2 == 0 ? SettlerActivity.SeeingOff : SettlerActivity.Meeting);
+    }
+
+    private static bool PlanByTheRoad(GameWorld w, Settler s, int key, Vec2 place, SettlerActivity activity)
+    {
+        var region = w.Nav.RegionOf(s.Position);
+        if (region < 0) return false;
+        // Each a little apart, on both sides of the road.
+        var turn = s.Id.Value * 2.39996;
+        var spot = place + new Vec2(Math.Cos(turn), Math.Sin(turn)) * (1.6 + s.Id.Value % 4 * 0.7);
+        if (!w.Map.InWorldBounds(spot) || !w.Nav.IsWalkable(spot) || w.Nav.RegionOf(spot) != region) spot = place;
+        if (!w.Nav.IsWalkable(spot) || w.Nav.RegionOf(spot) != region) return false;
+        s.SeenOff = key;
+        s.Plan.Add(Move(spot, activity));
+        s.Plan.Add(new TaskStep(StepKind.SeeOff)
+        {
+            // The family looks along the road, the soldier back at the village.
+            Point = s.IsSoldier ? w.SettlementHeart() : w.SettlementHeart() + (place - w.SettlementHeart()) * 2,
+            Duration = w.Defs.Diplomacy.Campaign.FarewellTime * (s.IsSoldier ? 0.6 : 1), Activity = activity,
+        });
+        return true;
+    }
+
+    private static bool ExecuteSeeOff(SimContext c, Settler s, TaskStep step)
+    {
+        if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
+        // A soldier waits longer for those who are still on their way.
+        var alone = s.IsSoldier && !c.World.Settlers.Any(x => x.CurrentStep?.Kind == StepKind.SeeOff && !x.IsSoldier && x.Position.DistanceTo(s.Position) < 10 && FamilyRules.AreClose(s, x));
+        s.Timer -= alone ? c.Dt / 4 : c.Dt;
+        return s.Timer <= 1e-9 && Advance(s);
+    }
+
     // ----- Families (С3) -----
 
     /// <summary>To the bed of a dying one of the family, once.</summary>
@@ -1218,6 +1258,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Gather => ExecuteGather(c, s, step),
             StepKind.LiftWounded => ExecuteLiftWounded(c, s, step),
             StepKind.LayWounded => ExecuteLayWounded(c, s, step),
+            StepKind.SeeOff => ExecuteSeeOff(c, s, step),
             StepKind.Remember => ExecuteRemember(c, s, step),
             StepKind.Celebrate => ExecuteCelebrate(c, s, step),
             StepKind.SayGoodbye => AtBuilding(c, s, step) && ExecuteSayGoodbye(c, s, step),

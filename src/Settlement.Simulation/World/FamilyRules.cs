@@ -42,6 +42,10 @@ public static class FamilyRules
         || a.Guardian == b.Id.Value || b.Guardian == a.Id.Value
         || a.Mother is { } m && m == b.Mother || a.Father is { } f && f == b.Father;
 
+    /// <summary>Kin, husband and wife, or promised to each other.</summary>
+    public static bool AreClose(Settler a, Settler b) =>
+        a.Id != b.Id && (AreKin(a, b) || a.Spouse == b.Id.Value || a.Betrothed == b.Id.Value);
+
     public static IEnumerable<Settler> ChildrenOf(GameWorld w, Settler s) =>
         w.Settlers.Concat(w.Away).Where(x => x.Mother == s.Id.Value || x.Father == s.Id.Value);
 

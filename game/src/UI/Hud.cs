@@ -333,6 +333,12 @@ public partial class Hud : CanvasLayer
         var w = _shell.Sim.World;
         var news = _history!.News();
         foreach (var line in news) _feed.Feed.Add(line);
+        if (news.Count > 0)
+        {
+            // The panels make room for a new line at once, not at the next refresh.
+            _feed.Refresh();
+            _refreshIn = 0;
+        }
         if (news.Any(line => line.Major)) ImportantNews?.Invoke();
         if (YearBook.YearOf(w.Defs, w.Day) is var year && year != _year)
         {
