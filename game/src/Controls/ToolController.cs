@@ -373,7 +373,8 @@ public partial class ToolController : Node2D
     public IReadOnlyList<SettlerId> PeopleInside(BuildingId id) => _worldView?.PeopleInside(id) ?? [];
 
     /// <summary>The building a settler is inside of, null outdoors.</summary>
-    public BuildingId? InsideOf(SettlerId id) => _worldView?.GetSettlerView(id)?.Door.Building ?? _sim.World.GetSettler(id)?.Soldier?.GarrisonedIn;
+    public BuildingId? InsideOf(SettlerId id) => _worldView?.GetSettlerView(id)?.Door.Building ?? _sim.World.GetSettler(id)?.Soldier?.GarrisonedIn
+        ?? (_sim.World.GetSettler(id) is { Hiding: true, Soldier: { Broken: true } ran } ? _sim.World.Squads.GetValueOrDefault(ran.Squad)?.Home : null);
 
     /// <summary>Selects a settler (also one inside a building, who cannot be clicked on the map).</summary>
     public void SelectSettler(SettlerId id)

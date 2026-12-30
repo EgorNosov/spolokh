@@ -157,7 +157,7 @@ public sealed class PartySystem : ISimulationSystem
         {
             if (m.Cooldown > 0 || target.Hp <= 0) continue;
             m.Cooldown = unit.Cooldown;
-            target.Hp -= Combat.Damage(attack, enemyDefense, w.CoverAt(target.Position), w.Defs.Military.MinDamage);
+            w.HurtEnemy(target, Combat.Damage(attack, enemyDefense, w.CoverAt(target.Position), w.Defs.Military.MinDamage));
         }
         if (target.Hp <= 0) EnemyDeaths.Kill(c, target);
 

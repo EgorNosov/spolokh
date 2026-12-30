@@ -144,6 +144,7 @@ public static class Units
         SettlerActivity.Foraging => "збирає ягоди неподалік дому",
         SettlerActivity.Nursed => "на руках у матері або в колисці",
         SettlerActivity.Fighting => "б'ється",
+        SettlerActivity.Fleeing => "тікає від ворога",
         SettlerActivity.Marching => "йде за наказом",
         SettlerActivity.Garrisoned => "у вежі",
         _ => activity.ToString(),

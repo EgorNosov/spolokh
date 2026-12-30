@@ -5,6 +5,7 @@ using Settlement.Presentation.Interface;
 using Settlement.Simulation.Commands;
 using Settlement.Simulation.Military;
 using Settlement.Simulation.Population;
+using Settlement.Simulation.World;
 
 namespace Settlement.Game.UI.Panels;
 
@@ -12,6 +13,7 @@ namespace Settlement.Game.UI.Panels;
 public sealed partial class MilitaryPanel : SidePanel
 {
     private Label _body = null!;
+    private BarList _bars = null!;
     private int _squadIndex;
 
     public Label Body => _body;
@@ -23,6 +25,8 @@ public sealed partial class MilitaryPanel : SidePanel
     protected override void Fill(VBoxContainer column)
     {
         _body = AddBody(column, wrap: true);
+        _bars = new BarList(Shell.Art);
+        column.AddChild(_bars);
         var squadRow = AddRow(column);
         AddButton(squadRow, "squad_prev", "<", () => { StepSquad(-1); Refresh(); });
         AddButton(squadRow, "squad_next", ">", () => { StepSquad(1); Refresh(); });
@@ -73,7 +77,7 @@ public sealed partial class MilitaryPanel : SidePanel
             var members = squad.Members.Select(w.GetSettler).OfType<Settler>().ToList();
             var units = string.Join(", ", members.GroupBy(m => m.Soldier!.Unit).Select(g => $"{w.Defs.Unit(g.Key).Name} ×{g.Count()}"));
             var hp = members.Count == 0 ? 0 : members.Average(m => m.Health);
-            text.AppendLine($"{(i == _squadIndex ? ">" : "  ")} {squad.Name}: {units}; здоров'я {hp * 100:0}%; наказ: {Units.Describe(squad.Order.Kind)}{WatchText.Of(w, squad)}");
+            text.AppendLine($"{(i == _squadIndex ? ">" : "  ")} {squad.Name}: {units}; здоров'я {hp * 100:0}%{MoraleText.Of(w, squad)}; наказ: {Units.Describe(squad.Order.Kind)}{WatchText.Of(w, squad)}");
             i++;
         }
         if (Selected is { } selected)
@@ -81,6 +85,10 @@ public sealed partial class MilitaryPanel : SidePanel
             var fighting = selected.Members.Select(w.GetSettler).OfType<Settler>().Count(m => m.Activity == SettlerActivity.Fighting);
             if (fighting > 0) text.AppendLine($"У бою: {fighting}");
         }
+        _bars.Show(Selected is { Members.Count: > 0 } led
+            ? [InfoBar.Level("Здоров'я загону", led.Members.Select(w.GetSettler).OfType<Settler>().Select(m => m.Health).DefaultIfEmpty(0).Average()),
+               .. MoraleRules.Enabled(w) ? new[] { InfoBar.Level("Дух загону", MoraleRules.SpiritOf(w, led)) } : []]
+            : []);
         text.AppendLine("Накази: Рух/Охорона — клацніть місце; Атака — ворога; У вежу — вежу.");
         var levyUnit = w.Defs.Military.LevyUnit;
         if (levyUnit.Length > 0)

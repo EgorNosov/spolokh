@@ -951,6 +951,7 @@ public sealed class GameWorld
         if (s.Disease is not null && Outbreak is not null) Outbreak.Dead++;
         Mourn(s, grief);
         Remember(s, cause);
+        if (s.Soldier is { Broken: false } soldier) MoraleRules.Lost(this, s, Defs.Military.Morale.Fallen, Squads.GetValueOrDefault(soldier.Squad) is { } squad && MoraleRules.Commander(this, squad) == s);
         RemoveSettler(s.Id);
         LayDown(new Body { Id = s.Id, Name = s.Name, RaceId = s.RaceId, Appearance = s.Appearance, Age = AgeOf(s), Position = s.Position, DiedAt = now, Cause = cause });
     }
@@ -1351,12 +1352,21 @@ public sealed class GameWorld
     {
         s.Health = Math.Max(0, s.Health - damage / MaxHpOf(s));
         s.HarmCause = cause;
+        MoraleRules.Scare(this, s, Defs.Military.Morale.Hurt * damage / MaxHpOf(s));
         var rules = Defs.Threats.Wounds;
         if (s.Health <= 0 || s.Health > rules.From) return false;
         var fresh = s.Wound is null;
         // Another blow opens a wound again, whoever dressed it.
         s.Wound = new Wound { DaysLeft = rules.HealDays, Worst = Math.Min(s.Wound?.Worst ?? 1, s.Health), Cause = cause };
         return fresh;
+    }
+
+    /// <summary>Takes hit points from an enemy and the heart with them; true when it is dead (the caller removes it).</summary>
+    internal bool HurtEnemy(Enemy e, double damage)
+    {
+        e.Hp -= damage;
+        MoraleRules.Scare(this, e, Defs.Military.Morale.Hurt * damage / EnemyMaxHp(e));
+        return e.Hp <= 0;
     }
 
     /// <summary>Takes hit points from a building; true when it is left with none (the caller destroys it).</summary>

@@ -1442,13 +1442,53 @@ public sealed record UnitDef : ICombatStats
     public double Cooldown { get; init; }
     /// <summary>Multiplier of the settlers' walking speed.</summary>
     public double Speed { get; init; } = 1;
+    /// <summary>How easily it loses heart (1 = as a trained footman; more = sooner).</summary>
+    public double Fear { get; init; } = 1;
     /// <summary>Taken from storage when a settler is trained, returned when disbanded.</summary>
     public Dictionary<string, int> Equipment { get; init; } = new();
     public string? RequiresTech { get; init; }
 }
 
+/// <summary>The spirit of fighters, 0..1 (stage С7, К1; military.json, "morale"). BreaksBelow 0 = nobody ever runs.</summary>
+public sealed record MoraleSettings
+{
+    public double BreaksBelow { get; init; }
+    public double RalliesAt { get; init; } = 0.5;
+    /// <summary>Metres within which fighters see what befalls the others.</summary>
+    public double Near { get; init; } = 15;
+    /// <summary>Lost with the whole of one's health; a blow takes its share.</summary>
+    public double Hurt { get; init; }
+    public double Fallen { get; init; }
+    public double Fled { get; init; }
+    /// <summary>The fright is so many times greater when the leader falls or runs.</summary>
+    public double LeaderLost { get; init; } = 1;
+    /// <summary>Lost a second before enemies twice as strong; at most <see cref="OddsMost"/> times as much.</summary>
+    public double Outnumbered { get; init; }
+    public double OddsMost { get; init; } = 2;
+    /// <summary>Won when a foe near falls or runs.</summary>
+    public double Cheer { get; init; }
+    public double CalmPerDay { get; init; }
+    /// <summary>What hunger, want of sleep (both below <see cref="WeakBelow"/>) and a wound take off the most spirit one can have.</summary>
+    public double Hungry { get; init; }
+    public double Tired { get; init; }
+    public double Wounded { get; init; }
+    public double WeakBelow { get; init; } = 0.3;
+    /// <summary>Share of every fright that still gets through: with the commander near, by a wall or tower, under the bell.</summary>
+    public double Commander { get; init; } = 1;
+    public double Walls { get; init; } = 1;
+    public double WallReach { get; init; } = 6;
+    public double Bell { get; init; } = 1;
+    /// <summary>Every deed of <see cref="Deeds"/> takes off so much of a fright, at most <see cref="SeasonedMost"/>.</summary>
+    public double Seasoned { get; init; }
+    public double SeasonedMost { get; init; }
+    public List<string> Deeds { get; init; } = [];
+    /// <summary>Speed of those who run.</summary>
+    public double RunSpeed { get; init; } = 1;
+}
+
 public sealed record MilitarySettings
 {
+    public MoraleSettings Morale { get; init; } = new();
     public List<UnitDef> Units { get; init; } = [];
     /// <summary>Most soldiers in one squad.</summary>
     public int SquadSize { get; init; }
@@ -1499,6 +1539,8 @@ public sealed record EnemyDef : ICombatStats
     public int Loot { get; init; }
     /// <summary>The group runs when its remaining hit points fall below this share.</summary>
     public double FleeBelow { get; init; }
+    /// <summary>How easily one of them loses heart and runs alone (military.json, "morale"); 0 = never: the band goes together, below <see cref="FleeBelow"/>.</summary>
+    public double Fear { get; init; }
     /// <summary>Multiplier of the attack against buildings.</summary>
     public double BuildingDamage { get; init; } = 1;
     /// <summary>Leaves after this long on the map (a monster: among the houses, the way there is not counted); 0 = <see cref="ThreatSettings.MaxStaySeconds"/>.</summary>

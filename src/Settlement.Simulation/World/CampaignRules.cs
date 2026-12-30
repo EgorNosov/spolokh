@@ -20,7 +20,7 @@ public static class CampaignRules
 
     /// <summary>Trained soldiers in good health; levied villagers defend their homes only.</summary>
     public static bool MayMarch(GameWorld w, Settler s) =>
-        s is { Soldier: { } soldier, Disease: null, Embassy: null } && soldier.Unit != w.Defs.Military.LevyUnit && s.Health > 0.5;
+        s is { Soldier: { } soldier, Disease: null, Embassy: null } && !soldier.Broken && soldier.Unit != w.Defs.Military.LevyUnit && s.Health > 0.5;
 
     /// <summary>What a soldier is worth: how long they last against a faction's warrior and how fast they beat one, as a share of an even fight.</summary>
     public static double Worth(GameWorld w, Settler s)

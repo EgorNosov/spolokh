@@ -1183,6 +1183,14 @@ public sealed partial class DefDatabase
         if (f.WindChance < 0 || f.WindReach is < 0 or > 1 || f.WindBias is < 0 or > 1)
             errors.Add("threats: fire windChance must not be negative, windReach and windBias must be within 0..1");
         if (s.Military.MeleeRange <= 0) errors.Add("military: meleeRange must be positive");
+        var morale = s.Military.Morale;
+        if (morale.BreaksBelow is < 0 or >= 1 || morale.BreaksBelow > 0 && (morale.RalliesAt <= morale.BreaksBelow || 1 - morale.Hungry - morale.Tired - morale.Wounded < morale.RalliesAt)
+            || new[] { morale.Hurt, morale.Fallen, morale.Fled, morale.Outnumbered, morale.Cheer, morale.CalmPerDay, morale.Hungry, morale.Tired, morale.Wounded, morale.Seasoned, morale.WallReach }.Any(x => x < 0)
+            || new[] { morale.Near, morale.WeakBelow, morale.RunSpeed, morale.OddsMost }.Any(x => x <= 0) || new[] { morale.Commander, morale.Walls, morale.Bell }.Any(x => x is <= 0 or > 1)
+            || morale.SeasonedMost is < 0 or >= 1 || morale.LeaderLost < 1 || s.Military.Units.Any(u => u.Fear < 0) || t5.Enemies.Any(e => e.Fear < 0))
+            errors.Add("military: morale values out of range, or those who run could never come back");
+        foreach (var id in morale.Deeds)
+            if (s.Skills.Deeds.All(d => d.Id != id)) errors.Add($"military: morale names an unknown deed '{id}'");
         if (t5.DailyChance is < 0 or > 1) errors.Add("threats: dailyChance must be in 0..1");
         if (t5.MinDaysBetween < 0 || t5.AlarmRadius <= 0 || t5.MaxStaySeconds <= 0 || t5.StealTime < 0 || t5.LogSize <= 0)
             errors.Add("threats: minDaysBetween, alarmRadius, maxStaySeconds, stealTime or logSize out of range");

@@ -215,12 +215,15 @@ public class CombatTests
         f.World.AddToStorages("weapons", 6, EconomyFixture.StorePos);
         Train(f, barracks, "infantry", 6);
         var killed = Collect<EnemyKilled>(f);
+        var broke = Collect<EnemyBroke>(f);
         var died = Collect<SettlerDied>(f);
         var ended = Collect<RaidEnded>(f);
 
         Spawn(f, "bandit", 3, new Vec2(100, 60));
         f.RunUntil(() => ended.Count > 0, 400);
-        Assert.True(killed.Count >= 2, $"killed {killed.Count}");
+        // Some fall, the rest lose heart and run one by one (С7).
+        Assert.NotEmpty(killed);
+        Assert.Equal(3, killed.Select(e => e.Enemy).Union(broke.Select(e => e.Enemy)).Count());
         Assert.Empty(died);
         Assert.True(f.Stock("wood") >= 100 - f.World.Defs.Enemy("bandit").Loot, $"wood {f.Stock("wood")}");
     }

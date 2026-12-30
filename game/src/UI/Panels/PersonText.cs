@@ -43,7 +43,9 @@ public static class PersonText
             var unit = defs.Unit(soldier.Unit);
             var squad = w.Squads.GetValueOrDefault(soldier.Squad);
             sections.Add(new InfoSection("soldier", "Солдат", $"{unit.Name} (атака {unit.Attack:0}, захист {unit.Defense:0}, дальність {unit.Range:0.#} м)\n" +
-                $"Загін: {squad?.Name ?? "—"}, наказ: {Units.Describe(squad?.Order.Kind ?? OrderKind.None)}", []));
+                $"Загін: {squad?.Name ?? "—"}, наказ: {Units.Describe(squad?.Order.Kind ?? OrderKind.None)}" +
+                (MoraleText.Of(w, s) is { Length: > 0 } heart ? "\n" + heart : ""),
+                []));
         }
         sections.Add(new InfoSection("life", "Побут", (NicknameRules.Of(w, s) is { } nickname ? $"Прізвисько: {NicknameRules.Text(w, s)}, {nickname.For}\n" : "") + $"Раса: {defs.Race(s.RaceId).Name}\nЖитло: {Names.Building(w, s.Home) ?? "немає"}\n" +
             $"Робота: {Names.Building(w, s.Workplace) ?? (FamilyRules.IsChild(w, s) ? "ще мала дитина" : "різнороб (будівництво)")}\n" +
@@ -56,6 +58,7 @@ public static class PersonText
         return new PanelInfo(ClanRules.FullName(w, s), head.Tidy(),
         [
             InfoBar.Level("Здоров'я", s.Health, $"{s.Health * w.MaxHpOf(s):0}/{w.MaxHpOf(s):0}"),
+            .. s.Soldier is { } fighter && MoraleRules.Enabled(w) ? new[] { InfoBar.Level("Бойовий дух", fighter.Spirit) } : [],
             InfoBar.Level("Настрій", s.Mood),
             .. SleepRules.Settings(w).Enabled && !s.Nursed ? new[] { InfoBar.Level("Бадьорість", s.Rest) } : [],
             .. FamilyRules.IsChild(w, s) ? [] : new[] { InfoBar.Level("Працездатність", s.Efficiency) },
@@ -82,13 +85,13 @@ public static class PersonText
         var defs = w.Defs;
         var def = defs.Enemy(enemy.DefId);
         var text = new StringBuilder();
-        text.AppendLine(enemy.Leaving ? "Тікає з карти" : enemy.TargetSettler is not null ? "Нападає на мешканця"
+        text.AppendLine(enemy.Leaving ? enemy.Spirit < MoraleRules.Settings(w).BreaksBelow ? "Злякався й тікає з карти" : "Тікає з карти" : enemy.TargetSettler is not null ? "Нападає на мешканця"
             : enemy.TargetAnimal is { } ta && w.Livestock.Animals.GetValueOrDefault(ta) is { } beast ? $"Ціль: {LivestockText.Title(w, beast, w.Livestock.Day)}"
             : enemy.TargetBuilding is { } tb ? $"Ціль: {Names.Building(w, tb)}" : "Шукає здобич");
         text.AppendLine($"Атака {w.EnemyAttack(enemy):0}, захист {def.Defense:0}");
         if (enemy.LootResource is { } loot && enemy.LootAmount > 0) text.AppendLine($"Несе: {defs.Resource(loot).Name} × {enemy.LootAmount}");
         if (enemy.Driving is { } led && w.Livestock.Animals.GetValueOrDefault(led) is { } herded) text.AppendLine($"Жене з собою: {LivestockText.Title(w, herded, w.Livestock.Day)}");
-        return new PanelInfo(Settlement.Presentation.People.EnemyLooks.NameOf(View.PeopleSprites.Look, w, enemy), text.Tidy(), [Strength(enemy.Hp, w.EnemyMaxHp(enemy))], []);
+        return new PanelInfo(Settlement.Presentation.People.EnemyLooks.NameOf(View.PeopleSprites.Look, w, enemy), text.Tidy(), [Strength(enemy.Hp, w.EnemyMaxHp(enemy)), .. MoraleRules.Fears(w, enemy) ? new[] { InfoBar.Level("Дух", enemy.Spirit) } : []], []);
     }
 
     /// <summary>A cow or a sheep (stage С5).</summary>

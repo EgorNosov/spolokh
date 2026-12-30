@@ -53,7 +53,8 @@ public sealed class EnemySystem : ISimulationSystem
             var strength = alive.Sum(e => e.Hp) / (raid.InitialCount * w.EnemyMaxHp(alive[0]));
             var looted = def.Loot > 0 && alive.All(e => e.Laden);
             var maxStay = def.MaxStaySeconds > 0 ? def.MaxStaySeconds : w.Defs.Threats.MaxStaySeconds;
-            if (strength < def.FleeBelow || now - raid.StartSeconds > maxStay || looted)
+            // Those who can lose heart run one by one (С7); beasts and the like go all together.
+            if (strength < def.FleeBelow && !MoraleRules.Fears(w, alive[0]) || alive.All(e => e.Leaving) || now - raid.StartSeconds > maxStay || looted)
             {
                 raid.Phase = RaidPhase.Leaving;
                 foreach (var e in alive) e.Leaving = true;
@@ -136,10 +137,10 @@ public sealed class EnemySystem : ISimulationSystem
         var region = w.EnemyNav.RegionOf(e.Position);
         var sight = w.InSight(def.AggroRadius); // fog hides people from them too
         var hunts = def.Behavior == EnemyBehavior.Predator;
-        // Predators hunt anyone they can reach, however far, but shun company.
+        // Predators hunt anyone they can reach, however far, but shun company. Raiders came for booty: they let those who run go (С7).
         var victim = def.Behavior == EnemyBehavior.Thief ? null : hunts
             ? AlarmRules.Prey(w, w.Settlers.Where(s => !EmbassyRules.LetsPass(w, e, s) && !s.Sheltered && w.EnemyNav.RegionOf(s.Position) == region), e.Position)
-            : w.Settlers.Where(s => !EmbassyRules.LetsPass(w, e, s) && !s.Sheltered && s.Position.DistanceTo(e.Position) <= sight && w.EnemyNav.RegionOf(s.Position) == region)
+            : w.Settlers.Where(s => !EmbassyRules.LetsPass(w, e, s) && !s.Sheltered && s.Position.DistanceTo(e.Position) <= (s.Soldier is { Broken: true } ? w.InSight(def.Range) : sight) && w.EnemyNav.RegionOf(s.Position) == region)
             .OrderBy(s => FamilyRules.IsChild(w, s)) // children are never the first they go for (С3)
             .ThenBy(s => s.Position.DistanceTo(e.Position)).ThenBy(s => s.Id.Value)
             .FirstOrDefault();
@@ -254,8 +255,7 @@ public sealed class EnemySystem : ISimulationSystem
         // A civilian strikes back with whatever is at hand (soldiers fight in the military system).
         if (victim.Soldier is null && w.Defs.Military.CivilianAttack > 0)
         {
-            e.Hp -= Combat.Damage(w.AttackOf(victim), def.Defense, w.CoverAt(e.Position), w.Defs.Military.MinDamage);
-            if (e.Hp <= 0) EnemyDeaths.Kill(c, e, victim);
+            if (w.HurtEnemy(e, Combat.Damage(w.AttackOf(victim), def.Defense, w.CoverAt(e.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, e, victim);
         }
     }
 

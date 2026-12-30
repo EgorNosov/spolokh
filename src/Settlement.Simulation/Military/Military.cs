@@ -44,6 +44,8 @@ public sealed class Squad(int id, string name, BuildingId home)
     public SquadOrder Order { get; set; } = SquadOrder.None;
     /// <summary>Settlers called to arms (disbanded together by the "stand down" command).</summary>
     public bool Levy { get; init; }
+    /// <summary>Half of it or more ran, and not all are back yet (told of once).</summary>
+    public bool Routed { get; set; }
 }
 
 public enum RaidPhase { Attacking, Leaving }
@@ -86,6 +88,8 @@ public sealed class Enemy(int id, string defId, int raid, Vec2 position, double 
     public Vec2 PathGoal { get; set; }
     public double RepathTimer { get; set; }
     public bool Leaving { get; set; }
+    /// <summary>The will to fight, 0..1 (С7); only of those who can lose it.</summary>
+    public double Spirit { get; set; } = 1;
     /// <summary>Seconds spent at a storage filling the sack.</summary>
     public double Stealing { get; set; }
     public string? LootResource { get; set; }
@@ -112,6 +116,12 @@ public sealed record SoldierTrained(SettlerId Settler, string Unit, int Squad) :
 public sealed record SoldierDisbanded(SettlerId Settler) : IDomainEvent;
 /// <summary>Settlers took up spears (<paramref name="Count"/> &gt; 0) or laid them down (0).</summary>
 public sealed record LevyChanged(int Count) : IDomainEvent;
+/// <summary>One soldier lost heart and runs, or is calm again (С7).</summary>
+public sealed record SoldierBroke(SettlerId Settler, int Squad) : IDomainEvent;
+public sealed record SoldierRallied(SettlerId Settler, int Squad) : IDomainEvent;
+/// <summary>Half of a squad or more runs (<paramref name="Running"/>), or all are back.</summary>
+public sealed record SquadRouted(int Squad, bool Running) : IDomainEvent;
+public sealed record EnemyBroke(int Enemy, int Raid) : IDomainEvent;
 public sealed record SquadOrdered(int Squad, OrderKind Kind) : IDomainEvent;
 public sealed record RaidArrived(int Raid, string EventId, string Enemy, int Count) : IDomainEvent;
 /// <summary>The last enemy of a raid died or left the map.</summary>

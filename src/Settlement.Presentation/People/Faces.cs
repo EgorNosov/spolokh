@@ -15,7 +15,7 @@ public static class Faces
     public static Face Of(Settler s, Face was = Face.Calm)
     {
         if (s.Disease is not null) return Face.Sick;
-        if (s.Grief > 0 || s.Mood < SadBelow + (was == Face.Sad ? Slack : 0)) return Face.Sad;
+        if (s.Grief > 0 || s.Soldier is { Broken: true } || s.Mood < SadBelow + (was == Face.Sad ? Slack : 0)) return Face.Sad;
         return s.Mood >= GladFrom - (was == Face.Glad ? Slack : 0) ? Face.Glad : Face.Calm;
     }
 }

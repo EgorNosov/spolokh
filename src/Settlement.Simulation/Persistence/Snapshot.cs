@@ -149,7 +149,7 @@ public static partial class Snapshot
             {
                 Id = e.Id, Def = e.DefId, Raid = e.Raid, Position = e.Position, PreviousPosition = e.PreviousPosition, Hp = e.Hp,
                 Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex, PathGoal = e.PathGoal,
-                RepathTimer = e.RepathTimer, Leaving = e.Leaving, Stealing = e.Stealing, LootResource = e.LootResource,
+                RepathTimer = e.RepathTimer, Leaving = e.Leaving, Spirit = e.Spirit, Stealing = e.Stealing, LootResource = e.LootResource,
                 LootAmount = e.LootAmount, Driving = e.Driving, TargetAnimal = e.TargetAnimal, TargetSettler = e.TargetSettler?.Value, TargetBuilding = e.TargetBuilding?.Value,
             }).ToList(),
             Raids = w.Raids.Select(r => new RaidData
@@ -161,7 +161,7 @@ public static partial class Snapshot
             }).ToList(),
             Squads = w.Squads.Values.Select(q => new SquadData
             {
-                Id = q.Id, Name = q.Name, Home = q.Home.Value, Members = q.Members.Select(m => m.Value).ToList(), Order = q.Order, Levy = q.Levy,
+                Id = q.Id, Name = q.Name, Home = q.Home.Value, Members = q.Members.Select(m => m.Value).ToList(), Order = q.Order, Levy = q.Levy, Routed = q.Routed,
             }).ToList(),
             EventLog = w.EventLog.ToList(),
             EventLastDay = new(w.EventLastDay, StringComparer.Ordinal),
@@ -288,7 +288,7 @@ public static partial class Snapshot
         ToolLife = s.ToolLife,
         Soldier = s.Soldier is { } q ? new SoldierData
         {
-            Unit = q.Unit, Squad = q.Squad, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
+            Unit = q.Unit, Squad = q.Squad, Spirit = q.Spirit, Broken = q.Broken, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
             Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
         } : null,
         Disease = s.Disease,
@@ -541,7 +541,7 @@ public static partial class Snapshot
                 ToolLife = x.ToolLife,
                 Soldier = x.Soldier is { } q ? new SoldierInfo(q.Unit, q.Squad)
                 {
-                    OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
+                    Spirit = q.Spirit, Broken = q.Broken, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
                     Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
                 } : null,
                 Disease = x.Disease,
@@ -694,7 +694,7 @@ public static partial class Snapshot
             w.RestoreEnemy(new Enemy(e.Id, e.Def, e.Raid, e.Position, e.Hp)
             {
                 PreviousPosition = e.PreviousPosition, Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex,
-                PathGoal = e.PathGoal, RepathTimer = e.RepathTimer, Leaving = e.Leaving, Stealing = e.Stealing,
+                PathGoal = e.PathGoal, RepathTimer = e.RepathTimer, Leaving = e.Leaving, Spirit = e.Spirit, Stealing = e.Stealing,
                 LootResource = e.LootResource, LootAmount = e.LootAmount, Driving = e.Driving, TargetAnimal = e.TargetAnimal,
                 TargetSettler = e.TargetSettler is { } ts ? new SettlerId(ts) : null,
                 TargetBuilding = e.TargetBuilding is { } tb ? new BuildingId(tb) : null,
@@ -710,7 +710,7 @@ public static partial class Snapshot
         }
         foreach (var q in d.Squads)
         {
-            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy };
+            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy, Routed = q.Routed };
             squad.Members.AddRange(q.Members.Select(m => new SettlerId(m)));
             w.Squads.Add(q.Id, squad);
         }

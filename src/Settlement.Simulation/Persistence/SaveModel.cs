@@ -281,6 +281,9 @@ public sealed class SoldierData
 {
     public string Unit { get; set; } = "";
     public int Squad { get; set; }
+    // Format 46 (morale).
+    public double Spirit { get; set; } = 1;
+    public bool Broken { get; set; }
     public bool OnDuty { get; set; }
     public bool Resting { get; set; }
     public int? GarrisonedIn { get; set; }
@@ -551,6 +554,7 @@ public sealed class EnemyData
     public Vec2 PathGoal { get; set; }
     public double RepathTimer { get; set; }
     public bool Leaving { get; set; }
+    public double Spirit { get; set; } = 1; // format 46
     public double Stealing { get; set; }
     public string? LootResource { get; set; }
     public int LootAmount { get; set; }
@@ -586,6 +590,7 @@ public sealed class SquadData
     public List<int> Members { get; set; } = [];
     public SquadOrder Order { get; set; } = SquadOrder.None;
     public bool Levy { get; set; }
+    public bool Routed { get; set; } // format 46
 }
 
 public sealed class WildlifeData

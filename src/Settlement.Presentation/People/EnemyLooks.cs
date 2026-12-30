@@ -16,7 +16,7 @@ public sealed record EnemyLook(string? Race, IReadOnlyList<Appearance> Appearanc
     public ChiefLook? Chief { get; init; }
 }
 
-/// <summary>The leader of a band (looks only: it fights like the rest): own name, gear and colour, a bigger build.</summary>
+/// <summary>The leader of a band (it fights like the rest, but holds up their spirit): own name, gear and colour, a bigger build.</summary>
 public sealed record ChiefLook(string Name, SoldierGear Gear, Rgb Colour, double Size);
 
 /// <summary>
@@ -50,7 +50,7 @@ public static class EnemyLooks
         [.. defs.Threats.Enemies.Select(e => e.Id).Where(id => people.Enemy(id) is null && beasts.Beast(id) is null)];
 
     /// <summary>The first of the band leads it (the band keeps the list of all who came, so it is the same after a death or loading).</summary>
-    public static bool IsChief(GameWorld w, Enemy e) => w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Members is [var first, ..] && first == e.Id;
+    public static bool IsChief(GameWorld w, Enemy e) => w.Raids.FirstOrDefault(r => r.Id == e.Raid) is { } raid && MoraleRules.IsChief(raid, e);
 
     /// <summary>What the player calls it: the kind's name, or the leader's own.</summary>
     public static string NameOf(PeopleLook look, GameWorld w, Enemy e) =>

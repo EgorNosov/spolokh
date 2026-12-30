@@ -66,6 +66,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--paths")) await CheckPaths();
             else if (OS.GetCmdlineUserArgs().Contains("--healing")) await CheckHealing();
             else if (OS.GetCmdlineUserArgs().Contains("--quarantine")) await CheckQuarantine();
+            else if (OS.GetCmdlineUserArgs().Contains("--morale")) await CheckMorale();
             else
             {
                 await CheckScrolling();
@@ -75,6 +76,7 @@ public partial class AutoTest : Node
                 await CheckPaths();
                 await CheckHealing();
                 await CheckQuarantine();
+                await CheckMorale();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -4082,11 +4084,12 @@ public partial class AutoTest : Node
 
         // The hour of birth has come.
         (bride.DueAt, bride.ExpectsFrom) = (0, groom.Id.Value);
+        var elder = world.Settlers.Where(s => s.Mother == bride.Id.Value).Select(s => s.Id).ToList(); // a widow may have children already
         Settler? child = null;
         for (var i = 0; i < 5 && child is null; i++)
         {
             await StepUntil(() => bride.DueAt is null, 400);
-            child = world.Settlers.LastOrDefault(s => s.Mother == bride.Id.Value);
+            child = world.Settlers.LastOrDefault(s => s.Mother == bride.Id.Value && !elder.Contains(s.Id));
             if (child is null && world.GetSettler(bride.Id) is not null) bride.DueAt = 0; // a hard birth; once more
         }
         await Frames(15);

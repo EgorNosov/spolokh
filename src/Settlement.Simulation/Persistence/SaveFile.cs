@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 45;
+    public const int FormatVersion = 46;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -286,6 +286,9 @@ public static class SaveFile
                 break;
             case 44:
                 // v45 (С6, Б4) adds beds in the house for the sick, who cared for them, the closed settlement and outbreaks: none yet.
+                break;
+            case 45:
+                // v46 (С7, К1) adds the spirit of fighters: everybody in good heart.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

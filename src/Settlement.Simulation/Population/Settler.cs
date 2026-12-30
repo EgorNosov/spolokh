@@ -103,6 +103,8 @@ public enum SettlerActivity
     TreatingBeasts,
     HavingSoup,
     CaringForSick,
+    // С7: lost heart in a fight.
+    Fleeing,
 }
 
 /// <summary>How somebody spent an evening in company.</summary>

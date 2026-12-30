@@ -18,6 +18,7 @@ namespace Settlement.Simulation.Systems;
 ///   Hold — stand still, hit only enemies within weapon range;
 ///   Retreat — go to the barracks without fighting, then no order;
 ///   Garrison — enter a tower; towers shoot the nearest enemy in range, damage per soldier inside.
+/// Who has lost heart (<see cref="MoraleSystem"/>) heeds no order and runs to the barracks and hides there until calm.
 /// Squad members take places in a ring around the order point.
 /// </summary>
 public sealed class MilitarySystem : ISimulationSystem
@@ -41,6 +42,29 @@ public sealed class MilitarySystem : ISimulationSystem
                 squad.Order = new SquadOrder(OrderKind.Guard) { Point = Centre(w, squad) };
         }
         Towers(c);
+    }
+
+    /// <summary>Runs to the barracks and hides inside until calm; whoever is caught with nowhere to run defends themselves.</summary>
+    private static void Run(SimContext c, Settler s, UnitDef unit, Squad squad, int slot)
+    {
+        var w = c.World;
+        var soldier = s.Soldier!;
+        if (!soldier.OnDuty) w.AbortPlan(s);
+        soldier.OnDuty = true;
+        s.PreviousPosition = s.Position;
+        soldier.Target = null;
+        var door = w.AccessPoint(squad.Home);
+        var spot = door ?? Slot(w, w.Map.StartPosition, slot);
+        s.Activity = SettlerActivity.Fleeing;
+        s.Hiding = door is not null && s.Position.DistanceTo(spot) <= ArriveDistance;
+        if (s.Hiding) return;
+        var from = s.Position;
+        MoveTo(c, s, unit, spot, w.Defs.Military.Morale.RunSpeed);
+        if (s.Position != from || w.Enemies.Where(e => e.Position.DistanceTo(s.Position) <= Math.Min(unit.Range, w.Defs.Military.MeleeRange))
+                .OrderBy(e => e.Position.DistanceTo(s.Position)).ThenBy(e => e.Id).FirstOrDefault() is not { } foe) return;
+        s.Activity = SettlerActivity.Fighting;
+        soldier.Target = foe.Id;
+        Hit(c, s, unit, foe);
     }
 
     private static Vec2 Centre(GameWorld w, Squad squad)
@@ -72,6 +96,8 @@ public sealed class MilitarySystem : ISimulationSystem
             }
             LeaveTower(w, s);
         }
+
+        if (soldier.Broken) { Run(c, s, unit, squad, slot); return; }
 
         var target = ChooseTarget(w, s, unit, order);
         var onDuty = order.Kind != OrderKind.None || target is not null;
@@ -178,7 +204,7 @@ public sealed class MilitarySystem : ISimulationSystem
     {
         var point = squad.Order.Kind == OrderKind.Retreat ? w.AccessPoint(squad.Home) ?? squad.Order.Point : squad.Order.Point;
         for (var i = 0; i < squad.Members.Count; i++)
-            if (w.GetSettler(squad.Members[i]) is { Soldier.GarrisonedIn: null } s && s.Position.DistanceTo(Slot(w, point, i)) > ArriveDistance * 2)
+            if (w.GetSettler(squad.Members[i]) is { Soldier: { GarrisonedIn: null, Broken: false } } s && s.Position.DistanceTo(Slot(w, point, i)) > ArriveDistance * 2)
                 return false;
         return true;
     }
@@ -223,8 +249,7 @@ public sealed class MilitarySystem : ISimulationSystem
         soldier.Cooldown = unit.Cooldown;
         var w = c.World;
         var def = w.Defs.Enemy(target.DefId);
-        target.Hp -= Combat.Damage(w.AttackOf(s), def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage);
-        if (target.Hp <= 0) EnemyDeaths.Kill(c, target, s);
+        if (w.HurtEnemy(target, Combat.Damage(w.AttackOf(s), def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, target, s);
     }
 
     private static void Towers(SimContext c)
@@ -245,8 +270,7 @@ public sealed class MilitarySystem : ISimulationSystem
             if (target is null) continue;
             state.DefenseCooldown = defense.Cooldown;
             var def = w.Defs.Enemy(target.DefId);
-            target.Hp -= Combat.Damage(defense.Damage * state.Garrison.Count, def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage);
-            if (target.Hp <= 0) EnemyDeaths.Kill(c, target);
+            if (w.HurtEnemy(target, Combat.Damage(defense.Damage * state.Garrison.Count, def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, target);
         }
     }
 
@@ -258,7 +282,7 @@ public sealed class MilitarySystem : ISimulationSystem
         s.Position = s.PreviousPosition = w.AccessPoint(tower) ?? s.Position;
     }
 
-    private static void MoveTo(SimContext c, Settler s, UnitDef unit, Vec2 goal)
+    private static void MoveTo(SimContext c, Settler s, UnitDef unit, Vec2 goal, double haste = 1)
     {
         var w = c.World;
         var soldier = s.Soldier!;
@@ -272,7 +296,7 @@ public sealed class MilitarySystem : ISimulationSystem
             if (s.Path is null) return;
         }
         var race = w.Defs.Race(s.RaceId);
-        var budget = w.Defs.Population.WalkSpeed * race.SpeedMultiplier * unit.Speed * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * c.Dt;
+        var budget = w.Defs.Population.WalkSpeed * race.SpeedMultiplier * unit.Speed * haste * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * c.Dt;
         (s.Position, s.PathIndex) = Walker.Walk(w.Nav, s.Position, s.Path, s.PathIndex, budget);
     }
 }

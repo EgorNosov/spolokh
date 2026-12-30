@@ -54,6 +54,7 @@ godot --path game -- --autotest --deals                       # лише уго�
 godot --path game -- --autotest --paths                       # лише стежки, хата на дорозі, закритий прохід (~2 хв)
 godot --path game -- --autotest --healing                     # лише трави, лікування, пастка, дзвіночок ватажка, заросла дорога (~3 хв)
 godot --path game -- --autotest --quarantine                  # лише карантин: хворі вдома, догляд, хата для хворих, «Нікого не впускати» (~2 хв)
+godot --path game -- --autotest --morale                      # лише бойовий дух: смужка загону, втеча солдата й бандита (~1 хв)
 godot --path game -- --showcase --seed=777 --shots=<папка>  # знімки біомів, переходів, доріг, будівель, людей
                                                             # (--only=buildings, people або interiors — лише їх)
 godot --path game --write-movie film.avi --fixed-fps 30 -- --film --scenes=title,build   # сцени відео (STATUS, «Як зняти відео»)

@@ -367,6 +367,7 @@
     { "step": "pickUp", "moving": false, "anim": "handle" },
     { "step": "store", "moving": false, "anim": "handle" },
     { "step": "deliver", "moving": false, "anim": "handle" },
+    { "activity": "fleeing", "moving": true, "anim": "walk" },
     { "activity": "fighting", "moving": false, "anim": "fight" }
   ],
 
