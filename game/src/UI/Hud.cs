@@ -127,6 +127,8 @@ public partial class Hud : CanvasLayer
     public string? TradeResource => _trade.Resource;
     public PanelContainer MilitaryPanel => _military;
     public Label MilitaryBody => _military.Body;
+    public string MilitaryCaptives => _military.CaptiveBody.Text;
+    public Settlement.Simulation.Military.Captive? MilitaryCaptive => _military.Captive;
     public Squad? SelectedSquad => _military.Selected;
     public PanelContainer LogPanel => _log;
     public string LogText => _log.Text;
@@ -174,6 +176,11 @@ public partial class Hud : CanvasLayer
         _confirm = Add(new ConfirmPanel());
         _selection = Add(new SelectionPanel());
         _selection.SquadRequested += ShowSquad;
+        _selection.CaptivesRequested += () =>
+        {
+            Open(_military);
+            _military.ShowCaptives();
+        };
         _pinned = Add(new PinnedPanel());
         _selection.PinRequested += (building, settler) =>
         {

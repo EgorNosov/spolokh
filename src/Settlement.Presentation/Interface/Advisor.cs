@@ -1,5 +1,6 @@
 using Settlement.Core.Defs;
 using Settlement.Simulation.Buildings;
+using Settlement.Simulation.Military;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.World;
 
@@ -126,6 +127,10 @@ public static class Advisor
             }
 
         if (Oxen(w) is { } oxen) yield return oxen;
+        if (w.Captives.FirstOrDefault(x => x.State == CaptiveState.Held && x.Food <= CaptiveRules.Settings(w).Hungry) is { } starving)
+            yield return new("captive-hungry", $"Полонений голодує: {starving.Name}. Нагодуйте його або відпустіть.", "Якщо помре з голоду, сусіди довго це пам'ятатимуть.");
+        if (Count("stockade") == 0 && (w.Captives.Count > 0 || Count("barracks") > 0 && w.Raids.Any(r => r.Killed > 0)))
+            yield return new("stockade", "Вороги можуть здатися, а вести їх нікуди. Поставте острог.", "За полоненого дають викуп, його міняють на своїх, а дехто проситься лишитися.", "stockade");
         if (Worn(w) is { } worn) yield return worn;
         if (YardRules.All(w).Any(a => a.Satiety < 0.1)) yield return new("yard", "Свині й кури голодують: у дворах бракує решток, а зайвого зерна немає.", "Вони їдять те, що лишають люди. Восени зайвих заріжуть, а взимку стане в пригоді запас зерна.", null);
         if (w.StockTotal("tallow") >= 6 && Count("chandler") == 0 && w.Buildings.Any(b => NightWorkRules.IsOn(w, b.Id)))

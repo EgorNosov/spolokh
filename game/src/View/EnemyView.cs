@@ -13,6 +13,7 @@ namespace Settlement.Game.View;
 public partial class EnemyView : Node2D
 {
     private static readonly Color Rim = new(0.9f, 0.15f, 0.1f);
+    private static readonly Color Yielded = new(0.92f, 0.9f, 0.82f);
     private static readonly Color SelectionColour = new(1f, 0.85f, 0.2f);
 
     private string _name = "";
@@ -51,6 +52,9 @@ public partial class EnemyView : Node2D
     /// <summary>Half the width of what is drawn.</summary>
     public float HalfWidth => _radius;
 
+    /// <summary>Gives a figure made without one its person.</summary>
+    public void Wear(PersonLook person, string name) => (_person, _name, _radius) = (person, name, Units.ToPixels(PeopleSprites.Look.RadiusOf(person)) * 1.3f);
+
     public static EnemyView Create(PersonLook person, string name) =>
         new() { _person = person, _name = name, _radius = Units.ToPixels(PeopleSprites.Look.RadiusOf(person)) * 1.3f };
 
@@ -87,6 +91,18 @@ public partial class EnemyView : Node2D
         get => _eyes;
         set { if (_beast is not { Look.EyesGlow: true } || Mathf.IsEqualApprox(_eyes, value, 0.01f)) return; _eyes = value; QueueRedraw(); }
     }
+
+    /// <summary>One who yielded: a white ring instead of the red one, no health bar (stage С7, К3).</summary>
+    public bool Tame { get; init; }
+
+    /// <summary>The colour of the banner it carries, null = none.</summary>
+    public Color? Banner
+    {
+        get => _banner;
+        set { if (_banner == value) return; _banner = value; QueueRedraw(); }
+    }
+
+    private Color? _banner;
 
     private bool _far;
     /// <summary>Seen from afar: no health bar (the marks on the map tell who is there); the selected one keeps it.</summary>
@@ -128,6 +144,7 @@ public partial class EnemyView : Node2D
             PeopleSprites.Shadow(this, Vector2.Zero, PeopleSprites.Look.RadiusOf(person), 1);
             DrawRing();
             PeopleSprites.Draw(this, Vector2.Zero, person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), 1);
+            if (_banner is { } cloth) BannerArt.Carried(this, -_radius * 0.8f, FigureHeight, cloth, 1, _frame);
         }
         else if (_beast is { } beast)
         {
@@ -150,7 +167,8 @@ public partial class EnemyView : Node2D
     {
         if ((GetViewport().CanvasCullMask & Marks.Layer) == 0) return;
         var a = PeopleSprites.Ambient;
-        var c = new Color(Rim.R / Mathf.Max(a.R, 0.05f), Rim.G / Mathf.Max(a.G, 0.05f), Rim.B / Mathf.Max(a.B, 0.05f), 0.75f);
+        var rim = Tame ? Yielded : Rim;
+        var c = new Color(rim.R / Mathf.Max(a.R, 0.05f), rim.G / Mathf.Max(a.G, 0.05f), rim.B / Mathf.Max(a.B, 0.05f), 0.75f);
         DrawSetTransform(Vector2.Zero, 0, new Vector2(1, 0.5f));
         DrawArc(Vector2.Zero, _radius, 0, Mathf.Tau, 24, c, Mathf.Min(1.4f, 3.5f / Mathf.Max(0.1f, GetGlobalTransformWithCanvas().Scale.Y)), true);
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
@@ -160,7 +178,7 @@ public partial class EnemyView : Node2D
     private void DrawMarks(Marks m)
     {
         var r = _radius;
-        if (_hp < 0.999f && (!_far || _selected))
+        if (!Tame && _hp < 0.999f && (!_far || _selected))
         {
             var bar = new Rect2(-r, 3, 2 * r, 3);
             m.DrawRect(bar, new Color(0, 0, 0, 0.7f));

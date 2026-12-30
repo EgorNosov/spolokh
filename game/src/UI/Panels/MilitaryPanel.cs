@@ -39,12 +39,77 @@ public sealed partial class MilitaryPanel : SidePanel
         AddButton(squadRow2, "order_garrison", "У вежу", () => Give(OrderKind.Garrison));
         AddButton(squadRow2, "order_none", "Скасувати наказ", () => Give(OrderKind.None));
         AddButton(AddRow(column), "banner", "Зробити прапор", () => { if (Selected is { } squad) Sim.Enqueue(new RaiseBannerCommand(squad.Id)); RequestRefresh(); });
+        FillCaptives(column);
         var levyRow = AddRow(column);
         AddButton(levyRow, "levy_arm", "До зброї! (списи всім)", () => { Sim.Enqueue(new CallToArmsCommand(true)); RequestRefresh(); });
         AddButton(levyRow, "levy_disarm", "Відбій", () => { Sim.Enqueue(new CallToArmsCommand(false)); RequestRefresh(); });
     }
 
-    public override void Bind() => _squadIndex = 0;
+    private Label _captiveText = null!;
+    private Container _captiveRow = null!, _captiveDo = null!;
+    private int _captiveIndex;
+
+    public Label CaptiveBody => _captiveText;
+    /// <summary>Captive the buttons act on.</summary>
+    public Captive? Captive => World.Captives.ElementAtOrDefault(_captiveIndex);
+
+    /// <summary>Those who yielded and what may be done with each (stage С7, К3).</summary>
+    private void FillCaptives(VBoxContainer column)
+    {
+        _captiveText = AddBody(column, wrap: true);
+        _captiveRow = AddRow(column);
+        AddButton(_captiveRow, "captive_prev", "<", () => { StepCaptive(-1); Refresh(); });
+        AddButton(_captiveRow, "captive_next", ">", () => { StepCaptive(1); Refresh(); });
+        AddButton(_captiveRow, "captive_free", "Відпустити", () => Decide(CaptiveChoice.Free), "Сусіди добре про це говоритимуть, а його фракція стане прихильнішою");
+        AddButton(_captiveRow, "captive_ransom", "Викуп", () => Decide(CaptiveChoice.Ransom));
+        _captiveDo = AddRow(column);
+        AddButton(_captiveDo, "captive_labour", "Важка робота", () => Decide(Captive?.Labour == true ? CaptiveChoice.Rest : CaptiveChoice.Labour));
+        AddButton(_captiveDo, "captive_accept", "Прийняти до села", () => Decide(CaptiveChoice.Accept), "Він просить лишитися: стане звичайним мешканцем");
+    }
+
+    /// <summary>Scrolls down to them.</summary>
+    public void ShowCaptives()
+    {
+        Refresh();
+        Callable.From(() => Scroll!.EnsureControlVisible(_captiveDo)).CallDeferred();
+    }
+
+    private void StepCaptive(int delta)
+    {
+        var n = World.Captives.Count;
+        _captiveIndex = n == 0 ? 0 : ((_captiveIndex + delta) % n + n) % n;
+    }
+
+    private void Decide(CaptiveChoice choice)
+    {
+        if (Captive is { } x) Sim.Enqueue(new CaptiveCommand(x.Id, choice));
+        RequestRefresh();
+    }
+
+    private void RefreshCaptives()
+    {
+        var w = World;
+        _captiveIndex = Math.Clamp(_captiveIndex, 0, Math.Max(0, w.Captives.Count - 1));
+        var lines = new List<string>();
+        if (w.Captives.Count > 0) lines.Add($"Полонених: {w.Captives.Count}");
+        lines.AddRange(w.Captives.Select((x, i) => $"{(i == _captiveIndex ? ">" : "  ")} {CaptiveText.Who(w, x)}: {CaptiveText.State(w, x)}"));
+        if (CaptiveText.Trophies(w) is { Length: > 0 } trophies) lines.Add(trophies);
+        _captiveText.Visible = lines.Count > 0;
+        _captiveText.Text = string.Join("\n", lines);
+        _captiveRow.Visible = _captiveDo.Visible = Captive is not null;
+        if (Captive is not { } one) return;
+        var held = one.State == CaptiveState.Held;
+        Buttons["captive_free"].Disabled = one.State is CaptiveState.Leaving or CaptiveState.Fleeing;
+        Buttons["captive_ransom"].Disabled = !CaptiveRules.MayRansom(w, one);
+        Buttons["captive_ransom"].Text = $"Викуп ({CaptiveRules.Ransom(w, one)} монет)";
+        Buttons["captive_ransom"].TooltipText = CaptiveRules.Of(w, one) is null ? "Платити за нього нікому" : one.Refused ? "Його фракція вже відмовила" : "Гінець спитає його фракцію. Якщо в неї є монети, вона заплатить";
+        Buttons["captive_labour"].Disabled = !held;
+        Buttons["captive_labour"].Text = one.Labour ? "Зняти з роботи" : "Важка робота";
+        Buttons["captive_labour"].TooltipText = "Удень б'є камінь біля острогу.\nСусіди цього не люблять, утекти йому легше, а просити лишитися він уже не стане";
+        Buttons["captive_accept"].Visible = one.Asks;
+    }
+
+    public override void Bind() => _squadIndex = _captiveIndex = 0;
 
     /// <summary>Makes a squad the one the order buttons act on.</summary>
     public void Select(int squad) => _squadIndex = Math.Max(0, World.Squads.Keys.ToList().IndexOf(squad));
@@ -107,6 +172,7 @@ public sealed partial class MilitaryPanel : SidePanel
             Buttons["levy_disarm"].Disabled = levies == 0;
         }
         _body.Text = text.Tidy();
+        RefreshCaptives();
         foreach (var key in new[] { "order_move", "order_guard", "order_attack", "order_hold", "order_retreat", "order_garrison", "order_none" })
             Buttons[key].Disabled = w.Squads.Count == 0;
     }

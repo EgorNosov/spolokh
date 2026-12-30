@@ -84,6 +84,32 @@ public sealed class Chronicle
                 _ => "На виклик отамана ніхто не вийшов",
             }, s is null ? null : At(s), bad: e.Outcome is DuelPhase.Lost or DuelPhase.Refused, major: e.Outcome is DuelPhase.Won or DuelPhase.Lost);
         });
+        events.Subscribe<EnemyYielded>(e =>
+        {
+            if (CaptiveRules.Find(_w, e.Captive) is not { } x) return;
+            var where = new EventPlace(x.Position);
+            _w.Log("yielded", x.Chief ? $"Отаман здається в полон: {x.Name}" : $"Ворог здається в полон: {x.Name}", where, major: x.Chief);
+            if (!_w.Buildings.Any(b => CaptiveRules.Room(_w, b.Id) > 0)) Bad("no_stockade", "Полонених нікуди вести: потрібен острог. Без нього їх можна лише відпустити", where);
+        });
+        events.Subscribe<CaptiveLocked>(e => { if (CaptiveRules.Find(_w, e.Captive) is { } x) Good("captive_held", $"{x.Name}: полоненого замкнено в острозі", At(e.Prison)); });
+        events.Subscribe<CaptiveGone>(e =>
+        {
+            var (text, bad) = e.How switch
+            {
+                CaptiveEnd.Freed => ($"{e.Name}: полоненого відпущено додому. Про це говоритимуть добре", false),
+                CaptiveEnd.Untaken => ($"{e.Name}: полоненого ніхто не забрав, і він пішов геть", true),
+                CaptiveEnd.Ransomed => ($"{e.Name}: за полоненого заплатили викуп, він іде додому", false),
+                CaptiveEnd.Exchanged => ($"{e.Name}: полоненого віддано за обміном", false),
+                CaptiveEnd.Escaped => ($"{e.Name}: полонений утік", true),
+                CaptiveEnd.Starved => ($"{e.Name}: полонений помер з голоду. Сусіди цього не забудуть", true),
+                _ => ($"{e.Name}: колишній полонений тепер живе з вами", false),
+            };
+            _w.Log("captive_gone", text, null, bad, major: e.How is CaptiveEnd.Ransomed or CaptiveEnd.Settled or CaptiveEnd.Starved);
+        });
+        events.Subscribe<CaptiveBrokeOut>(e => _w.Log("captive_out", $"{e.Name}: полонений вирвався з острогу й тікає", new EventPlace(e.Position), bad: true, major: true));
+        events.Subscribe<CaptiveCaught>(e => Good("captive_caught", $"{e.Name}: втікача спіймали солдати", new EventPlace(e.Position)));
+        events.Subscribe<CaptiveAsksToStay>(e => { if (CaptiveRules.Find(_w, e.Captive) is { } x) _w.Log("captive_asks", $"{x.Name}: полонений просить лишитися й жити з вами", x.Prison is { } p ? At(p) : null, major: true); });
+        events.Subscribe<TrophyTaken>(e => _w.Log("trophy", $"Ворожий прапор ваш ({DiplomacyRules.Name(_w, e.Faction)})! Він висітиме в казармі", new EventPlace(e.Position), major: true));
         events.Subscribe<SettlementClosed>(e => _w.Log("closed", e.Closed ? "Нікого не впускати: переселенців, торговців і посланців завертають з дороги" : "Поселення знову приймає чужих людей", null, major: true));
         events.Subscribe<CaravanTurnedBack>(e => Good("turned_back", $"Торговців завернули{(e.Faction is { } f ? $" ({DiplomacyRules.Name(_w, f)})" : "")}: нікого не впускаємо", null));
         events.Subscribe<SettlerWounded>(e => { if (_w.GetSettler(e.Id) is { } s) Bad("wounded", $"Поранено: {s.Name} ({CauseName(_w, e.Cause)})", At(s)); });

@@ -40,13 +40,16 @@ public sealed class LaborSystem : ISimulationSystem
             // An empty pen needs nobody once all is carried off.
             else if (def.Herding is not null && !HerdRules.HerdOf(w, b.Id).Any() && state.Output is null or { Total: 0 }) state.Status = WorkStatus.NoHerd;
             else if (state.Status == WorkStatus.NoHerd) state.Status = WorkStatus.Ok;
+            // An empty stockade needs no warder.
+            else if (def.Cells > 0 && !CaptiveRules.IsNeeded(w, b.Id)) state.Status = WorkStatus.NoCaptives;
+            else if (state.Status == WorkStatus.NoCaptives) state.Status = WorkStatus.Ok;
             // Without a pair of oxen the cart stands.
             else if (def.Carting && !OxRules.Pairs(w).Any()) state.Status = WorkStatus.NoOxen;
             // Mowers have other work out of season.
             var idle = def.Harvest is { Mowing: true } mow && w.IsHarvestBlocked(mow.Resource) && w.Livestock.Cocks.Count == 0;
             if (idle && !state.Paused) state.Status = WorkStatus.OutOfSeason;
 
-            var wanted = state.Paused || state.Status == WorkStatus.NoHerd || def.Carting && state.Status == WorkStatus.NoOxen && !OxRules.Pairs(w).Any() || limitReached || idle ? 0 : NightWorkRules.Places(w, b.Id, Math.Clamp(state.WorkerLimit, 0, maxWorkers));
+            var wanted = state.Paused || state.Status is WorkStatus.NoHerd or WorkStatus.NoCaptives || def.Carting && state.Status == WorkStatus.NoOxen && !OxRules.Pairs(w).Any() || limitReached || idle ? 0 : NightWorkRules.Places(w, b.Id, Math.Clamp(state.WorkerLimit, 0, maxWorkers));
             // Nothing to work on: keep a single worker who notices when that changes.
             if (state.Status is WorkStatus.NoDeposits or WorkStatus.NoInputs or WorkStatus.NoTools or WorkStatus.StorageFull
                 or WorkStatus.OutOfSeason or WorkStatus.NoFieldWork or WorkStatus.NoResearch or WorkStatus.NoPatients or WorkStatus.NoGrass or WorkStatus.NoHay or WorkStatus.TooWet or WorkStatus.NoLoads or WorkStatus.NoOxen)

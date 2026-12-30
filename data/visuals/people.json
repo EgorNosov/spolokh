@@ -320,6 +320,8 @@
     { "step": "liftBody", "moving": false, "anim": "handle" },
     { "step": "liftGear", "moving": false, "anim": "handle" },
     { "activity": "carryingGear", "moving": true, "anim": "carry" },
+    { "activity": "guardingCaptives", "moving": false, "anim": "idle", "tool": "staff" },
+    { "activity": "feedingCaptives", "step": "feedCaptives", "moving": false, "anim": "handle", "inside": true, "room": "stand" },
     { "step": "bury", "moving": false, "anim": "mine", "tool": "pickaxe" },
     { "step": "harvest", "moving": false, "resource": "wood", "anim": "chop", "tool": "axe" },
     { "step": "harvest", "moving": false, "resource": "stone", "anim": "mine", "tool": "pickaxe" },

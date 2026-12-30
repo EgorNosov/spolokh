@@ -39,12 +39,12 @@ public sealed class EnemySystem : ISimulationSystem
             if (alive.Count == 0)
             {
                 w.Raids.Remove(raid);
-                var escaped = raid.InitialCount - raid.Killed;
+                var escaped = raid.InitialCount - raid.Killed - raid.Captured;
                 if (w.Defs.Enemy(raid.Enemy).Behavior == EnemyBehavior.Thief) { TheftOver(c, raid); continue; }
                 if (raid.Unseen) { NightOver(c, raid, escaped); continue; }
                 var stolen = raid.Stolen.Count == 0 ? raid.Driven.Count > 0 ? "самої худоби" : "нічого" : string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"));
-                w.Log(raid.EventId, $"Напад відбито: вбито {raid.Killed}, втекло {escaped}, вкрадено: {stolen}.{Herded(w, raid)}", bad: raid.Driven.Count > 0);
-                c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen));
+                w.Log(raid.EventId, $"Напад відбито: вбито {raid.Killed}{(raid.Captured > 0 ? $", здалося {raid.Captured}" : "")}, втекло {escaped}, вкрадено: {stolen}.{Herded(w, raid)}", bad: raid.Driven.Count > 0);
+                c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen, raid.Captured));
                 continue;
             }
             if (raid.Phase == RaidPhase.Leaving) continue;
@@ -77,7 +77,7 @@ public sealed class EnemySystem : ISimulationSystem
             ? $"Уночі непомічені вороги винесли зі складу: {string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"))}.{Herded(w, raid)}"
             + (Guarded(w) ? "" : Advice)
             : $"Уранці біля хат знайшли сліди: {w.Defs.Enemy(raid.Enemy).Name} ×{raid.InitialCount}.", new EventPlace(raid.Exit), bad: true, major: raid.Stolen.Count + raid.Driven.Count > 0);
-        c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen));
+        c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, escaped, raid.Stolen, raid.Captured));
     }
 
     /// <summary>The last thief of a night is caught (what they had went back to the stores) or away.</summary>
@@ -91,14 +91,14 @@ public sealed class EnemySystem : ISimulationSystem
             w.Log(LogEntry.Theft, $"{(raid.Unseen ? "Уночі в селі побував злодій, ніхто його не бачив" : "Злодій утік")} ({gang}).{Herded(w, raid)}{(raid.Stolen.Count > 0 ? " Обікрали склад: " + string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}")) + "." : "")}{(raid.Unseen && !Guarded(w) ? Advice : "")}", new EventPlace(raid.Exit), bad: true, major: true);
         else if (raid.Stolen.Count > 0)
             w.Log(LogEntry.Theft, $"{(raid.Unseen ? "Уночі злодій побував у селі, ніхто його не бачив" : "Злодій утік")}. Обікрали склад: {string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"))} ({gang}).{(raid.Unseen && !Guarded(w) ? Advice : "")}", new EventPlace(raid.Exit), bad: true, major: true);
-        else if (raid.Killed > 0)
+        else if (raid.Killed + raid.Captured > 0)
         {
             if (raid.Faction is { } f && w.Diplomacy.Get(f) is { } faction) FactionLore.Remember(w, faction, Diplomacy.DeedKind.ThievesCaught, 0);
             w.Log(LogEntry.Theft, $"Злодія спіймано, крадене повернуто ({gang}).", major: true);
         }
         else if (raid.Unseen) w.Log(LogEntry.Theft, $"Уранці біля складу знайшли чужі сліди ({gang}).");
         else w.Log(LogEntry.Theft, $"Злодій пішов ні з чим ({gang}).");
-        c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, raid.InitialCount - raid.Killed, raid.Stolen));
+        c.Events.Publish(new RaidEnded(raid.Id, raid.Killed, raid.InitialCount - raid.Killed - raid.Captured, raid.Stolen, raid.Captured));
     }
 
     private static void Act(SimContext c, Enemy e)
@@ -122,6 +122,7 @@ public sealed class EnemySystem : ISimulationSystem
                 if (raid is not null && e.Driving is { } taken && w.Livestock.Animals.GetValueOrDefault(taken) is { } gone)
                 {
                     raid.Driven[gone.Kind] = raid.Driven.GetValueOrDefault(gone.Kind) + 1;
+                    if (raid.Faction is { } owner && w.Diplomacy.Get(owner) is { } keeps) keeps.Cattle[gone.Kind] = keeps.Cattle.GetValueOrDefault(gone.Kind) + 1;
                     HerdGoods.Lose(w, gone, leavesHide: false);
                     c.Events.Publish(new Livestock.AnimalLost(gone, Livestock.AnimalLost.Stolen));
                 }

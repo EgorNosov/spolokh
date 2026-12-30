@@ -909,9 +909,9 @@ public sealed class GameWorld
     public int AgeOf(Settler s) => (int)Math.Max(0, Math.Floor((Day - s.Born) / Defs.Population.Life.DaysPerYear));
 
     /// <summary>A name nobody here bears, starting from the person's own place in the list; once all are taken they get numbers.</summary>
-    private string FreeName(IReadOnlyList<string> names, int n)
+    internal string FreeName(IReadOnlyList<string> names, int n)
     {
-        var taken = _settlers.Values.Concat(_away.Values).Select(s => s.Name).Concat(_bodies.Values.Select(b => b.Name)).ToHashSet();
+        var taken = _settlers.Values.Concat(_away.Values).Select(s => s.Name).Concat(_bodies.Values.Select(b => b.Name)).Concat(Captives.Select(c => c.Name)).ToHashSet();
         for (var number = 1; ; number++)
             for (var i = 0; i < names.Count; i++)
             {
@@ -942,6 +942,10 @@ public sealed class GameWorld
     public List<FieldGear> FieldGear { get; } = [];
     public List<GearPiece> WornGear { get; } = [];
     internal int NextFieldGearId { get; set; } = 1;
+
+    /// <summary>Enemies who yielded, by their order, and banners taken (С7, К3).</summary>
+    public List<Captive> Captives { get; } = [];
+    public List<Trophy> Trophies { get; } = [];
 
     private readonly SortedDictionary<int, Body> _bodies = [];
     /// <summary>Those who died on the map and are not buried, by id.</summary>
@@ -1304,6 +1308,9 @@ public sealed class GameWorld
                 break;
             case ReservationKind.Gear when FieldGear.FirstOrDefault(g => g.Id == r.Amount) is { } gear:
                 gear.Taker = null;
+                break;
+            case ReservationKind.Captive when Captives.FirstOrDefault(x => x.Id == r.Amount) is { State: CaptiveState.Yielded or CaptiveState.Led } captive:
+                (captive.Taker, captive.Prison, captive.State) = (null, null, CaptiveState.Yielded); // stands and waits
                 break;
             case ReservationKind.Rescue when GetSettler(new SettlerId(r.Amount)) is { } wounded:
                 wounded.Carrier = null; // set down where the bearer stands
@@ -1705,6 +1712,18 @@ public sealed class GameWorld
             if (GearRules.Def(this, res) is null) AddToStorages(res, n, s.Position);
         foreach (var g in soldier.Gear) GearRules.PutAway(this, g, s.Position);
         AbortPlan(s);
+        s.Soldier = null;
+    }
+
+    /// <summary>Taken by the enemy: weapons, horse and squad are lost (С7, К3).</summary>
+    internal void Disarm(Settler s)
+    {
+        if (s.Soldier is not { } soldier) return;
+        if (Squads.GetValueOrDefault(soldier.Squad) is { } squad)
+        {
+            squad.Members.Remove(s.Id);
+            if (squad.Members.Count == 0) Dissolve(squad, AccessPoint(squad.Home) ?? Map.StartPosition);
+        }
         s.Soldier = null;
     }
 

@@ -20,6 +20,7 @@ internal static class EnemyDeaths
         if (w.Raids.FirstOrDefault(r => r.Id == target.Raid) is { } raid)
         {
             raid.Killed++;
+            CaptiveRules.TakeBanner(w, c.Events, raid, target);
             // A faction's warrior killed: that faction's army is smaller.
             if (raid.Faction is { } id && w.Diplomacy.Get(id) is { } faction)
                 faction.Strength = Math.Max(0, faction.Strength - w.Defs.Diplomacy.StrengthPerKill);

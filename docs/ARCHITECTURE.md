@@ -391,6 +391,8 @@ Persistence: Snapshot, SaveFile, SaveStore
   стіни блокують навігацію ворогів, які обходять або ламають їх. Вежі приймають гарнізон.
 * **Спорядження** (С7, К2): `SoldierInfo.Gear`, `GameWorld.WornGear` (зношене вдома), `GameWorld.FieldGear` (на полі). На складах речі завжди як нові, тому видають і повертають спорядження лише через `GearRules.Take/PutAway`. Числа — `military.json`: `gear`, `banner`, `duel`.
   Ремонт і збирання — робота мешканців (`SettlerSystem.Gear`), прапор веде `GearSystem`, поєдинок — `DuelSystem`; поки `DuelRules.IsTruce`, ватагу ніхто не б'є й вона не б'є нікого.
+* **Полонені** (С7, К3): `GameWorld.Captives` (той самий `Id`, що був у ворога), правила — `CaptiveRules`, числа — `military.json`: `captives`, `trophies`. Здачу, голод, утечу й відповідь про викуп веде `CaptiveSystem`; ведуть, стережуть і годують мешканці (`SettlerSystem.Captives`); рішення гравця — `CaptiveCommand`, `ExchangeCaptivesCommand`, `ReclaimCattleCommand`.
+  Свої в полоні — це посольство з метою `EmbassyPurpose.Captivity` у фазі `Held`, тож мир і викуп діють для них, як для схопленого посольства. Крадена худоба — `Faction.Cattle`, дорога додому — `DiplomacyState.CattleHome`.
 * **Бойовий дух** (С7, К1): `SoldierInfo.Spirit/Broken`, `Enemy.Spirit`; правила — `MoraleRules` (чисті функції стану), числа — `military.json`, `morale`. Удари й смерті лякають там,
   де стаються (`HurtSettler`, `HurtEnemy`, `Die`, `EnemyDeaths.Kill`), а `MoraleSystem` веде дух у часі й вирішує, хто зламався. Сам рух утікача — у `MilitarySystem.Run`
   і `EnemySystem` (`Leaving`). Ворог із `fear` 0 (звірі, троль, злодій) духу не має й відступає за `fleeBelow` усім гуртом. Шкоду ворогові завдавати лише через `HurtEnemy`.

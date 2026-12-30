@@ -189,6 +189,8 @@ public sealed record BuildingDef
     public BathDef? Bath { get; init; }
     /// <summary>A house for the sick: so many of them lie here, apart from the rest (С6, Б4).</summary>
     public int SickBeds { get; init; }
+    /// <summary>A stockade: so many captives are kept here (С7, К3).</summary>
+    public int Cells { get; init; }
     /// <summary>A cemetery: how many graves it has room for.</summary>
     public int Graves { get; init; }
     /// <summary>A bell that warns of enemies.</summary>
@@ -1565,8 +1567,68 @@ public sealed record DuelSettings
     public bool Enabled => Chance > 0;
 }
 
+/// <summary>Enemies who yield (С7, К3; military.json, "captives").</summary>
+public sealed record CaptiveSettings
+{
+    /// <summary>Chance that one is of the sort that yields rather than runs on; the leader beaten in a duel has his own.</summary>
+    public double Yields { get; init; }
+    public double ChiefYields { get; init; }
+    /// <summary>Of those who run: a soldier so near (metres), and hurt below this health or so many times more of ours about.</summary>
+    public double Near { get; init; }
+    public double Hurt { get; init; }
+    public double Surrounded { get; init; } = 2;
+    /// <summary>Days one waits to be led away before he gets up and goes; people at work go for him after so many.</summary>
+    public double WaitDays { get; init; } = 1;
+    public double WorkersAfterDays { get; init; }
+    /// <summary>He is brought food below this; below <see cref="Hungry"/> he goes hungry, and at nothing loses so much health a day.</summary>
+    public double FeedBelow { get; init; } = 0.6;
+    public double Hungry { get; init; } = 0.2;
+    public double StarvePerDay { get; init; }
+    public double HealPerDay { get; init; }
+    public double FeedTime { get; init; } = 1;
+    /// <summary>Chance a night to break out, and what it is multiplied by: a warder, a watchman awake, hard labour, hunger, the leader.</summary>
+    public double Escape { get; init; }
+    public double Warder { get; init; } = 1;
+    public double Watchman { get; init; } = 1;
+    public double LabourEscape { get; init; } = 1;
+    public double HungryEscape { get; init; } = 1;
+    public double ChiefEscape { get; init; } = 1;
+    /// <summary>Soldiers so near catch one who runs; how fast he is.</summary>
+    public double Catch { get; init; }
+    public double RunSpeed { get; init; } = 1;
+    /// <summary>Coins his people pay, for a leader and for the rest; attitude of his faction to one let go, set to labour or starved.</summary>
+    public int Ransom { get; init; }
+    public int ChiefRansom { get; init; }
+    public double Freed { get; init; }
+    public double Worked { get; init; }
+    public double Starved { get; init; }
+    /// <summary>How many of ours a leader is given back for.</summary>
+    public int ChiefWorth { get; init; } = 1;
+    /// <summary>Hard labour: what it yields a day.</summary>
+    public string LabourResource { get; init; } = "";
+    public double LabourPerDay { get; init; }
+    /// <summary>After so many days fed and without labour he may ask to stay, with this chance.</summary>
+    public double AsksAfterDays { get; init; }
+    public double Asks { get; init; }
+    /// <summary>Stolen cattle is bought back for this share of the price.</summary>
+    public double CattlePrice { get; init; } = 1;
+    public bool Enabled => Yields > 0;
+}
+
+/// <summary>Banners taken from the enemy (С7, К3; military.json, "trophies").</summary>
+public sealed record TrophySettings
+{
+    /// <summary>A faction's band of so many or more has a banner; 0 = none has.</summary>
+    public int BandFrom { get; init; }
+    /// <summary>Each in the barracks takes this share off every fright of our soldiers, up to so many of them.</summary>
+    public double Holds { get; init; }
+    public int Most { get; init; }
+}
+
 public sealed record MilitarySettings
 {
+    public CaptiveSettings Captives { get; init; } = new();
+    public TrophySettings Trophies { get; init; } = new();
     public GearSettings Gear { get; init; } = new();
     public BannerSettings Banner { get; init; } = new();
     public DuelSettings Duel { get; init; } = new();

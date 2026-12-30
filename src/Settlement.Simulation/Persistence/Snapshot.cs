@@ -101,6 +101,8 @@ public static partial class Snapshot
             FieldGear = w.FieldGear.Select(g => g with { Piece = g.Piece with { } }).ToList(),
             WornGear = w.WornGear.Select(g => g with { }).ToList(),
             NextFieldGearId = w.NextFieldGearId,
+            Captives = w.Captives.Select(x => x with { Path = x.Path?.ToList() }).ToList(),
+            Trophies = [.. w.Trophies],
             Climate = new ClimateData
             {
                 Season = w.Climate.Season, Weather = w.Climate.Weather, WeatherDay = w.Climate.WeatherDay,
@@ -160,7 +162,7 @@ public static partial class Snapshot
                 Id = r.Id, EventId = r.EventId, Enemy = r.Enemy, Exit = r.Exit, StartSeconds = r.StartSeconds,
                 Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount,
                 Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction, Unseen = r.Unseen,
-                Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { },
+                Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed, Captured = r.Captured, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { },
             }).ToList(),
             Squads = w.Squads.Values.Select(q => new SquadData
             {
@@ -617,6 +619,13 @@ public static partial class Snapshot
         w.FieldGear.AddRange(d.FieldGear.Select(g => g with { Piece = g.Piece with { } }));
         w.WornGear.AddRange(d.WornGear.Select(g => g with { }));
         w.NextFieldGearId = d.NextFieldGearId;
+        foreach (var x in d.Captives)
+        {
+            _ = (w.Defs.Race(x.Race), w.Defs.Enemy(x.Kind)); // unknown → DataMismatch
+            if (x.Id <= 0 || x.Id >= d.NextEnemyId || w.Captives.Any(o => o.Id == x.Id) || !(x.Health is > 0 and <= 1) || !(x.Food is >= 0 and <= 1)) throw new InvalidDataException("A captive is out of range or taken twice.");
+            w.Captives.Add(x with { Path = x.Path?.ToList() });
+        }
+        w.Trophies.AddRange(d.Trophies);
         foreach (var b in d.Bodies ?? [])
         {
             _ = w.Defs.Race(b.Race); // unknown race → KeyNotFoundException → DataMismatch
@@ -710,7 +719,7 @@ public static partial class Snapshot
         }
         foreach (var r in d.Raids)
         {
-            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
+            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, Captured = r.Captured, InitialCount = r.InitialCount, Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
             raid.Members.AddRange(r.Members);
             foreach (var (k, v) in r.Stolen) raid.Stolen[k] = v;
             foreach (var (k, v) in r.Driven) raid.Driven[k] = v;

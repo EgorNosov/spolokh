@@ -135,6 +135,23 @@ public static class EmbassyRules
         w.Log(Threats.LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, f.Id)} тримає ваше посольство в полоні! Викуп — {Ransom(w, e)} монет.", bad: true, major: true);
     }
 
+    /// <summary>Soldiers taken at a lost storm: held like a seized embassy, until a peace, a ransom or an exchange (С7, К3).</summary>
+    internal static void Captured(GameWorld w, Embassy campaign, Faction f, IReadOnlyList<Settler> people, double now)
+    {
+        var held = new Embassy
+        {
+            Id = w.Diplomacy.NextEmbassyId++, Faction = f.Id, Purpose = EmbassyPurpose.Captivity, People = people.Select(s => s.Id.Value).ToList(), Phase = EmbassyPhase.Held,
+            Start = now, End = now, RoadDays = campaign.RoadDays, Place = campaign.Place, Town = campaign.Town,
+        };
+        foreach (var s in people)
+        {
+            w.Disarm(s);
+            s.Embassy = held.Id;
+        }
+        w.Diplomacy.Embassies.Add(held);
+        w.Log(Threats.LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, f.Id)} тримає в полоні: {string.Join(", ", people.Select(s => s.Name))}. Викуп: {Ransom(w, held)} монет.", bad: true, major: true);
+    }
+
     /// <summary>Why an embassy cannot set out now; None = it can.</summary>
     public static PlacementError Check(GameWorld w, Faction f, EmbassyPurpose purpose, IReadOnlyList<Settler> people, string? resource, int amount, bool armed, string? product = null, int wanted = 0)
     {
@@ -142,7 +159,7 @@ public static class EmbassyRules
         if (people.Count < 1 || people.Count > s.MaxPeople || people.Distinct().Count() != people.Count || !people.All(p => MayGo(w, p))
             || w.SettlerCount - people.Count < s.StayHome || w.Diplomacy.Embassies.Any(e => e.Faction == f.Id && !e.Campaign && e.Phase != EmbassyPhase.Held))
             return PlacementError.NotAvailable;
-        if (purpose == EmbassyPurpose.Assault) return PlacementError.NotAvailable; // see CampaignRules
+        if (purpose is EmbassyPurpose.Assault or EmbassyPurpose.Captivity) return PlacementError.NotAvailable; // see CampaignRules
         // Peace is all one can speak of in a war, and only then.
         if ((f.Stance == Stance.War) != (purpose == EmbassyPurpose.Peace)) return PlacementError.NotAvailable;
         if (purpose == EmbassyPurpose.TradeAgreement && f.TradeAgreement || purpose == EmbassyPurpose.Alliance && (f.Alliance || !f.TradeAgreement)) return PlacementError.NotAvailable;

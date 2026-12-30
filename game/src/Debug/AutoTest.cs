@@ -68,6 +68,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--quarantine")) await CheckQuarantine();
             else if (OS.GetCmdlineUserArgs().Contains("--morale")) await CheckMorale();
             else if (OS.GetCmdlineUserArgs().Contains("--gear")) await CheckGear();
+            else if (OS.GetCmdlineUserArgs().Contains("--captives")) await CheckCaptives();
             else
             {
                 await CheckScrolling();
@@ -79,6 +80,7 @@ public partial class AutoTest : Node
                 await CheckQuarantine();
                 await CheckMorale();
                 await CheckGear();
+                await CheckCaptives();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }

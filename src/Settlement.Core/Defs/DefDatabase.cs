@@ -1208,6 +1208,15 @@ public sealed partial class DefDatabase
         if (duel.Enabled && (duel.Chance > 1 || duel.BandFrom < 1 || duel.Within <= 0 || duel.AnswerSeconds <= 0 || duel.FightSeconds <= 0 || duel.YieldsBelow is <= 0 or >= 1 || duel.HealthFrom <= duel.YieldsBelow
             || duel.ChiefAttack < 1 || duel.Luck is < 0 or >= 1 || duel.Won < 0 || duel.Lost < 0 || duel.Refused < 0 || duel.Cheer < 0 || s.Skills.Deeds.All(d => d.Id != duel.Deed)))
             errors.Add("military: duel values out of range or an unknown deed");
+        var (captives, trophies) = (s.Military.Captives, s.Military.Trophies);
+        if (captives.Enabled && (new[] { captives.Yields, captives.ChiefYields, captives.Hurt, captives.FeedBelow, captives.Hungry, captives.Escape, captives.Asks }.Any(x => x is < 0 or > 1)
+            || new[] { captives.Near, captives.Surrounded, captives.WaitDays, captives.FeedTime, captives.RunSpeed, captives.CattlePrice, captives.LabourPerDay }.Any(x => x <= 0)
+            || new[] { captives.WorkersAfterDays, captives.StarvePerDay, captives.HealPerDay, captives.Warder, captives.Watchman, captives.LabourEscape, captives.HungryEscape, captives.ChiefEscape, captives.Catch, captives.AsksAfterDays }.Any(x => x < 0)
+            || captives.Hungry >= captives.FeedBelow || captives.Ransom < 0 || captives.ChiefRansom < captives.Ransom || captives.ChiefWorth < 1 || !resourceIds.Contains(captives.LabourResource)))
+            errors.Add("military: captives values out of range or an unknown resource of labour");
+        if (trophies.BandFrom < 0 || trophies.Most < 0 || trophies.Holds < 0 || trophies.Holds * trophies.Most >= 1) errors.Add("military: trophies values out of range");
+        foreach (var b in s.Buildings)
+            if (b.Cells < 0 || b.Cells > 0 && (b.Walkable || b.Workers <= 0)) errors.Add($"building '{b.Id}': cells must not be negative and need a warder's place");
         foreach (var id in morale.Deeds)
             if (s.Skills.Deeds.All(d => d.Id != id)) errors.Add($"military: morale names an unknown deed '{id}'");
         if (t5.DailyChance is < 0 or > 1) errors.Add("threats: dailyChance must be in 0..1");

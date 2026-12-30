@@ -45,6 +45,7 @@ public sealed partial class SelectionPanel : HudPanel
 
     /// <summary>The player wants to see the squad of the selected soldier.</summary>
     public event Action<int>? SquadRequested;
+    public event Action? CaptivesRequested;
 
     public Label TitleLabel => _title;
     public PanelInfo? Info => _view.Info;
@@ -159,6 +160,7 @@ public sealed partial class SelectionPanel : HudPanel
         AddButton(_conditionButtons, "cr:soot", "Закоптити", () => Condition(ConditionTool.Soot));
         AddButton(_conditionButtons, "cr:renew", "Як нова", () => Condition(ConditionTool.Renew));
         _trainButtons = AddRow(info, "TrainButtons");
+        AddButton(AddRow(info), "show_captives", "Що робити з полоненими", () => CaptivesRequested?.Invoke());
         _soldierButtons = AddRow(info);
         AddButton(_soldierButtons, "disband", "Розпустити", () =>
         {
@@ -357,7 +359,7 @@ public sealed partial class SelectionPanel : HudPanel
         Buttons["limit_auto"].Visible = false;
         Buttons["replant"].Visible = false;
         Buttons["night_shift"].Visible = false;
-        _trainButtons.Visible = false;
+        _trainButtons.Visible = Buttons["show_captives"].Visible = false;
         _soldierButtons.Visible = soldier;
     }
 
@@ -410,6 +412,7 @@ public sealed partial class SelectionPanel : HudPanel
         Buttons["field_rest"].SetPressedNoSignal(state.Field?.Resting ?? false);
         Buttons["pause_building"].Text = state.Paused ? "Відновити" : "Пауза";
         _trainButtons.Visible = def.Barracks is not null && state.Site is null;
+        Buttons["show_captives"].Visible = def.Cells > 0 && CaptiveRules.In(w, id).Any();
         var ages = state.Site is null && (defs.WearDaysOf(def) > 0 || def.Hp > 0);
         _showRepairRow = ages;
         foreach (var p in Enum.GetValues<RepairPriority>())

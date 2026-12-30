@@ -36,6 +36,7 @@ internal static class TownBattle
         };
 
         var hit = surrendered ? 0 : report.Won ? s.WonLoss / (ratio * ratio) : s.LostLoss;
+        var taken = new List<Settler>();
         foreach (var x in people)
         {
             var draw = rng.NextDouble();
@@ -48,8 +49,16 @@ internal static class TownBattle
                 report.Wounded.Add(x.Name);
                 continue;
             }
-            report.Dead.Add(x.Name);
             e.People.Remove(x.Id.Value);
+            // Of those cut down at a lost storm some are taken alive (С7, К3).
+            if (!report.Won && CaptiveRules.Settings(w).Enabled && CaptiveRules.Roll(w, x.Id.Value, (ulong)w.Day + 0xCA97) < s.Captured)
+            {
+                x.Health = Math.Max(0.2, x.Health - s.Wound);
+                report.Captured.Add(x.Name);
+                taken.Add(x);
+                continue;
+            }
+            report.Dead.Add(x.Name);
             w.RemoveAway(x.Id);
             c.Events.Publish(new SettlerDied(x.Id, ClanRules.KnownAs(w, x), d.WarEnemy, f.Home, w.AgeOf(x), x.Sex));
         }
@@ -66,7 +75,10 @@ internal static class TownBattle
         w.Diplomacy.Battles.Add(report);
         while (w.Diplomacy.Battles.Count > s.ReportsKept) w.Diplomacy.Battles.RemoveAt(0);
         e.Victory = report.Won;
-        var losses = $" Полягло: {report.Dead.Count}, поранено: {report.Wounded.Count}.";
+        if (taken.Count > 0) EmbassyRules.Captured(w, e, f, taken, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
+        if (report.Won && !report.Surrendered)
+            foreach (var kind in f.Cattle.Keys.ToList()) CaptiveRules.SendCattle(w, f, kind, f.Cattle[kind], w.Day + e.RoadDays);
+        var losses = $" Полягло: {report.Dead.Count}, поранено: {report.Wounded.Count}{(taken.Count > 0 ? $", у полоні: {taken.Count}" : "")}.";
         if (report.Won) Take(c, e, f, town, report, own / Math.Max(1e-9, own + allied), rng, losses);
         else w.Log(LogEntry.Battle, $"Штурм відбито: {town.Name} встояв ({DiplomacyRules.Name(w, f.Id)})." + losses, bad: true, major: true);
         // The one who is remembered led the storm: the strongest of those who came through it.
@@ -75,7 +87,7 @@ internal static class TownBattle
 
         if (e.People.Count > 0) return;
         w.Diplomacy.Embassies.Remove(e);
-        w.Log(LogEntry.Battle, "З походу ніхто не повернеться: усі полягли.", bad: true, major: true);
+        w.Log(LogEntry.Battle, taken.Count > 0 ? "З походу поки ніхто не повернеться: хто не поліг, той у полоні." : "З походу ніхто не повернеться: усі полягли.", bad: true, major: true);
     }
 
     private static void Take(SimContext c, Embassy e, Faction f, Town town, BattleReport report, double part, DeterministicRng rng, string losses)

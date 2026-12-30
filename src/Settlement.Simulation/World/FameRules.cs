@@ -36,6 +36,9 @@ public static class FameRules
             TaleKind.Plundered => s.Plundered,
             TaleKind.CapitalRazed => s.CapitalRazed,
             TaleKind.TownSpared => s.TownSpared,
+            TaleKind.CaptiveFreed => s.CaptiveFreed,
+            TaleKind.CaptiveWorked => s.CaptiveWorked,
+            TaleKind.CaptiveStarved => s.CaptiveStarved,
             _ => s.CapitalSpared,
         };
     }

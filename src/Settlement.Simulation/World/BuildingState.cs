@@ -46,6 +46,8 @@ public enum WorkStatus
     NoLoads,
     /// <summary>The healer lies ill (С6).</summary>
     HealerSick,
+    /// <summary>Stockade: nobody is kept there (С7).</summary>
+    NoCaptives,
 }
 
 /// <summary>Runtime state of a building, kept apart from its immutable placement record.</summary>

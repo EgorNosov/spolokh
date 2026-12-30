@@ -164,7 +164,7 @@ public sealed partial class LivestockSystem : ISimulationSystem
         OxRules.MatchUp(w); // after the old ones have left the yoke
     }
 
-    private static Animal Create(GameWorld w, AnimalDef def, Sex sex, double born, Vec2 at, bool ox = false)
+    internal static Animal Create(GameWorld w, AnimalDef def, Sex sex, double born, Vec2 at, bool ox = false)
     {
         var id = w.Livestock.NextId++;
         var names = ox && def.OxNames.Count > 0 ? def.OxNames : sex == Sex.Male ? def.MaleNames : def.Names;

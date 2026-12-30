@@ -8,7 +8,7 @@ namespace Settlement.Simulation.Diplomacy;
 /// What an embassy is sent for. With a gift or a treaty whatever it carries is given first; coins of the
 /// others pay for what they ask. From Fair on these are deals of single factions (Ф4).
 /// </summary>
-public enum EmbassyPurpose { Gift, TradeAgreement, Alliance, Peace, Fair, Loan, Protection, Order, Learn, Marriage, Invite, Truce, Assault, Atone }
+public enum EmbassyPurpose { Gift, TradeAgreement, Alliance, Peace, Fair, Loan, Protection, Order, Learn, Marriage, Invite, Truce, Assault, Atone, Captivity }
 
 /// <summary>What the player wants of a town they take.</summary>
 public enum CampaignAim { Plunder, Tribute, Spare }
@@ -99,6 +99,7 @@ public sealed class BattleReport
     public int Sent { get; set; }
     public List<string> Dead { get; set; } = [];
     public List<string> Wounded { get; set; } = [];
+    public List<string> Captured { get; set; } = [];
     public List<AllyForce> Allies { get; set; } = [];
     public SortedDictionary<string, int> Loot { get; set; } = new(StringComparer.Ordinal);
     /// <summary>The town pays from now on; or the whole faction is no more.</summary>

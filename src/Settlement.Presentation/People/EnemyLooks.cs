@@ -45,6 +45,25 @@ public static class EnemyLooks
         return PersonLooks.For(look, race, kind.Appearances[e.Id / kind.Gear.Count % kind.Appearances.Count], w.Seed, Key(e.Id), gear, colour);
     }
 
+    /// <summary>One who yielded (stage С7, К3): the same man without weapon, shield and helmet.</summary>
+    public static PersonLook For(PeopleLook look, GameWorld w, Captive x)
+    {
+        var kind = look.Enemy(x.Kind);
+        var sent = x.Faction is { } id ? w.Defs.Factions.FirstOrDefault(f => f.Id == id) : null;
+        var colour = kind is null || kind.Race is null && sent is not null ? Rgb.Parse(sent?.Color ?? "#5a4a34") : kind.Colours[x.Id % kind.Colours.Count];
+        var gear = kind is null ? null : x.Chief && kind.Chief is { } chief ? chief.Gear : kind.Gear[x.Id % kind.Gear.Count];
+        var face = kind is null ? Appearance.Masculine : kind.Appearances[x.Chief ? 0 : x.Id / kind.Gear.Count % kind.Appearances.Count];
+        return PersonLooks.For(look, x.Race, face, w.Seed, Key(x.Id), gear is null ? null : gear with { Helmet = null, Weapon = null, Shield = null }, colour);
+    }
+
+    /// <summary>He sits where he yielded, walks where he is led, breaks stone in the yard; null = locked up out of sight.</summary>
+    public static PersonAction? Action(PeopleLook look, GameWorld w, Captive x)
+    {
+        if (x.State == CaptiveState.Held) return CaptiveRules.IsAtWork(w, x) ? new(look.AnimationIndex("mine"), look.Prop("pickaxe"), null, false) : null;
+        var moving = x.Position.DistanceTo(x.PreviousPosition) > 1e-6;
+        return new(look.AnimationIndex(moving ? "walk" : x.State == CaptiveState.Yielded ? "sit" : "idle"), null, null, false);
+    }
+
     /// <summary>Enemies of threats.json that neither people.json nor beasts.json draws (there must be none).</summary>
     public static IReadOnlyList<string> Undrawn(DefDatabase defs, PeopleLook people, Beasts.BeastLooks beasts) =>
         [.. defs.Threats.Enemies.Select(e => e.Id).Where(id => people.Enemy(id) is null && beasts.Beast(id) is null)];

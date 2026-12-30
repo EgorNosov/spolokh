@@ -66,6 +66,8 @@ public sealed class Raid(int id, string eventId, string enemy, Vec2 exit, double
     public List<int> Members { get; } = [];
     public RaidPhase Phase { get; set; } = RaidPhase.Attacking;
     public int Killed { get; set; }
+    /// <summary>Those who yielded (С7, К3).</summary>
+    public int Captured { get; set; }
     public int InitialCount { get; set; }
     /// <summary>Goods carried away by raiders who escaped.</summary>
     public SortedDictionary<string, int> Stolen { get; } = new(StringComparer.Ordinal);
@@ -140,7 +142,7 @@ public sealed record EnemyBroke(int Enemy, int Raid) : IDomainEvent;
 public sealed record SquadOrdered(int Squad, OrderKind Kind) : IDomainEvent;
 public sealed record RaidArrived(int Raid, string EventId, string Enemy, int Count) : IDomainEvent;
 /// <summary>The last enemy of a raid died or left the map.</summary>
-public sealed record RaidEnded(int Raid, int Killed, int Escaped, IReadOnlyDictionary<string, int> Stolen) : IDomainEvent;
+public sealed record RaidEnded(int Raid, int Killed, int Escaped, IReadOnlyDictionary<string, int> Stolen, int Captured = 0) : IDomainEvent;
 public sealed record EnemyKilled(int Enemy, string DefId) : IDomainEvent;
 public sealed record EnemyRemoved(int Enemy) : IDomainEvent;
 public sealed record EnemySpawned(Enemy Enemy) : IDomainEvent;

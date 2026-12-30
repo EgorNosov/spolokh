@@ -12,6 +12,7 @@ public enum DeedKind
     Marriage, KinDied, RefugeesTaken, RefugeesRefused, Truce, ThievesCaught,
     FriendFell, FoeFell, FoughtTogether, LostTogether, Spared,
     TurnedAway,
+    CaptiveFreed, CaptiveWorked, CaptiveStarved, CaptivesExchanged,
 }
 
 /// <summary>

@@ -77,6 +77,8 @@ public sealed class Faction
     public long FallenDay { get; set; }
     /// <summary>The day its kinsmen set out to avenge it (0 = nobody will, or they have already).</summary>
     public long RevengeDay { get; set; }
+    /// <summary>Livestock it drove away from the player, by kind (С7, К3).</summary>
+    public SortedDictionary<string, int> Cattle { get; set; } = new(StringComparer.Ordinal);
 }
 
 /// <summary>Hay borrowed from a faction: under way until <see cref="Arrives"/>, to be given back by <see cref="Due"/>.</summary>
@@ -211,6 +213,8 @@ public sealed class DiplomacyState
     /// <summary>What the neighbours call the settlement: key of fame.nicknames, null = nothing yet.</summary>
     public string? Nickname { get; set; }
     public long LastBardDay { get; set; }
+    /// <summary>Stolen cattle on its way back to the player (С7, К3).</summary>
+    public List<Military.CattleReturn> CattleHome { get; set; } = [];
 
     /// <summary>A faction, living or fallen.</summary>
     public Faction? Find(string id) => Get(id) ?? Fallen.FirstOrDefault(f => f.Id == id);

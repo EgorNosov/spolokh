@@ -195,6 +195,11 @@
       "category": "military", "width": 10, "depth": 8, "color": "#7a4b4b", "label": "К",
       "cost": { "wood": 40, "stone": 20 }, "buildWork": 40, "hp": 300,
       "barracks": { "units": [ "militia", "infantry", "archer", "heavy_infantry", "cavalry" ] } },
+    // cells: so many captives are kept here (stage С7); the worker is their warder.
+    { "id": "stockade", "name": "Острог",
+      "about": "Сюди ведуть ворогів, які здалися. Вартовий носить їм їжу й пильнує, щоб не втекли. Без острогу полонених можна лише відпустити.",
+      "category": "military", "width": 7, "depth": 6, "color": "#5f5347", "label": "Ос",
+      "cost": { "wood": 30, "stone": 10 }, "buildWork": 25, "hp": 220, "workers": 1, "cells": 5 },
     { "id": "weaponsmith", "nightShift": true, "name": "Зброярня",
       "about": "Кує зброю для піхоти й вершників.",
       "category": "military", "width": 6, "depth": 5, "color": "#5c5c70", "label": "З",

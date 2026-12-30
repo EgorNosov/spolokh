@@ -117,6 +117,9 @@ public sealed class WorldData
     public List<Military.FieldGear> FieldGear { get; set; } = [];
     public List<Military.GearPiece> WornGear { get; set; } = [];
     public int NextFieldGearId { get; set; } = 1;
+    // Format 48 (captives).
+    public List<Military.Captive> Captives { get; set; } = [];
+    public List<Military.Trophy> Trophies { get; set; } = [];
 
     public ClimateData Climate { get; set; } = new();
     public ResearchData Research { get; set; } = new();
@@ -589,6 +592,7 @@ public sealed class RaidData
     // Format 47.
     public bool DuelAsked { get; set; }
     public Military.Duel? Duel { get; set; }
+    public int Captured { get; set; } // format 48
 }
 
 public sealed class SquadData

@@ -352,6 +352,7 @@ public sealed class EmbassySystem : ISimulationSystem
         if (e.News is { } news && (f.News is null || f.News.Day <= news.Day)) f.News = news;
         w.Diplomacy.Embassies.Remove(e);
         if (!quietly && e.Campaign) w.Log(LogEntry.Diplomacy, $"Військо повернулося з походу на місто {e.Town}: {e.People.Count}.", new EventPlace(f.Home), major: true);
+        else if (!quietly && e.Purpose == EmbassyPurpose.Captivity) w.Log(LogEntry.Diplomacy, $"Повернулися з полону, людей: {e.People.Count}.", new EventPlace(f.Home), major: true);
         else if (!quietly) w.Log(LogEntry.Diplomacy, $"Посольство повернулося: {DiplomacyRules.Name(w, f.Id)}." + (e.News is null ? "" : " Привезло свіжі новини."), new EventPlace(f.Home), major: true);
     }
 }

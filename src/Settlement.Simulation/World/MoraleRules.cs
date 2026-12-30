@@ -51,7 +51,8 @@ public static class MoraleRules
             * (HasCommander(w, s) ? rules.Commander : 1)
             * (BehindWalls(w, s) ? rules.Walls : 1)
             * (HearsBell(w, s) ? rules.Bell : 1)
-            * (BannerRules.IsSeen(w, s) ? BannerRules.Settings(w).Holds : 1);
+            * (BannerRules.IsSeen(w, s) ? BannerRules.Settings(w).Holds : 1)
+            * CaptiveRules.Pride(w);
     }
 
     /// <summary>The commander stands near; whoever leads has only themselves.</summary>

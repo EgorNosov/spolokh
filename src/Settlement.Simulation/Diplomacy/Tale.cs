@@ -3,7 +3,7 @@ using Settlement.Core.Geometry;
 namespace Settlement.Simulation.Diplomacy;
 
 /// <summary>What people tell of the settlement (factions stage Ф8).</summary>
-public enum TaleKind { TreatyBroken, LoanOverdue, LoanRepaid, RefugeesTaken, Plundered, CapitalRazed, TownSpared, CapitalSpared }
+public enum TaleKind { TreatyBroken, LoanOverdue, LoanRepaid, RefugeesTaken, Plundered, CapitalRazed, TownSpared, CapitalSpared, CaptiveFreed, CaptiveWorked, CaptiveStarved }
 
 /// <summary>
 /// A deed of the player that goes from mouth to mouth: it spreads by the roads from the place where it

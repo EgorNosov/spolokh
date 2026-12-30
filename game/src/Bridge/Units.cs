@@ -147,6 +147,9 @@ public static class Units
         SettlerActivity.GatheringGear => "збирає зброю на полі бою",
         SettlerActivity.CarryingGear => "несе зброю з поля бою",
         SettlerActivity.Mending => "лагодить спорядження",
+        SettlerActivity.LeadingCaptive => "веде полоненого",
+        SettlerActivity.GuardingCaptives => "пильнує полонених",
+        SettlerActivity.FeedingCaptives => "несе їжу полоненим",
         SettlerActivity.Fleeing => "тікає від ворога",
         SettlerActivity.Marching => "йде за наказом",
         SettlerActivity.Garrisoned => "у вежі",
@@ -192,7 +195,7 @@ public static class Units
     };
 
     /// <summary>Statuses that are normal pauses rather than problems (no warning mark).</summary>
-    public static bool IsQuiet(WorkStatus status) => status is WorkStatus.Ok or WorkStatus.OutOfSeason or WorkStatus.NoFieldWork or WorkStatus.NoHerd or WorkStatus.TooWet or WorkStatus.NoLoads;
+    public static bool IsQuiet(WorkStatus status) => status is WorkStatus.Ok or WorkStatus.OutOfSeason or WorkStatus.NoFieldWork or WorkStatus.NoHerd or WorkStatus.TooWet or WorkStatus.NoLoads or WorkStatus.NoCaptives;
 
     public static string Describe(WorkStatus status) => status switch
     {
@@ -207,6 +210,7 @@ public static class Units
         WorkStatus.NoFieldWork => "на полях немає роботи",
         WorkStatus.NoResearch => "не вибрано дослідження",
         WorkStatus.NoHerd => "немає худоби",
+        WorkStatus.NoCaptives => "полонених немає",
         WorkStatus.NoOxen => "немає вільної пари волів",
         WorkStatus.NoLoads => "великих вантажів немає",
         WorkStatus.HealerSick => "травниця хвора",

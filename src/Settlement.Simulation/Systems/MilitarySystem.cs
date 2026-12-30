@@ -248,8 +248,9 @@ public sealed class MilitarySystem : ISimulationSystem
     {
         var soldier = s.Soldier!;
         if (soldier.Cooldown > 0) return;
-        soldier.Cooldown = unit.Cooldown;
         var w = c.World;
+        if (target.Leaving && CaptiveRules.Yields(w, target)) return; // he throws down his weapon: nobody strikes him (С7, К3)
+        soldier.Cooldown = unit.Cooldown;
         var def = w.Defs.Enemy(target.DefId);
         var damage = Combat.Damage(w.AttackOf(s), def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage);
         GearRules.Strikes(w, s);

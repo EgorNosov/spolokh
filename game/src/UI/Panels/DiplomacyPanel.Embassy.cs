@@ -84,6 +84,40 @@ public sealed partial class DiplomacyPanel
             if (HeldBy(Selected) is { } e) Sim.Enqueue(new RansomEmbassyCommand(e.Id));
             RequestRefresh();
         });
+        _captiveDeals = AddRow(right);
+        AddButton(_captiveDeals, "dip:exchange", "Обміняти полонених", () => { if (Selected is { } f) Sim.Enqueue(new ExchangeCaptivesCommand(f.Id)); RequestRefresh(); });
+        AddButton(_captiveDeals, "dip:cattle_buy", "", () => { if (Selected is { } f && StolenBy(f) is { } kind) Sim.Enqueue(new ReclaimCattleCommand(f.Id, kind)); RequestRefresh(); }, "Купити назад одну голову краденої худоби. Лише в мирі");
+        AddButton(_captiveDeals, "dip:cattle_swap", "", () =>
+        {
+            if (Selected is { } f && StolenBy(f) is { } kind && CaptiveRules.Theirs(World, f.Id).FirstOrDefault() is { } man) Sim.Enqueue(new ReclaimCattleCommand(f.Id, kind, man.Id));
+            RequestRefresh();
+        }, "Віддати за худобу їхнього полоненого. Можна й під час війни");
+    }
+
+    private Container _captiveDeals = null!;
+
+    private static string? StolenBy(Faction f) => f.Cattle.Keys.Order(StringComparer.Ordinal).FirstOrDefault();
+
+    /// <summary>Exchange of captives and the cattle they stole (stage С7, К3).</summary>
+    private void RefreshCaptiveDeals(Faction f)
+    {
+        var w = World;
+        var ours = CaptiveRules.Ours(w, f.Id).Sum(e => e.People.Count);
+        var (price, kind, man) = (CaptiveRules.Price(w, f.Id), StolenBy(f), CaptiveRules.Theirs(w, f.Id).FirstOrDefault());
+        _captiveDeals.Visible = ours > 0 || kind is not null;
+        var exchange = Buttons["dip:exchange"];
+        exchange.Visible = ours > 0;
+        exchange.Disabled = price is null;
+        exchange.TooltipText = price is null ? $"Ваших у них: {ours}. Ваших полонених для обміну замало: рядовий іде за одного, отаман за {CaptiveRules.Settings(w).ChiefWorth}"
+            : $"Віддати: {string.Join(", ", price.Select(x => x.Name))}. Усі ваші ({ours}) вернуться додому";
+        var (buy, swap) = (Buttons["dip:cattle_buy"], Buttons["dip:cattle_swap"]);
+        buy.Visible = kind is not null;
+        swap.Visible = kind is not null && man is not null;
+        if (kind is null) return;
+        var name = w.Defs.Animal(kind).Name.ToLowerInvariant();
+        buy.Text = $"Викупити: {name} ({CaptiveRules.CattlePrice(w, kind)} монет)";
+        buy.Disabled = f.Stance != Stance.Peace || w.StockTotal(w.Defs.Trade.Currency) < CaptiveRules.CattlePrice(w, kind);
+        if (man is not null) swap.Text = $"{name} за полоненого";
     }
 
     private Embassy? HeldBy(Faction? f) => World.Diplomacy.Embassies.FirstOrDefault(e => e.Faction == f?.Id && e.Phase == EmbassyPhase.Held);
@@ -172,6 +206,8 @@ public sealed partial class DiplomacyPanel
         var form = current is null || current == held;
         var said = w.Diplomacy.Embassies.Where(e => e.Faction == f.Id && !e.Campaign)
             .Select(e => FactionWords.Embassy(w, e, days) + ": " + string.Join(", ", EmbassyRules.People(w, e).Select(s => s.Name)) + ".").ToList();
+        if (CaptiveText.Cattle(w, f) is { Length: > 0 } stolen) said.Add(stolen);
+        RefreshCaptiveDeals(f);
         _status.Visible = said.Count > 0;
         _status.Text = string.Join("\n", said);
         _form.Visible = form;

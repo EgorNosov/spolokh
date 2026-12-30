@@ -394,6 +394,8 @@ public sealed record CampaignSettings
     public double WonLoss { get; init; } = 0.5;
     public double LostLoss { get; init; } = 0.8;
     public double Wound { get; init; } = 0.4;
+    /// <summary>At a defeat this share of those who would have fallen is taken captive instead (С7, К3).</summary>
+    public double Captured { get; init; }
     /// <summary>Share of the garrison lost with the town, and when the storm is beaten off.</summary>
     public double DefendersLost { get; init; } = 0.7;
     public double DefendersHurt { get; init; } = 0.3;
@@ -438,6 +440,10 @@ public sealed record FameSettings
     public double CapitalRazed { get; init; } = -30;
     public double TownSpared { get; init; } = 15;
     public double CapitalSpared { get; init; } = 30;
+    /// <summary>Captives let go, set to hard labour, starved (С7, К3).</summary>
+    public double CaptiveFreed { get; init; }
+    public double CaptiveWorked { get; init; }
+    public double CaptiveStarved { get; init; }
     /// <summary>Harm done to brigands is praised: this share of the blame, turned round.</summary>
     public double BrigandShare { get; init; } = 0.5;
     /// <summary>What a spared faction itself thinks of the player.</summary>

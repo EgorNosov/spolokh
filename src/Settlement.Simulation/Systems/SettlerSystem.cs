@@ -122,7 +122,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
             return;
         }
         if (c.World.BodyCount > 0 && s.Disease is null && PlanBurial(c, s)) return;
+        if (PlanEscort(c, s)) return;
         if (PlanGatherGear(c, s)) return;
+        if (!s.IsSoldier && s.Workplace is null && PlanFeedCaptives(c, s, null)) return;
         if (PlanEvening(c, s)) return;
         if (PlanToloka(c, s)) return;
         var silt = c.World.Defs.Threats.Sickness.Silt;
@@ -293,6 +295,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (state.Paused || w.IsStockLimitReached(workplaceId)) { Wait(c, s, SettlerActivity.Waiting); return; }
 
         if (def.Alarm is not null) { PlanWatch(c, s, building); return; }
+        if (def.Cells > 0) { PlanWarder(c, s, building); return; }
 
         if (NightWorkRules.Keeps(w, s) && PlanNightWork(c, s, building, state)) return;
 
@@ -1204,6 +1207,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.LiftGear => ExecuteLiftGear(c, s, step),
             StepKind.LayGear => AtBuilding(c, s, step) && ExecuteLayGear(c, s, step),
             StepKind.Mend => AtBuilding(c, s, step) && ExecuteMend(c, s, step),
+            StepKind.TakeCaptive => ExecuteTakeCaptive(c, s, step),
+            StepKind.LockUp => AtBuilding(c, s, step) && ExecuteLockUp(c, s, step),
+            StepKind.FeedCaptives => AtBuilding(c, s, step) && ExecuteFeedCaptives(c, s, step),
             StepKind.Bury => ExecuteBury(c, s, step),
             StepKind.Gather => ExecuteGather(c, s, step),
             StepKind.LiftWounded => ExecuteLiftWounded(c, s, step),

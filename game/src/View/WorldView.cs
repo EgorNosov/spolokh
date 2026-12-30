@@ -260,6 +260,7 @@ public partial class WorldView : Node2D
         _duel = null;
         _selectedEnemy = null;
         ClearLivestock();
+        ClearCaptives();
         foreach (var v in _parties.Values) v.QueueFree();
         _parties.Clear();
         _selectedParty = null;
@@ -413,6 +414,7 @@ public partial class WorldView : Node2D
         SyncLivestock(world, alpha, delta);
         SyncBodies(world);
         SyncField(world);
+        SyncCaptives(world, alpha);
         SyncWedding(world);
         SyncBonfire(world);
         SyncParties(world, alpha);
@@ -1012,6 +1014,7 @@ public partial class WorldView : Node2D
             PoseEnemy(world, e, def, view, ground, alpha);
             view.HpShare = (float)(e.Hp / _sim.World.EnemyMaxHp(e));
             view.EyeGlow = eyes;
+            view.Banner = BandBanner(world, e);
         }
         if (_enemies.Count == world.EnemyCount) return;
         _gone.Clear();
@@ -1382,6 +1385,7 @@ public partial class WorldView : Node2D
             view.Health = (float)s.Health;
         }
         VisibleSettlerCount = visible;
+        LockedUp(world);
         SyncRooms(world, gameTime, simplified, zoom);
         if (findHidden)
         {
@@ -1522,6 +1526,8 @@ public partial class WorldView : Node2D
             _hiddenPeople.Add(v);
             _xray.Add(v, _coverHulls, _coverPlants);
         }
+        foreach (var v in _captives.Values)
+            if (v.Visible && Hidden(v.Position, v.FigureHeight, v.HalfWidth * 0.62f)) _xray.Add(v, _coverHulls, _coverPlants);
         foreach (var v in _enemies.Values)
             if (Hidden(v.Position, v.FigureHeight, v.HalfWidth * 0.62f)) _xray.Add(v, _coverHulls, _coverPlants);
         _xray.End();

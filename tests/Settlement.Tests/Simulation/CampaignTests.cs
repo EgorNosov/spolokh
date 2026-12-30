@@ -24,7 +24,7 @@ public class CampaignTests
         {
             RequestChancePerDay = 0, OfferChancePerDay = 0, FactionWarChancePerDay = 0, RelationNoisePerDay = 0, WarFirstRaidDays = 1000,
             Deals = s.Diplomacy.Deals with { GuestChancePerDay = 0, TributeChancePerDay = 0, RefugeesChancePerDay = 0, TheftChancePerDay = 0, HordeMinPeople = 1000 },
-            Campaign = (change ?? (c => c))(s.Diplomacy.Campaign with { Luck = 0 }),
+            Campaign = (change ?? (c => c))(s.Diplomacy.Campaign with { Luck = 0, Captured = 0 }),
         },
     });
 
@@ -131,6 +131,27 @@ public class CampaignTests
         Assert.Equal((10, 0), (w.SettlerCount, w.AwayCount));
         Assert.Empty(w.Squads);
         Assert.Contains(w.EventLog, e => e.Text.Contains("ніхто не повернеться"));
+    }
+
+    [Fact]
+    public void SomeOfTheBeatenAreTakenAliveAndMayBeBoughtOut()
+    {
+        var f = Village(soldiers: 2, defs: Calm(c => c with { LostLoss = 1, Wound = 1, Captured = 1 }), unit: "militia");
+        var w = f.World;
+        March(f, F(f, Foe).Capital);
+        f.RunUntil(() => w.Diplomacy.Battles.Count > 0, Day(w) * 20);
+        w.ThreatsEnabled = false; // no robbers on their way home
+        var report = w.Diplomacy.Battles[0];
+        Assert.Equal((0, 2), (report.Dead.Count, report.Captured.Count));
+        var held = Assert.Single(w.Diplomacy.Embassies);
+        Assert.Equal((EmbassyPurpose.Captivity, EmbassyPhase.Held, 2), (held.Purpose, held.Phase, held.People.Count));
+        Assert.Empty(w.Squads);
+        Assert.Equal((10, 2), (w.SettlerCount, w.AwayCount));
+        w.AddToStorages("coins", EmbassyRules.Ransom(w, held), EconomyFixture.StorePos);
+        f.Sim.Enqueue(new RansomEmbassyCommand(held.Id));
+        UntilHome(f);
+        Assert.True(w.SettlerCount == 12 && w.AwayCount == 0, string.Join("; ", w.EventLog.TakeLast(8).Select(e => e.Text)));
+        Assert.DoesNotContain(w.Settlers, s => s.IsSoldier); // their weapons stayed there
     }
 
     [Fact]

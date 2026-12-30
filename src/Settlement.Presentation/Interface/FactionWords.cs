@@ -100,6 +100,9 @@ public static class FactionWords
             TaleKind.Plundered => $"пограбували {t.Town}, «{who}»",
             TaleKind.CapitalRazed => $"знищили столицю {t.Town}, «{who}»",
             TaleKind.TownSpared => $"пощадили {t.Town}, «{who}»",
+            TaleKind.CaptiveFreed => $"відпустили полоненого, «{who}»",
+            TaleKind.CaptiveWorked => $"змусили полоненого тяжко працювати, «{who}»",
+            TaleKind.CaptiveStarved => $"заморили полоненого голодом, «{who}»",
             _ => $"пощадили столицю {t.Town}, «{who}»",
         };
     }
@@ -146,6 +149,10 @@ public static class FactionWords
             DeedKind.FoughtTogether => $"спільна перемога, «{Faction()}»",
             DeedKind.LostTogether => $"спільна поразка, «{Faction()}»",
             DeedKind.Spared => "ви пощадили їхнє місто",
+            DeedKind.CaptiveFreed => "ви відпустили їхнього полоненого",
+            DeedKind.CaptiveWorked => "ви змусили їхнього полоненого тяжко працювати",
+            DeedKind.CaptiveStarved => "у вас помер з голоду їхній полонений",
+            DeedKind.CaptivesExchanged => "обмін полоненими",
             DeedKind.GuestHungry => "їхнього гостя не нагодували",
             _ => "укладено мир",
         };
@@ -204,6 +211,7 @@ public static class FactionWords
         EmbassyPurpose.Truce => "відкуп",
         EmbassyPurpose.Atone => "пожертва",
         EmbassyPurpose.Assault => "похід",
+        EmbassyPurpose.Captivity => "полон",
         _ => "подарунок",
     };
 
@@ -221,6 +229,7 @@ public static class FactionWords
             EmbassyPhase.TurningBack => "повертає додому",
             _ => $"повертається, буде вдома через {left}",
         };
+        if (e.Purpose == EmbassyPurpose.Captivity) return $"Ваші люди в полоні: {e.People.Count} · {DiplomacyRules.Name(w, e.Faction)} · {where.Replace("у полоні, ", "")}";
         return $"Ваше посольство ({Purpose(e.Purpose)}) · {DiplomacyRules.Name(w, e.Faction)} · {where}";
     }
 
@@ -260,6 +269,7 @@ public static class FactionWords
             $"  Сили: ваші {r.Ours:0}" + (r.Allied > 0 ? $" + союзників {r.Allied:0}" : "") + $" проти {r.Theirs:0}. Солдатів пішло: {r.Sent}.",
         };
         lines.Add("  Полягли: " + (r.Dead.Count == 0 ? "ніхто" : string.Join(", ", r.Dead)) + (r.Wounded.Count == 0 ? "." : $". Поранені: {string.Join(", ", r.Wounded)}."));
+        if (r.Captured.Count > 0) lines.Add($"  У полоні: {string.Join(", ", r.Captured)}. Їх можна викупити або обміняти.");
         foreach (var a in r.Allies) lines.Add($"  {DiplomacyRules.Name(w, a.Faction)}: воїнів {a.Men}, полягло {a.Lost}.");
         if (r.Loot.Count > 0) lines.Add("  Здобич: " + string.Join(", ", r.Loot.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}")) + ".");
         if (r.Spared) lines.Add("  Місто пощаджено.");

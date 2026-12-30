@@ -893,6 +893,11 @@
       { "item": "hearth", "at": "hearth" },
       { "item": "cot", "count": 6 },
       { "item": "stool", "at": "near" },
-      { "item": "shelf" } ] }
+      { "item": "shelf" } ] },
+    "stockade": { "floor": "floor_earth", "wall": "logs", "furniture": [
+      { "item": "cot", "count": 4 },
+      { "item": "basket", "at": "near" },
+      { "item": "barrel", "at": "near" },
+      { "item": "stool", "at": "near" } ] }
   }
 }
