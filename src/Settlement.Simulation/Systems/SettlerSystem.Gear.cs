@@ -84,23 +84,49 @@ public sealed partial class SettlerSystem
     private static bool PlanArmour(SimContext c, Settler s, Building shop, BuildingState state)
     {
         var w = c.World;
-        if (state.Input is not { } input || LeaderRules.Next(w, shop.DefId) is not var (squad, rules) || ReachableAccess(w, s, shop.Id) is not { } access) return false;
-        if (rules.Cost.Any(kv => input.Available(kv.Key) < kv.Value))
+        if (state.Input is not { } input || Ordered(w, shop.DefId) is not { } order || ReachableAccess(w, s, shop.Id) is not { } access) return false;
+        if (order.Cost.Any(kv => input.Available(kv.Key) < kv.Value))
         {
-            if (PlanFetchInput(c, s, shop, state, new RecipeDef { Id = "leader", Inputs = rules.Cost }, access, single: true)) return true;
+            if (PlanFetchInput(c, s, shop, state, new RecipeDef { Id = "leader", Inputs = order.Cost }, access, single: true)) return true;
             // The bench is full of what the everyday work takes: the spare goes back to the stores, or there would never be room for the rest.
-            return input.FreeSpace <= 0 && input.Contents.Select(kv => kv.Key).OrderBy(r => r, StringComparer.Ordinal).Select(r => (Resource: r, Spare: input.Available(r) - rules.Cost.GetValueOrDefault(r))).Where(x => x.Spare > 0)
+            return input.FreeSpace <= 0 && input.Contents.Select(kv => kv.Key).OrderBy(r => r, StringComparer.Ordinal).Select(r => (Resource: r, Spare: input.Available(r) - order.Cost.GetValueOrDefault(r))).Where(x => x.Spare > 0)
                 .Select(x => (x.Resource, Spare: Math.Min(x.Spare, w.CarryCapacityOf(shop.Id)))).ToList().Any(x => PlanCarryBack(c, s, shop, input, BufferKind.Input, x.Resource, x.Spare, access));
         }
-        foreach (var (res, n) in rules.Cost)
+        foreach (var (res, n) in order.Cost)
         {
             input.ReserveOut(res, n);
             s.Reservations.Add(new Reservation(ReservationKind.StorageOut) { Building = shop.Id, Resource = res, Amount = n, Buffer = BufferKind.Input });
         }
         state.Status = WorkStatus.Ok;
         s.Plan.Add(Move(access, SettlerActivity.GoingToWork));
-        s.Plan.Add(new TaskStep(StepKind.ForgeArmour) { Building = shop.Id, Amount = squad.Id, Resource = rules.Gear, Duration = rules.WorkTime, Activity = SettlerActivity.ForgingArmour });
+        s.Plan.Add(order.Step with { Building = shop.Id });
         return true;
+    }
+
+    /// <summary>What a workshop has to make to order: of a trophy (Д5), else for a leader.</summary>
+    private static (Dictionary<string, int> Cost, TaskStep Step)? Ordered(GameWorld w, string shop) =>
+        CraftRules.Next(w, shop) is { } craft ? (craft.Cost, new TaskStep(StepKind.WorkTrophy) { Resource = craft.Id, Duration = craft.WorkTime, Activity = SettlerActivity.WorkingTrophy })
+            : LeaderRules.Next(w, shop) is var (squad, piece) ? (piece.Cost, new TaskStep(StepKind.ForgeArmour) { Amount = squad.Id, Resource = piece.Gear, Duration = piece.WorkTime, Activity = SettlerActivity.ForgingArmour }) : null;
+
+    /// <summary>Goods, gear or a relic made of what a monster left (Д5).</summary>
+    private static bool ExecuteTrophy(SimContext c, Settler s, TaskStep step)
+    {
+        var w = c.World;
+        var id = step.Building!.Value;
+        if (w.GetState(id)?.Input is not { } input || CraftRules.Def(w, step.Resource ?? "") is not { } craft || !CraftRules.IsOrdered(w, craft)) return Fail(c, s);
+        if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
+        s.Timer -= WorkProgress(c, s, id);
+        if (s.Timer > 1e-9) return false;
+        if (!CraftRules.HasRoom(w, craft)) { w.GetState(id)!.Status = WorkStatus.StorageFull; return Fail(c, s); }
+        foreach (var (res, n) in craft.Cost)
+        {
+            input.TakeReserved(res, n);
+            Consume(w, s, ReservationKind.StorageOut, id, res, BufferKind.Input);
+            w.Stats.Consumed(res, n);
+        }
+        CraftRules.Made(w, craft, s.Position);
+        c.Events.Publish(new TrophyWorked(craft.Id, id));
+        return Advance(s);
     }
 
     private static bool ExecuteArmour(SimContext c, Settler s, TaskStep step)

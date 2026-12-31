@@ -79,7 +79,8 @@ public class SettlementYearTests(ITestOutputHelper output)
 
     /// <summary>
     /// Stage 5 balance: the same village with random threats on (raids, fever, fire, hail) and no
-    /// army. The only player action is rebuilding what enemies or fire destroyed. Threats must
+    /// army. The only player action is rebuilding what enemies or fire destroyed. It has a cemetery: since Д5
+    /// the unburied walk by night, and a village that never buries its dead may shrink to a third (that is meant). Threats must
     /// hurt, but the village must not fall. One year is one throw of the dice (anything from one death
     /// to seventeen), so the limits are for the usual one of many.
     /// </summary>
@@ -95,14 +96,14 @@ public class SettlementYearTests(ITestOutputHelper output)
         Assert.All(years, y => Assert.True(y.Deaths.Count > 0 || y.Destroyed > 0, "threats should hurt"));
         // One of the fourteen may have a dreadful year (cut down by warriors in the middle of a fever, and since С7 weary of war as well).
         var people = years.Select(y => y.People).Order().ToList();
-        Assert.True(people[0] >= 12 && people[1] >= 15, $"population {string.Join(", ", people)}");
+        Assert.True(people[0] >= 18 && people[1] >= 22, $"population {string.Join(", ", people)}");
         // Since people sleep (С4) a village nobody leads lives from hand to mouth in the late winter: the bread
         // may be gone on the very last evening with grain still in store, but hardly anybody may starve.
         // (one village of the fourteen that lost its people to wolves and fever just before may fare worse).
         var starved = years.Select(y => y.Deaths.Count(d => d.EndsWith("food"))).Order().ToList();
         Assert.True(starved[^2] <= 3 && starved[^1] <= 6, $"starved: {string.Join(", ", starved)}");
         Assert.True(years.Count(y => y.Food <= 0) <= years.Length / 3, $"no bread left in {years.Count(y => y.Food <= 0)} villages");
-        Assert.True(Middle(y => y.Deaths.Count) <= 8, $"usual deaths {Middle(y => y.Deaths.Count)}");
+        Assert.True(Middle(y => y.Deaths.Count) <= 9, $"usual deaths {Middle(y => y.Deaths.Count)}");
         Assert.True(Middle(y => y.People) >= 20, $"usual population {Middle(y => y.People)}");
 
         double Middle(Func<(int Raids, List<string> Deaths, int Destroyed, int People, double Food), int> of)
@@ -112,9 +113,12 @@ public class SettlementYearTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Beside the forest: the plots of the other buildings stay where the balance knows them.</summary>
+    private static readonly Vec2 Cemetery = new(114, 90);
+
     private static (int Raids, List<string> Deaths, int Destroyed, int People, double Food) YearOfThreats(ulong seed)
     {
-        var f = new SettlementFixture(settlers: 24, houses: 8, StartStock, seed: seed);
+        var f = new SettlementFixture(settlers: 24, houses: 8, StartStock, x => x.PlaceAt("cemetery", Cemetery), seed: seed);
         var w = f.World;
         w.ThreatsEnabled = true;
         var places = w.Buildings.ToDictionary(b => b.Id, b => (b.Position, b.Rotation));

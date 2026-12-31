@@ -177,7 +177,7 @@ public static class CampaignRules
     /// </summary>
     public static (int Key, Vec2 Place)? Farewell(GameWorld w, Settler s, double days)
     {
-        if (s.IsSoldier || s.Embassy is not null || w.EnemyCount > 0) return null;
+        if (s.IsSoldier || s.Embassy is not null || w.Threatened) return null;
         foreach (var e in w.Diplomacy.Embassies)
         {
             if (!e.Campaign || e.Recalled) continue;
@@ -262,7 +262,7 @@ public static class CampaignRules
 
     /// <summary>Somebody at home who would come to say goodbye and has not yet.</summary>
     internal static bool AwaitsFamily(GameWorld w, Embassy e, double days) =>
-        w.EnemyCount == 0 && w.Settlers.Any(s => s is { Disease: null, Nursed: false } && !SleepRules.IsAsleep(s) && Farewell(w, s, days) is not null);
+        !w.Threatened && w.Settlers.Any(s => s is { Disease: null, Nursed: false } && !SleepRules.IsAsleep(s) && Farewell(w, s, days) is not null);
 
     /// <summary>An army on its way over the map goes as fast as the slowest in it.</summary>
     public static double Pace(GameWorld w, Settler s) =>

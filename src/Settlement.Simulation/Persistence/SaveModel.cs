@@ -123,6 +123,12 @@ public sealed class WorldData
     public List<Military.Trophy> Trophies { get; set; } = [];
     // Format 54 (the warlord).
     public List<Military.MonsterHead> Heads { get; set; } = [];
+    // Format 55.
+    public List<Military.CraftOrder> CraftOrders { get; set; } = [];
+    public List<string> Relics { get; set; } = [];
+    public Military.Omen? Omen { get; set; }
+    public long LastRisenRoll { get; set; } = -1;
+    public long RisenRestsUntil { get; set; }
     public Military.Warlord? Warlord { get; set; }
     public List<Military.WarlordBid> WarlordBids { get; set; } = [];
     public long WarlordNotBefore { get; set; }
@@ -449,6 +455,12 @@ public sealed class BodyData
     public string Cause { get; set; } = "";
     public int? Bearer { get; set; }
     public bool Carried { get; set; }
+    // Format 55.
+    public int? Home { get; set; }
+    public bool Warlord { get; set; }
+    public bool Warned { get; set; }
+    public bool Still { get; set; }
+    public bool Walked { get; set; }
 }
 
 public sealed class ClimateData
@@ -596,6 +608,8 @@ public sealed class EnemyData
     public string? LootResource { get; set; }
     public int LootAmount { get; set; }
     public int? Driving { get; set; }
+    public int? Holding { get; set; } // format 55, as the next
+    public List<int> Visited { get; set; } = [];
     public int? TargetAnimal { get; set; }
     public int? TargetSettler { get; set; }
     public int? TargetBuilding { get; set; }
@@ -626,6 +640,7 @@ public sealed class RaidData
     public double InitialHp { get; set; }
     public bool Led { get; set; }
     public string? Warlord { get; set; }
+    public BodyData? Risen { get; set; } // format 55
 }
 
 public sealed class SquadData

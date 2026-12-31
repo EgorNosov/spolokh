@@ -64,14 +64,14 @@ public static class WatchRules
         var rules = Settings(w);
         if (s.Nursed) return 0;
         if (s.Soldier is { OnDuty: true } soldier) return soldier.Resting ? rules.Asleep : rules.Post;
-        if (IsOnWatch(w, s)) return IsRinger(w, s) && w.AccessPoint(s.Workplace!.Value) is { } door && s.Position.DistanceTo(door) <= w.Defs.Population.InteractDistance + 1 ? rules.Bell : rules.Torch;
+        if (IsOnWatch(w, s)) return IsRinger(w, s) && w.AccessPoint(s.Workplace!.Value) is { } door && s.Position.DistanceTo(door) <= w.Defs.Population.InteractDistance + 1 ? rules.Bell : rules.Torch * CraftRules.WatchSight(w);
         return SleepRules.IsAsleep(s) || SleepRules.LiesDown(s) || s.Hiding ? rules.Asleep : rules.Awake;
     }
 
     /// <summary>The first who notices this enemy now, those who see farthest first.</summary>
     public static Settler? Spotter(GameWorld w, Enemy e)
     {
-        var quiet = w.Defs.Enemy(e.DefId).Behavior == EnemyBehavior.Thief;
+        var quiet = w.Defs.Enemy(e.DefId).Behavior is EnemyBehavior.Thief or EnemyBehavior.Haunter or EnemyBehavior.Lurker; // no noise to wake anybody
         Settler? best = null;
         var most = 0.0;
         foreach (var s in w.Settlers)

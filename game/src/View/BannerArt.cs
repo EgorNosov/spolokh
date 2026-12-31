@@ -18,18 +18,19 @@ public static class BannerArt
     }
 }
 
-/// <summary>Heads of monsters on boards by the door of the barracks (Д4). A troll is all there is so far.</summary>
+/// <summary>Heads of monsters on boards by the door of the barracks (Д4, Д5).</summary>
 public partial class HeadView : Node2D
 {
     private Vector2[] _places = [];
+    private string[] _kinds = [];
 
     public int Count => _places.Length;
 
     /// <summary>Where on the wall each of them hangs, from here.</summary>
-    public void Show(Vector2[] places)
+    public void Show(Vector2[] places, string[] kinds)
     {
-        if (places.AsSpan().SequenceEqual(_places)) return;
-        _places = places;
+        if (places.AsSpan().SequenceEqual(_places) && kinds.AsSpan().SequenceEqual(_kinds)) return;
+        (_places, _kinds) = (places, kinds);
         QueueRedraw();
     }
 
@@ -44,6 +45,20 @@ public partial class HeadView : Node2D
             // The board, the ears, the head with a heavy jaw, the nose, the tusks and shut eyes.
             DrawCircle(at, r * 1.32f, wood, true);
             DrawCircle(at, r * 1.18f, wood.Lightened(0.18f), true);
+            if (_kinds.ElementAtOrDefault(i) is "upyr")
+            {
+                // Two long fangs on a red cloth.
+                DrawCircle(at, r * 0.9f, new Color(0.45f, 0.1f, 0.1f), true);
+                foreach (var side in new[] { -1, 1 }) DrawColoredPolygon([at + new Vector2(side * r * 0.12f, -r * 0.55f), at + new Vector2(side * r * 0.6f, -r * 0.55f), at + new Vector2(side * r * 0.3f, r * 0.75f)], bone);
+                continue;
+            }
+            if (_kinds.ElementAtOrDefault(i) is "bog")
+            {
+                // A pale light that has not gone out.
+                for (var ring = 3; ring >= 1; ring--) DrawCircle(at, r * 0.32f * ring, new Color(0.6f, 1f, 0.7f, 0.3f), true, -1, true);
+                DrawCircle(at, r * 0.26f, new Color(0.92f, 1f, 0.88f), true, -1, true);
+                continue;
+            }
             foreach (var side in new[] { -1, 1 }) DrawColoredPolygon([at + new Vector2(side * r * 0.7f, -r * 0.35f), at + new Vector2(side * r * 1.5f, -r * 0.6f), at + new Vector2(side * r * 0.8f, r * 0.2f)], skin.Darkened(0.12f));
             DrawCircle(at + new Vector2(0, -r * 0.2f), r * 0.82f, skin, true);
             DrawCircle(at + new Vector2(0, r * 0.38f), r * 0.72f, skin.Darkened(0.08f), true);

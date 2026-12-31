@@ -15,12 +15,13 @@ namespace Settlement.Simulation.Systems;
 ///   raiders walk to the nearest storage with goods, fill their sacks and run back to the map edge;
 ///   predators hunt the nearest settler they can reach, lonely ones first, and never dare a large company;
 ///   monsters smash the nearest building;
-///   thieves sneak to the nearest storage, fill a sack for long and go; they fight and scare nobody.
+///   thieves sneak to the nearest storage, fill a sack for long and go; they fight and scare nobody;
+///   haunters and lurkers: see EnemySystem.Monsters.
 /// Walls and closed gates are not walkable for enemies: when the goal is behind them, they attack the
 /// wall or gate that is closest to their way. A raid runs away when its strength falls below the
 /// enemy's <c>fleeBelow</c> share or after <c>maxStaySeconds</c>; enemies that reach the edge leave.
 /// </summary>
-public sealed class EnemySystem : ISimulationSystem
+public sealed partial class EnemySystem : ISimulationSystem
 {
     private const double RepathSeconds = 1.0;
     private const double ExitDistance = 2.0;
@@ -41,6 +42,8 @@ public sealed class EnemySystem : ISimulationSystem
                 w.Raids.Remove(raid);
                 var escaped = raid.InitialCount - raid.Killed - raid.Captured;
                 if (w.Defs.Enemy(raid.Enemy).Behavior == EnemyBehavior.Thief) { TheftOver(c, raid); continue; }
+                if (w.Defs.Enemy(raid.Enemy).Behavior == EnemyBehavior.Haunter) { Ended(c, raid, escaped); continue; }
+                if (w.Defs.Enemy(raid.Enemy).Lair is not null) { LairLeft(c, raid, escaped); continue; }
                 if (raid.Unseen) { NightOver(c, raid, escaped); continue; }
                 var stolen = raid.Stolen.Count == 0 ? raid.Driven.Count > 0 ? "самої худоби" : "нічого" : string.Join(", ", raid.Stolen.Select(kv => $"{w.Defs.Resource(kv.Key).Name} {kv.Value}"));
                 w.Log(raid.EventId, $"Напад відбито: вбито {raid.Killed}{(raid.Captured > 0 ? $", здалося {raid.Captured}" : "")}, втекло {escaped}, вкрадено: {stolen}.{Herded(w, raid)}", bad: raid.Driven.Count > 0);
@@ -118,6 +121,8 @@ public sealed class EnemySystem : ISimulationSystem
         e.TargetBuilding = null;
         e.TargetAnimal = null;
 
+        if (def.Behavior == EnemyBehavior.Haunter && raid is not null) { Haunt(c, e, def, raid); return; }
+        if (e.Leaving) LurkerRules.LetGo(w, e);
         if (e.Leaving || raid is null)
         {
             var exit = raid?.Exit ?? e.Position;
@@ -139,6 +144,8 @@ public sealed class EnemySystem : ISimulationSystem
             MoveTo(c, e, def, exit);
             return;
         }
+
+        if (def.Behavior == EnemyBehavior.Lurker) { Lurk(c, e, def, raid); return; }
 
         // A duel: the leaders go for each other, the rest stand and watch (С7, К2).
         if (raid.Duel is { Going: true })
@@ -368,7 +375,7 @@ public sealed class EnemySystem : ISimulationSystem
         e.Leaving = true;
     }
 
-    private static void MoveTo(SimContext c, Enemy e, EnemyDef def, Vec2 goal)
+    private static void MoveTo(SimContext c, Enemy e, EnemyDef def, Vec2 goal, double pace = 1)
     {
         var w = c.World;
         e.RepathTimer -= c.Dt;
@@ -380,7 +387,7 @@ public sealed class EnemySystem : ISimulationSystem
             e.RepathTimer = RepathSeconds;
             if (e.Path is null) return;
         }
-        var budget = w.Defs.Population.WalkSpeed * w.EnemySpeed(e) * w.WalkSpeedFactor * (e.Driving is null ? 1 : w.Defs.Livestock.Driving.Speed) * c.Dt;
+        var budget = w.Defs.Population.WalkSpeed * w.EnemySpeed(e) * pace * w.WalkSpeedFactor * (e.Driving is null ? 1 : w.Defs.Livestock.Driving.Speed) * c.Dt;
         (e.Position, e.PathIndex) = Walker.Walk(w.EnemyNav, e.Position, e.Path, e.PathIndex, budget);
     }
 }

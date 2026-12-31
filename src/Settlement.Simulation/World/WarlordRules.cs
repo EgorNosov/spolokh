@@ -45,6 +45,22 @@ public static class WarlordRules
         Settings(w) is { Enabled: true, Enemy.From: > 0 } rules && warriors >= rules.Enemy.From && TroopRules.Of(w, faction).Leader is { Warlord.Length: > 0 }
             ? rules.Tempers[(int)(CaptiveRules.Roll(w, (int)w.Day, 0x3A710UL + (ulong)warriors) * rules.Tempers.Count)].Id : null;
 
+    // ----- Counsel -----
+
+    /// <summary>What a warlord says of a march: against such odds never, better wait, or go.</summary>
+    public enum Counsel { Never, Wait, Go }
+
+    /// <summary>The word of our warlord on ours against the most the enemy may have, by their temper (Д5); null = there is nobody to ask. It binds nobody.</summary>
+    public static Counsel? Advises(GameWorld w, double ours, double theirs)
+    {
+        if (Of(w) is null || w.Warlord is not { } x) return null;
+        var dares = Temper(w, x.Temper).Dares;
+        return ours >= theirs * dares ? Counsel.Go : ours >= theirs * dares * Hopeless ? Counsel.Wait : Counsel.Never;
+    }
+
+    /// <summary>With less than this share of what they ask for, it is folly.</summary>
+    private const double Hopeless = 0.6;
+
     // ----- Who may become one -----
 
     /// <summary>The army is big enough to want one; those called to arms do not count.</summary>

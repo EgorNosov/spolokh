@@ -43,7 +43,7 @@ public sealed partial class SettlerSystem
         var place = now is { } here && HerdRules.IsWorthStaying(w, here) && w.Nav.RegionOf(here) == w.Nav.RegionOf(s.Position) ? here : HerdRules.BestPasture(w, pen.Position, herding.Radius);
         if (place is not { } to || w.Nav.RegionOf(to) != w.Nav.RegionOf(s.Position) || HerdThreats.IsDanger(w, to))
         {
-            state.Status = trough > 0 || w.EnemyCount > 0 ? WorkStatus.Ok : HayRules.IsFeedingTime(w) ? WorkStatus.NoHay : WorkStatus.NoGrass;
+            state.Status = trough > 0 || w.Threatened ? WorkStatus.Ok : HayRules.IsFeedingTime(w) ? WorkStatus.NoHay : WorkStatus.NoGrass;
             Wait(c, s, SettlerActivity.Waiting);
             return;
         }
@@ -174,7 +174,7 @@ public sealed partial class SettlerSystem
     private static bool PlanToloka(SimContext c, Settler s)
     {
         var w = c.World;
-        if (!TolokaRules.IsToday(w) || w.EnemyCount > 0 || !TolokaRules.Joins(w, s) || ReapsLate(w, s)) return false;
+        if (!TolokaRules.IsToday(w) || w.Threatened || !TolokaRules.Joins(w, s) || ReapsLate(w, s)) return false;
         foreach (var barn in TolokaRules.Barns(w).OrderBy(b => b.Position.DistanceTo(s.Position)).ThenBy(b => b.Id.Value))
             if (PlanHay(c, s, barn, w.Defs.Building(barn.DefId).Harvest!) is null) return true;
         return false;

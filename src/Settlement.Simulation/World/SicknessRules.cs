@@ -47,7 +47,7 @@ public static class SicknessRules
             case SicknessCause.Water:
                 return s.DrankAt is { } well && now - s.DrankWhen < rules.WaterDays ? WaterRules.Danger(w, well) : 0;
             case SicknessCause.Bodies:
-                return w.Bodies.Any(b => !b.Carried && now - b.DiedAt >= rules.BodyDays && b.Position.DistanceTo(s.Position) <= rules.BodyRadius) ? 1 : 0;
+                return w.Bodies.Any(b => !b.Carried && !b.Walked && now - b.DiedAt >= rules.BodyDays && b.Position.DistanceTo(s.Position) <= rules.BodyRadius) ? 1 : 0;
             case SicknessCause.Strangers:
                 return w.Caravans.Any(c => c.Position.DistanceTo(s.Position) <= rules.StrangerRadius && IsSick(w, c)) ? 1 : 0;
             default:

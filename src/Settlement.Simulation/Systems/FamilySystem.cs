@@ -45,7 +45,7 @@ public sealed class FamilySystem : ISimulationSystem
     private static void Weddings(SimContext c)
     {
         var w = c.World;
-        if (w.EnemyCount > 0) return; // not today
+        if (w.Threatened) return; // not today
         var couples = w.Settlers.Where(s => s is { Sex: Sex.Female, Betrothed: not null } && s.WeddingDay <= w.Day && s.Grief <= 0)
             .Select(s => (Bride: s, Groom: w.GetSettler(new SettlerId(s.Betrothed!.Value)))).Where(x => x.Groom is { Grief: <= 0 }).ToList();
         if (couples.Count == 0 || FamilyRules.WeddingPlace(w) is not { } place) return;

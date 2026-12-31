@@ -223,6 +223,8 @@ public sealed class GameWorld
     public bool ThreatsEnabled { get; set; }
     public IEnumerable<Enemy> Enemies => _enemies.Values;
     public int EnemyCount => _enemies.Count;
+    /// <summary>An enemy is about, so no feasts, games or gathering of herbs. One that lies in its lair does not count (Д5).</summary>
+    public bool Threatened => _enemies.Count > 0 && _enemies.Values.Any(e => !LurkerRules.Lies(this, e));
     public Enemy? GetEnemy(int id) => _enemies.GetValueOrDefault(id);
     public List<Raid> Raids { get; } = [];
     public SortedDictionary<int, Squad> Squads { get; } = new();
@@ -950,6 +952,14 @@ public sealed class GameWorld
     public List<Trophy> Trophies { get; } = [];
     /// <summary>Heads of monsters brought home (Д4).</summary>
     public List<MonsterHead> Heads { get; } = [];
+    /// <summary>Trophies workshops have to make something of, and what serves the village (craft ids) (Д5).</summary>
+    public List<CraftOrder> CraftOrders { get; } = [];
+    public SortedSet<string> Relics { get; } = new(StringComparer.Ordinal);
+    /// <summary>What was foretold and has not come yet; the last night the unburied had their chance.</summary>
+    public Omen? Omen { get; internal set; }
+    public long LastRisenRoll { get; internal set; } = -1;
+    /// <summary>None of them rises again before this day.</summary>
+    public long RisenRestsUntil { get; internal set; }
     /// <summary>The one over the army; those it puts forward while there is none; the day before which nobody new can be (Д4).</summary>
     public Warlord? Warlord { get; internal set; }
     public List<WarlordBid> WarlordBids { get; } = [];
@@ -984,7 +994,8 @@ public sealed class GameWorld
         if (s.Soldier is { Broken: false } soldier) MoraleRules.Lost(this, s, Defs.Military.Morale.Fallen, Squads.GetValueOrDefault(soldier.Squad) is { } squad && MoraleRules.Commander(this, squad) == s);
         GearRules.DropAll(this, s, now);
         RemoveSettler(s.Id);
-        LayDown(new Body { Id = s.Id, Name = s.Name, RaceId = s.RaceId, Appearance = s.Appearance, Age = AgeOf(s), Position = s.Position, DiedAt = now, Cause = cause });
+        if (cause != LurkerRules.Taken)
+            LayDown(new Body { Id = s.Id, Name = s.Name, RaceId = s.RaceId, Appearance = s.Appearance, Age = AgeOf(s), Position = s.Position, DiedAt = now, Cause = cause, Home = s.Home, Warlord = WarlordRules.Is(this, s) });
     }
 
     private void Remember(Settler s, string cause) =>
@@ -1427,6 +1438,7 @@ public sealed class GameWorld
     {
         damage *= WarlordRules.Over(this, e)?.Harm ?? 1;
         e.Hp -= damage;
+        if (e.Hp > 0) LurkerRules.LetGo(this, e, "вирвано з рук болотяника"); // a blow makes it drop its prey
         MoraleRules.Scare(this, e, Defs.Military.Morale.Hurt * damage / EnemyMaxHp(e));
         return e.Hp <= 0;
     }

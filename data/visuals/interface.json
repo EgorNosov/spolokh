@@ -56,6 +56,8 @@
       { "event": "diplomacy", "bad": true, "name": "Рік війни" },
       { "event": "war_", "name": "Рік війни" },
       { "event": "troll", "name": "Рік троля" },
+      { "event": "drunk", "name": "Рік упиря" },
+      { "event": "seized", "name": "Рік болотяника" },
       { "event": "destroyed", "least": 3, "name": "Рік руїн" },
       { "event": "fire", "least": 3, "name": "Рік великої пожежі" },
       { "event": "bandits", "name": "Рік бандитів" },

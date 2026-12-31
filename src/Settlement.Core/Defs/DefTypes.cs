@@ -1560,6 +1560,8 @@ public sealed record GearDef
     /// <summary>Points of armour it adds to the unit's own (then "defense" is the share of these left when it is useless), and how much harder its wearer strikes.</summary>
     public double Armour { get; init; }
     public double Power { get; init; } = 1;
+    /// <summary>How many times harder its wearer strikes a kind of enemy (Д5).</summary>
+    public Dictionary<string, double> Against { get; init; } = new();
 }
 
 /// <summary>What sets a squad's leader apart (Д1, Д2; military.json, "leader"): armour and a weapon of their own, and a word to the ranks before a march.</summary>
@@ -1834,10 +1836,38 @@ public sealed record TemperDef
     /// <summary>The share of the harm that gets through to them, and of a fright.</summary>
     public double Harm { get; init; } = 1;
     public double Holds { get; init; } = 1;
+    /// <summary>They advise a march when ours are so many times stronger than the most the enemy may have (Д5).</summary>
+    public double Dares { get; init; } = 1;
+}
+
+/// <summary>What a workshop makes of the trophy left by a monster (Д5; military.json, "crafts"). Exactly one of goods, gear and relic.</summary>
+public sealed record CraftDef
+{
+    public string Id { get; init; } = "";
+    public string Name { get; init; } = "";
+    public string About { get; init; } = "";
+    /// <summary>The monster whose trophy goes for it.</summary>
+    public string From { get; init; } = "";
+    public string Building { get; init; } = "";
+    public Dictionary<string, int> Cost { get; init; } = new();
+    public double WorkTime { get; init; } = 1;
+    public Dictionary<string, int> Goods { get; init; } = new();
+    public string Gear { get; init; } = "";
+    public RelicDef? Relic { get; init; }
+}
+
+/// <summary>What a thing gives to the whole village as long as it is there.</summary>
+public sealed record RelicDef
+{
+    /// <summary>A watchman with a torch sees so many times farther.</summary>
+    public double Watch { get; init; } = 1;
+    /// <summary>The chance that an unburied body rises is multiplied by this.</summary>
+    public double Rises { get; init; } = 1;
 }
 
 public sealed record MilitarySettings
 {
+    public List<CraftDef> Crafts { get; init; } = [];
     public WarlordSettings Warlord { get; init; } = new();
     /// <summary>All that is made to order: for leaders of squads and for the warlord.</summary>
     public IEnumerable<LeaderPiece> Ordered => Leader.Pieces.Concat(Warlord.Pieces);
@@ -1884,6 +1914,52 @@ public enum EnemyBehavior
     Monster,
     /// <summary>Sneaks to the fullest store by night and away with its sack; fights nobody and scares nobody, and walls keep it out.</summary>
     Thief,
+    /// <summary>One of our own dead who was not buried (Д5): goes from house to house by night and drinks the strength of the sleepers.</summary>
+    Haunter,
+    /// <summary>Lies in its lair and drags off whoever comes near alone (Д5).</summary>
+    Lurker,
+}
+
+/// <summary>Where a lurker lies and how it is robbed of its prey (Д5).</summary>
+public sealed record LairDef
+{
+    public string Terrain { get; init; } = "";
+    /// <summary>Metres from the heart of the village at most, and from any building at least.</summary>
+    public double Within { get; init; }
+    public double Apart { get; init; }
+    /// <summary>Its pace with somebody in its arms, a share of its own.</summary>
+    public double Drag { get; init; } = 1;
+    /// <summary>So many grown-ups within so many metres pull the victim out; one soldier is enough.</summary>
+    public int Helpers { get; init; }
+    public double Reach { get; init; }
+    /// <summary>The cry is heard this far.</summary>
+    public double Calls { get; init; }
+}
+
+/// <summary>The dead who are not buried (Д5; threats.json, "risen"). No enemy = they lie still.</summary>
+public sealed record RisenSettings
+{
+    public string Enemy { get; init; } = "";
+    public double WarnDays { get; init; }
+    public double AfterDays { get; init; }
+    /// <summary>Chance a night for each of them.</summary>
+    public double Chance { get; init; }
+    /// <summary>Health and rest taken from one sleeper in a house, and seconds under the door.</summary>
+    public double Drink { get; init; }
+    public double Tires { get; init; }
+    public double DrinkTime { get; init; }
+    public int Houses { get; init; }
+    /// <summary>Whoever has less health than this, is ill or wounded, it leaves alone: there is nothing to take.</summary>
+    public double Spares { get; init; }
+    /// <summary>After one has walked, so many days pass before any can again.</summary>
+    public int EveryDays { get; init; } = 1;
+}
+
+/// <summary>What is seen or heard before an event (Д5).</summary>
+public sealed record OmenDef
+{
+    public int Days { get; init; }
+    public string Message { get; init; } = "";
 }
 
 public sealed record EnemyDef : ICombatStats
@@ -1915,6 +1991,10 @@ public sealed record EnemyDef : ICombatStats
     public int Loot { get; init; }
     /// <summary>The group runs when its remaining hit points fall below this share.</summary>
     public double FleeBelow { get; init; }
+    /// <summary>Only of a <see cref="EnemyBehavior.Lurker"/>.</summary>
+    public LairDef? Lair { get; init; }
+    /// <summary>A watchman with a torch drives it off.</summary>
+    public bool FearsTorch { get; init; }
     /// <summary>Weapons and armour it may leave when slain: resource and chance.</summary>
     public Dictionary<string, double> Drops { get; init; } = new();
     /// <summary>How easily one of them loses heart and runs alone (military.json, "morale"); 0 = never: the band goes together, below <see cref="FleeBelow"/>.</summary>
@@ -2163,7 +2243,7 @@ public sealed record ReadyWaterSettings
     public double Days { get; init; }
 }
 
-public enum ThreatKind { Raid, Disease, Fire, Hail, Migrants }
+public enum ThreatKind { Raid, Disease, Fire, Hail, Migrants, Risen }
 
 public sealed record EventDef
 {
@@ -2198,6 +2278,7 @@ public sealed record EventDef
     public string Message { get; init; } = "";
     /// <summary>Chance that it comes by night instead of at dawn (С4).</summary>
     public double NightChance { get; init; }
+    public OmenDef? Omen { get; init; }
 }
 
 /// <summary>The night watch (realism stage С4): how far an enemy or a fire is noticed in the dark, and by whom. Metres.</summary>
@@ -2255,6 +2336,7 @@ public sealed record ThreatSettings
     public SicknessSettings Sickness { get; init; } = new();
     public WoundSettings Wounds { get; init; } = new();
     public BurialSettings Burial { get; init; } = new();
+    public RisenSettings Risen { get; init; } = new();
     public CompanySettings Company { get; init; } = new();
     public WatchSettings Watch { get; init; } = new();
     public MemorialSettings Memorial { get; init; } = new();

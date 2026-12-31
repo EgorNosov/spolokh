@@ -67,6 +67,19 @@ public static class WarlordText
     public static string March(GameWorld w, IEnumerable<Settler> people) =>
         WarlordRules.Among(w, people) is { } t ? $" Веде полководець ({t.Name.ToLowerInvariant()}): {Gives(t)}." : "";
 
+    /// <summary>What our warlord says of the march being planned (Д5); empty = there is no warlord.</summary>
+    public static string Counsel(GameWorld w, double ours, double theirs)
+    {
+        if (WarlordRules.Advises(w, ours, theirs) is not { } advice || w.Warlord is not { } lord) return "";
+        var (never, wait, go) = lord.Temper switch
+        {
+            "bold" => ("Навіть я туди не поліз би. Дайте більше людей.", "Ще кілька мечів, і вони побіжать. Готуймось швидше!", "Чого чекаємо? Ходімо, поки вони не чекають!"),
+            "careful" => ("Там ми всі й ляжемо. Не поведу людей, поки не буде іншої ради.", "Ризик завеликий. Почекаймо, зберімо ще людей або сядьмо довшою облогою.", "Тепер можна йти: людей досить, більшість вернеться."),
+            _ => ("Стояти вміємо, а здиратися на стіни такою силою — ні.", "Сили рівні. Вистоїмо, але дорого. Краще підсилитись.", "Загони тримаються, можна рушати."),
+        };
+        return $"{lord.Name} каже: «{advice switch { WarlordRules.Counsel.Go => go, WarlordRules.Counsel.Wait => wait, _ => never }}»";
+    }
+
     /// <summary>On the card of an enemy who is a warlord or stands near one.</summary>
     public static string Of(GameWorld w, Enemy e) =>
         WarlordRules.Over(w, e) is not { } t ? "" : WarlordRules.Leads(w, e) ? $"Веде все військо, {t.Name.ToLowerInvariant()}: поруч із ним {Gives(t)}. Загине він — злякаються всі" : $"Їхній полководець поруч: {Gives(t)}";
@@ -76,6 +89,6 @@ public static class WarlordText
     {
         if (w.Heads.Count == 0) return "";
         var names = string.Join(", ", w.Heads.GroupBy(h => h.Kind).Select(g => w.Defs.Enemy(g.Key).Head + (g.Count() > 1 ? $" ×{g.Count()}" : "")));
-        return $"Трофеї ловців: {names}. " + (HeadRules.Hung(w) > 0 ? $"Висять на казармі, настрій у всіх +{HeadRules.Mood(w) * 100:0}%" : "Повісити їх ніде: потрібна казарма");
+        return $"Трофеї ловців: {names}. " + (HeadRules.Hung(w) > 0 ? $"Висять на казармі, настрій у всіх +{HeadRules.Mood(w) * 100:0}%. Або віддайте майстрові, тоді на стіні трофея не буде" : "Повісити їх ніде: потрібна казарма");
     }
 }

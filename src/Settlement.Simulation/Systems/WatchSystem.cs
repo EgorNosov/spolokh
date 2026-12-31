@@ -20,6 +20,12 @@ public sealed class WatchSystem : ISimulationSystem
         var now = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay;
         foreach (var raid in w.Raids.Where(r => r.Unseen).ToList())
         {
+            // What lies in a marsh is noticed by whoever comes near enough, at any hour (Д5).
+            if (raid.Members.Select(w.GetEnemy).OfType<Enemy>().FirstOrDefault(e => LurkerRules.Lies(w, e)) is { } lies)
+            {
+                if (w.Settlers.FirstOrDefault(s => !s.Sheltered && !SleepRules.IsAsleep(s) && s.Position.DistanceTo(lies.Position) <= w.InSight(WatchRules.Settings(w).Awake)) is { } near) Sightings.See(w, raid, near);
+                continue;
+            }
             if (!w.Night) { Sightings.See(w, raid, null, "На світанку помічено"); continue; }
             foreach (var id in raid.Members)
             {
@@ -48,10 +54,16 @@ public sealed class WatchSystem : ISimulationSystem
     {
         foreach (var e in w.Enemies)
         {
-            if (!WatchRules.IsThief(w, e) || e.Leaving && !e.Laden || WatchRules.IsUnseen(w, e)) continue;
+            var timid = w.Defs.Enemy(e.DefId).FearsTorch;
+            if (!timid && !WatchRules.IsThief(w, e) || e.Leaving && !e.Laden || WatchRules.IsUnseen(w, e)) continue;
             var by = w.Settlers.FirstOrDefault(s => WatchRules.IsOnWatch(w, s) && s.Position.DistanceTo(e.Position) <= WatchRules.Settings(w).Scares);
             if (by is null) continue;
             e.Leaving = true;
+            if (timid)
+            {
+                w.Log(w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.EventId ?? e.DefId, $"{w.Defs.Enemy(e.DefId).Name} злякався смолоскипа й побрів туди, де лежав ({by.Name})", new EventPlace(e.Position), major: true);
+                continue;
+            }
             if (e.LootResource is { } loot && e.LootAmount > 0)
             {
                 w.AddToStorages(loot, e.LootAmount, e.Position);

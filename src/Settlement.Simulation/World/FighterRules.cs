@@ -17,7 +17,7 @@ public static class FighterRules
 
     /// <summary>The blow of a settler against this very enemy, before its armour.</summary>
     public static double Attack(GameWorld w, Settler s, EnemyDef foe) =>
-        w.AttackOf(s) * (s.Soldier is { } q ? Against(w.Defs.Unit(q.Unit), foe.Kind) : 1);
+        w.AttackOf(s) * (s.Soldier is { } q ? Against(w.Defs.Unit(q.Unit), foe.Kind) * q.Gear.Aggregate(1.0, (x, g) => x * (GearRules.Def(w, g.Item)?.Against.GetValueOrDefault(foe.Kind, 1) ?? 1)) : 1);
 
     /// <summary>Whose shield covers this place from arrows, the best one; null = nobody's. Whoever runs or sits in a tower covers nobody.</summary>
     public static ShieldDef? ShieldOver(GameWorld w, Vec2 at)

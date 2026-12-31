@@ -93,18 +93,14 @@ public static partial class Snapshot
             }).ToList(),
             Settlers = w.Settlers.Select(CaptureSettler).ToList(),
             Away = w.Away.Select(CaptureSettler).ToList(),
-            Bodies = w.Bodies.Select(b => new BodyData
-            {
-                Id = b.Id.Value, Name = b.Name, Race = b.RaceId, Appearance = b.Appearance, Age = b.Age, Position = b.Position, DiedAt = b.DiedAt, Cause = b.Cause,
-                Bearer = b.Bearer?.Value, Carried = b.Carried,
-            }).ToList(),
+            Bodies = w.Bodies.Select(CaptureBody).ToList(),
             FieldGear = w.FieldGear.Select(g => g with { Piece = g.Piece with { } }).ToList(),
             WornGear = w.WornGear.Select(g => g with { }).ToList(),
             NextFieldGearId = w.NextFieldGearId,
             ArrowsKept = w.ArrowsKept,
             Captives = w.Captives.Select(x => x with { Path = x.Path?.ToList() }).ToList(),
             Trophies = [.. w.Trophies],
-            Heads = [.. w.Heads], Warlord = w.Warlord, WarlordBids = [.. w.WarlordBids], WarlordNotBefore = w.WarlordNotBefore,
+            Heads = [.. w.Heads], CraftOrders = [.. w.CraftOrders], Relics = [.. w.Relics], Omen = w.Omen, LastRisenRoll = w.LastRisenRoll, RisenRestsUntil = w.RisenRestsUntil, Warlord = w.Warlord, WarlordBids = [.. w.WarlordBids], WarlordNotBefore = w.WarlordNotBefore,
             Fallen = [.. w.Fallen], Weariness = w.Weariness, IsWeary = w.IsWeary, SharesSpoils = w.SharesSpoils, PaidOn = w.PaidOn,
             Climate = new ClimateData
             {
@@ -158,12 +154,12 @@ public static partial class Snapshot
                 Id = e.Id, Def = e.DefId, Raid = e.Raid, Position = e.Position, PreviousPosition = e.PreviousPosition, Hp = e.Hp,
                 Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex, PathGoal = e.PathGoal,
                 RepathTimer = e.RepathTimer, Leaving = e.Leaving, Torched = e.Torched, Spirit = e.Spirit, Stealing = e.Stealing, LootResource = e.LootResource,
-                LootAmount = e.LootAmount, Driving = e.Driving, TargetAnimal = e.TargetAnimal, TargetSettler = e.TargetSettler?.Value, TargetBuilding = e.TargetBuilding?.Value,
+                LootAmount = e.LootAmount, Driving = e.Driving, Holding = e.Holding?.Value, Visited = [.. e.Visited], TargetAnimal = e.TargetAnimal, TargetSettler = e.TargetSettler?.Value, TargetBuilding = e.TargetBuilding?.Value,
             }).ToList(),
             Raids = w.Raids.Select(r => new RaidData
             {
                 Id = r.Id, EventId = r.EventId, Enemy = r.Enemy, Exit = r.Exit, StartSeconds = r.StartSeconds,
-                Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led, Warlord = r.Warlord,
+                Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led, Warlord = r.Warlord, Risen = r.Risen is { } risen ? CaptureBody(risen) : null,
                 Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction, Unseen = r.Unseen,
                 Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed, Captured = r.Captured, DuelAsked = r.DuelAsked, Fighters = [.. r.Fighters], Duel = r.Duel is null ? null : r.Duel with { },
             }).ToList(),
@@ -209,6 +205,23 @@ public static partial class Snapshot
     }
 
     // ----- Capture helpers -----
+
+    private static BodyData CaptureBody(Body b) => new()
+    {
+        Id = b.Id.Value, Name = b.Name, Race = b.RaceId, Appearance = b.Appearance, Age = b.Age, Position = b.Position, DiedAt = b.DiedAt, Cause = b.Cause,
+        Bearer = b.Bearer?.Value, Carried = b.Carried, Home = b.Home?.Value, Warlord = b.Warlord, Warned = b.Warned, Still = b.Still, Walked = b.Walked,
+    };
+
+    private static Body RestoreBody(GameWorld w, BodyData b)
+    {
+        _ = w.Defs.Race(b.Race); // unknown race → KeyNotFoundException → DataMismatch
+        return new Body
+        {
+            Id = new SettlerId(b.Id), Name = b.Name, RaceId = b.Race, Appearance = b.Appearance, Age = b.Age, Position = b.Position, DiedAt = b.DiedAt, Cause = b.Cause,
+            Bearer = b.Bearer is { } bearer ? new SettlerId(bearer) : null, Carried = b.Carried,
+            Home = b.Home is { } home ? new BuildingId(home) : null, Warlord = b.Warlord, Warned = b.Warned, Still = b.Still, Walked = b.Walked,
+        };
+    }
 
     private static BuildingData CaptureBuilding(Building b, BuildingState s) => new()
     {
@@ -639,6 +652,11 @@ public static partial class Snapshot
         w.Trophies.AddRange(d.Trophies);
         foreach (var head in d.Heads) _ = w.Defs.Enemy(head.Kind); // unknown → DataMismatch
         w.Heads.AddRange(d.Heads);
+        foreach (var order in d.CraftOrders) if (CraftRules.Def(w, order.Craft) is null) throw new InvalidDataException($"Unknown craft '{order.Craft}'.");
+        foreach (var relic in d.Relics) if (CraftRules.Def(w, relic) is not { Relic: not null }) throw new InvalidDataException($"Unknown relic '{relic}'.");
+        w.CraftOrders.AddRange(d.CraftOrders);
+        w.Relics.UnionWith(d.Relics);
+        (w.Omen, w.LastRisenRoll, w.RisenRestsUntil) = (d.Omen, d.LastRisenRoll, d.RisenRestsUntil);
         _ = Temper(w, d.Warlord?.Temper);
         foreach (var bid in d.WarlordBids) _ = Temper(w, bid.Temper);
         w.Warlord = d.Warlord;
@@ -649,14 +667,9 @@ public static partial class Snapshot
         (w.Weariness, w.IsWeary, w.SharesSpoils, w.PaidOn) = (d.Weariness, d.IsWeary, d.SharesSpoils, d.PaidOn);
         foreach (var b in d.Bodies ?? [])
         {
-            _ = w.Defs.Race(b.Race); // unknown race → KeyNotFoundException → DataMismatch
             if (b.Id <= 0 || b.Id >= d.NextSettlerId || w.GetSettler(new SettlerId(b.Id)) is not null || w.GetBody(new SettlerId(b.Id)) is not null)
                 throw new InvalidDataException("A body's id is out of range or taken.");
-            w.LayDown(new Body
-            {
-                Id = new SettlerId(b.Id), Name = b.Name, RaceId = b.Race, Appearance = b.Appearance, Age = b.Age, Position = b.Position, DiedAt = b.DiedAt, Cause = b.Cause,
-                Bearer = b.Bearer is { } bearer ? new SettlerId(bearer) : null, Carried = b.Carried,
-            });
+            w.LayDown(RestoreBody(w, b));
         }
 
         w.Climate.Season = d.Climate.Season;
@@ -734,6 +747,7 @@ public static partial class Snapshot
                 PreviousPosition = e.PreviousPosition, Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex,
                 PathGoal = e.PathGoal, RepathTimer = e.RepathTimer, Leaving = e.Leaving, Torched = e.Torched, Spirit = e.Spirit, Stealing = e.Stealing,
                 LootResource = e.LootResource, LootAmount = e.LootAmount, Driving = e.Driving, TargetAnimal = e.TargetAnimal,
+                Holding = e.Holding is { } held ? new SettlerId(held) : null, Visited = [.. e.Visited],
                 TargetSettler = e.TargetSettler is { } ts ? new SettlerId(ts) : null,
                 TargetBuilding = e.TargetBuilding is { } tb ? new BuildingId(tb) : null,
             });
@@ -742,6 +756,7 @@ public static partial class Snapshot
         {
             var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, Captured = r.Captured, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led, Warlord = Temper(w, r.Warlord), Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
             raid.Fighters.UnionWith(r.Fighters);
+            if (r.Risen is { } risen) raid.Risen = RestoreBody(w, risen);
             raid.Members.AddRange(r.Members);
             foreach (var (k, v) in r.Stolen) raid.Stolen[k] = v;
             foreach (var (k, v) in r.Driven) raid.Driven[k] = v;

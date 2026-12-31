@@ -123,6 +123,10 @@ public enum SettlerActivity
     Mustering,
     ForgingArmour,
     SpeakingToRanks,
+    // Stage "New troops", Д5.
+    BeingDragged,
+    RunningToHelp,
+    WorkingTrophy,
 }
 
 /// <summary>A charm for the road: who gave it (settler id and name).</summary>
@@ -131,7 +135,7 @@ public sealed record Charm(int From, string Name);
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell, GatherHerbs, TreatBeasts, Serve, LiftGear, LayGear, Mend, TakeCaptive, LockUp, FeedCaptives, SeeOff, ForgeArmour, PullArrows, FillBucket }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell, GatherHerbs, TreatBeasts, Serve, LiftGear, LayGear, Mend, TakeCaptive, LockUp, FeedCaptives, SeeOff, ForgeArmour, PullArrows, FillBucket, PullOut, WorkTrophy }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }

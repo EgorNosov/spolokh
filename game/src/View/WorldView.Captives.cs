@@ -103,7 +103,7 @@ public partial class WorldView
         var front = At(0, 0.5).Y > At(0, -0.5).Y;
         var (yard, wall) = front ? (0.5, 0.235) : (-0.5, -0.435);
         _heads.Position = At(0, yard);
-        _heads.Show([.. Enumerable.Range(0, hung).Select(i => At(i * 1.3, wall) - At(0, yard) - new Vector2(0, Units.ToPixels(2.75)))]);
+        _heads.Show([.. Enumerable.Range(0, hung).Select(i => At(i * 1.3, wall) - At(0, yard) - new Vector2(0, Units.ToPixels(2.75)))], [.. world.Heads.TakeLast(hung).Select(h => h.Kind)]);
     }
 
     /// <summary>Heads of monsters seen on the barracks.</summary>

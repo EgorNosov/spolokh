@@ -37,10 +37,18 @@ public sealed class Body
     /// <summary>The settler who came to bury it.</summary>
     public SettlerId? Bearer { get; set; }
     public bool Carried { get; set; }
+    /// <summary>The house where it lived, and whether it led the army (Д5).</summary>
+    public Buildings.BuildingId? Home { get; init; }
+    public bool Warlord { get; init; }
+    /// <summary>It was told of as lying too long; it was slain as a haunter and never rises again (Д5).</summary>
+    public bool Warned { get; set; }
+    public bool Still { get; set; }
+    /// <summary>It has walked by night: such a body does not rot, so nobody falls ill of it.</summary>
+    public bool Walked { get; set; }
 }
 
 /// <summary>A grave at a cemetery.</summary>
-public sealed record Grave(int Id, string Name, long Day, string Cause, int? Age = null);
+public sealed record Grave(int Id, string Name, long Day, string Cause, int? Age = null, bool Warlord = false);
 
 public sealed record SettlerWounded(SettlerId Id, string Cause) : IDomainEvent;
 public sealed record WoundFestered(SettlerId Id) : IDomainEvent;

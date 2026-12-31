@@ -87,6 +87,29 @@
           { "legs": [ 20, 34, 16, -16 ], "bend": [ 25, 30, 14, 8 ], "grip": 78, "pitch": -14, "head": -8, "jaw": 0.2, "bob": -0.02 } ] }
       }
     },
+    // It lies in a marsh (Д5): the build of a troll, wet and green, long bare arms.
+    "bog": {
+      "shape": "giant", "eyesGlow": true,
+      "height": 2.4, "length": 1.45, "girth": 0.46, "radius": 0.85, "sizeJitter": 0.04,
+      "fur": "#5c7a58", "back": "#33492e", "belly": "#8a9a6c", "nose": "#4c6a4c", "eyes": "#c8ff8a", "mouth": "#2e3a22",
+      "coats": [ "#ffffff", "#e6f0dc", "#d8e6e6" ],
+      "animations": {
+        "idle": { "fps": 0.6, "frames": [
+          { "legs": [ 12, 12, 10, 14 ], "bend": [ 18, 18, 24, 24 ], "pitch": -8, "bob": -0.08 },
+          { "legs": [ 8, 16, 10, 14 ], "bend": [ 22, 14, 24, 24 ], "pitch": -4, "head": 8, "bob": -0.07 } ] },
+        "walk": { "stride": 2.3, "frames": [
+          { "legs": [ -16, 30, 28, -24 ], "bend": [ 14, 30, 8, 14 ], "pitch": -14 },
+          { "legs": [ -4, 20, 14, -12 ], "bend": [ 16, 24, 4, 42 ], "pitch": -12, "bob": 0.012 },
+          { "legs": [ 16, 6, -6, 16 ], "bend": [ 22, 18, 0, 38 ], "pitch": -12, "bob": 0.016 },
+          { "legs": [ 30, -16, -24, 28 ], "bend": [ 30, 14, 14, 8 ], "pitch": -14 },
+          { "legs": [ 20, -4, -12, 14 ], "bend": [ 24, 16, 42, 4 ], "pitch": -12, "bob": 0.012 },
+          { "legs": [ 6, 16, 16, -6 ], "bend": [ 18, 22, 38, 0 ], "pitch": -12, "bob": 0.016 } ] },
+        "strike": { "frames": [
+          { "legs": [ 110, 110, 12, -12 ], "bend": [ 30, 30, 8, 4 ], "pitch": 8, "head": 10, "jaw": 0.5 },
+          { "legs": [ 62, 62, 26, -26 ], "bend": [ 10, 10, 14, 6 ], "pitch": -26, "jaw": 1, "bob": -0.03, "reach": 0.06 },
+          { "legs": [ 40, 40, 16, -16 ], "bend": [ 30, 30, 14, 8 ], "pitch": -14, "head": -6, "jaw": 0.3, "bob": -0.02 } ] }
+      }
+    },
     // Livestock (С5): the female and the male are two variants of one shape. head = the neck up from its rest
     // (grazing: down to the grass); bob -0.4 and lower: lying, the legs folded.
     "cow": {

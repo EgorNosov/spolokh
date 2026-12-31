@@ -510,6 +510,27 @@ public sealed record OrderLeaderGearCommand(int Squad, string Gear, bool Wanted)
     }
 }
 
+/// <summary>Gives the trophy of a monster to a workshop to make something of it (Д5), or takes the order back: then it hangs on the wall again.</summary>
+public sealed record OrderCraftCommand(string Craft, bool Wanted) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (CraftRules.Def(w, Craft) is not { } craft) { c.Reject(this, PlacementError.NotFound); return; }
+        if (Wanted)
+        {
+            if (CraftRules.Refuses(w, craft) is not PlacementError.None and var why) { c.Reject(this, why); return; }
+            var head = w.Heads.First(h => h.Kind == craft.From);
+            w.Heads.Remove(head);
+            w.CraftOrders.Add(new Military.CraftOrder(craft.Id, head));
+            return;
+        }
+        if (w.CraftOrders.FirstOrDefault(o => o.Craft == Craft) is not { } order) { c.Reject(this, PlacementError.NotFound); return; }
+        w.CraftOrders.Remove(order);
+        w.Heads.Add(order.Head);
+    }
+}
+
 /// <summary>Answers the leader of a band who calls the commander out (stage С7, К2).</summary>
 public sealed record AnswerDuelCommand(int Raid, bool Accept) : IGameCommand
 {

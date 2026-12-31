@@ -185,6 +185,7 @@ public sealed partial class DiplomacyPanel
         var theirs = CampaignRules.KnownDefence(w, f, town, _siegeDays);
         var food = EmbassyRules.Provisions(w, people, CampaignRules.DaysAway(w, town, _siegeDays));
         _warPlan.Text = $"Ваші сили {ours:0} проти захисту {FactionWords.Number(theirs)}: {FactionWords.Odds(ours, theirs, s.Luck)}.\n"
+            + (people.Count > 0 && WarlordText.Counsel(w, ours, theirs.High) is { Length: > 0 } word ? word + "\n" : "")
             + (people.Count > 0 ? FactionWords.Readiness(w, people) + "\n" : "")
             + FactionWords.Defenders(w, f) + "\n"
             + (CampaignRules.KeepsWatch(w, town) ? $"Місто насторожі після грабунку: захист +{s.TownWatch * 100:0}% до дня {town.WatchUntil + 1}.\n" : "")

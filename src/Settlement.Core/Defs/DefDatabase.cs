@@ -1216,16 +1216,16 @@ public sealed partial class DefDatabase
         var gear = s.Military.Gear;
         foreach (var (item, g) in gear.Items)
         {
-            var made = s.Military.Ordered.FirstOrDefault(p => p.Gear == item);
+            var made = s.Military.Ordered.FirstOrDefault(p => p.Gear == item)?.Building ?? s.Military.Crafts.FirstOrDefault(p => p.Gear == item)?.Building;
             var ordered = made is not null;
             if (ordered ? resourceIds.Contains(item) || string.IsNullOrWhiteSpace(g.Name) || g.Like is null || !resourceIds.Contains(g.Like) : g.Name is not null || g.Like is not null)
                 errors.Add($"military: gear '{item}' needs a name and a resource it looks like if it is made to order, and only then");
-            if (g.Armour < 0 || g.Power < 1) errors.Add($"military: gear '{item}' must not weaken its wearer");
+            if (g.Armour < 0 || g.Power < 1 || g.Against.Any(a => a.Value < 1 || t5.Kinds.All(k => k.Id != a.Key))) errors.Add($"military: gear '{item}' must not weaken its wearer");
             if (!ordered && !resourceIds.Contains(item) || g.Mend.Keys.Any(r => !resourceIds.Contains(r))) errors.Add($"military: gear '{item}' names an unknown resource");
             if (g.Attack is <= 0 or > 1 || g.Defense is <= 0 or > 1 || g.Strike < 0 || g.Struck < 0 || g.Pieces <= 0 || g.MendTime <= 0 || g.Mend.Count == 0 || g.Mend.Values.Any(n => n <= 0))
                 errors.Add($"military: gear '{item}' has a value out of range");
             // Mended where it is made, of what that workshop keeps.
-            if (!s.Recipes.Any(r => (ordered ? r.Building == made!.Building : r.Outputs.ContainsKey(item)) && g.Mend.Keys.All(r.Inputs.ContainsKey))) errors.Add($"military: no workshop that makes '{item}' has the material to mend it");
+            if (!s.Recipes.Any(r => (ordered ? r.Building == made : r.Outputs.ContainsKey(item)) && g.Mend.Keys.All(r.Inputs.ContainsKey))) errors.Add($"military: no workshop that makes '{item}' has the material to mend it");
         }
         if (gear.GoodFrom is <= 0 or > 1 || gear.MendBelow is <= 0 or > 1 || gear.AsNewFrom is <= 0 or > 1 || gear.MendBelow > gear.AsNewFrom || gear.FitFrom is < 0 or > 1 || gear.Fallen is < 0 or > 1 || gear.ScrapBelow < 0
             || gear.TrophyFrom < 0 || gear.TrophyTo < gear.TrophyFrom || gear.TrophyTo > 1 || gear.ChiefDrops < 1 || gear.FieldDays <= 0 || gear.WorkersAfterDays < 0 || gear.Reach < 0 || gear.PerTrip <= 0)
@@ -1239,6 +1239,15 @@ public sealed partial class DefDatabase
             else if (s.Recipes.Where(r => r.Building == p.Building).ToList() is { Count: > 0 } made && p.Cost.Values.Sum() > InputRoom(made, s.Population.CarryCapacity))
                 errors.Add($"military: '{p.Gear}' takes more than the workshop has room for: it would never be made");
         if (s.Military.Ordered.Select(p => p.Gear).Distinct().Count() < s.Military.Ordered.Count() || leader.Speech.Time < 0 || leader.Speech.Heart is < 0 or > 1) errors.Add("military: leader has the same gear twice or a speech out of range");
+        CheckUniqueIds(s.Military.Crafts.Select(x => x.Id), "craft", errors);
+        foreach (var x in s.Military.Crafts)
+        {
+            if (string.IsNullOrWhiteSpace(x.Name) || t5.Enemies.All(e => e.Id != x.From || e.Head.Length == 0)) errors.Add($"military: craft '{x.Id}' needs a name and a monster that leaves a trophy");
+            if (s.Buildings.All(b => b.Id != x.Building) || x.WorkTime <= 0 || x.Cost.Count == 0 || x.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0)) errors.Add($"military: craft '{x.Id}' needs a workshop, a cost and a time");
+            else if (s.Recipes.Where(r => r.Building == x.Building).ToList() is { Count: > 0 } bench && x.Cost.Values.Sum() > InputRoom(bench, s.Population.CarryCapacity)) errors.Add($"military: craft '{x.Id}' takes more than the workshop has room for");
+            if ((x.Goods.Count > 0 ? 1 : 0) + (x.Gear.Length > 0 ? 1 : 0) + (x.Relic is not null ? 1 : 0) != 1 || x.Goods.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0)
+                || x.Gear.Length > 0 && !gear.Items.ContainsKey(x.Gear) || x.Relic is { } relic && (relic.Watch < 1 || relic.Rises is < 0 or > 1)) errors.Add($"military: craft '{x.Id}' must give goods, a piece of gear or a relic, one of them");
+        }
         var lord = s.Military.Warlord;
         if (lord.Enabled && (lord.Squads < 1 || lord.OtherBattles < 0 || lord.Battles < lord.OtherBattles || lord.Bids < 2 || lord.Bids > Math.Min(lord.Tempers.Count, WarlordSettings.MostBids) || lord.FeastDays < 0 || lord.MourningDays < 0 || lord.Near <= 0
             || lord.Hp < 1 || lord.Power < 1 || lord.Lost < 0 || lord.Enemy.From < 0 || lord.Enemy.Hp < 1 || lord.Enemy.Attack < 1 || lord.Enemy.Armour < 0))
@@ -1281,11 +1290,19 @@ public sealed partial class DefDatabase
                 || watch.Awake <= watch.Asleep || watch.Torch <= watch.Awake || watch.Post <= watch.Awake || watch.Bell <= watch.Awake || watch.FireRoars is <= 0 or > 1 || watch.TorchCompany < 0))
             errors.Add("threats: a watch number is out of range (asleep < awake < torch, post, bell)");
         CheckUniqueIds(t5.Events.Select(e => e.Id), "event", errors);
+        foreach (var e in t5.Enemies)
+            if (e.Behavior == EnemyBehavior.Lurker != (e.Lair is not null) || e.Lair is { } lair && (s.Terrains.All(t => t.Id != lair.Terrain || !t.Walkable) || lair.Within <= lair.Apart || lair.Apart < 0 || lair.Drag is <= 0 or > 1 || lair.Helpers < 1 || lair.Reach <= 0 || lair.Calls < 0))
+                errors.Add($"enemy '{e.Id}': a lurker, and only a lurker, needs a lair on walkable ground with values in range");
+        var risen = t5.Risen;
+        if (risen.Enemy.Length > 0 && (t5.Enemies.All(e => e.Id != risen.Enemy || e.Behavior != EnemyBehavior.Haunter) || risen.WarnDays < 0 || risen.AfterDays < risen.WarnDays || risen.AfterDays >= t5.Burial.LieDays
+            || risen.Chance is < 0 or > 1 || risen.Drink is < 0 or > 1 || risen.Tires is < 0 or > 1 || risen.DrinkTime <= 0 || risen.Houses < 1 || risen.EveryDays < 1 || risen.Spares <= risen.Drink || risen.Spares > 1)) errors.Add("threats: risen: no such haunter, or a value out of range");
         foreach (var e in t5.Events)
         {
             var owner = $"event '{e.Id}'";
             if (e.Along is { } along && (t5.Enemies.All(x => x.Id != along) || e.AlongFrom < 1)) errors.Add($"{owner}: unknown enemy '{along}' along, or alongFrom below 1");
             if (e.Weight <= 0) errors.Add($"{owner}: weight must be positive");
+            if (e.Omen is { } omen && (omen.Days < 1 || string.IsNullOrWhiteSpace(omen.Message))) errors.Add($"{owner}: an omen needs words and comes at least a day before");
+            if (e.Kind == ThreatKind.Risen && t5.Risen.Enemy.Length == 0) errors.Add($"{owner}: nobody rises (threats.json, \"risen\")");
             if (e.NightChance is < 0 or > 1) errors.Add($"{owner}: nightChance must be within 0..1");
             if (e.MinDay < 0 || e.CooldownDays < 0 || e.MinPopulation < 0 || e.CountPerSettlers < 0) errors.Add($"{owner}: negative value");
             foreach (var x in e.Seasons) if (!seasonIds.Contains(x)) errors.Add($"{owner}: unknown season '{x}'");

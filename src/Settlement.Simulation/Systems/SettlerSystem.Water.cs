@@ -12,7 +12,7 @@ public sealed partial class SettlerSystem
     {
         var w = c.World;
         var rules = w.Defs.Threats.Sickness.Silt;
-        if (s.Disease is not null || s.Wound is not null || w.EnemyCount > 0 || w.WetChangePerDay > rules.Above) return false;
+        if (s.Disease is not null || s.Wound is not null || w.Threatened || w.WetChangePerDay > rules.Above) return false;
         foreach (var b in w.Buildings.Where(b => WaterRules.Silt(w, b.Id) >= from && w.IsComplete(b.Id)).OrderBy(b => b.Position.DistanceTo(s.Position)).ThenBy(b => b.Id.Value))
         {
             if (w.Settlers.Any(o => o.Id != s.Id && o.Plan.Skip(o.StepIndex).Any(p => p.Kind == StepKind.CleanWell && p.Building == b.Id))) continue;

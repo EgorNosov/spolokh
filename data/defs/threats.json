@@ -47,8 +47,21 @@
       "stealTime": 12, "noticedFrom": 60 },
     { "id": "troll", "kind": "monster", "name": "Троль", "head": "голова троля", "color": "#4f6b3a", "label": "Т", "hp": 400, "attack": 25, "defense": 6, "range": 2.0,
       "cooldown": 2.0, "speed": 0.7, "behavior": "monster", "aggroRadius": 15, "loot": 0, "fleeBelow": 0, "buildingDamage": 0.18,
-      "maxStaySeconds": 60 }
+      "maxStaySeconds": 60 },
+    // haunter: one of our own dead, risen from an unburied body ("risen" below); by night it goes from house to house and drinks the strength of those asleep,
+    // at dawn it falls where it stands and is a body again. fearsTorch: a watchman within "watch.scares" metres drives it off.
+    { "id": "upyr", "kind": "monster", "name": "Упир", "names": "Упирі", "head": "ікла упиря", "color": "#6a5a78", "label": "У", "hp": 130, "attack": 13, "defense": 2, "range": 1.5,
+      "cooldown": 1.6, "speed": 0.85, "behavior": "haunter", "aggroRadius": 5, "loot": 0, "fleeBelow": 0, "buildingDamage": 0, "fearsTorch": true },
+    // lurker: lies in its lair and drags off whoever comes near alone. Its lair: "terrain" within "within" metres of the heart of the village and at least "apart"
+    // from any building. drag: its pace with somebody in its arms; "helpers" grown-ups (or one soldier) within "reach" metres pull them out, those who hear the cry within "calls" come running.
+    { "id": "bog", "kind": "monster", "name": "Болотяник", "names": "Болотяники", "head": "болотяний вогник", "color": "#3f5a44", "label": "Б", "hp": 260, "attack": 16, "defense": 4, "range": 1.8,
+      "cooldown": 1.8, "speed": 1.15, "behavior": "lurker", "aggroRadius": 26, "loot": 0, "fleeBelow": 0, "buildingDamage": 0, "leavesAfterKill": true, "maxStaySeconds": 900,
+      "lair": { "terrain": "marsh", "within": 75, "apart": 10, "drag": 0.4, "helpers": 2, "reach": 4, "calls": 32 } }
   ],
+  // The dead who are not buried (stage "New troops", Д5). Grown-ups who lie unburied for warnDays are told of (ravens, howling dogs); after afterDays one may
+  // rise by night with this "chance", one at a time. It goes to the house where it lived first, stands under the door for drinkTime seconds and takes "drink" of
+  // the health and "tires" of the rest of the strongest one asleep there; after "houses" of them it goes back. Slain, it never rises again.
+  "risen": { "enemy": "upyr", "warnDays": 0.8, "afterDays": 1.2, "chance": 0.6, "drink": 0.2, "tires": 0.5, "drinkTime": 12, "houses": 3, "spares": 0.6, "everyDays": 3 },
   "diseases": [
     { "id": "fever", "name": "Лихоманка", "durationDays": 4, "healthLossPerDay": 0.2, "spreadChancePerDay": 0.3,
       "spreadRadius": 6, "workSpeed": 0.5, "immuneDays": 24, "inBed": true,
@@ -134,7 +147,7 @@
     "ready": { "buckets": 8, "people": 4, "within": 50, "fillTime": 4, "worth": 2, "days": 1 }
   },
   // nightChance: how often it comes by night rather than at dawn; what no longer can happen by then does not.
-  // kind: raid (enemy, count + 1 per countPerSettlers), disease, fire (lightning), hail (crop damage), migrants.
+  // kind: raid (enemy, count + 1 per countPerSettlers), risen (one of the unburied, see "risen" above), disease, fire (lightning), hail (crop damage), migrants.
   "events": [
     { "id": "migrants", "name": "Переселенці", "kind": "migrants", "weight": 2, "minDay": 6, "cooldownDays": 10, "count": 3,
       "message": "До поселення прийшли переселенці." },
@@ -146,6 +159,11 @@
       "message": "Бандити йдуть грабувати склади!" },
     { "id": "troll", "name": "Троль", "kind": "raid", "enemy": "troll", "count": 1, "weight": 1, "minDay": 30, "nightChance": 0.3,
       "cooldownDays": 20, "minPopulation": 20, "message": "З гір спустився троль!" },
+    // omen: told so many days before; for one with a lair the player sees where it will be.
+    { "id": "bog", "name": "Болотяник", "kind": "raid", "enemy": "bog", "count": 1, "weight": 2, "minDay": 16, "cooldownDays": 18, "minPopulation": 12,
+      "seasons": [ "spring", "summer", "autumn" ], "message": "У болоті поселився болотяник! Поодинці туди не ходіть.",
+      "omen": { "days": 1, "message": "Над болотом блукають вогники, а жаби замовкли. Хто піде туди сам, може не вернутися" } },
+    { "id": "upyr", "name": "Упир", "kind": "risen", "onDemand": true, "message": "Мрець, якого не поховали, встав і ходить селом!" },
     { "id": "fever", "name": "Пошесть", "kind": "disease", "disease": "fever", "count": 2, "onDemand": true, // since С6 sickness has causes; this one is for the creative tools
       "message": "У поселенні лихоманка." },
     { "id": "lightning", "name": "Блискавка", "kind": "fire", "weight": 4, "minDay": 4, "cooldownDays": 6, "nightChance": 0.3,

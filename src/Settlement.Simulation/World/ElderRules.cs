@@ -26,7 +26,7 @@ public static class ElderRules
 
     /// <summary>The dying one of its family this settler has not seen yet and may go to now.</summary>
     public static Settler? ToSee(GameWorld w, Settler s) =>
-        w.EnemyCount > 0 || s.Nursed || s.Disease is not null || AgeRules.IsFading(s) ? null
+        w.Threatened || s.Nursed || s.Disease is not null || AgeRules.IsFading(s) ? null
         : w.Settlers.FirstOrDefault(x => AgeRules.IsFading(x) && x.Home is { } home && w.IsComplete(home) && !x.Farewells.Contains(s.Id.Value) && IsNear(w, s, x));
 
     /// <summary>Share of the days of mourning for one who came to say goodbye.</summary>

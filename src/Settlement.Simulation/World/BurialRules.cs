@@ -28,6 +28,14 @@ public static class BurialRules
         return Math.Min(rules.UnburiedMoodMost, rules.UnburiedMood * w.Bodies.Count(b => now - b.DiedAt >= rules.WorkersAfterDays));
     }
 
+    /// <summary>Where the last warlord buried at this cemetery lies (Д5).</summary>
+    public static Vec2? WarlordsGrave(GameWorld w, Building yard)
+    {
+        var graves = w.GetState(yard.Id)?.Graves;
+        var i = graves?.FindLastIndex(g => g.Warlord) ?? -1;
+        return i < 0 ? null : GraveSpot(w.Defs.Building(yard.DefId), yard.Footprint, i);
+    }
+
     /// <summary>Middle of the n-th grave of a cemetery: rows across the plot.</summary>
     public static Vec2 GraveSpot(BuildingDef def, OrientedRect plot, int index)
     {

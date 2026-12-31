@@ -46,6 +46,12 @@ public sealed partial class SettlerSystem : ISimulationSystem
                 BeNursed(c.World, s);
                 continue;
             }
+            // In the arms of a monster (Д5): it goes where that goes, and does nothing.
+            if (LurkerRules.HolderOf(c.World, s) is not null)
+            {
+                (s.PreviousPosition, s.Activity) = (s.Position, SettlerActivity.BeingDragged);
+                continue;
+            }
             // Soldiers on duty are moved by the military system.
             if (s.Soldier is { OnDuty: true }) continue;
             s.PreviousPosition = s.Position;
@@ -829,7 +835,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
         s.Timer -= c.Dt * SleepRules.Pace(w, s);
         if (s.Timer > 1e-9) return false;
-        state.Graves.Add(new Grave(body.Id.Value, body.Name, w.Day, body.Cause, body.Age));
+        state.Graves.Add(new Grave(body.Id.Value, body.Name, w.Day, body.Cause, body.Age, body.Warlord));
         w.RemoveBody(body.Id);
         Consume(w, s, ReservationKind.Burial, id, null);
         // The mourning is shorter for one laid to rest.
@@ -850,7 +856,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
     private static void React(SimContext c, Settler s, IReadOnlyList<Building> bells)
     {
         var w = c.World;
-        if (IsHiding(s)) return;
+        if (IsHiding(s) || s.Plan.Skip(s.StepIndex).Any(p => p.Kind == StepKind.PullOut)) return;
+        if (PlanPullOut(c, s)) return;
         var alarm = w.InSight(w.Defs.Threats.AlarmRadius);
         var near = w.EnemyCount > 0 && w.Enemies.Any(e => AlarmRules.Frightens(w, e) && e.Position.DistanceTo(s.Position) <= alarm && !EmbassyRules.LetsPass(w, e, s));
         if (!near && MakesWaterReady(c, s)) return; // the bell or not: till somebody comes near
@@ -865,6 +872,25 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (FindFire(w, s) is not { } fire) return;
         w.AbortPlan(s);
         PlanFirefighting(c, s, fire.Fire, fire.FireAccess, fire.Water, fire.WaterAccess);
+    }
+
+    /// <summary>Somebody near is being dragged away (Д5): run and pull them out, whatever one was doing.</summary>
+    private static bool PlanPullOut(SimContext c, Settler s)
+    {
+        var w = c.World;
+        if (w.EnemyCount == 0 || s is not { Disease: null, Wound: null, Embassy: null } || !FamilyRules.CanWork(w, s) || AgeRules.IsFading(s) || LurkerRules.ToHelp(w, s) is not { } victim) return false;
+        w.AbortPlan(s);
+        s.Plan.Add(Move(victim.Position, SettlerActivity.RunningToHelp));
+        s.Plan.Add(new TaskStep(StepKind.PullOut) { Amount = victim.Id.Value, Activity = SettlerActivity.RunningToHelp });
+        return true;
+    }
+
+    /// <summary>Holds on as long as the victim is within reach; the rest is the business of the monster (<see cref="EnemySystem"/>). Too far: runs after them.</summary>
+    private static bool ExecutePullOut(SimContext c, Settler s, TaskStep step)
+    {
+        var w = c.World;
+        if (w.GetSettler(new SettlerId(step.Amount)) is not { Health: > 0 } victim || LurkerRules.HolderOf(w, victim) is not { } holder) return Advance(s);
+        return victim.Position.DistanceTo(s.Position) > (w.Defs.Enemy(holder.DefId).Lair?.Reach ?? 0) && Advance(s);
     }
 
     private static bool IsHiding(Settler s) => s.Plan.Skip(s.StepIndex).Any(p => p.Kind == StepKind.Hide);
@@ -1054,13 +1080,15 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var w = c.World;
         if (s.Disease is not null || MemorialRules.Remembered(w, s) || !MemorialRules.Gathers(w)) return false;
         var yard = MemorialRules.Graveyards(w).Where(b => ReachableAccess(w, s, b.Id) is not null)
-            .OrderBy(b => b.Position.DistanceTo(s.Position)).ThenBy(b => b.Id.Value).FirstOrDefault();
+            .OrderBy(b => s.IsSoldier && BurialRules.WarlordsGrave(w, b) is not null ? 0 : 1).ThenBy(b => b.Position.DistanceTo(s.Position)).ThenBy(b => b.Id.Value).FirstOrDefault();
         if (yard is null) return false;
         var def = w.Defs.Building(yard.DefId);
         // Everybody by a grave of their own; around a stone, in a ring.
         var turn = s.Id.Value * 2.4;
         var spot = def.Graves > 0 ? BurialRules.GraveSpot(def, yard.Footprint, (s.Id.Value * 7) % def.Graves)
             : yard.Position + new Vec2(Math.Cos(turn), Math.Sin(turn)) * (Math.Max(def.Width, def.Depth) / 2 + 1.5 + s.Id.Value % 3);
+        // Soldiers stand by the grave of their warlord (Д5).
+        if (s.IsSoldier && BurialRules.WarlordsGrave(w, yard) is { } lord) spot = lord + new Vec2(Math.Cos(turn), Math.Sin(turn)) * (1.6 + s.Id.Value % 2);
         if (!w.Map.InWorldBounds(spot)) spot = yard.Position;
         if (w.Nav.RegionOf(spot) != w.Nav.RegionOf(s.Position)) spot = ReachableAccess(w, s, yard.Id)!.Value;
         s.Plan.Add(Move(spot, SettlerActivity.Remembering));
@@ -1283,6 +1311,8 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.LiftBody => ExecuteLiftBody(c, s, step),
             StepKind.LiftGear => ExecuteLiftGear(c, s, step),
             StepKind.LayGear => AtBuilding(c, s, step) && ExecuteLayGear(c, s, step),
+            StepKind.PullOut => ExecutePullOut(c, s, step),
+            StepKind.WorkTrophy => AtBuilding(c, s, step) && ExecuteTrophy(c, s, step),
             StepKind.ForgeArmour => AtBuilding(c, s, step) && ExecuteArmour(c, s, step),
             StepKind.Mend => AtBuilding(c, s, step) && ExecuteMend(c, s, step),
             StepKind.TakeCaptive => ExecuteTakeCaptive(c, s, step),

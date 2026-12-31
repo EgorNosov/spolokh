@@ -444,7 +444,7 @@ public sealed partial class LivestockSystem : ISimulationSystem
         var year = w.Day / w.Defs.Calendar.DaysPerYear;
         var day = w.Day % w.Defs.Calendar.DaysPerYear;
         // Nobody drives animals into a fight, and beginners have enough to learn.
-        if (!state.DroverCalled && (state.LastDroverYear >= year || day < rules.Days[0] || day > rules.Days[1] || w.EnemyCount > 0 || w.TutorialStep is not null)) return;
+        if (!state.DroverCalled && (state.LastDroverYear >= year || day < rules.Days[0] || day > rules.Days[1] || w.Threatened || w.TutorialStep is not null)) return;
         state.DroverCalled = false;
         if (Halt(w) is not { } halt || w.EdgeEntry(halt) is not { } entry || Pathfinder.FindPath(w.Nav, entry, halt) is not { } path) return;
         state.LastDroverYear = year;

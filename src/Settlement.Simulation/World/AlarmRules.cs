@@ -12,8 +12,8 @@ public static class AlarmRules
     /// <summary>Nobody goes out again until the enemy is this much farther than what drove them in.</summary>
     public const double AllClear = 1.2;
 
-    /// <summary>A thief sneaks by unnoticed by ordinary people; nobody fears whom nobody has seen in the dark.</summary>
-    public static bool Frightens(GameWorld w, Enemy e) => w.Defs.Enemy(e.DefId).Behavior != EnemyBehavior.Thief && !WatchRules.IsUnseen(w, e);
+    /// <summary>A thief sneaks by unnoticed by ordinary people; nobody fears whom nobody has seen in the dark, nor what creeps up to its prey.</summary>
+    public static bool Frightens(GameWorld w, Enemy e) => w.Defs.Enemy(e.DefId).Behavior != EnemyBehavior.Thief && !WatchRules.IsUnseen(w, e) && !LurkerRules.Creeps(w, e);
 
     /// <summary>The bell tolls: a finished one with an enemy in sight, by night only with a watchman by it.</summary>
     /// <param name="factor">How much farther than usual the enemy may be.</param>
@@ -71,7 +71,7 @@ public static class AlarmRules
     }
 
     /// <summary>The season when beasts come out of the forest: people go to the wild together.</summary>
-    public static bool BeastSeason(GameWorld w) => w.ThreatsEnabled && w.Defs.Threats.Events.Any(e =>
+    public static bool BeastSeason(GameWorld w) => LurkerRules.Danger(w).Any() || w.ThreatsEnabled && w.Defs.Threats.Events.Any(e =>
         e.Kind == ThreatKind.Raid && e.Enemy is { } enemy && w.Defs.Enemy(enemy).Behavior == EnemyBehavior.Predator
         && e.Seasons.Count > 0 && e.Seasons.Contains(w.Season.Id));
 }

@@ -12,6 +12,9 @@ namespace Settlement.Game.View;
 /// </summary>
 public partial class EnemyView : Node2D
 {
+    /// <summary>Whose body it is (Д5); 0 = nobody's.</summary>
+    public Settlement.Simulation.Population.SettlerId Risen { get; set; }
+
     private static readonly Color Rim = new(0.9f, 0.15f, 0.1f);
     private static readonly Color Yielded = new(0.92f, 0.9f, 0.82f);
     private static readonly Color SelectionColour = new(1f, 0.85f, 0.2f);

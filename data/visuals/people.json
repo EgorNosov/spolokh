@@ -255,7 +255,7 @@
     "wood": "log", "stone": "stone", "berries": "basket", "meat": "sack", "dried_berries": "sack", "grain": "sack", "flour": "flour_sack", "bread": "bread",
     "firewood": "firewood", "flax": "flax", "hay": "hay", "clothes": "cloth_bundle", "iron_ore": "ore", "iron": "iron",
     "fish": "basket", "smoked": "sack", "milk": "milk_pail", "cheese": "cheese", "wool": "wool", "hides": "hides", "salt": "flour_sack", "eggs": "basket", "tallow": "milk_pail", "candles": "crate", "herbs": "herbs", "warm_clothes": "cloth_bundle",
-    "tools": "crate", "weapons": "crate", "bows": "crate", "armor": "crate", "spears": "crate", "coins": "coins"
+    "curio": "crate", "tools": "crate", "weapons": "crate", "bows": "crate", "armor": "crate", "spears": "crate", "coins": "coins"
   },
 
   // Gear of soldiers by unit ("default" for units not listed); the envoy's staff and the army's banner.
@@ -297,7 +297,9 @@
       "chief": { "name": "Старший", "helmet": "hood", "over": "envoy_cloak", "weapon": "bow", "size": 1.1, "leads": true } },
     "guard": { "colors": ["#7a6a2a"], "gear": [ { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ],
       "chief": { "name": "Старший", "helmet": "helmet", "over": "envoy_cloak", "weapon": "sword", "shield": "shield", "size": 1.12, "leads": true } },
-    "torcher": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#5a322a", "#3a3530"], "gear": [ { "helmet": "hood", "over": "vest" } ] }
+    "torcher": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#5a322a", "#3a3530"], "gear": [ { "helmet": "hood", "over": "vest" } ] },
+    // The unburied one: its own face and race, pale, in a shroud of this colour.
+    "upyr": { "race": "human", "appearances": ["masculine"], "colors": ["#d9d5c6"], "gear": [ { "over": "envoy_cloak" } ] }
   },
   "settlementColor": "#3a5a9a",
   "envoy": "staff",
@@ -331,6 +333,8 @@
     { "activity": "havingSoup", "step": "useCargo", "moving": false, "anim": "eat", "inside": true, "room": "sit", "seated": "sit_eat" },
     { "step": "mend", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
     { "activity": "speakingToRanks", "moving": false, "anim": "speak" },
+    { "activity": "beingDragged", "anim": "sit" },
+    { "step": "workTrophy", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
     { "step": "forgeArmour", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
     { "step": "gatherHerbs", "moving": false, "anim": "gather", "tool": "sickle" },
     { "step": "treatBeasts", "moving": false, "anim": "tend", "tool": "ladle" },

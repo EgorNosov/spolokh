@@ -94,6 +94,8 @@ public static class PersonText
             : enemy.TargetBuilding is { } tb ? $"Ціль: {Names.Building(w, tb)}" : "Шукає здобич");
         if (DuelRules.IsTruce(w, enemy)) text.AppendLine(DuelRules.FoeOf(w, enemy) is { } rival ? $"Б'ється на поєдинку: {rival.Name}" : "Стоїть і чекає, чим скінчиться поєдинок");
         text.AppendLine($"Атака {w.EnemyAttack(enemy):0}, захист {w.EnemyDefense(enemy):0}{(TroopRules.Shoots(w, def) ? $", стріляє на {def.Range:0} м" : "")}");
+        if (w.Raids.FirstOrDefault(r => r.Id == enemy.Raid)?.Risen is { } dead) text.AppendLine($"За життя: {dead.Name}. Поховайте, коли впаде, і більше не встане");
+        if (enemy.Holding is { } held && w.GetSettler(held) is { } victim) text.AppendLine($"Тягне в болото: {victim.Name}");
         if (WarlordText.Of(w, enemy) is { Length: > 0 } lord) text.AppendLine(lord);
         if (FighterText.Weakness(defs, def) is { Length: > 0 } weak) text.AppendLine(weak);
         if (Settlement.Presentation.People.EnemyLooks.HasTorch(w, enemy)) text.AppendLine("Зі смолоскипом: підпалить першу хату, до якої добереться");

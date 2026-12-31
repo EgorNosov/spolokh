@@ -14,7 +14,7 @@ public sealed partial class SettlerSystem
     {
         var w = c.World;
         var rules = QuarantineRules.Settings(w);
-        if (rules.Reach <= 0 || s.HasCargo || !HealingRules.IsFit(s) || w.EnemyCount > 0) return false;
+        if (rules.Reach <= 0 || s.HasCargo || !HealingRules.IsFit(s) || w.Threatened) return false;
         if (s.Workplace is { } work && HealingRules.IsHut(w, work) && w.Settlers.Any(o => o.Id != s.Id && WoundRules.NeedsHealer(o))) return false; // the healer has them all to see to
         (Settler Sick, BuildingId Bed, int Need, double Level)? worst = null;
         foreach (var sick in w.Settlers)

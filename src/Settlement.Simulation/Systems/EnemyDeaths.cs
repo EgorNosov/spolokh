@@ -20,6 +20,11 @@ internal static class EnemyDeaths
         if (w.Raids.FirstOrDefault(r => r.Id == target.Raid) is { } raid)
         {
             raid.Killed++;
+            if (raid.Risen is { } risen)
+            {
+                RisenRules.Fall(w, raid, target.Position, slain: true);
+                w.Log(raid.EventId, $"Упиря здолано. {risen.Name} більше не встане: поховайте тіло", new Threats.EventPlace(target.Position), major: true);
+            }
             CaptiveRules.TakeBanner(w, c.Events, raid, target);
             if (HeadRules.Hunter(w, target) is { } hunter)
             {

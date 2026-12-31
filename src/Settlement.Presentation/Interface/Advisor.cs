@@ -49,6 +49,8 @@ public static class Advisor
         if (Count("well") == 0) yield return new("well", "У селі немає колодязя.", "Без води люди гинуть за кілька днів.", "well");
 
         if (Foe(w) is { } foe) yield return foe;
+        if (Restless(w) is { } restless) yield return restless;
+        if (Lurker(w) is { } lurker) yield return lurker;
         if (OldWell(w) is { } old) yield return old;
         if (Seed(w) is { } seed) yield return seed;
 
@@ -149,6 +151,19 @@ public static class Advisor
             yield return new("grow", "Їжі досить, а вільних ліжок немає. Поставте ще хату.", "Новачки приходять, лише коли є де спати.", "house");
         if (people >= 12 && Count("tavern") == 0) yield return new("tavern", "Людям ніде відпочити. Поставте таверну.", "Веселі люди працюють швидше.", "tavern");
     }
+
+    /// <summary>Somebody lies unburied so long that they may rise by night (Д5).</summary>
+    private static Advice? Restless(GameWorld w)
+    {
+        if (w.Bodies.FirstOrDefault(b => b is { Warned: true, Still: false }) is not { } body || !RisenRules.Enabled(w)) return null;
+        const string why = "Уночі він може встати упирем і ходити від хати до хати. Упир боїться смолоскипа нічної сторожі.";
+        return BurialRules.HasRoom(w) ? new("restless", $"{body.Name} лежить без могили. Звільніть людям руки, щоб поховали до ночі.", why)
+            : w.Defs.Buildings.FirstOrDefault(b => b.Graves > 0) is { } yard ? new("restless", $"{body.Name} лежить без могили. Поставте: {yard.Name.ToLowerInvariant()}.", why, yard.Id) : null;
+    }
+
+    /// <summary>Something is, or will be, in the marsh (Д5).</summary>
+    private static Advice? Lurker(GameWorld w) =>
+        LurkerRules.Danger(w).Any() ? new("lurker", "У болоті неспокійно. Не лишайте людей працювати там поодинці.", $"Болотяник хапає самотніх, а гурту від {w.Defs.Threats.Company.Safe} людей не чіпає. Двоє дорослих або солдат можуть відбити людину.") : null;
 
     /// <summary>Soldiers go about with worn things and there is no workshop to mend them (С7, К2).</summary>
     /// <summary>An enemy is coming, and there is nobody of those who are good against its kind, though the barracks could train one (Д4).</summary>

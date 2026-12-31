@@ -160,7 +160,22 @@ public sealed partial class MilitaryPanel : SidePanel
         AddButton(_captiveRow, "captive_ransom", "Викуп", () => Decide(CaptiveChoice.Ransom));
         _captiveDo = AddRow(column);
         AddButton(_captiveDo, "captive_labour", "Важка робота", () => Decide(Captive?.Labour == true ? CaptiveChoice.Rest : CaptiveChoice.Labour));
+        for (var i = 0; i < MostCrafts; i++)
+        {
+            var n = i;
+            AddButton(AddRow(column), $"craft_{i}", "", () => Work(n));
+        }
         AddButton(_captiveDo, "captive_accept", "Прийняти до села", () => Decide(CaptiveChoice.Accept), "Він просить лишитися: стане звичайним мешканцем");
+    }
+
+    /// <summary>How many things made of trophies are offered at once.</summary>
+    private const int MostCrafts = 6;
+
+    /// <summary>A trophy goes to a workshop, or back on the wall (Д5).</summary>
+    private void Work(int n)
+    {
+        if (CraftRules.Offers(World).ElementAtOrDefault(n) is { } craft) Sim.Enqueue(new OrderCraftCommand(craft.Id, !CraftRules.IsOrdered(World, craft)));
+        RequestRefresh();
     }
 
     /// <summary>Scrolls down to them.</summary>
@@ -191,6 +206,16 @@ public sealed partial class MilitaryPanel : SidePanel
         lines.AddRange(w.Captives.Select((x, i) => $"{(i == _captiveIndex ? ">" : "  ")} {CaptiveText.Who(w, x)}: {CaptiveText.State(w, x)}"));
         if (CaptiveText.Trophies(w) is { Length: > 0 } trophies) lines.Add(trophies);
         if (WarlordText.Heads(w) is { Length: > 0 } heads) lines.Add(heads);
+        if (CraftText.Relics(w) is { Length: > 0 } relics) lines.Add(relics);
+        var offers = CraftRules.Offers(w).ToList();
+        for (var i = 0; i < MostCrafts; i++)
+        {
+            var button = Buttons[$"craft_{i}"];
+            button.Visible = button.GetParent<Control>().Visible = i < offers.Count; // an empty row would leave a gap
+            if (i >= offers.Count) continue;
+            (button.Text, button.TooltipText) = (CraftText.Order(w, offers[i]), CraftText.About(w, offers[i]));
+            button.Disabled = !CraftRules.IsOrdered(w, offers[i]) && CraftRules.Refuses(w, offers[i]) != PlacementError.None;
+        }
         _captiveText.Visible = lines.Count > 0;
         _captiveText.Text = string.Join("\n", lines);
         _captiveRow.Visible = _captiveDo.Visible = Captive is not null;

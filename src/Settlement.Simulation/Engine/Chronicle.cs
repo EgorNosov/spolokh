@@ -77,6 +77,14 @@ public sealed class Chronicle
         {
             if (_w.GetSettler(e.Hunter) is { } s) Good("head", $"{s.Name} приносить трофей: {_w.Defs.Enemy(e.Kind).Head}. Він висітиме на казармі, і людям спокійніше", At(s));
         });
+        events.Subscribe<BodyRestless>(e =>
+        {
+            if (_w.GetBody(e.Id) is { } b) _w.Log("restless", $"Над тілом кружляє вороння, а пси виють: {b.Name} лежить без могили. Поховайте, поки ніч не підняла", new EventPlace(e.Position), bad: true, major: true);
+        });
+        events.Subscribe<TrophyWorked>(e =>
+        {
+            if (CraftRules.Def(_w, e.Craft) is { } x) Good("craft", $"Майстер зробив із трофея: {x.Name}. {x.About}", At(e.Workshop));
+        });
         events.Subscribe<LeaderGearMade>(e => Good("leader_armour", $"{_w.Squads.GetValueOrDefault(e.Squad)?.Name ?? "Загін"}: {GearRules.NameOf(_w, e.Gear).ToLowerInvariant()} — готово", _w.AccessPoint(e.Shop) is { } door ? new EventPlace(door) : null));
         events.Subscribe<CharmGiven>(e =>
         {
@@ -530,6 +538,7 @@ public sealed class Chronicle
     public static string CauseName(GameWorld w, string cause)
     {
         var defs = w.Defs;
+        if (cause == LurkerRules.Taken) return "затягнуто в болото";
         if (cause == BuildingDestroyed.Fire) return "пожежа";
         if (cause == BuildingDestroyed.Decay) return "занепад";
         if (cause == BuildingDestroyed.Storm) return "буря";

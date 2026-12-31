@@ -417,6 +417,7 @@ public partial class WorldView : Node2D
         SyncEnemies(world, alpha);
         SyncLivestock(world, alpha, delta);
         SyncBodies(world);
+        SyncSigns(world);
         SyncField(world);
         SyncCaptives(world, alpha);
         SyncWedding(world);
@@ -660,6 +661,7 @@ public partial class WorldView : Node2D
             var graves = state?.Graves.Count ?? 0;
             sites.Add(new DecorSite((ulong)b.Id.Value, b.DefId, b.Footprint, level, condition, finished)
             {
+                LordsGraves = graves == 0 ? [] : [.. Enumerable.Range(0, graves).Where(i => state!.Graves[i].Warlord)],
                 Graves = graves == 0 ? [] : [.. Enumerable.Range(0, graves).Select(i => BurialRules.GraveSpot(world.Defs.Building(b.DefId), b.Footprint, i))],
             });
             signature = signature * 31 + graves;
@@ -1019,6 +1021,7 @@ public partial class WorldView : Node2D
                 view.Name = "Enemy" + e.Id;
                 _enemyLayer.AddChild(view);
                 _enemies[e.Id] = view;
+                if (world.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Risen is { } risen) view.Risen = risen.Id; // it falls as its own body
                 view.Selected = _selectedEnemy == e.Id;
             }
             var ground = e.PreviousPosition + (e.Position - e.PreviousPosition) * alpha;
@@ -1027,6 +1030,7 @@ public partial class WorldView : Node2D
             view.HpShare = (float)(e.Hp / _sim.World.EnemyMaxHp(e));
             view.EyeGlow = eyes;
             view.Banner = BandBanner(world, e);
+            view.Visible = !(LurkerRules.Lies(world, e) && WatchRules.IsUnseen(world, e)); // under the water: only its lights are seen
             view.Torch = EnemyLooks.HasTorch(world, e);
             if (view.Torch && TorchesEnabled && _atmosphere.Light.Glow > TorchGlow) _torches.Add((ground, (ulong)e.Id + 5_000_011, LightKind.Watch));
         }
@@ -1037,7 +1041,7 @@ public partial class WorldView : Node2D
         foreach (var id in _gone)
         {
             _enemies.Remove(id, out var view);
-            if (_killed.Contains(id)) AddFallen(view!.Fallen(GameTime));
+            if (_killed.Contains(id) && !_bodies.ContainsKey(view!.Risen)) AddFallen(view!.Fallen(GameTime));
             view!.QueueFree();
             if (_selectedEnemy == id) _selectedEnemy = null;
         }

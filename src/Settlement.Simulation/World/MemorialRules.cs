@@ -14,7 +14,7 @@ public static class MemorialRules
         w.Buildings.Where(b => (w.GetState(b.Id) is { Graves.Count: > 0 } || w.Fallen.Count > 0 && w.Defs.Building(b.DefId).Memorial) && w.IsComplete(b.Id));
 
     /// <summary>It is the day, there are graves to visit and no enemy about.</summary>
-    public static bool Gathers(GameWorld w) => IsDay(w) && w.EnemyCount == 0 && Graveyards(w).Any();
+    public static bool Gathers(GameWorld w) => IsDay(w) && !w.Threatened && Graveyards(w).Any();
 
     /// <summary>Has been at the graves this time.</summary>
     public static bool Remembered(GameWorld w, Settler s) => s.MemorialDay == w.Day;

@@ -28,7 +28,7 @@ public static class SkillText
 
     private static string Deed(string id) => id switch
     {
-        "peace" => "мир", "storm" => "узяте місто", "troll" => "убитий троль", "wolves" => "убитий вовк", "fight" => "здоланий нападник", "thief" => "спійманий злодій",
+        "peace" => "мир", "storm" => "узяте місто", "troll" => "убитий троль", "monster" => "убите чудовисько", "wolves" => "убитий вовк", "fight" => "здоланий нападник", "thief" => "спійманий злодій",
         "fire" => "згашена пожежа", "rescue" => "винесений поранений", "orphan" => "взята сирота", "scar" => "пережита тяжка рана", "burnt" => "згоріла хата", _ => id,
     };
 

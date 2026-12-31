@@ -15,7 +15,7 @@
     "breaksBelow": 0.2, "ralliesAt": 0.45, "near": 16, "hurt": 0.7, "fallen": 0.15, "fled": 0.1, "leaderLost": 2,
     "outnumbered": 0.025, "oddsMost": 2, "cheer": 0.08, "calmPerDay": 2,
     "hungry": 0.2, "tired": 0.2, "wounded": 0.1, "weakBelow": 0.3,
-    "commander": 0.75, "walls": 0.75, "wallReach": 6, "bell": 0.85, "seasoned": 0.04, "seasonedMost": 0.4, "deeds": [ "fight", "wolves", "troll", "storm", "duel" ],
+    "commander": 0.75, "walls": 0.75, "wallReach": 6, "bell": 0.85, "seasoned": 0.04, "seasonedMost": 0.4, "deeds": [ "fight", "wolves", "troll", "monster", "storm", "duel" ],
     "runSpeed": 1.15
   },
   // Weapons and armour wear out (stage С7, К2). strike, struck: wear of a blow given and taken; attack, defense: the share of the unit's left when
@@ -33,7 +33,10 @@
       "leader_weapon": { "name": "Зброя командира", "like": "weapons", "power": 1.15, "strike": 0.008, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 16 },
       // The same for the warlord ("warlord" below).
       "warlord_armor": { "name": "Обладунок полководця", "like": "armor", "armour": 5, "power": 1.1, "defense": 0.4, "struck": 0.008, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 24 },
-      "warlord_weapon": { "name": "Меч полководця", "like": "weapons", "power": 1.25, "strike": 0.006, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 16 }
+      "warlord_weapon": { "name": "Меч полководця", "like": "weapons", "power": 1.25, "strike": 0.006, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 16 },
+      // Made of what monsters leave ("crafts" below). against: so many times harder a blow on that kind of enemy.
+      "troll_armor": { "name": "Тролячий панцир", "like": "armor", "armour": 4, "defense": 0.4, "struck": 0.005, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 24 },
+      "fang_blade": { "name": "Ікластий клинок", "like": "weapons", "power": 1.1, "strike": 0.008, "against": { "monster": 1.4, "beast": 1.2 }, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 16 }
     },
     "goodFrom": 0.6, "mendBelow": 0.75, "asNewFrom": 0.9, "fitFrom": 0.3, "fallen": 0.8, "scrapBelow": 0.15,
     "trophyFrom": 0.2, "trophyTo": 0.55, "chiefDrops": 2, "fieldDays": 4, "workersAfterDays": 0.5, "reach": 12, "perTrip": 3
@@ -50,6 +53,7 @@
   // The warlord (Д4), one over the whole army. From so many "squads" on, once one soldier has come through "battles", the army puts forward up to "bids" of the
   // most seasoned (the others with "otherBattles" or more), each of another temper; the player chooses. feastDays: the feast; mourningDays: no new one for so long after.
   // hp, power: how much tougher and stronger they are; a temper works on everybody within "near" metres and on the army they go with.
+  // dares: a warlord of this temper calls for a march when ours are so many times stronger than the best the enemy may have.
   // tempers: strike = so many times harder, harm = share of the harm that gets through, holds = share of a fright. lost: spirit every soldier loses with a warlord.
   // enemy: an army of so many plain warriors brings one, if its people have ("warlord" of its leader in diplomacy.json).
   "warlord": {
@@ -57,9 +61,9 @@
     "armour": { "gear": "warlord_armor", "building": "armorer", "cost": { "iron": 7, "clothes": 2 }, "workTime": 90 },
     "weapon": { "gear": "warlord_weapon", "building": "weaponsmith", "cost": { "iron": 5, "wood": 1 }, "workTime": 70 },
     "tempers": [
-      { "id": "steadfast", "name": "Стійкий", "harm": 0.95, "holds": 0.6 },
-      { "id": "bold", "name": "Нападник", "strike": 1.15 },
-      { "id": "careful", "name": "Обачний", "harm": 0.85 }
+      { "id": "steadfast", "name": "Стійкий", "harm": 0.95, "holds": 0.6, "dares": 1.1 },
+      { "id": "bold", "name": "Нападник", "strike": 1.15, "dares": 0.85 },
+      { "id": "careful", "name": "Обачний", "harm": 0.85, "dares": 1.4 }
     ],
     "enemy": { "from": 10, "hp": 2, "attack": 1.3, "armour": 3 }
   },
@@ -85,6 +89,17 @@
   // headMood: what the head of a monster on the wall adds to everybody's mood, at most headsMost of them ("head" in threats.json, "takesHeads" of a unit).
   // returned: attitude of a faction to whom its banner is given back in peace.
   "trophies": { "bandFrom": 4, "holds": 0.05, "most": 3, "returned": 10, "headMood": 0.03, "headsMost": 2 },
+  // What a workshop makes of the trophy "from" a monster (Д5): the head goes for it and hangs on the barracks no more. "goods": into the stores;
+  // "gear": for the hunter, or the most seasoned soldier; "relic": serves the whole village. watch: a watchman with a torch sees so many times farther;
+  // rises: the chance that an unburied body gets up is so many times less.
+  "crafts": [
+    { "id": "troll_cup", "name": "Кубок із троля", "about": "Дві дивовижі: дорога річ на продаж або в дарунок", "from": "troll", "building": "weaponsmith", "cost": { "iron": 1 }, "workTime": 40, "goods": { "curio": 2 } },
+    { "id": "troll_armor", "name": "Тролячий панцир", "about": "Обладунок для найдосвідченішого солдата", "from": "troll", "building": "armorer", "cost": { "iron": 3, "clothes": 1 }, "workTime": 70, "gear": "troll_armor" },
+    { "id": "fang_blade", "name": "Ікластий клинок", "about": "Зброя проти чудовиськ і звірів", "from": "upyr", "building": "weaponsmith", "cost": { "iron": 3, "wood": 1 }, "workTime": 60, "gear": "fang_blade" },
+    { "id": "fang_ward", "name": "Оберіг з ікол", "about": "Непоховані мерці встають рідше", "from": "upyr", "building": "armorer", "cost": { "iron": 1 }, "workTime": 40, "relic": { "rises": 0.25 } },
+    { "id": "bog_lantern", "name": "Болотяний ліхтар", "about": "Нічна сторожа бачить далі", "from": "bog", "building": "smithy", "cost": { "iron": 2 }, "workTime": 50, "relic": { "watch": 1.5 } },
+    { "id": "bog_gem", "name": "Камінь-вогник", "about": "Дві дивовижі: дорога річ на продаж або в дарунок", "from": "bog", "building": "armorer", "cost": { "iron": 1 }, "workTime": 40, "goods": { "curio": 2 } }
+  ],
   // After the battle (stage С7, К4). Every season's first day each soldier gets the coins of the unit's "pay" (none for militia and the levy).
   // unpaid: so much lower is the most spirit for every season owed (at most unpaidMost); owed more than leavesAfter seasons, one lays the arms down.
   "pay": { "unpaid": 0.1, "unpaidMost": 0.3, "leavesAfter": 3 },
@@ -97,7 +112,7 @@
   "veterans": { "battles": 4, "strike": 1.1, "drill": 2 },
   // A weapon gets a name for a great deed of its owner, goes on to the eldest child, strikes harder and wears out slower.
   // heir: the share of a fright that gets through to one who bears a weapon left by the family.
-  "named": { "deeds": [ "duel", "storm", "troll" ], "strike": 1.1, "wear": 0.5, "heir": 0.9,
+  "named": { "deeds": [ "duel", "storm", "troll", "monster" ], "strike": 1.1, "wear": 0.5, "heir": 0.9,
     "names": {
       "weapons": [ "Вірна", "Гроза", "Зоря", "Вдовиця", "Блискавка", "Правда", "Сестра", "Полинова", "Іскра", "Завірюха" ],
       "bows": [ "Співучий", "Яструб", "Вітер", "Шепіт", "Далекий" ],

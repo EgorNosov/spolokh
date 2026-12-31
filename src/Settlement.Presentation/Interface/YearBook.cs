@@ -96,7 +96,7 @@ public static class YearBook
             if (e.Major) return 9;
             if (e.EventId == "famine") return 9;
             var kind = defs.Threats.Events.FirstOrDefault(x => x.Id == e.EventId)?.Kind;
-            if (kind == ThreatKind.Raid || e.EventId.StartsWith(LogEntry.War, StringComparison.Ordinal))
+            if (kind is ThreatKind.Raid or ThreatKind.Risen || e.EventId.StartsWith(LogEntry.War, StringComparison.Ordinal))
                 return lines.Skip(index + 1).Any(l => l.EventId == e.EventId && l.Day - e.Day <= RaidDays) ? 0 : 8;
             if (e.EventId == Chronicle.Destroyed) return 7;
             if (e.EventId == "died") return 6;

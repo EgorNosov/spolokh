@@ -29,6 +29,7 @@ public sealed class GearSystem : ISimulationSystem
             w.WornGear.Remove(waits);
             GearRules.PutAway(w, waits, w.Map.StartPosition);
         }
+        CraftRules.HandOver(w);
         foreach (var squad in w.Squads.Values)
         {
             if (squad.Banner) Carry(c, squad);

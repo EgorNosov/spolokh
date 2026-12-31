@@ -40,7 +40,7 @@ public sealed class WarSystem : ISimulationSystem
         var coins = all.Sum(s => Settle(w, s));
         c.Events.Publish(new SoldiersPaid(coins, all.Count(s => s.Soldier!.Unpaid > 0)));
         // Nobody walks out of a fight or a campaign.
-        foreach (var s in all.Where(s => s.Soldier!.Unpaid > w.Defs.Military.Pay.LeavesAfter && s.Embassy is null && w.EnemyCount == 0))
+        foreach (var s in all.Where(s => s.Soldier!.Unpaid > w.Defs.Military.Pay.LeavesAfter && s.Embassy is null && !w.Threatened))
         {
             w.Discharge(s);
             c.Events.Publish(new SoldierQuit(s.Id));

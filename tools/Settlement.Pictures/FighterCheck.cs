@@ -37,7 +37,7 @@ public static class FighterCheck
             Need(look is not null || beasts.Beast(e.Id) is not null, who, "немає вигляду: людині — people.json, enemies; звірові й чудовиську — beasts.json");
             Need(look is null || look.Gear.All(g => Shoots(g) == e.Range > melee), who, $"зброя на малюнку не збігається з дальністю {e.Range:0.#} м");
             var troops = defs.Factions.Where(f => f.Troops?.Kinds.Any(k => k.Unit == e.Id) == true || f.Troops?.Leader?.Unit == e.Id).ToList();
-            Need(troops.Count > 0 || e.Id == defs.Diplomacy.WarEnemy || e.Id == defs.Diplomacy.Deals.Thief || defs.Threats.Events.Any(x => x.Enemy == e.Id || x.Along == e.Id), who,
+            Need(troops.Count > 0 || e.Id == defs.Diplomacy.WarEnemy || e.Id == defs.Diplomacy.Deals.Thief || e.Id == defs.Threats.Risen.Enemy || defs.Threats.Events.Any(x => x.Enemy == e.Id || x.Along == e.Id), who,
                 "ніхто його не приводить: додайте подію в threats.json, events, або військо фракції в diplomacy.json, troops");
             Need(troops.Count == 0 || e.Names.Length > 0, who, "служить фракції, але немає назви кількох (names)");
             Need(troops.All(f => f.Troops!.Leader?.Unit != e.Id) || look?.Chief is not null, who, "веде загін, але немає вигляду лідера: people.json, enemies, chief");

@@ -23,7 +23,7 @@ public static class TolokaRules
     {
         var rules = Settings(w);
         if (rules.Hay <= 0 || w.Season.Id != rules.Season || w.Defs.DayOfSeason(w.Day) < rules.FromDay || w.Livestock.TolokaDay >= 0 && w.Livestock.TolokaDay / w.Defs.Calendar.DaysPerYear == w.Day / w.Defs.Calendar.DaysPerYear) return false;
-        return w.EnemyCount == 0 && !w.Famine && w.TutorialStep is null && w.Climate.Wet <= w.Defs.Livestock.Hay.MaxWet && !HayRules.IsRaining(w)
+        return !w.Threatened && !w.Famine && w.TutorialStep is null && w.Climate.Wet <= w.Defs.Livestock.Hay.MaxWet && !HayRules.IsRaining(w)
             && w.Settlers.Count(s => Joins(w, s)) >= rules.People && HayRules.Of(w).Missing >= rules.Hay && Barns(w).Any();
     }
 

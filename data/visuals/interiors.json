@@ -545,6 +545,10 @@
       { "at": [-0.13, 0, 0.08], "size": [0.07, 0.07, 0.26], "round": true, "material": "linen" },
       { "at": [0, 0, 0.08], "size": [0.07, 0.07, 0.3], "round": true, "material": "linen" },
       { "at": [0.13, 0, 0.08], "size": [0.07, 0.07, 0.24], "round": true, "material": "linen" } ] },
+    "curio": { "size": [0.48, 0.4], "solids": [
+      { "at": [0, 0, 0], "size": [0.2, 0.2, 0.05], "round": true, "material": "coins" },
+      { "at": [0, 0, 0.05], "size": [0.07, 0.07, 0.14], "round": true, "material": "coins" },
+      { "at": [0, 0, 0.19], "size": [0.26, 0.26, 0.2], "top": 1.2, "round": true, "material": "steel" } ] },
     "salt": { "size": [0.48, 0.4], "solids": [
       { "at": [0, 0, 0], "size": [0.36, 0.3, 0.2], "top": 0.9, "material": "sack" },
       { "at": [0, 0, 0.2], "size": [0.3, 0.26, 0.14], "top": 0.15, "round": true, "material": "linen" } ] },
@@ -627,6 +631,11 @@
       { "at": [0.09, 0, 0.08], "size": [0.14, 0.12, 0.44], "material": "cloth_blue" },
       { "at": [0.23, 0, 0.13], "size": [0.14, 0.12, 0.34], "material": "steel" },
       { "at": [0.36, 0, 0.22], "size": [0.14, 0.12, 0.16], "material": "steel" } ] },
+    "curio": { "size": [0.9, 0.9], "solids": [
+      { "at": [0, 0, 0], "size": [0.4, 0.4, 0.09], "round": true, "material": "coins" },
+      { "at": [0, 0, 0.09], "size": [0.13, 0.13, 0.26], "round": true, "material": "coins" },
+      { "at": [0, 0, 0.35], "size": [0.5, 0.5, 0.42], "top": 1.25, "round": true, "material": "steel" },
+      { "at": [0, 0, 0.77], "size": [0.42, 0.42, 0.06], "round": true, "material": "cloth_red" } ] },
     "salt": { "size": [0.8, 0.8], "solids": [
       { "at": [0, 0, 0], "size": [0.7, 0.7, 0.36], "top": 0.08, "round": true, "material": "linen" } ] },
     "firewood": { "size": [1, 1], "solids": [

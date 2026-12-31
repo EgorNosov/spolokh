@@ -147,7 +147,7 @@ public sealed partial class SettlerSystem
     private static bool PlanGatherHerbs(SimContext c, Settler s, Building hut, BuildingState state, HealingDef healing, Core.Geometry.Vec2 door)
     {
         var w = c.World;
-        if (!HealingRules.IsSeason(w) || HayRules.IsRaining(w) || w.EnemyCount > 0 || HealingRules.Stock(w) >= HealingRules.Wanted(w)) return false;
+        if (!HealingRules.IsSeason(w) || HayRules.IsRaining(w) || w.Threatened || HealingRules.Stock(w) >= HealingRules.Wanted(w)) return false;
         var amount = Math.Min(healing.PerTrip, w.CarryCapacityOf(hut.Id));
         var toShelf = state.Input is { } shelf && shelf.FreeSpace >= amount;
         if (!toShelf && w.StoragesFor(healing.Herb, hut.Position).All(x => w.RoomFor(x.Storage, healing.Herb) < amount)) { state.Status = WorkStatus.StorageFull; return false; }

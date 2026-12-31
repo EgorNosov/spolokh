@@ -36,6 +36,13 @@ public sealed class EventSystem : ISimulationSystem
             if (w.ThreatsEnabled && w.Defs.Threats.Events.FirstOrDefault(e => e.Id == planned) is { } due && CanHappen(w, due))
                 Trigger(c, due, new DeterministicRng(w.Seed ^ (0x9FB21C651E98DF25UL * (ulong)(w.Day + 1)) ^ 0x4167UL), quiet: true);
         }
+        if (w.Omen is { } omen && w.Day >= omen.Due)
+        {
+            w.Omen = null;
+            // The cooldown was counted from the omen, so only what it needs on the day is asked for.
+            if (w.ThreatsEnabled && w.Defs.Threats.Events.FirstOrDefault(e => e.Id == omen.Event) is { } come)
+                Trigger(c, come, new DeterministicRng(w.Seed ^ (0xD1B54A32D192ED03UL * (ulong)(w.Day + 1)) ^ 0x03E4UL), place: omen.Place);
+        }
         if (w.LastEventRollDay == w.Day) return;
         w.LastEventRollDay = w.Day;
         if (!w.ThreatsEnabled || w.Day == 0) return;
@@ -53,6 +60,7 @@ public sealed class EventSystem : ISimulationSystem
             roll -= e.Weight;
             if (roll < 0) { chosen = e; break; }
         }
+        if (chosen.Omen is not null) { Foretell(w, chosen); return; }
         // Some come by night (С4), at any time in its first half; if it can no longer happen then, nothing does.
         if (WatchRules.Settings(w).Enabled && SleepRules.Settings(w).Enabled && BirthRoll.Unit(w.Seed, (int)w.Day, 0x5_1EE_0010UL) < chosen.NightChance)
         {
@@ -63,6 +71,17 @@ public sealed class EventSystem : ISimulationSystem
         Trigger(c, chosen, rng);
     }
 
+    /// <summary>It is seen or heard before it comes (Д5).</summary>
+    private static void Foretell(GameWorld w, EventDef e)
+    {
+        var place = LairOf(w, e) is { } lair ? LurkerRules.FindLair(w, lair) : null;
+        w.Omen = new Omen(e.Id, w.Day + e.Omen!.Days, place);
+        w.LastThreatDay = w.Day;
+        w.Log("omen_" + e.Id, e.Omen.Message, place is { } at ? new EventPlace(at) : null, bad: true, major: true);
+    }
+
+    private static LairDef? LairOf(GameWorld w, EventDef e) => e.Enemy is { } enemy ? w.Defs.Enemy(enemy).Lair : null;
+
     /// <summary>Whether the event's conditions hold today (cooldown included).</summary>
     public static bool CanHappen(GameWorld w, EventDef e)
     {
@@ -70,8 +89,10 @@ public sealed class EventSystem : ISimulationSystem
         if (w.EventLastDay.TryGetValue(e.Id, out var last) && w.Day - last < e.CooldownDays) return false;
         if (e.Seasons.Count > 0 && !e.Seasons.Contains(w.Season.Id)) return false;
         if (e.Weather.Count > 0 && !e.Weather.Contains(w.Weather.Id)) return false;
+        if (w.Omen is { } omen && omen.Event == e.Id || LairOf(w, e) is { } lair && (w.Raids.Any(r => r.Enemy == e.Enemy) || LurkerRules.FindLair(w, lair) is null)) return false;
         return e.Kind switch
         {
+            ThreatKind.Risen => RisenRules.Possible(w) && RisenRules.Walking(w) is null && w.Bodies.Any(b => b.Bearer is null && RisenRules.MayRise(w, b)),
             // With the brotherhood fallen there is nobody left to come.
             ThreatKind.Raid => !(e.Brigands && w.Diplomacy.Fallen.Any(f => DiplomacyRules.Def(w, f).Brigands)) && !(e.Brigands && w.Diplomacy.Factions.FirstOrDefault(f => DiplomacyRules.Def(w, f).Brigands) is { } gang && !DealRules.Prowls(w, gang)) && w.Buildings.Any() && w.EdgeEntry(Heart(w)) is not null,
             ThreatKind.Disease => w.Settlers.Any(s => s.Disease is null),
@@ -83,27 +104,28 @@ public sealed class EventSystem : ISimulationSystem
     }
 
     /// <summary>Makes the event happen now. Returns false if nothing could be done.</summary>
-    internal static bool Trigger(SimContext c, EventDef e, DeterministicRng rng, bool quiet = false)
+    internal static bool Trigger(SimContext c, EventDef e, DeterministicRng rng, bool quiet = false, Vec2? place = null)
     {
         var w = c.World;
         var text = e.Message;
-        EventPlace? place = null;
+        EventPlace? where = null;
         var done = e.Kind switch
         {
-            ThreatKind.Raid => SpawnRaid(c, e, quiet, out place),
+            ThreatKind.Raid => SpawnRaid(c, e, quiet, place, out where),
             ThreatKind.Disease => Infect(c, e, rng),
-            ThreatKind.Fire => Lightning(c, rng, out place),
+            ThreatKind.Fire => Lightning(c, rng, out where),
             ThreatKind.Hail => Hail(w, e),
             ThreatKind.Migrants => Migrants(c, e),
+            ThreatKind.Risen => Raise(c, e),
             _ => false,
         };
         if (!done) return false;
         w.EventLastDay[e.Id] = w.Day;
         w.LastThreatDay = w.Day;
         // What nobody has noticed yet is told when somebody does (WatchSystem).
-        if (place is { Raid: { } came } && w.Raids.Any(r => r.Id == came && r.Unseen) || place is { Building: { } lit } && w.GetState(lit) is { FireUnseen: true }) return true;
-        if (place?.Building is { } struck && w.GetBuilding(struck) is { } b) text += $" ({w.Defs.Building(b.DefId).Name})";
-        w.Log(e.Id, text, place, bad: e.Kind != ThreatKind.Migrants);
+        if (e.Kind == ThreatKind.Risen || where is { Raid: { } came } && w.Raids.Any(r => r.Id == came && r.Unseen) || where is { Building: { } lit } && w.GetState(lit) is { FireUnseen: true }) return true;
+        if (where?.Building is { } struck && w.GetBuilding(struck) is { } b) text += $" ({w.Defs.Building(b.DefId).Name})";
+        w.Log(e.Id, text, where, bad: e.Kind != ThreatKind.Migrants);
         c.Events.Publish(new ThreatStarted(e.Id, e.Message));
         return true;
     }
@@ -119,10 +141,35 @@ public sealed class EventSystem : ISimulationSystem
     private static int FreeBeds(GameWorld w) =>
         w.Buildings.Where(b => w.IsComplete(b.Id)).Sum(b => Math.Max(0, w.BedsOf(b.Id) - w.GetState(b.Id)!.Residents.Count));
 
-    private static bool SpawnRaid(SimContext c, EventDef e, bool quiet, out EventPlace? place)
+    /// <summary>The one longest unburied gets up: now, or tonight if it is day.</summary>
+    private static bool Raise(SimContext c, EventDef e)
+    {
+        var w = c.World;
+        if (!CanHappen(w, e)) return false;
+        if (!w.Night)
+        {
+            (w.NightEvent, w.NightEventAt) = (e.Id, 0.93);
+            return true;
+        }
+        RisenRules.Rise(w, c.Events, w.Bodies.Where(b => b.Bearer is null && RisenRules.MayRise(w, b)).OrderBy(b => b.DiedAt).ThenBy(b => b.Id.Value).First(), c.Tick * c.Dt);
+        return true;
+    }
+
+    private static bool SpawnRaid(SimContext c, EventDef e, bool quiet, Vec2? foretold, out EventPlace? place)
     {
         var w = c.World;
         place = null;
+        if (LairOf(w, e) is { } lair)
+        {
+            if ((foretold is { } at && w.EnemyNav.IsGround(at) ? at : LurkerRules.FindLair(w, lair)) is not { } den) return false;
+            var lurks = w.StartRaid(e.Id, e.Enemy!, den, 1, c.Tick * c.Dt);
+            lurks.Unseen = true; // till somebody comes near, by day too
+            if (w.GetEnemy(lurks.Members[0]) is { } one) one.Position = one.PreviousPosition = den;
+            place = new EventPlace(den, Raid: lurks.Id);
+            c.Events.Publish(new EnemySpawned(w.GetEnemy(lurks.Members[0])!));
+            c.Events.Publish(new RaidArrived(lurks.Id, e.Id, e.Enemy!, 1));
+            return true;
+        }
         if (w.EdgeEntry(Heart(w)) is not { } entry) return false;
         var count = e.Count + (e.CountPerSettlers > 0 ? w.SettlerCount / e.CountPerSettlers : 0);
         count = Math.Max(1, (int)Math.Round(count * w.Difficulty.RaidSize, MidpointRounding.AwayFromZero));

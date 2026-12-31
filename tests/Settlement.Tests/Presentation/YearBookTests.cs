@@ -93,7 +93,7 @@ public class YearBookTests
     public void EveryNameOfAYearWaitsForSomethingTheHistoryWrites()
     {
         var known = TestData.Defs.Threats.Events.Select(e => e.Id)
-            .Concat(["famine", "arrived", "died", "sick", "lost:", LogEntry.Diplomacy, LogEntry.War, Chronicle.FireEvent, Chronicle.Destroyed, Chronicle.Built, Chronicle.Tech, Chronicle.DeadlyPlague, .. TestData.Defs.Threats.Diseases.Select(d => Chronicle.Plague + d.Id)]).ToList();
+            .Concat(["famine", "drunk", "seized", "arrived", "died", "sick", "lost:", LogEntry.Diplomacy, LogEntry.War, Chronicle.FireEvent, Chronicle.Destroyed, Chronicle.Built, Chronicle.Tech, Chronicle.DeadlyPlague, .. TestData.Defs.Threats.Diseases.Select(d => Chronicle.Plague + d.Id)]).ToList();
         Assert.All(InterfaceTests.Catalog.Interface.YearNames, r => Assert.Contains(r.Event, known));
     }
 

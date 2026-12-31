@@ -349,6 +349,7 @@ public static partial class FloraSprites
                 break;
             }
             case FloraShape.Grave:
+            case FloraShape.LordsGrave:
             {
                 // A long mound with some grass on it, a wooden cross at the head.
                 for (var k = 0; k < 5; k++)
@@ -358,6 +359,19 @@ public static partial class FloraSprites
                     Part(centre, () => c.Blob(centre, w * 0.19, 0.55, t => n % 2 == 0 ? RampOf(sp, t) : RampOf(sp, t).Lerp(Accent(0, sp.Base), 0.35), seed + (ulong)n, 0.12));
                 }
                 var head = along * (-w * 0.44);
+                if (sp.Shape == FloraShape.LordsGrave)
+                {
+                    // A sword driven in at the head instead of the cross: blade, guard, grip and pommel (Д5).
+                    var (steel, gold) = (Accent(1, Rgb.Parse("#c9d0d8")), Accent(2, Rgb.Parse("#d8a94a")));
+                    Part(head, () =>
+                    {
+                        c.Box(head, 0.12, 0.05, h * 0.62, yaw, (f, u, v, l) => Lit(steel, l));
+                        c.Box(head + new Vec3(0, 0, h * 0.62), 0.1, h * 0.46, 0.09, yaw, (f, u, v, l) => Lit(gold, l));
+                        c.Box(head + new Vec3(0, 0, h * 0.68), 0.09, 0.09, h * 0.24, yaw, (f, u, v, l) => Lit(sp.Trunk, l));
+                        c.Box(head + new Vec3(0, 0, h * 0.92), 0.14, 0.14, h * 0.08, yaw, (f, u, v, l) => Lit(gold, l));
+                    });
+                    break;
+                }
                 Part(head, () =>
                 {
                     c.Box(head, 0.09, 0.09, h, yaw, (f, u, v, l) => Lit(sp.Trunk, l));

@@ -97,7 +97,7 @@ public static class FamilyRules
     /// <summary>A bed and food for one child more than are expected already, no hunger and no enemy about.</summary>
     public static bool RoomForChild(GameWorld w)
     {
-        if (w.Famine || w.EnemyCount > 0) return false;
+        if (w.Famine || w.Threatened) return false;
         var expected = w.Settlers.Count(s => s.DueAt is not null);
         return FreeBeds(w) > expected && FoodOutlookRules.AllowsNewcomers(w, expected + 1 + w.AwayCount);
     }
@@ -137,7 +137,7 @@ public static class FamilyRules
     /// <summary>A guest of today's wedding who has not been there yet: at a feast everybody, else the couple, their kin and house.</summary>
     public static bool Invited(GameWorld w, Settler s)
     {
-        if (w.Wedding is not { } day || day.Day != w.Day || s.CelebratedDay == w.Day || w.EnemyCount > 0) return false;
+        if (w.Wedding is not { } day || day.Day != w.Day || s.CelebratedDay == w.Day || w.Threatened) return false;
         if (day.Feast || day.Couples.Contains(s.Id.Value)) return true;
         return day.Couples.Select(id => w.GetSettler(new SettlerId(id))).OfType<Settler>().Any(x => AreKin(x, s) || x.Home is { } h && h == s.Home);
     }

@@ -14,7 +14,7 @@ public static class ChildhoodRules
     public static bool MayBeOut(GameWorld w, Settler s, double gameSeconds)
     {
         var rules = Settings(w);
-        return rules.Enabled && FamilyRules.IsChild(w, s) && !s.Nursed && s is { Disease: null, Wound: null, Grief: <= 0 } && w.EnemyCount == 0
+        return rules.Enabled && FamilyRules.IsChild(w, s) && !s.Nursed && s is { Disease: null, Wound: null, Grief: <= 0 } && !w.Threatened
             && !rules.IndoorWeather.Contains(w.Weather.Id)
             && w.DayPosition(gameSeconds) is var time && time >= rules.OutTime[0] && time <= rules.OutTime[1];
     }

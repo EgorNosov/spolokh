@@ -90,6 +90,8 @@ public sealed class Raid(int id, string eventId, string enemy, Vec2 exit, double
     /// <summary>The call to a duel (С7, К2): at most one a raid.</summary>
     public bool DuelAsked { get; set; }
     public Duel? Duel { get; set; }
+    /// <summary>Whose body walks: it is laid down again when this ends (Д5).</summary>
+    public Body? Risen { get; set; }
     /// <summary>Soldiers who gave or took a blow (С7, К4), by id.</summary>
     public SortedSet<int> Fighters { get; } = [];
 }
@@ -119,6 +121,9 @@ public sealed class Enemy(int id, string defId, int raid, Vec2 position, double 
     /// <summary>The animal it drives away (Х6).</summary>
     public int? Driving { get; set; }
     public bool Laden => LootAmount > 0 || Driving is not null;
+    /// <summary>Somebody it drags to its lair (Д5), and the houses it has been to this night.</summary>
+    public SettlerId? Holding { get; set; }
+    public List<int> Visited { get; init; } = [];
     /// <summary>The animal it goes for now.</summary>
     public int? TargetAnimal { get; set; }
     /// <summary>What it attacks now (for the renderer and tests).</summary>
