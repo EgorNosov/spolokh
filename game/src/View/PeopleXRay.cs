@@ -78,7 +78,8 @@ void fragment() {
                 // A view may have been freed since the last tick (the settler died or a game was loaded).
                 if (!IsInstanceValid(v) || !v.Visible || v.LayerCount == 0) continue;
                 // The bare figure only (layer 0): clothes over it would add up to a patchy shape.
-                PeopleSprites.Draw(this, v.Position, v.Person, v.Layers[..1], v.Alpha);
+                if (v.Mount is { } mount) BeastSprites.Draw(this, v.Position, mount, v.MountPose.Anim, v.MountPose.Frame, v.MountPose.Facing, near: false);
+                PeopleSprites.Draw(this, v.Position + v.Seat, v.Person, v.Layers[..1], v.Alpha);
             }
         }
     }

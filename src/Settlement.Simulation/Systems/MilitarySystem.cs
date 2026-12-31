@@ -54,7 +54,7 @@ public sealed class MilitarySystem : ISimulationSystem
         s.PreviousPosition = s.Position;
         soldier.Target = null;
         var door = w.AccessPoint(squad.Home);
-        var spot = door ?? Slot(w, w.Map.StartPosition, slot);
+        var spot = door ?? Slot(w, w.Map.StartPosition, slot, unit.Mount);
         s.Activity = SettlerActivity.Fleeing;
         s.Hiding = door is not null && s.Position.DistanceTo(spot) <= ArriveDistance;
         if (s.Hiding) return;
@@ -137,7 +137,7 @@ public sealed class MilitarySystem : ISimulationSystem
             case OrderKind.Move:
             case OrderKind.Guard:
             {
-                var spot = Slot(w, order.Point, slot);
+                var spot = Slot(w, order.Point, slot, unit.Mount);
                 if (s.Position.DistanceTo(spot) > ArriveDistance)
                 {
                     s.Activity = SettlerActivity.Marching;
@@ -154,7 +154,7 @@ public sealed class MilitarySystem : ISimulationSystem
             case OrderKind.Retreat:
             {
                 var home = w.AccessPoint(squad.Home) ?? order.Point;
-                var spot = Slot(w, home, slot);
+                var spot = Slot(w, home, slot, unit.Mount);
                 if (s.Position.DistanceTo(spot) > ArriveDistance) { s.Activity = SettlerActivity.Marching; MoveTo(c, s, unit, spot); }
                 else if (Arrived(w, squad)) squad.Order = SquadOrder.None;
                 break;
@@ -166,7 +166,7 @@ public sealed class MilitarySystem : ISimulationSystem
                 if (def.Defense is null || !w.IsComplete(towerId) || state.Garrison.Count >= def.Defense.Garrison)
                 {
                     // No room (or no tower): guard the tower instead.
-                    var spot = Slot(w, w.AccessPoint(towerId) ?? towerBuilding.Position, slot);
+                    var spot = Slot(w, w.AccessPoint(towerId) ?? towerBuilding.Position, slot, unit.Mount);
                     if (s.Position.DistanceTo(spot) > ArriveDistance) MoveTo(c, s, unit, spot);
                     s.Activity = SettlerActivity.Waiting;
                     break;
@@ -208,18 +208,18 @@ public sealed class MilitarySystem : ISimulationSystem
     {
         var point = squad.Order.Kind == OrderKind.Retreat ? w.AccessPoint(squad.Home) ?? squad.Order.Point : squad.Order.Point;
         for (var i = 0; i < squad.Members.Count; i++)
-            if (w.GetSettler(squad.Members[i]) is { Soldier: { GarrisonedIn: null, Broken: false } } s && s.Position.DistanceTo(Slot(w, point, i)) > ArriveDistance * 2)
+            if (w.GetSettler(squad.Members[i]) is { Soldier: { GarrisonedIn: null, Broken: false } } s && s.Position.DistanceTo(Slot(w, point, i, w.Defs.Unit(s.Soldier!.Unit).Mount)) > ArriveDistance * 2)
                 return false;
         return true;
     }
 
     /// <summary>Place of the member in a ring around the point, nudged onto walkable ground.</summary>
-    private static Vec2 Slot(GameWorld w, Vec2 point, int index)
+    private static Vec2 Slot(GameWorld w, Vec2 point, int index, bool mounted)
     {
         if (index == 0) return point;
         var ring = 1 + (index - 1) / 6;
         var angle = (index - 1) % 6 * Math.PI / 3 + ring * 0.5;
-        var p = point + new Vec2(Math.Cos(angle), Math.Sin(angle)) * (SlotSpacing * ring);
+        var p = point + new Vec2(Math.Cos(angle), Math.Sin(angle)) * (SlotSpacing * (mounted ? 1.7 : 1) * ring);
         return w.Map.InWorldBounds(p) && w.Nav.IsGround(p) ? p : point;
     }
 
@@ -305,7 +305,7 @@ public sealed class MilitarySystem : ISimulationSystem
             if (s.Path is null) return;
         }
         var race = w.Defs.Race(s.RaceId);
-        var budget = w.Defs.Population.WalkSpeed * race.SpeedMultiplier * unit.Speed * haste * (FighterRules.WallOf(w, s)?.Speed ?? 1) * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * c.Dt;
+        var budget = w.Defs.Population.WalkSpeed * race.SpeedMultiplier * (unit.Mount && !soldier.Mounted ? 1 : unit.Speed) * haste * (FighterRules.WallOf(w, s)?.Speed ?? 1) * w.WalkSpeedFactor * WoundRules.WalkSpeed(w, s) * c.Dt;
         (s.Position, s.PathIndex) = Walker.Walk(w.Nav, s.Position, s.Path, s.PathIndex, budget);
     }
 }

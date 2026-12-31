@@ -75,7 +75,7 @@ public sealed partial class BuildBar : HudPanel
     {
         OpenCategory = categoryId;
         ClearButtons(_buildings, "build:");
-        foreach (var def in Defs.Buildings.Where(b => b.Category == categoryId))
+        foreach (var def in Defs.Buildings.Where(b => b.Category == categoryId && (b.Race is null || b.Race == World.PlayerRace)))
         {
             var id = def.Id;
             var button = AddButton(_buildings, "build:" + id, "", () =>

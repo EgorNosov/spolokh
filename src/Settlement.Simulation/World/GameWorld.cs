@@ -42,6 +42,8 @@ public enum PlacementError
     NoOneAvailable,
     /// <summary>A ruin lies there (stage R9d): clear it first, or restore the building.</summary>
     OverlapsRuin,
+    /// <summary>There is no grown and tamed great wolf without a rider (Д7).</summary>
+    NoWolf,
 }
 
 /// <summary>
@@ -179,6 +181,8 @@ public sealed class GameWorld
     public Wildlife Fish { get; } = new();
     /// <summary>Cows, sheep and the grass they graze (С5).</summary>
     public LivestockState Livestock { get; } = new();
+    /// <summary>Great wolves of an orc settlement (Д7).</summary>
+    public Worgs.WorgState Worgs { get; } = new();
     /// <summary>Families that have a name, by the settler their line begins with.</summary>
     public SortedDictionary<int, Clan> Clans { get; } = [];
     /// <summary>Living masters by trade, as they were last seen.</summary>
@@ -286,6 +290,7 @@ public sealed class GameWorld
     public PlacementError CheckBuildingPlacement(string defId, Vec2 position, double rotation, BuildingId? ignore = null)
     {
         if (!Defs.TryGetBuilding(defId, out var def)) return PlacementError.UnknownDefinition;
+        if (def.Race is { } race && race != PlayerRace) return PlacementError.NotAvailable;
         if (!Research.IsDone(def.RequiresTech)) return PlacementError.Locked;
         var rect = BuildingFootprint(def, position, rotation);
 
@@ -1402,7 +1407,7 @@ public sealed class GameWorld
 
     /// <summary>The same without a warlord beside them.</summary>
     internal double AttackAlone(Settler s) => (WarlordRules.Is(this, s) ? Defs.Military.Warlord.Power : 1) *
-        (s.Soldier is { } soldier ? Defs.Unit(soldier.Unit).Attack * DealRules.SoldierAttack(this) * DealRules.CraftAttack(this, s) : Defs.Military.CivilianAttack) * GearRules.Attack(this, s) * VeteranRules.Strike(this, s) * (BannerRules.IsSeen(this, s) ? Defs.Military.Banner.Strike : 1) * SleepRules.Attack(this, s) * Defs.Race(s.RaceId).AttackMultiplier * WoundRules.Attack(this, s);
+        (s.Soldier is { } soldier ? Defs.Unit(soldier.Unit).Attack * (soldier.Mounted ? Defs.Worgs.Power : 1) * DealRules.SoldierAttack(this) * DealRules.CraftAttack(this, s) : Defs.Military.CivilianAttack) * GearRules.Attack(this, s) * VeteranRules.Strike(this, s) * (BannerRules.IsSeen(this, s) ? Defs.Military.Banner.Strike : 1) * SleepRules.Attack(this, s) * Defs.Race(s.RaceId).AttackMultiplier * WoundRules.Attack(this, s);
 
     /// <summary>
     /// The race's work speed at a building: by building id, else by its category; on a building site,

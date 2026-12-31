@@ -90,6 +90,7 @@ public partial class WorldView
         _cocks.Clear();
         foreach (var v in _animals.Values) v.QueueFree();
         _animals.Clear();
+        ClearWorgs();
         _drover?.QueueFree();
         _drover = null;
         _fox?.QueueFree();
@@ -139,6 +140,7 @@ public partial class WorldView
         }
         PoseDrover(world, drover, alpha, gameTime);
         PoseFox(world, alpha, gameTime);
+        SyncWorgs(world, alpha);
         SyncHaycocks(world);
         SyncTeams(world, alpha);
         _grazed.Show(world, delta, (float)Season.Snow);

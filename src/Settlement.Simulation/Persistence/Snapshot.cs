@@ -83,6 +83,7 @@ public static partial class Snapshot
             Wildlife = new WildlifeData { Columns = w.Wildlife.Columns, Stock = [.. w.Wildlife.Stock], Room = [.. w.Wildlife.Room], Day = w.Wildlife.Day },
             Fish = new WildlifeData { Columns = w.Fish.Columns, Stock = [.. w.Fish.Stock], Room = [.. w.Fish.Room], Day = w.Fish.Day },
             Livestock = CaptureLivestock(w.Livestock),
+            Worgs = new WorgsData { All = [.. w.Worgs.All.Values.Select(x => x with { Path = x.Path?.ToList() })], NextId = w.Worgs.NextId, Day = w.Worgs.Day, GiftYear = w.Worgs.GiftYear },
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
             Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End, Laid = w.GetRoadWork(r.Id)?.Laid, Use = w.RoadUse(r.Id) is < 1 and var use ? use : null }).ToList(),
             Trails = new TrailData { Day = w.Trails.Day, Cells = [.. w.Trails.Cells.Keys], Wear = [.. w.Trails.Cells.Values.Select(t => t.Wear)], Stages = [.. w.Trails.Cells.Values.Select(t => t.Stage)] },
@@ -311,7 +312,7 @@ public static partial class Snapshot
         ToolLife = s.ToolLife,
         Soldier = s.Soldier is { } q ? new SoldierData
         {
-            Unit = q.Unit, Squad = q.Squad, Gear = q.Gear.Select(g => g with { }).ToList(), Spirit = q.Spirit, Broken = q.Broken, Unpaid = q.Unpaid, Drilled = q.Drilled, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
+            Unit = q.Unit, Squad = q.Squad, Gear = q.Gear.Select(g => g with { }).ToList(), Spirit = q.Spirit, Broken = q.Broken, Unpaid = q.Unpaid, Drilled = q.Drilled, OnDuty = q.OnDuty, Mounted = q.Mounted, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
             Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
         } : null,
         Disease = s.Disease,
@@ -433,6 +434,8 @@ public static partial class Snapshot
         (w.Wildlife.Columns, w.Wildlife.Stock, w.Wildlife.Room, w.Wildlife.Day) = (d.Wildlife.Columns, [.. d.Wildlife.Stock], [.. d.Wildlife.Room], d.Wildlife.Day);
         (w.Fish.Columns, w.Fish.Stock, w.Fish.Room, w.Fish.Day) = (d.Fish.Columns, [.. d.Fish.Stock], [.. d.Fish.Room], d.Fish.Day);
         RestoreLivestock(w, d.Livestock);
+        foreach (var x in d.Worgs.All) w.Worgs.All[x.Id] = x;
+        (w.Worgs.NextId, w.Worgs.Day, w.Worgs.GiftYear) = (d.Worgs.NextId, d.Worgs.Day, d.Worgs.GiftYear);
         (w.Night, w.NightEvent, w.NightEventAt) = (d.Night, d.NightEvent, d.NightEventAt);
         w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;
         w.Famine = d.Famine;
@@ -569,7 +572,7 @@ public static partial class Snapshot
                 ToolLife = x.ToolLife,
                 Soldier = x.Soldier is { } q ? new SoldierInfo(q.Unit, q.Squad)
                 {
-                    Gear = q.Gear?.Select(g => g with { }).ToList() ?? GearRules.New(w, q.Unit), Spirit = q.Spirit, Broken = q.Broken, Unpaid = q.Unpaid, Drilled = q.Drilled, OnDuty = q.OnDuty, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
+                    Gear = q.Gear?.Select(g => g with { }).ToList() ?? GearRules.New(w, q.Unit), Spirit = q.Spirit, Broken = q.Broken, Unpaid = q.Unpaid, Drilled = q.Drilled, OnDuty = q.OnDuty, Mounted = q.Mounted, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
                     Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
                 } : null,
                 Disease = x.Disease,

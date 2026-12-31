@@ -889,6 +889,12 @@
       { "item": "hay_heap", "at": "near" },
       { "item": "trough", "at": "near" },
       { "item": "tool_rack" } ] },
+    "kennel": { "floor": "floor_earth", "wall": "logs", "furniture": [
+      { "item": "stall", "count": 3 },
+      { "item": "low_pallet", "at": "near" },
+      { "item": "hay_heap", "at": "near" },
+      { "item": "trough", "at": "near" },
+      { "item": "tool_rack" } ] },
     "healer": { "floor": "floor_boards", "furniture": [
       { "item": "hearth", "at": "hearth" },
       { "item": "apothecary" },

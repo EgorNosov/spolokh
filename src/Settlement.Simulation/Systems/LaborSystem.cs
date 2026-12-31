@@ -39,6 +39,7 @@ public sealed class LaborSystem : ISimulationSystem
             else if (state.Status is WorkStatus.Paused or WorkStatus.StockLimitReached) state.Status = WorkStatus.Ok;
             // An empty pen needs nobody once all is carried off.
             else if (def.Herding is not null && !HerdRules.HerdOf(w, b.Id).Any() && state.Output is null or { Total: 0 }) state.Status = WorkStatus.NoHerd;
+            else if (def.Kennel > 0 && !WorgRules.In(w, b.Id).Any()) state.Status = WorkStatus.NoHerd;
             else if (state.Status == WorkStatus.NoHerd) state.Status = WorkStatus.Ok;
             // An empty stockade needs no warder.
             else if (def.Cells > 0 && !CaptiveRules.IsNeeded(w, b.Id)) state.Status = WorkStatus.NoCaptives;

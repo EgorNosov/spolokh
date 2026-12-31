@@ -31,6 +31,12 @@ public sealed class WatchSystem : ISimulationSystem
             {
                 if (w.GetEnemy(id) is not { } e) continue;
                 if (WatchRules.Spotter(w, e) is { } by) { Sightings.See(w, raid, by); break; }
+                if (WorgRules.Guard(w, e.Position) is { } wolf)
+                {
+                    Sightings.See(w, raid, null, $"Загарчав лютововк {wolf.Name}");
+                    c.Events.Publish(new Worgs.WorgHeard(wolf.Id, wolf.Position, true));
+                    break;
+                }
                 if (YardRules.Guard(w, e.Position, now) is not { } dog) continue;
                 Sightings.See(w, raid, null, $"Загавкав {dog.Name}");
                 c.Events.Publish(new Livestock.DogBarked(dog.Id, dog.Position));

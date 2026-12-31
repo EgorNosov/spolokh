@@ -59,6 +59,7 @@ public static class Units
         PlacementError.CannotMoveCompleted => "Збудовану будівлю не можна перемістити",
         PlacementError.Locked => "Потрібна технологія, якої ще немає",
         PlacementError.NotAvailable => "Тут це недоступно",
+        PlacementError.NoWolf => "Немає вільного дорослого й прирученого лютововка",
         PlacementError.NotEnoughResources => "Бракує ресурсів на складах",
         PlacementError.NoOneAvailable => "Немає вільних мешканців",
         _ => error.ToString(),

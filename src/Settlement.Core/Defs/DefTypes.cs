@@ -189,6 +189,10 @@ public sealed record BuildingDef
     public BathDef? Bath { get; init; }
     /// <summary>A house for the sick: so many of them lie here, apart from the rest (С6, Б4).</summary>
     public int SickBeds { get; init; }
+    /// <summary>A kennel: so many great wolves live here (Д7).</summary>
+    public int Kennel { get; init; }
+    /// <summary>Only a settlement founded by this race builds it; null = everybody.</summary>
+    public string? Race { get; init; }
     /// <summary>A stockade: so many captives are kept here (С7, К3).</summary>
     public int Cells { get; init; }
     /// <summary>A memorial stone with the names of the fallen (С7, К4).</summary>
@@ -823,6 +827,7 @@ public sealed record DefSet
     public List<CropDef> Crops { get; init; } = [];
     public TutorialSettings Tutorial { get; init; } = new();
     public LivestockSettings Livestock { get; init; } = new();
+    public WorgSettings Worgs { get; init; } = new();
     public SoilSettings Soil { get; init; } = new();
     public StoringSettings Storing { get; init; } = new();
     public List<TechDef> Techs { get; init; } = [];
@@ -1448,6 +1453,8 @@ public sealed record UnitDef : ICombatStats
     public double Cooldown { get; init; }
     /// <summary>Multiplier of the settlers' walking speed.</summary>
     public double Speed { get; init; } = 1;
+    /// <summary>Rides a great wolf (Д7; worgs.json): on foot it is as slow as anybody.</summary>
+    public bool Mount { get; init; }
     /// <summary>How easily it loses heart (1 = as a trained footman; more = sooner).</summary>
     public double Fear { get; init; } = 1;
     /// <summary>Coins a season (С7, К4); 0 = serves for nothing.</summary>
@@ -1964,6 +1971,24 @@ public sealed record OmenDef
     public string Message { get; init; } = "";
 }
 
+/// <summary>A rider struck down: with "chance" he falls from the saddle and fights on as "rider", with "beastChance" the beast fights on without him as "beast". health: what is left of each.</summary>
+public sealed record ThrownDef
+{
+    public string Rider { get; init; } = "";
+    public double Chance { get; init; }
+    public string Beast { get; init; } = "";
+    public double BeastChance { get; init; }
+    public double Health { get; init; } = 0.5;
+}
+
+/// <summary>Hunters find the tracks of a band so many days before it comes. message: "{0}" is their number; apart: metres from the heart of the village.</summary>
+public sealed record TracksDef
+{
+    public int Days { get; init; } = 1;
+    public double Apart { get; init; } = 40;
+    public string Message { get; init; } = "";
+}
+
 public sealed record EnemyDef : ICombatStats
 {
     public string Id { get; init; } = "";
@@ -1995,6 +2020,9 @@ public sealed record EnemyDef : ICombatStats
     public double FleeBelow { get; init; }
     /// <summary>Only of a <see cref="EnemyBehavior.Lurker"/>.</summary>
     public LairDef? Lair { get; init; }
+    /// <summary>Of a rider (Д6): what may become of him and his beast when one of them falls.</summary>
+    public ThrownDef? Thrown { get; init; }
+    public TracksDef? Tracks { get; init; }
     /// <summary>A watchman with a torch drives it off.</summary>
     public bool FearsTorch { get; init; }
     /// <summary>Weapons and armour it may leave when slain: resource and chance.</summary>

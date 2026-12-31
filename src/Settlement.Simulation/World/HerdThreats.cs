@@ -23,6 +23,8 @@ public static class HerdThreats
             if (!s.Sheltered && !SleepRules.IsAsleep(s) && s.Position.DistanceTo(a.Position) <= Beasts(w).Radius) sum += 1 + (WatchRules.HasTorch(w, s) ? WatchRules.Settings(w).TorchCompany : 0);
         foreach (var d in w.Livestock.Animals.Values)
             if (d.Id != a.Id && d.Pen is not null && HerdRules.Def(w, d) is { Guards: > 0 } kind && d.Position.DistanceTo(a.Position) <= kind.Guards && HerdRules.IsAdult(w, d, now)) sum += Beasts(w).Dog;
+        foreach (var x in w.Worgs.All.Values)
+            if (!x.Mounted && WorgRules.Obeys(w, x) && x.Position.DistanceTo(a.Position) <= (w.Night ? WorgRules.Settings(w).Hears : WorgRules.Settings(w).HearsDay)) sum += 2;
         return sum;
     }
 

@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 57;
+    public const int FormatVersion = 58;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -327,6 +327,8 @@ public static class SaveFile
                 if ((root["World"] as JsonObject)?["Diplomacy"] is JsonObject dip57)
                     dip57["Former"] = new JsonArray([.. new[] { "Factions", "Fallen" }.SelectMany(k => (dip57[k] as JsonArray)?.OfType<JsonObject>() ?? [])
                         .Select(f => f["Id"]?.GetValue<string>()).Where(id => id == "orda").Take(1).Select(id => (JsonNode)id!)]);
+                break;
+            case 57: // v58 (Д7): tracks of a band on the road; nobody has found any. Tamed great wolves: there were none.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

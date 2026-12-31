@@ -93,6 +93,7 @@ public static class BuildingText
             if (def.Memorial) Section("fallen", "Імена на камені", t => t.AppendLine(WarText.Stone(w)));
             if (def.Healing is not null) Section("healing", "Лікування", t => t.AppendLine(CareText.Hut(w, id)));
             if (def.SickBeds > 0) Section("ward", "Хворі", t => t.AppendLine(CareText.Ward(w, id)));
+            if (def.Kennel > 0) Section("worgs", "Лютововки", t => t.AppendLine(WorgText.Kennel(w, b)));
             if (def.Cells > 0) Section("cells", "Полонені", t => t.AppendLine(CaptiveText.Ward(w, id)));
             Section("defence", "Оборона", t => Defence(t, w, def, id, state));
             if (w.BedsOf(id) > 0)

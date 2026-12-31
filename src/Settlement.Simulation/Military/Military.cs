@@ -175,6 +175,8 @@ public sealed record SquadOrdered(int Squad, OrderKind Kind) : IDomainEvent;
 public sealed record RaidArrived(int Raid, string EventId, string Enemy, int Count) : IDomainEvent;
 /// <summary>The last enemy of a raid died or left the map.</summary>
 public sealed record RaidEnded(int Raid, int Killed, int Escaped, IReadOnlyDictionary<string, int> Stolen, int Captured = 0) : IDomainEvent;
+/// <summary>A rider went down (Д6): he fights on on foot as <paramref name="Now"/>, or his beast does without him.</summary>
+public sealed record RiderThrown(int Enemy, int Now, bool BeastLives) : IDomainEvent;
 public sealed record EnemyKilled(int Enemy, string DefId) : IDomainEvent;
 public sealed record EnemyRemoved(int Enemy) : IDomainEvent;
 public sealed record EnemySpawned(Enemy Enemy) : IDomainEvent;

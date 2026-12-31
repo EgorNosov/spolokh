@@ -39,6 +39,7 @@ public sealed partial class DefDatabase
     public const string SkillsFile = "skills.json";
     public const string TutorialFile = "tutorial.json";
     public const string LivestockFile = "livestock.json";
+    public const string WorgsFile = "worgs.json";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -149,6 +150,7 @@ public sealed partial class DefDatabase
     public CreativeSettings Creative => Set.Creative;
     public TutorialSettings Tutorial => Set.Tutorial;
     public LivestockSettings Livestock => Set.Livestock;
+    public WorgSettings Worgs => Set.Worgs;
     public AnimalDef Animal(string id) => _animals[id];
     public DiplomacySettings Diplomacy => Set.Diplomacy;
     public IReadOnlyList<FactionDef> Factions => Set.Diplomacy.Factions;
@@ -204,6 +206,7 @@ public sealed partial class DefDatabase
             Skills = Read<SkillsSettings>(directory, SkillsFile),
             Tutorial = Read<TutorialSettings>(directory, TutorialFile),
             Livestock = Read<LivestockSettings>(directory, LivestockFile),
+            Worgs = Read<WorgSettings>(directory, WorgsFile),
         });
     }
 
@@ -440,6 +443,7 @@ public sealed partial class DefDatabase
         var buildingIds = s.Buildings.Select(b => b.Id).ToHashSet();
 
         ValidateLivestock(s, resourceIds, errors);
+        ValidateWorgs(s, resourceIds, errors);
         if (s.Tutorial.Steps.Count > 0)
         {
             if (s.Difficulty.Levels.All(l => l.Id != s.Tutorial.Difficulty)) errors.Add($"tutorial: unknown difficulty '{s.Tutorial.Difficulty}'");
@@ -1295,6 +1299,12 @@ public sealed partial class DefDatabase
         foreach (var e in t5.Enemies)
             if (e.Behavior == EnemyBehavior.Lurker != (e.Lair is not null) || e.Lair is { } lair && (s.Terrains.All(t => t.Id != lair.Terrain || !t.Walkable) || lair.Within <= lair.Apart || lair.Apart < 0 || lair.Drag is <= 0 or > 1 || lair.Helpers < 1 || lair.Reach <= 0 || lair.Calls < 0))
                 errors.Add($"enemy '{e.Id}': a lurker, and only a lurker, needs a lair on walkable ground with values in range");
+        foreach (var e in t5.Enemies)
+        {
+            if (e.Thrown is { } fall && (t5.Enemies.All(x => x.Id != fall.Rider || x.Thrown is not null) || t5.Enemies.All(x => x.Id != fall.Beast || x.Thrown is not null) || fall.Chance < 0 || fall.BeastChance < 0 || fall.Chance + fall.BeastChance > 1 || fall.Health is <= 0 or > 1))
+                errors.Add($"enemy '{e.Id}': thrown needs a known rider and beast on foot, chances that make up at most 1 and health 0<..1");
+            if (e.Tracks is { } tracks && (tracks.Days < 1 || tracks.Apart <= 0 || !tracks.Message.Contains("{0}"))) errors.Add($"enemy '{e.Id}': tracks are found a day or more before, some way off, and their message tells how many ({{0}})");
+        }
         var risen = t5.Risen;
         if (risen.Enemy.Length > 0 && (t5.Enemies.All(e => e.Id != risen.Enemy || e.Behavior != EnemyBehavior.Haunter) || risen.WarnDays < 0 || risen.AfterDays < risen.WarnDays || risen.AfterDays >= t5.Burial.LieDays
             || risen.Chance is < 0 or > 1 || risen.Drink is < 0 or > 1 || risen.Tires is < 0 or > 1 || risen.DrinkTime <= 0 || risen.Houses < 1 || risen.EveryDays < 1 || risen.Spares <= risen.Drink || risen.Spares > 1)) errors.Add("threats: risen: no such haunter, or a value out of range");

@@ -100,7 +100,7 @@ public partial class AutoTest
         {
             var bog = world.GetEnemy(den.Members[0])!;
             await Frames(10);
-            Check("only lights are seen over its lair", view.Signs.ContainsKey("lair" + den.Id) && !view.Signs["lair" + den.Id].Ravens && den.Unseen && Advisor.All(world).Any(a => a.Id == "lurker"));
+            Check("only lights are seen over its lair", view.Signs.ContainsKey("lair" + den.Id) && view.Signs["lair" + den.Id].Kind == SignKind.Lights && den.Unseen && Advisor.All(world).Any(a => a.Id == "lurker"));
             cam.Zoom = new Vector2(8, 8);
             cam.CenterOn(Units.ToScreen(den.Exit));
             await Frames(60);
@@ -140,7 +140,7 @@ public partial class AutoTest
         await StepUntil(() => world.GetSettler(dead.Id) is null, 100, 1);
         await StepUntil(() => world.GetBody(dead.Id)?.Warned == true, ticksPerDay, 20);
         await Frames(10);
-        Check("ravens circle over the unburied", view.Signs.TryGetValue("body" + dead.Id.Value, out var ravens) && ravens.Ravens && Advisor.All(world).Any(a => a.Id == "restless"));
+        Check("ravens circle over the unburied", view.Signs.TryGetValue("body" + dead.Id.Value, out var ravens) && ravens.Kind == SignKind.Ravens && Advisor.All(world).Any(a => a.Id == "restless"));
         Send(new SetTimeOfDayCommand(DayPhase.Day));
         await Step(2);
         cam.Zoom = new Vector2(8, 8);

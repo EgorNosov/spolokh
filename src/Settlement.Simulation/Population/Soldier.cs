@@ -22,6 +22,8 @@ public sealed class SoldierInfo(string unit, int squad)
     public bool Drilled { get; set; }
     /// <summary>Its turn to sleep at the post.</summary>
     public bool Resting { get; set; }
+    /// <summary>In the saddle of its great wolf (Д7).</summary>
+    public bool Mounted { get; set; }
     /// <summary>Tower the soldier sits in, if garrisoned.</summary>
     public BuildingId? GarrisonedIn { get; set; }
     public double Cooldown { get; set; }

@@ -36,6 +36,33 @@ public static class MountSprites
         return foot + Units.ToScreen(new Vec2(Math.Cos(yaw), Math.Sin(yaw)) * (forward * scale), up * scale);
     }
 
+    /// <summary>Two full sacks tied together over the beast's back, behind the saddle.</summary>
+    public static void DrawLoot(CanvasItem item, BeastFigure mount, MountPose pose, Facing facing)
+    {
+        var look = mount.Look;
+        var (forward, up) = BeastLooks.Saddle(look, look.Animations[pose.Anim].Frames[pose.Frame]);
+        var scale = BeastSprites.ScaleOf(mount);
+        var yaw = (int)facing * Math.PI / 2;
+        var (along, across) = (new Vec2(Math.Cos(yaw), Math.Sin(yaw)), new Vec2(-Math.Sin(yaw), Math.Cos(yaw)));
+        Vector2 At(double ahead, double side, double height) => Units.ToScreen(along * ((forward + ahead) * scale) + across * (side * scale), (up + height) * scale);
+        var (back, girth) = (look.Height * 0.93, look.Girth);
+        var m = Units.ToPixels(scale);
+        // The far one first.
+        var near = At(0, 1, 0).Y > At(0, -1, 0).Y ? 1 : -1;
+        foreach (var side in new[] { -near, near })
+        {
+            var at = At(-look.Length * 0.36, side * girth * 0.95, back - 0.22);
+            var tie = At(-look.Length * 0.36, side * girth * 0.3, back + 0.06);
+            item.DrawLine(tie, at, new Color(0.35f, 0.26f, 0.16f), m * 0.05f);
+            foreach (var (size, colour, lift) in new[] { (1.12f, new Color(0.33f, 0.25f, 0.15f), 0f), (1f, new Color(0.66f, 0.53f, 0.34f), 0f), (0.72f, new Color(0.76f, 0.63f, 0.43f), 0.05f), (0.4f, new Color(0.85f, 0.74f, 0.55f), 0.09f) })
+            {
+                item.DrawSetTransform(at + new Vector2(-lift * 0.6f, -lift) * m, 0, new Vector2(0.8f, 1));
+                item.DrawCircle(Vector2.Zero, m * 0.24f * size, colour, true, -1, true);
+            }
+            item.DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+        }
+    }
+
     /// <summary>Height of beast and rider together, against that of the rider on foot.</summary>
     public const float Taller = 1.32f;
 }

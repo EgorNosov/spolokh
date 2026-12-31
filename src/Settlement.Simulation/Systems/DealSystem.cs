@@ -170,7 +170,7 @@ public sealed class DealSystem : ISimulationSystem
     private static bool SendGuest(GameWorld w, Faction f, double draw)
     {
         var s = w.Defs.Diplomacy.Deals;
-        if (DiplomacyRules.Def(w, f).Specialist is not { } guest || f.Stance != Stance.Peace || f.Attitude < s.GuestFrom || DealRules.Overdue(w, f) > 0
+        if (DiplomacyRules.Def(w, f).Specialist is not { } guest || !DiplomacyRules.Trusts(w, f) || f.Stance != Stance.Peace || f.Attitude < s.GuestFrom || DealRules.Overdue(w, f) > 0
             || w.Day - f.LastGuestDay < s.GuestEveryDays || draw >= s.GuestChancePerDay || DealRules.GuestUnderway(w, f) || !w.Buildings.Any()) return false;
         DealRules.SendGuest(w, f);
         w.Log(LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, f.Id)} шле вам на поміч свою людину: {guest.Name}.");
@@ -222,7 +222,7 @@ public sealed class DealSystem : ISimulationSystem
     private static bool SendHealer(GameWorld w, Faction f)
     {
         var s = w.Defs.Diplomacy.Deals;
-        if (DiplomacyRules.Def(w, f).Specialist is not { } healer || f.Stance != Stance.Peace || f.Attitude < s.HealerFrom || w.Day - f.LastGuestDay < s.HealerEveryDays
+        if (DiplomacyRules.Def(w, f).Specialist is not { } healer || !DiplomacyRules.Trusts(w, f) || f.Stance != Stance.Peace || f.Attitude < s.HealerFrom || w.Day - f.LastGuestDay < s.HealerEveryDays
             || !w.Settlers.Any(x => x.Disease is not null) || DealRules.GuestUnderway(w, f) || !w.Buildings.Any()) return false;
         DealRules.SendGuest(w, f);
         w.Log(LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, f.Id)} почув про хворобу й шле до вас: {healer.Name}.", major: true);
@@ -245,7 +245,7 @@ public sealed class DealSystem : ISimulationSystem
     {
         var s = w.Defs.Diplomacy.Deals;
         var year = w.Defs.Calendar.DaysPerYear;
-        if (!w.ThreatsEnabled || f.Stance != Stance.Peace || f.Protects || f.Alliance || f.Kin is not null || w.SettlerCount + w.AwayCount < s.HordeMinPeople) return false;
+        if (!w.ThreatsEnabled || f.Stance != Stance.Peace || f.Protects || f.Alliance || f.Kin is not null || DiplomacyRules.IsKindred(w, f) || w.SettlerCount + w.AwayCount < s.HordeMinPeople) return false;
         var season = w.Defs.Climate.Seasons.FindIndex(x => x.Id == s.HordeSeason);
         var until = (int)(((w.Defs.SeasonStartDay(season) - w.Day) % year + year) % year); // days to the season's first day
         if (until > 0 && until <= s.HordeWarnDays && w.Day - f.WarnedDay > s.HordeWarnDays)

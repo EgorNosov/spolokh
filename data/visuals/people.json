@@ -310,6 +310,7 @@
     "spearman": { "helmet": "helmet", "over": "tabard", "weapon": "pike" },
     "shieldbearer": { "helmet": "helmet", "over": "tabard", "weapon": "sword", "shield": "great_shield" },
     "infantry": { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" },
+    "worgrider": { "helmet": "fur_hat", "over": "tabard", "weapon": "spear", "shield": "shield" },
     "cavalry": { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" }, // the horse is not drawn yet
     "slayer": { "helmet": "fur_hat", "over": "cuirass", "weapon": "great_axe" }
   },
@@ -346,6 +347,10 @@
       { "over": "furs", "weapon": "sword", "shield": "shield" },
       { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ],
       "chief": { "name": "Ватажок", "helmet": "helmet", "over": "envoy_cloak", "weapon": "war_axe", "size": 1.12, "leads": true } },
+    "unhorsed": { "race": "orc", "colors": ["#c77a2e"], "gear": [
+      { "over": "tabard", "weapon": "spear" },
+      { "over": "furs", "weapon": "sword", "shield": "shield" },
+      { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ] },
     "ravager": { "race": "orc", "colors": ["#c77a2e"], "gear": [ { "over": "furs", "weapon": "war_axe" }, { "over": "vest", "weapon": "war_axe" } ],
       "chief": { "name": "Ватажок", "helmet": "helmet", "over": "envoy_cloak", "weapon": "war_axe", "size": 1.12, "leads": true } }
   },

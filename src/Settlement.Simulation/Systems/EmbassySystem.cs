@@ -334,6 +334,11 @@ public sealed class EmbassySystem : ISimulationSystem
                 FameRules.Atone(w, sin);
                 w.Log(LogEntry.Diplomacy, $"{name} прийняв пожертву: ченці замовлять за вас слово, і лиха чутка важитиме менше.", major: true);
                 break;
+            case EmbassyPurpose.Cub:
+                if (!Pay(w, e, f, w.Defs.Worgs.CubPrice)) return;
+                e.Cub = true;
+                w.Log(LogEntry.Diplomacy, $"{name} продає цуценя лютововка: посольство веде його додому.", major: true);
+                break;
             case EmbassyPurpose.Invite:
                 if (!Pay(w, e, f, s.InvitePrice)) return;
                 DealRules.SendGuest(w, f);
@@ -426,6 +431,8 @@ public sealed class EmbassySystem : ISimulationSystem
             c.Events.Publish(new SettlerSpawned(s));
             if (e.Betrothed == id && f.Kin is null) Wed(c, f, s);
         }
+        if (e is { Cub: true, People.Count: > 0 })
+            w.Log(WorgRules.Event, WorgRules.Bring(w, WorgRules.Wanted(w)) is { } cub ? $"Посольство привело цуценя лютововка: {cub.Name}." : "Цуценяті лютововка немає місця в псарні: його відпустили.", major: true);
         if (e.Campaign && !quietly) ShareSpoils(c, e);
         foreach (var (resource, n) in e.Loot)
             if (w.AddToStorages(resource, n, w.Map.StartPosition) is > 0 and var over) w.LogLost(resource, over, w.Map.StartPosition);

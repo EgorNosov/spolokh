@@ -26,6 +26,7 @@ public static class DealRules
         EmbassyPurpose.Marriage => DealKinds.Marriage,
         EmbassyPurpose.Truce => DealKinds.Truce,
         EmbassyPurpose.Atone => DealKinds.Atone,
+        EmbassyPurpose.Cub => DealKinds.Cub,
         EmbassyPurpose.Invite => Invitation,
         _ => null,
     };
@@ -34,7 +35,7 @@ public static class DealRules
     private const string Invitation = "invite";
 
     public static bool Offers(GameWorld w, Faction f, EmbassyPurpose purpose) =>
-        purpose != EmbassyPurpose.Assault && (DealOf(purpose) is not { } deal ? DiplomacyRules.Def(w, f).Trades || purpose is EmbassyPurpose.Gift or EmbassyPurpose.Peace
+        purpose != EmbassyPurpose.Assault && (purpose != EmbassyPurpose.Cub || WorgRules.Keeps(w)) && (DealOf(purpose) is not { } deal ? DiplomacyRules.Def(w, f).Trades || purpose is EmbassyPurpose.Gift or EmbassyPurpose.Peace
         : deal == Invitation ? DiplomacyRules.Def(w, f).Specialist is not null : DiplomacyRules.Def(w, f).Deals.Contains(deal));
 
     /// <summary>The least attitude the faction deals at.</summary>
@@ -51,6 +52,7 @@ public static class DealRules
             EmbassyPurpose.Marriage => s.MarriageFrom,
             EmbassyPurpose.Truce => s.TruceFrom,
             EmbassyPurpose.Atone => w.Defs.Diplomacy.Fame.AtoneFrom,
+            EmbassyPurpose.Cub => w.Defs.Worgs.CubFrom,
             EmbassyPurpose.Invite => s.InviteFrom,
             _ => DiplomacyRules.MinAttitude,
         };
@@ -69,7 +71,8 @@ public static class DealRules
         EmbassyPurpose.Marriage => f.Kin is null,
         EmbassyPurpose.Truce => day > f.TruceUntil,
         EmbassyPurpose.Atone => FameRules.Sin(w) is not null,
-        EmbassyPurpose.Invite => !GuestUnderway(w, f),
+        EmbassyPurpose.Cub => WorgRules.Room(w) > 0,
+        EmbassyPurpose.Invite => !GuestUnderway(w, f) && DiplomacyRules.Trusts(w, f),
         _ => true,
     };
 
@@ -83,6 +86,7 @@ public static class DealRules
         EmbassyPurpose.Marriage => Settings(w).MarriagePrice,
         EmbassyPurpose.Truce => Settings(w).TrucePrice,
         EmbassyPurpose.Atone => w.Defs.Diplomacy.Fame.AtonePrice,
+        EmbassyPurpose.Cub => w.Defs.Worgs.CubPrice,
         EmbassyPurpose.Invite => Settings(w).InvitePrice,
         EmbassyPurpose.Order when product is not null && w.Defs.HasResource(product) => (int)Math.Ceiling(OrderPrice(w, product) * wanted - 1e-9),
         _ => 0,

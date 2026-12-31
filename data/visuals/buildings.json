@@ -680,6 +680,19 @@
         { "prop": "fence", "at": "side", "count": [1, 2] }
       ]
     },
+    "kennel": {
+      "yard": 2.0,
+      "variants": [
+        { "name": "kennel", "parts": [
+          { "box": [-0.16, -0.12, 0.64, 0.66], "wall": "logs", "roof": "thatch", "wallHeight": 2.3, "roofHeight": 1.9, "doorWidth": 1.7, "windows": [0, 0] },
+          { "kind": "body", "box": [0.32, -0.08, 0.34, 0.6], "wall": "planks", "roof": "boards", "shape": "shed", "wallHeight": 1.7, "roofHeight": 0.7, "open": "front", "door": false, "windows": [0, 0] } ] }
+      ],
+      "decor": [
+        { "prop": "trough", "at": "front", "count": [1, 1] },
+        { "prop": "fence", "at": "side", "count": [2, 2] },
+        { "prop": "log_pile", "at": "back", "count": [0, 1] }
+      ]
+    },
     "healer": {
       "variants": [
         { "name": "healer's house", "parts": [

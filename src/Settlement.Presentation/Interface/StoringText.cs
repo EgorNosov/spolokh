@@ -26,6 +26,7 @@ public static class StoringText
             if (w.EatSeed) text.AppendLine($"Насіння дозволено з'їсти. На посів треба {need}.");
             else if (SoilRules.SeedKept(w, resource) is > 0 and var kept) text.AppendLine($"На посів відкладено: {kept}.");
         }
+        if (w.Worgs.All.Count > 0 && WorgRules.Settings(w).Food.Contains(resource)) text.AppendLine($"Лютововкам відкладено: {Math.Min(WorgRules.Kept(w), WorgRules.Stock(w))}. Люди беруть це лише з голоду.");
         return text.ToString().TrimEnd();
     }
 }

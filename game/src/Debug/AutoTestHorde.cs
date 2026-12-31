@@ -100,6 +100,13 @@ public partial class AutoTest
         // ---- They fight and fall ----
         var men = world.Settlers.Where(s => !s.IsSoldier && !FamilyRules.IsChild(world, s)).Take(3).ToList();
         var field = SpotNear(world, house.Position, 24);
+        await PlaceNear("barracks", start);
+        Send(new FinishAllConstructionCommand());
+        await Step(2);
+        foreach (var _ in men) Send(new TrainSoldierCommand(world.Buildings.First(b => b.DefId == "barracks").Id, "militia"));
+        await Step(2);
+        men = world.Settlers.Where(s => s.IsSoldier).ToList();
+        foreach (var squad in world.Squads.Values.ToList()) Send(new SquadOrderCommand(squad.Id, OrderKind.Guard, field));
         for (var i = 0; i < men.Count; i++)
         {
             men[i].Health = 100;
@@ -117,13 +124,64 @@ public partial class AutoTest
             rider is null ? "gone" : $"{look.AnimationNames[rider.Action.Anim]}, {rider.Mount!.Look.Animations[rider.MountPose.Anim].Name}");
         await Shot("108_fight");
         // Whom he strikes strikes back.
-        foe.Hp = 1;
-        await StepUntil(() => { foreach (var m in men) m.Health = 100; return world.GetEnemy(foe.Id) is null; }, 400, 1);
+        // Struck down, one of the two may get up again: then he falls a little later.
+        await StepUntil(() =>
+        {
+            foreach (var m in men) m.Health = 100;
+            foreach (var e in world.Enemies) (e.Hp, e.Spirit) = (Math.Min(e.Hp, 1), 1);
+            return world.EnemyCount == 0;
+        }, 600, 1);
         await Step(8);
         await Frames(30);
         Check("both fall: the rider beside his wolf", view.Fallen.Any(b => b.Beast?.Look.Id == "worg") && view.Fallen.Any(b => b.Person?.Race.Id == "orc"),
-            $"{view.Fallen.Count} bodies, {foe.Hp:0} hp");
+            $"{view.Fallen.Count} bodies, {foe.Hp:0} hp, men {string.Join(", ", men.Select(m => $"{m.Position} {m.Activity}"))}, {world.EventLog[^1].Text}");
         await Shot("108_fallen");
+
+        // ---- Struck from the saddle ----
+        Send(new ClearEnemiesCommand());
+        await Step(2);
+        Send(new SendBandCommand("orda", 8, field + new Vec2(5, 1), "wolfrider"));
+        await Step(1);
+        var last = world.Raids.Last();
+        foreach (var id in last.Members.Skip(1)) world.GetEnemy(id)!.LootResource = null;
+        await StepUntil(() =>
+        {
+            foreach (var m in men) m.Health = 100;
+            foreach (var e in world.Enemies) if (e.DefId == "wolfrider") (e.Hp, e.Spirit) = (Math.Min(e.Hp, 1), 1);
+            return world.Enemies.Any(e => e.DefId is "unhorsed" or "worg");
+        }, 900, 1);
+        var thrown = world.Enemies.FirstOrDefault(e => e.DefId is "unhorsed" or "worg");
+        if (thrown is not null) cam.CenterOn(Units.ToScreen(thrown.Position));
+        await Frames(40);
+        Check("one struck from the saddle fights on, or his wolf does", thrown is not null && view.GetEnemyView(thrown.Id) is { Mount: null } alone && (thrown.DefId == "worg" ? alone.Beast is not null : alone.Person is not null),
+            thrown?.DefId ?? "nobody was thrown");
+        await Shot("108_thrown");
+        Send(new ClearEnemiesCommand());
+        await Step(2);
+
+        // ---- What a rider robbed hangs behind his saddle ----
+        Send(new SendBandCommand("orda", 1, SpotNear(world, house.Position, 40), "wolfrider"));
+        await Step(1);
+        var robber = world.GetEnemy(world.Raids.Last().Members[0])!;
+        (robber.LootResource, robber.LootAmount) = ("grain", 8);
+        await Frames(10);
+        cam.Zoom = new Vector2(14, 14);
+        cam.CenterOn(Units.ToScreen(robber.Position) + new Vector2(0, -8));
+        await Frames(90);
+        Check("the booty is seen at the saddle", view.GetEnemyView(robber.Id) is { Loot: true });
+        await Shot("108_booty");
+        cam.Zoom = new Vector2(9, 9);
+        Send(new ClearEnemiesCommand());
+        await Step(2);
+
+        // ---- The tracks of the day before ----
+        world.Diplomacy.Journeys.Add(new Journey { Faction = "orda", ArrivesDay = world.Day + 1, Tracks = SpotNear(world, house.Position, 40) });
+        await Frames(10);
+        cam.CenterOn(Units.ToScreen(world.Diplomacy.Journeys[^1].Tracks!.Value));
+        await Frames(60);
+        Check("the tracks of their wolves lie by the village", view.Signs.TryGetValue("tracksorda", out var prints) && prints.Kind == SignKind.Tracks);
+        await Shot("108_tracks");
+        world.Diplomacy.Journeys.RemoveAll(j => j.Tracks is not null);
 
         // ---- A party of theirs ----
         var party = PartyRules.Spawn(world, world.Diplomacy.Get("orda")!, PartyKind.Reinforcement, 4);

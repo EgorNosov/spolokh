@@ -332,6 +332,8 @@ public sealed partial class SelectionPanel : HudPanel
             ShowTextOnly(PersonText.OfEnemy(w, enemy));
         else if (Tools.SelectedAnimal is { } aid && View.WorldView.FindAnimal(w, aid) is { } animal)
             ShowTextOnly(PersonText.OfAnimal(w, animal, Sim.GameSeconds / w.Defs.Calendar.SecondsPerDay));
+        else if (Tools.SelectedWorg is { } wid && w.Worgs.All.GetValueOrDefault(wid) is { } worg)
+            ShowTextOnly(PersonText.OfWorg(w, worg));
         else if (Tools.Selected is { } ruinId && w.GetRuin(ruinId) is { } ruin)
         {
             ShowTextOnly(InfoOf(w, ruinId, Sim.Clock.CurrentTick)!);
@@ -424,10 +426,10 @@ public sealed partial class SelectionPanel : HudPanel
             foreach (var unit in defs.Units)
             {
                 var button = Buttons["train:" + unit.Id];
-                button.Visible = barracksDef.Units.Contains(unit.Id);
+                button.Visible = barracksDef.Units.Contains(unit.Id) && (!unit.Mount || WorgRules.Keeps(w));
                 var locked = !w.Research.IsDone(unit.RequiresTech);
-                button.Disabled = locked;
-                button.TooltipText = FighterText.Train(defs, unit, locked ? defs.Tech(unit.RequiresTech!).Name : null);
+                button.Disabled = locked || unit.Mount && WorgRules.Free(w) is null;
+                button.TooltipText = FighterText.Train(defs, unit, locked ? defs.Tech(unit.RequiresTech!).Name : null) + (unit.Mount && WorgRules.Free(w) is null ? "\nНемає вільного дорослого й прирученого лютововка" : "");
             }
     }
 

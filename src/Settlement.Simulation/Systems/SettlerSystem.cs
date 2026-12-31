@@ -235,6 +235,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             homeAccess = h;
         }
 
+        var starving = s.Needs[w.Defs.NeedIndex(need.Id)] <= 0;
         var cold = IsColdSeason(w);
         int Fits(ResourceDef r) => (r.Slows.Count > 0) == cold ? 1 : 0; // warm clothes for the winter, others for the summer
         foreach (var (b, storage) in w.StoragesByDistance(s.Position))
@@ -242,7 +243,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             // What goes bad first is eaten first; of what keeps, the most satisfying.
             ResourceDef? best = null;
             foreach (var r in w.Defs.Resources)
-                if (r.Needs.TryGetValue(need.Id, out var v) && storage.Available(r.Id) > 0
+                if (r.Needs.TryGetValue(need.Id, out var v) && storage.Available(r.Id) > 0 && !WorgRules.IsKept(w, r.Id, starving)
                     && (best is null || (SpoilRules.Haste(w, r.Id), v, Fits(r)).CompareTo((SpoilRules.Haste(w, best.Id), best.Needs[need.Id], Fits(best))) > 0))
                     best = r;
             if (best is null) continue;
@@ -306,6 +307,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
 
         if (def.Alarm is not null) { PlanWatch(c, s, building); return; }
         if (def.Cells > 0) { PlanWarder(c, s, building); return; }
+        if (def.Kennel > 0) { PlanKeeper(c, s, building); return; }
 
         if (NightWorkRules.Keeps(w, s) && PlanNightWork(c, s, building, state)) return;
 

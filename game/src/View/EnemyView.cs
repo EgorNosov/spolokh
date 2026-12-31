@@ -125,6 +125,14 @@ public partial class EnemyView : Node2D
 
     private Color? _banner;
 
+    private bool _loot;
+    /// <summary>A rider's booty hangs behind the saddle (Д6).</summary>
+    public bool Loot
+    {
+        get => _loot;
+        set { if (_loot == value) return; _loot = value; QueueRedraw(); }
+    }
+
     private bool _torch;
     /// <summary>One who came to burn holds a torch until it is thrown (Д2).</summary>
     public bool Torch
@@ -191,7 +199,11 @@ public partial class EnemyView : Node2D
                 BeastSprites.Draw(this, Vector2.Zero, mount, _mountPose.Anim, _mountPose.Frame, _mountPose.Facing);
                 if (_eyes > 0) BeastSprites.DrawEyes(this, mount, _mountPose.Anim, _mountPose.Frame, _mountPose.Facing, _eyes);
             }
+            // The sacks are behind the rider: hidden by him when he comes, before him when he rides away.
+            var away = _facing is Facing.NorthEast or Facing.NorthWest;
+            if (_loot && !away) MountSprites.DrawLoot(this, _mount!, _mountPose, _facing);
             PeopleSprites.Draw(this, RiderAt(Vector2.Zero), person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), 1);
+            if (_loot && away) MountSprites.DrawLoot(this, _mount!, _mountPose, _facing);
             if (_torch) TorchArt.Draw(this, Units.ToPixels(PeopleSprites.Look.RadiusOf(person)), FigureHeight);
             if (_banner is { } cloth) BannerArt.Carried(this, -_radius * 0.8f, FigureHeight, cloth, 1, _frame);
         }

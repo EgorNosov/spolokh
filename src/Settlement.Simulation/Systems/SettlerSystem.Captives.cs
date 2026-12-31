@@ -58,6 +58,14 @@ public sealed partial class SettlerSystem
         s.Plan.Add(new TaskStep(StepKind.Wait) { Building = prison.Id, Duration = w.Defs.Population.IdleWait, Activity = SettlerActivity.GuardingCaptives });
     }
 
+    /// <summary>The keeper of the great wolves (Д7) stays by the kennel: feeding and taming go by the day.</summary>
+    private static void PlanKeeper(SimContext c, Settler s, Building kennel)
+    {
+        var w = c.World;
+        if (ReachableAccess(w, s, kennel.Id) is { } door && s.Position.DistanceTo(door) > w.Defs.Population.InteractDistance) s.Plan.Add(Move(door, SettlerActivity.GoingToWork));
+        s.Plan.Add(new TaskStep(StepKind.Wait) { Building = kennel.Id, Duration = w.Defs.Population.IdleWait * 3, Activity = SettlerActivity.Herding });
+    }
+
     /// <summary>Brings the hungry something of what there is most of. Without a warder there, whoever is free does it.</summary>
     private static bool PlanFeedCaptives(SimContext c, Settler s, Building? own)
     {

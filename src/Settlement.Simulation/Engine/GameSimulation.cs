@@ -51,7 +51,7 @@ public sealed class GameSimulation
         [
             new CalendarSystem(), new ClimateSystem(), new GroundCoverSystem(), new TrailSystem(), new WatchSystem(), new EventSystem(), new DiplomacySystem(), new DealSystem(), new EmbassySystem(), new ForestSystem(), new WildlifeSystem(), new FarmingSystem(), new WaterSystem(), new DiseaseSystem(), new WoundSystem(), new MonsterSystem(), new BurialSystem(),
             new NightWorkSystem(), new FireSystem(), new ConditionSystem(), new ComboSystem(), new SpoilageSystem(), new SleepSystem(), new EveningSystem(), new NeedsSystem(), new LaborSystem(), new FamilySystem(), new SkillSystem(), new AgeSystem(), new HousingSystem(), new ImmigrationSystem(),
-            new SettlerSystem(), new LivestockSystem(), new DuelSystem(), new MilitarySystem(), new EnemySystem(), new MoraleSystem(), new CaptiveSystem(), new GearSystem(), new WarlordSystem(), new WarSystem(), new PartySystem(), new CaravanSystem(), new CreativeSystem(), new TutorialSystem(),
+            new SettlerSystem(), new LivestockSystem(), new DuelSystem(), new MilitarySystem(), new WorgSystem(), new EnemySystem(), new MoraleSystem(), new CaptiveSystem(), new GearSystem(), new WarlordSystem(), new WarSystem(), new PartySystem(), new CaravanSystem(), new CreativeSystem(), new TutorialSystem(),
         ]);
         if (applyStart) ApplyStart();
         _ = new Chronicle(World, Events); // after the start: the founding camp is no news
@@ -65,6 +65,7 @@ public sealed class GameSimulation
         {
             _ = world.Defs.Race(race); // unknown race: KeyNotFoundException
             world.PlayerRace = race;
+            DiplomacyRules.Meet(world);
         }
         if (difficulty is not null) world.Difficulty = world.Defs.Difficulty(difficulty); // unknown: KeyNotFoundException
         return world;
@@ -139,6 +140,32 @@ public sealed class GameSimulation
             if (!World.Nav.IsWalkable(p)) p = anchor;
             Events.Publish(new SettlerSpawned(World.AddSettler(World.PlayerRace, p)));
         }
+        Wolves(origin);
         Events.Flush();
+    }
+
+    /// <summary>Orcs come with a pair of great wolves: a kennel by the camp and something to feed them (Д7).</summary>
+    private void Wolves(Vec2 origin)
+    {
+        if (!WorgRules.Keeps(World) || !World.Defs.Worgs.Start.Pair) return;
+        var start = World.Defs.Worgs.Start;
+        for (var i = 0; i < 200; i++)
+        {
+            // Round the camp by turns, further out each time.
+            var at = origin + new Vec2(Math.Cos(i * 0.7 + 0.6), Math.Sin(i * 0.7 + 0.6)) * (13 + (start.Within - 13) * i / 200);
+            if (World.CheckBuildingPlacement(start.Building, at, 0) != PlacementError.None) continue;
+            var kennel = World.AddBuilding(start.Building, at, 0, complete: true);
+            if (World.AccessPoint(kennel.Id) is not { } door || World.Nav.RegionOf(door) != World.Nav.RegionOf(World.AccessPoint(World.Buildings.First().Id) ?? origin)) { World.RemoveBuilding(kennel.Id); continue; }
+            Events.Publish(new BuildingPlaced(kennel));
+            Events.Publish(new BuildingCompleted(kennel.Id));
+            foreach (var sex in new[] { Sex.Male, Sex.Female }) 
+            {
+                var beside = sex == Sex.Male ? door : door + (door - at).Normalized() * 2;
+                WorgRules.Add(World, sex, -2 * World.Defs.Worgs.GrownDays, 1, World.Nav.IsWalkable(beside) ? beside : door, kennel.Id);
+            }
+            break;
+        }
+        foreach (var (res, amount) in start.Food.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            if (World.AddToStorages(res, (int)Math.Round(amount * World.Difficulty.StartGoods), origin) is > 0 and var lost) World.LogLost(res, lost, origin);
     }
 }

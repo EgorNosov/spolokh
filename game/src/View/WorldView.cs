@@ -336,6 +336,8 @@ public partial class WorldView : Node2D
             _roadsDirty = true;
         }));
         _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Livestock.DogBarked>(e => Sounds?.Frame.Cues.Add(new SoundCue("bark", e.Place, 1_000_000 + e.Dog))));
+        _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Worgs.WorgHeard>(WorgSounds));
+        _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Worgs.WorgDied>(WorgFalls));
         _subscriptions.Add(sim.Events.Subscribe<RoadRemoved>(e => { _roadIds.Remove(e.Id.Value); _roadsDirty = true; }));
         _subscriptions.Add(sim.Events.Subscribe<SettlerSpawned>(e => AddSettler(e.Settler)));
         _subscriptions.Add(sim.Events.Subscribe<SettlerDied>(e =>
@@ -346,6 +348,7 @@ public partial class WorldView : Node2D
             RemoveSettler(e.Id);
         }));
         _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Military.EnemyKilled>(e => _killed.Add(e.Enemy)));
+        _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Military.RiderThrown>(e => _thrown.Add(e)));
         _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Commands.SettlerRemoved>(e => RemoveSettler(e.Id)));
         _subscriptions.Add(sim.Events.Subscribe<Settlement.Simulation.Diplomacy.SettlerDeparted>(e => RemoveSettler(e.Id)));
         _subscriptions.Add(sim.Events.Subscribe<CaravanSpawned>(e => AddCaravan(e.Caravan)));
@@ -1004,6 +1007,7 @@ public partial class WorldView : Node2D
         if (Bonfire.Burning && TolokaRules.IsToday(world) && world.Settlers.Count(s => s.CurrentStep?.Kind == StepKind.SpendEvening && s.StepStarted) >= 3) Sounds?.Frame.Sources.Add(("song", Bonfire.Ground, 1));
     }
 
+    private readonly List<Settlement.Simulation.Military.RiderThrown> _thrown = [];
     private ArrowsView _arrows = null!;
     public ArrowsView Arrows => _arrows;
 
@@ -1016,7 +1020,9 @@ public partial class WorldView : Node2D
             var def = world.Defs.Enemy(e.DefId);
             if (!_enemies.TryGetValue(e.Id, out var view))
             {
-                view = EnemyLooks.For(PeopleSprites.Look, world, e) is { } person
+                // One thrown from the saddle is the same man on foot.
+                var rode = _thrown.FirstOrDefault(t => t.Now == e.Id && !t.BeastLives) is { } fell && _enemies.TryGetValue(fell.Enemy, out var before) ? before.Person : null;
+                view = (rode is null ? EnemyLooks.For(PeopleSprites.Look, world, e) : rode with { Mount = null }) is { } person
                     ? EnemyView.Create(person, EnemyLooks.NameOf(PeopleSprites.Look, world, e), BeastSprites.Looks.MountOf(person, world.Seed, EnemyLooks.Key(e.Id)))
                     : EnemyView.Create(BeastSprites.Looks.For(world, e)!, def.Name); // every enemy has a look: checked at start
                 view.Name = "Enemy" + e.Id;
@@ -1038,11 +1044,12 @@ public partial class WorldView : Node2D
                 if (does is { } now && heard.Look.Voice(e.DefId, now) is { } voice) heard.Frame.Cues.Add(new SoundCue(voice, ground, 3_000_000 + e.Id));
             }
             view.Banner = BandBanner(world, e);
+            view.Loot = view.Mount is not null && e.LootAmount > 0;
             view.Visible = !(LurkerRules.Lies(world, e) && WatchRules.IsUnseen(world, e)); // under the water: only its lights are seen
             view.Torch = EnemyLooks.HasTorch(world, e);
             if (view.Torch && TorchesEnabled && _atmosphere.Light.Glow > TorchGlow) _torches.Add((ground, (ulong)e.Id + 5_000_011, LightKind.Watch));
         }
-        if (_enemies.Count == world.EnemyCount) return;
+        if (_enemies.Count == world.EnemyCount && _thrown.Count == 0) return;
         _gone.Clear();
         foreach (var id in _enemies.Keys)
             if (world.GetEnemy(id) is null) _gone.Add(id);
@@ -1054,10 +1061,12 @@ public partial class WorldView : Node2D
                 AddFallen(view!.FallenMount(GameTime));
                 AddFallen(view!.Fallen(GameTime));
             }
+            else if (_thrown.FirstOrDefault(t => t.Enemy == id) is { } fall) AddFallen(fall.BeastLives ? view!.Fallen(GameTime) : view!.FallenMount(GameTime));
             view!.QueueFree();
             if (_selectedEnemy == id) _selectedEnemy = null;
         }
         _killed.Clear();
+        _thrown.Clear();
     }
 
     /// <summary>The first of a band on its way to what it came for.</summary>
@@ -1204,7 +1213,7 @@ public partial class WorldView : Node2D
         {
             if (!v.Visible || v.Alpha < 0.5f) continue;
             var foot = v.Position;
-            var half = Math.Max(Units.ToPixels(PeopleSprites.Look.RadiusOf(v.Person)) * 0.9f, 2f);
+            var half = Math.Max(v.HalfWidth * 0.9f, 2f);
             if (Math.Abs(canvas.X - foot.X) > half || canvas.Y > foot.Y + half * 0.6f || canvas.Y < foot.Y - v.FigureHeight - half * 0.3f) continue;
             // Distance to the axis (feet to head), in whole pixels so near ties go to the front figure.
             var below = Math.Max(0, canvas.Y - foot.Y);
@@ -1374,6 +1383,9 @@ public partial class WorldView : Node2D
             if (!moving && step?.Kind == StepKind.Fish) dir = step.Point - p; // towards the water
             var facing = PersonAnimator.FacingOf(dir, view.Facing);
 
+            if (PoseRider(world, s, view, moving, gameTime) is { } rides) action = rides;
+            if (view.Mount is not null && s.Soldier!.Target is { } foeId && !moving && world.GetEnemy(foeId) is { } aim) facing = PersonAnimator.FacingOf(aim.Position - p, view.Facing);
+
             // Going in: fade out at the door; coming out: fade in there and walk off. Rest at home
             // names no building in its step; sleepers leave the windows dark unless the hearth burns.
             var asleep = SleepRules.IsAsleep(s) || SleepRules.LiesDown(s) && step?.Building is null;
@@ -1392,7 +1404,8 @@ public partial class WorldView : Node2D
             if (view.InArms) view.Position = _settlers[s.Carrier!.Value].Position + new Vector2(0, 0.1f);
 
             var anim = look.Animation(view.Person.Race, look.AnimationNames[action.Anim]);
-            var frame = PersonAnimator.Frame(anim, moving, view.Walked, gameTime, view.Person.Phase);
+            var frame = view.Mount is not null && look.AnimationNames[action.Anim] == "ride_fight" ? EnemyLooks.StrikeFrame(anim.FrameCount, s.Soldier!.Cooldown, world.Defs.Unit(s.Soldier.Unit).Cooldown)
+                : PersonAnimator.Frame(anim, moving, view.Walked, gameTime, view.Person.Phase);
             if (Sounds is { } sounds)
             {
                 var name = look.AnimationNames[action.Anim];

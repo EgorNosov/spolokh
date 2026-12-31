@@ -305,6 +305,7 @@ public sealed class Chronicle
                 AnimalLost.Cold => $"Худоба замерзла без хліва: {what}",
                 AnimalLost.Age when HerdRules.IsNurse(_w, a) => $"Не стало годувальниці: {what}. У хаті пастуха сумують",
                 AnimalLost.Age => $"Віджила свій вік: {what}",
+                AnimalLost.Worg => $"Голодний лютововк із псарні загриз худобу: {what}. Йому бракує м'яса",
                 AnimalLost.Beasts => $"Вовки задерли худобу: {what}",
                 AnimalLost.Stolen => $"Грабіжники погнали худобу: {what}",
                 AnimalLost.Murrain => $"Мор забрав худобу: {what}",

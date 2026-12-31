@@ -129,6 +129,11 @@ public static class Advisor
                 break;
             }
 
+        if (w.Worgs.All.Count > 0)
+        {
+            if (WorgRules.DaysOfFood(w) is < 4 and var meat) yield return new("worg-meat", $"М'яса для лютововків лишилося на {meat:0} дн. Поставте мисливця або рибалку.", "Голодні вовки спершу скиглять, потім ріжуть худобу, кусають людей і тікають до лісу.", Count("hunter") == 0 ? "hunter" : "fisher");
+            if (Count("kennel") == 0) yield return new("kennel", "Лютововкам ніде жити. Поставте псарню.", "Без псарні немає цуценят, і нікому їх приручати.", "kennel");
+        }
         if (Oxen(w) is { } oxen) yield return oxen;
         if (w.Captives.FirstOrDefault(x => x.State == CaptiveState.Held && x.Food <= CaptiveRules.Settings(w).Hungry) is { } starving)
             yield return new("captive-hungry", $"Полонений голодує: {starving.Name}. Нагодуйте його або відпустіть.", "Якщо помре з голоду, сусіди довго це пам'ятатимуть.");

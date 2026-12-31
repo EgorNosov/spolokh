@@ -557,6 +557,7 @@ public sealed partial class Wiki
             "order" => "викують на замовлення інструменти, зброю чи обладунки",
             "atone" => $"пожертва {Coins(deals is null ? 0 : fame.AtonePrice)}: лиха слава важить удвічі менше",
             "truce" => $"відкуп {Coins(deals.TrucePrice)}: {Days(deals.TruceDays)} без крадіжок і набігів",
+            "cub" => $"оркам продають цуценя лютововка за {Coins(_d.Worgs.CubPrice)}",
             _ => throw new InvalidDataException($"the wiki does not know the deal '{id}'"),
         };
         string? Trait(FactionDef f) =>

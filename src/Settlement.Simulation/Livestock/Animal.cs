@@ -191,7 +191,7 @@ public sealed record AnimalBorn(int Id, int Mother) : IDomainEvent;
 /// <summary>Cause: one of <see cref="Hunger"/>, <see cref="Cold"/>, <see cref="Age"/>, <see cref="Strayed"/>.</summary>
 public sealed record AnimalLost(Animal Animal, string Cause) : IDomainEvent
 {
-    public const string Hunger = "hunger", Cold = "cold", Age = "age", Strayed = "strayed", Beasts = "beasts", Stolen = "stolen", Murrain = "murrain", Fox = "fox";
+    public const string Hunger = "hunger", Cold = "cold", Age = "age", Strayed = "strayed", Beasts = "beasts", Stolen = "stolen", Murrain = "murrain", Fox = "fox", Worg = "worg";
 }
 /// <summary>An ox has learnt all there is to learn.</summary>
 public sealed record OxTrained(int Id) : IDomainEvent;

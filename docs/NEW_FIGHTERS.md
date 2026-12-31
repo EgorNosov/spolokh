@@ -20,7 +20,8 @@ dotnet run --project tools/Settlement.Pictures -- check
    * `equipment` — ресурси зі складу; `requiresTech` — технологія, якщо треба;
    * `against` — у скільки разів сильніший удар проти виду ворога: `{ "monster": 1.7, "man": 0.65 }`. Кого не названо — звичайний удар;
    * `shield` — `arrows` (частка шкоди від стріл, яку знімає) і `radius` (метри, на які прикриває інших), `wall` — стіна щитів: `from` (скільки разом), `arrows`, `speed` (частка швидкості);
-   * `takesHeads` — приносить голови чудовиськ додому.
+   * `takesHeads` — приносить голови чудовиськ додому;
+   * `mount` — їздить на лютововку з псарні (`worgs.json`): `speed` діє лише верхи, а навчити його можна тільки з вільним вовком і лише в раси, що їх тримає.
 2. `data/defs/buildings.json`, `barracks` → `units` — щоб його навчали в казармі.
 3. `data/visuals/people.json`, `soldiers` — вигляд: `helmet`, `over`, `weapon`, `shield`. Речі одягу описано вище в тому ж файлі (`gear`), зброю — у `props`;
    новий розмір списа чи щита — це новий рядок у `props` з іншим `params`.
@@ -32,6 +33,7 @@ dotnet run --project tools/Settlement.Pictures -- check
 ## Ворог-людина
 
 1. `data/defs/threats.json`, `enemies` — `kind` (вид: `man`, `rider`, `beast`, `monster`), `names` (назва кількох), `worth` (скількох простих воїнів вартий),
+   `thrown` (для вершника: ким він і його звір стають, коли їх збито, і з якою ймовірністю), `tracks` (за скільки днів мисливець знайде сліди й що скаже),
    `torch` (секунд, щоб підпалити хату; 0 = не палить), решта чисел як у бійця.
 2. Хто його приводить: подія в `threats.json`, `events`, або військо фракції в `diplomacy.json`, `troops` → `kinds` (частка `share`).
 3. `data/visuals/people.json`, `enemies` — вигляд. Якщо він веде загін, потрібен `chief` (з `leads: true` він носить гребінь командира).

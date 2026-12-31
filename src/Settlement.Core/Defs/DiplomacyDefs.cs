@@ -181,6 +181,7 @@ public sealed record DiplomacySettings
     public double RelationNoisePerDay { get; init; } = 6;
 
     public List<FactionDef> Factions { get; init; } = [];
+    public List<PrejudiceDef> Prejudices { get; init; } = [];
 }
 
 /// <summary>The player's embassies: who goes, what may befall them, what a good speaker is worth.</summary>
@@ -610,6 +611,6 @@ public sealed record FactionDef
 public static class DealKinds
 {
     public const string Fair = "fair", Loan = "loan", Protection = "protection", Order = "order", Learn = "learn",
-        Marriage = "marriage", Truce = "truce", Atone = "atone";
-    public static readonly IReadOnlyList<string> All = [Fair, Loan, Protection, Order, Learn, Marriage, Truce, Atone];
+        Marriage = "marriage", Truce = "truce", Atone = "atone", Cub = "cub";
+    public static readonly IReadOnlyList<string> All = [Fair, Loan, Protection, Order, Learn, Marriage, Truce, Atone, Cub];
 }

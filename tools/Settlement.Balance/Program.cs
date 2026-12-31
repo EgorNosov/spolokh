@@ -11,7 +11,7 @@ using Settlement.Simulation.World;
 //   dotnet run -c Release --project tools/Settlement.Balance -- [--styles=careful,slow] [--seeds=1-40]
 //     (herder, cowherd, yarder keep animals: --days=192 shows four years of it)
 //     (healthy does all against sickness, unwell nothing: --sickness tells the difference)
-//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--csv=<file>] [--battles] [--losses] [--sickness] [--defs=<folder>]
+//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--race=orc] [--csv=<file>] [--battles] [--losses] [--sickness] [--defs=<folder>]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 var options = args.Select(a => a.TrimStart('-').Split('=', 2)).ToDictionary(a => a[0], a => a.Length > 1 ? a[1] : "true");
 string Option(string name, string otherwise) => options.GetValueOrDefault(name, otherwise);
@@ -44,7 +44,7 @@ void NightShifts(GameSimulation sim)
 
 var results = new ConcurrentBag<BalanceResult>();
 Parallel.ForEach(Partitioner.Create(games, EnumerablePartitionerOptions.NoBuffering), new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
-    g => results.Add(BalanceRun.Play(defs, g.Seed, g.Style, days, threats: !options.ContainsKey("peaceful"), eachDay: night ? NightShifts : null, difficulty: options.GetValueOrDefault("difficulty"))));
+    g => results.Add(BalanceRun.Play(defs, g.Seed, g.Style, days, threats: !options.ContainsKey("peaceful"), eachDay: night ? NightShifts : null, difficulty: options.GetValueOrDefault("difficulty"), race: options.GetValueOrDefault("race"))));
 
 var marks = new[] { 24, 36, 48, 62, 96, 144, 192 }.Where(d => d <= days).ToList();
 Console.WriteLine($"{"style",-9} {"n",3}  {"gone",4} {"<8",3} {">=8",4} {">=20",4}  {"most",4} {"deaths",6} {"starved",7} {"hungry d.",9} {"after 3 d.",10} {"food work",9}  median people on day {string.Join("/", marks)}  births  children  died old  journeymen/masters/families on day {string.Join("/", marks.Where(d => d >= 48))}");
@@ -57,6 +57,9 @@ foreach (var style in styles)
         + $"{(after.Count == 0 ? "-" : $"{Median(after):0%} ({after.Count})"),10} {r.Average(x => x.FoodWorkShare),9:0%}  {string.Join("/", marks.Select(d => Median(r.Select(x => (double)x.PeopleOn(d)))))}  {r.Average(x => x.Days[^1].Births):0.0}  {r.Average(x => x.Days[^1].Children):0.0}  {r.Average(x => x.OldAge):0.0}  "
         + string.Join("; ", marks.Where(d => d >= 48).Select(d => r.Where(x => x.Days.Count >= d).Select(x => x.Days[d - 1]).ToList()).Where(x => x.Count > 0).Select(x => $"{x.Average(d => d.Journeymen):0.0}/{x.Average(d => d.Masters):0.0}/{x.Average(d => d.Families):0.0}")));
 }
+
+if (options.GetValueOrDefault("race") == defs.Worgs.Race && defs.Worgs.Race.Length > 0)
+    foreach (var x in results.OrderBy(x => x.Style, StringComparer.Ordinal).ThenBy(x => x.Seed)) Console.WriteLine($"  {x.Style} {x.Seed}: people {x.People}, wolves {x.Wolves}");
 
 if (options.ContainsKey("sickness"))
     foreach (var style in styles)

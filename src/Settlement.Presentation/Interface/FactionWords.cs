@@ -170,7 +170,9 @@ public static class FactionWords
         else if (HayLoanRules.Offer(w, f) is > 0 and var lends) list.Add($"Може позичити сіна: {lends}, восени віддати {HayLoanRules.Debt(w, lends)}.");
         if (f.Loan is { } loan) list.Add($"Ваш борг: {DealRules.Owed(f)} монет, " + (DealRules.Overdue(w, f) > 0 ? $"прострочено на {DealRules.Overdue(w, f)} дн.!" : $"повернути до дня {loan.Due + 1}."));
         if (f.Protects) list.Add($"Захищає вас: {s.ProtectionPay} монет, наступна плата — день {f.NextProtectionPay + 1}.");
-        foreach (var deal in def.Deals)
+        if (DiplomacyRules.IsKindred(w, f)) list.Add("Ви з одного племені: відкупу не вимагають.");
+        else if (!DiplomacyRules.Trusts(w, f)) list.Add($"Цураються вас, бо ви орки: торгують дорожче (×{DiplomacyRules.Prejudice(w)!.Markup:0.##}) і не шлють майстрів. Минеться, коли ставлення дійде до {DiplomacyRules.Prejudice(w)!.TrustFrom:0}.");
+        foreach (var deal in def.Deals.Where(d => d != DealKinds.Cub || WorgRules.Keeps(w)))
             list.Add(deal switch
             {
                 DealKinds.Fair => $"Ярмарок у столиці: купують дорожче за каравани" + (DealRules.NextFair(w, f) > w.Day ? $", наступний — день {DealRules.NextFair(w, f) + 1}." : "."),
@@ -178,6 +180,7 @@ public static class FactionWords
                 DealKinds.Protection => $"Бере під захист: {s.ProtectionPay} монет кожні {s.ProtectionEveryDays} дн.",
                 DealKinds.Marriage => f.Kin is null ? $"Весілля (від ставлення {s.MarriageFrom:0}): їхня людина переїде до вас, а дружба стане міцнішою." : "Ви родичі: їхня людина живе у вас.",
                 DealKinds.Atone => $"Приймає пожертву, {w.Defs.Diplomacy.Fame.AtonePrice} монет: ченці заступаться, і найгірша чутка важитиме менше.",
+                DealKinds.Cub => $"Продає цуценят лютововка: {w.Defs.Worgs.CubPrice} монет (від ставлення {w.Defs.Worgs.CubFrom:0}, потрібне місце в псарні).",
                 DealKinds.Truce => w.Day <= f.TruceUntil ? $"Відкуп сплачено: не крадуть і не нападають до дня {f.TruceUntil + 1}."
                     : $"Відкуп: {s.TrucePrice} монет — і {s.TruceDays} дн. без крадіжок і набігів.",
                 DealKinds.Order => "Кує на замовлення: " + string.Join(", ", def.Crafts.Select(r => w.Defs.Resource(r).Name)) + ".",
@@ -185,7 +188,7 @@ public static class FactionWords
             });
         if (def.DemandsTribute) list.Add("Вимагає данину зі слабших.");
         if (def.Merciful) list.Add("Шле лікаря, коли у вас хворіють; просить прийняти біженців.");
-        if (def.Horde) list.Add(f.Alliance || f.Kin is not null ? "З друзів і родичів відкупу не беруть." : f.TributeUntil >= w.Day ? $"Відкуп сплачено: мир до дня {f.TributeUntil + 1}, а якщо нападуть інші — прийде підмога."
+        if (def.Horde && !DiplomacyRules.IsKindred(w, f)) list.Add(f.Alliance || f.Kin is not null ? "З друзів і родичів відкупу не беруть." : f.TributeUntil >= w.Day ? $"Відкуп сплачено: мир до дня {f.TributeUntil + 1}, а якщо нападуть інші — прийде підмога."
             : $"Щоосені вимагає відкуп: {w.Defs.Resource(s.HordeResource).Name}, зараз це було б {DealRules.HordeDemand(w)}; візьме й інше ({string.Join(", ", s.HordeAccepts.Select(r => w.Defs.Resource(r).Name))}). Не платити — чекати загону.");
         if (def.Brigands) list.Add(DealRules.Beaten(w, f) ? "Розбиті: поки що не крадуть і не нападають."
             : DealRules.Prowls(w, f) ? $"Крадуть зі складів і нападають. Злодій приходить уночі сам, повільний і без охоти битися: один солдат упорається, а мури не пустять його до складу." : "Зараз вас не чіпають.");
@@ -210,6 +213,7 @@ public static class FactionWords
         EmbassyPurpose.Marriage => "весілля",
         EmbassyPurpose.Invite => "запросити майстра",
         EmbassyPurpose.Truce => "відкуп",
+        EmbassyPurpose.Cub => "цуценя лютововка",
         EmbassyPurpose.Atone => "пожертва",
         EmbassyPurpose.Assault => "похід",
         EmbassyPurpose.Captivity => "полон",

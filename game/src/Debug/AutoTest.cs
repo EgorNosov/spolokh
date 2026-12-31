@@ -76,6 +76,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--warlord")) await CheckWarlord();
             else if (OS.GetCmdlineUserArgs().Contains("--monsters")) await CheckMonsters();
             else if (OS.GetCmdlineUserArgs().Contains("--horde")) await CheckHorde();
+            else if (OS.GetCmdlineUserArgs().Contains("--orcs")) await CheckOrcs();
             else
             {
                 await CheckScrolling();
@@ -95,6 +96,7 @@ public partial class AutoTest : Node
                 await CheckWarlord();
                 await CheckMonsters();
                 await CheckHorde();
+                await CheckOrcs();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -2935,11 +2937,12 @@ public partial class AutoTest : Node
     {
         var hud = _main.Hud;
         var screen = GetViewport().GetVisibleRect().Size;
+        Check("buildings of another race are not offered", world.Defs.Buildings.Where(b => b.Race is not null && b.Race != world.PlayerRace).ToList() is { Count: > 0 } foreign && foreign.All(b => !hud.Buttons.ContainsKey("build:" + b.Id)));
         foreach (var category in world.Defs.Categories.Where(c => world.Defs.Buildings.Any(b => b.Category == c.Id)))
         {
             await ClickButton("cat:" + category.Id);
             await Frames(2);
-            var buttons = world.Defs.Buildings.Where(b => b.Category == category.Id).Select(b => (Def: b, Button: hud.Buttons["build:" + b.Id])).ToList();
+            var buttons = world.Defs.Buildings.Where(b => b.Category == category.Id && (b.Race is null || b.Race == world.PlayerRace)).Select(b => (Def: b, Button: hud.Buttons["build:" + b.Id])).ToList();
             var bad = buttons.Where(x => x.Button.Icon is null || !x.Button.TooltipText.StartsWith(x.Def.Name) || x.Button.GetGlobalRect().End.X > screen.X).Select(x => x.Def.Id).ToList();
             Check($"pictures and hints of the buildings: {category.Id}", bad.Count == 0, string.Join(", ", bad));
         }

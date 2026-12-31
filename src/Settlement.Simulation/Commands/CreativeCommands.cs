@@ -146,6 +146,16 @@ public sealed record SendBandCommand(string Faction, int Warriors, Settlement.Co
     }
 }
 
+/// <summary>A cub of a great wolf in the kennel of an orc settlement (Д7).</summary>
+public sealed record AddWorgCommand : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        if (WorgRules.Bring(c.World, WorgRules.Wanted(c.World)) is null) c.Reject(this, PlacementError.NotAvailable);
+    }
+}
+
 /// <summary>All enemies vanish.</summary>
 public sealed record ClearEnemiesCommand : IGameCommand
 {

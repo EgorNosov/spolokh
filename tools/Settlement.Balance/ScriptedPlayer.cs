@@ -181,7 +181,8 @@ public sealed class ScriptedPlayer(GameSimulation sim, PlayStyle style)
             for (var i = Math.Min(3, (int)Math.Ceiling(missing / Math.Max(1, outlook.PerField))); i > 0 && Count("field") < MostFields; i--) PlaceField();
         else if (hungry && hasFarm && Count("field") < MostFields) PlaceField();
         if (hungry && Count("gatherer") < 2) PlaceAtDeposit("gatherer", "berries");
-        if (hungry && Count("hunter") == 0) PlaceAtDeposit("hunter", "wood");
+        // The advice line of an orc settlement: meat for the great wolves is running out.
+        if ((hungry || day >= 4 && WorgRules.DaysOfFood(_w) < 10) && Count("hunter") == 0) PlaceAtDeposit("hunter", "wood");
 
         // The advice line in a famine: the seed may be eaten; and once there is food again, kept.
         if (style.WatchFood && (_w.Famine ? !_w.EatSeed : _w.EatSeed && foodDays > 5)) sim.Enqueue(new SetEatSeedCommand(_w.Famine));

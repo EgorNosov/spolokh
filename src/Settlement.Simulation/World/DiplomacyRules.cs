@@ -16,7 +16,7 @@ public static class DiplomacyRules
     public static string Name(GameWorld w, string faction) => w.FactionOf(faction)?.Name ?? faction;
 
     /// <summary>The attitude the faction drifts back to: its own temper, warmer while its kin lives in the settlement.</summary>
-    public static double Temper(GameWorld w, Faction f) => Def(w, f).BaseAttitude + (f.Kin is null ? 0 : w.Defs.Diplomacy.Deals.KinAttitude);
+    public static double Temper(GameWorld w, Faction f) => Def(w, f).BaseAttitude + (Prejudice(w) is not { } p ? 0 : p.Friends.TryGetValue(f.Id, out var warm) ? warm : Trusts(w, f) ? 0 : p.Attitude) + (f.Kin is null ? 0 : w.Defs.Diplomacy.Deals.KinAttitude);
 
     public static void ChangeAttitude(Faction f, double delta) =>
         f.Attitude = Math.Clamp(f.Attitude + delta, MinAttitude, MaxAttitude);
@@ -57,6 +57,33 @@ public static class DiplomacyRules
     /// <summary>The settlement's own power and its allies'.</summary>
     public static double PlayerPower(GameWorld w, Faction? against = null) =>
         PlayerOwnPower(w) + w.Diplomacy.Factions.Where(o => o != against && o.Stance == Stance.Peace && (o.Alliance || o.Protects)).Sum(o => o.Strength) * w.Defs.Diplomacy.PactShare;
+
+    // ----- What they think of those who founded the settlement (Д7) -----
+
+    /// <summary>What everybody thinks of the player's race before they know the settlement; null = nothing.</summary>
+    public static PrejudiceDef? Prejudice(GameWorld w) => w.Defs.Diplomacy.Prejudices.FirstOrDefault(p => p.Race == w.PlayerRace);
+
+    /// <summary>The player's own kind: friendly from the first day, asks for no tribute.</summary>
+    public static bool IsKindred(GameWorld w, Faction f) => Prejudice(w)?.Friends.ContainsKey(f.Id) == true;
+
+    /// <summary>Whether it treats the settlement like any other: fair prices, its specialists may come.</summary>
+    public static bool Trusts(GameWorld w, Faction f) => f.Trusts || Prejudice(w) is not { } p || p.Friends.ContainsKey(f.Id) || Def(w, f).Brigands; // robbers do not mind whom they rob
+
+    /// <summary>The race of the founders is known: everybody begins with what they think of it.</summary>
+    internal static void Meet(GameWorld w)
+    {
+        if (Prejudice(w) is null) return;
+        foreach (var f in w.Diplomacy.Factions) f.Attitude = Temper(w, f);
+    }
+
+    /// <summary>Whoever has come to like the settlement trusts it from now on.</summary>
+    internal static bool Warm(GameWorld w, Faction f)
+    {
+        if (Trusts(w, f) || f.Attitude < Prejudice(w)!.TrustFrom) return false;
+        f.Trusts = true;
+        w.Log(Threats.LogEntry.Diplomacy, $"{Name(w, f.Id)} більше не цурається вас: торгуватиме чесно й слатиме своїх майстрів.", major: true);
+        return true;
+    }
 
     /// <summary>Whether power <paramref name="own"/> is enough for this faction to start a war against <paramref name="theirs"/>: the bolder, the less it needs.</summary>
     public static bool Dares(GameWorld w, Faction f, double own, double theirs)
@@ -107,6 +134,7 @@ public static class DiplomacyRules
         var markup = w.Defs.Trade.Markup;
         if (faction is not null && w.Diplomacy.Get(faction) is { TradeAgreement: true })
             markup = 1 + (markup - 1) * (1 - w.Defs.Diplomacy.TradeAgreementDiscount);
+        if (faction is not null && w.Diplomacy.Get(faction) is { } f && !Trusts(w, f)) markup *= Prejudice(w)!.Markup;
         return markup * FameRules.PriceFactor(w, faction is null ? null : w.Diplomacy.Get(faction));
     }
 

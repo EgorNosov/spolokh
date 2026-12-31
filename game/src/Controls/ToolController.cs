@@ -50,6 +50,8 @@ public partial class ToolController : Node2D
     public int? SelectedEnemy { get; private set; }
     public int? SelectedParty { get; private set; }
     public int? SelectedAnimal { get; private set; }
+    /// <summary>A great wolf of the settlement (Д7).</summary>
+    public int? SelectedWorg { get; private set; }
     /// <summary>Squad and order waiting for a click on the map (mode <see cref="ToolMode.SquadOrder"/>).</summary>
     public int? OrderSquad { get; private set; }
     public OrderKind PendingOrder { get; private set; }
@@ -215,7 +217,7 @@ public partial class ToolController : Node2D
                 else if (@event.IsActionPressed(InputActions.Cancel))
                 {
                     // Nothing to cancel: let Esc through to open the game menu.
-                    if (Mode == ToolMode.Select && Selected is null && SelectedSettler is null && SelectedEnemy is null && SelectedParty is null && SelectedAnimal is null) return;
+                    if (Mode == ToolMode.Select && Selected is null && SelectedSettler is null && SelectedEnemy is null && SelectedParty is null && SelectedAnimal is null && SelectedWorg is null) return;
                     SetMode(ToolMode.Select);
                     Select(null);
                 }
@@ -252,6 +254,7 @@ public partial class ToolController : Node2D
                 else if ((_worldView.SettlerAtCanvas(GetViewport().GetCanvasTransform().AffineInverse() * screen) ?? _worldView.SettlerAt(world)) is { } settler)
                     SelectSettler(settler);
                 else if (_worldView.AnimalAtCanvas(GetViewport().GetCanvasTransform().AffineInverse() * screen) is { } animal) SelectAnimal(animal);
+                else if (_worldView.WorgAtCanvas(GetViewport().GetCanvasTransform().AffineInverse() * screen) is { } worg) SelectWorg(worg);
                 else if (BuildingAtScreen(screen) is { } hit) Select(hit.Id);
                 else Select(null);
                 break;
@@ -402,6 +405,14 @@ public partial class ToolController : Node2D
         StateChanged?.Invoke();
     }
 
+    public void SelectWorg(int id)
+    {
+        ClearSelection();
+        SelectedWorg = id;
+        _worldView?.SetSelectedWorg(id);
+        StateChanged?.Invoke();
+    }
+
     private void SelectParty(int id)
     {
         ClearSelection();
@@ -417,6 +428,8 @@ public partial class ToolController : Node2D
         SelectedEnemy = null;
         SelectedParty = null;
         SelectedAnimal = null;
+        SelectedWorg = null;
+        _worldView?.SetSelectedWorg(null);
         _worldView?.SetSelectedAnimal(null);
         _worldView?.SetSelectedParty(null);
         _worldView?.SetSelected(null);

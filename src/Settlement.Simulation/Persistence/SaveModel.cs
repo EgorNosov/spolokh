@@ -100,6 +100,7 @@ public sealed class WorldData
     public WildlifeData Fish { get; set; } = new();
     /// <summary>Cows, sheep, grass and the wandering herder (v35); empty in older games.</summary>
     public LivestockData Livestock { get; set; } = new();
+    public WorgsData Worgs { get; set; } = new();
 
     public List<BuildingData> Buildings { get; set; } = [];
     public List<RoadData> Roads { get; set; } = [];
@@ -320,6 +321,7 @@ public sealed class SoldierData
     public int Unpaid { get; set; }
     public bool Drilled { get; set; }
     public bool OnDuty { get; set; }
+    public bool Mounted { get; set; }
     public bool Resting { get; set; }
     public int? GarrisonedIn { get; set; }
     public double Cooldown { get; set; }
@@ -670,6 +672,15 @@ public sealed class WildlifeData
     public double[] Stock { get; set; } = [];
     public double[] Room { get; set; } = [];
     public long Day { get; set; } = -1;
+}
+
+/// <summary>Great wolves (Д7).</summary>
+public sealed class WorgsData
+{
+    public List<Worgs.Worg> All { get; set; } = [];
+    public int NextId { get; set; } = 1;
+    public long Day { get; set; } = -1;
+    public long GiftYear { get; set; } = -1;
 }
 
 public sealed class LivestockData

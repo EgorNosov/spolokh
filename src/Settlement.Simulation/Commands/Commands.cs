@@ -379,6 +379,9 @@ public sealed record TrainSoldierCommand(BuildingId Barracks, string Unit) : IGa
             return;
         }
         if (!w.Research.IsDone(unit.RequiresTech)) { c.Reject(this, PlacementError.Locked); return; }
+        // A rider needs a great wolf of his own.
+        var wolf = unit.Mount ? WorgRules.Free(w) : null;
+        if (unit.Mount && wolf is null) { c.Reject(this, WorgRules.Keeps(w) ? PlacementError.NoWolf : PlacementError.NotAvailable); return; }
         // Without anything in the stores there are still those with a weapon of their own.
         if (!GearRules.CanEquip(w, unit) && !w.Settlers.Any(s => s.Arms is not null && GearRules.CanEquip(w, unit, s)))
         {
@@ -386,7 +389,7 @@ public sealed record TrainSoldierCommand(BuildingId Barracks, string Unit) : IGa
             return;
         }
         var recruit = w.Settlers
-            .Where(s => GearRules.CanEquip(w, unit, s) && s is { IsSoldier: false, Disease: null, Wound: null, HasCargo: false, Embassy: null } && FamilyRules.CanFight(w, s))
+            .Where(s => (wolf is null || WorgRules.Rides(w, s)) && GearRules.CanEquip(w, unit, s) && s is { IsSoldier: false, Disease: null, Wound: null, HasCargo: false, Embassy: null } && FamilyRules.CanFight(w, s))
             .OrderBy(s => s.Workplace is null ? 0 : 1).ThenBy(s => s.Arms is { } own && unit.Equipment.ContainsKey(own.Item) ? 0 : 1).ThenBy(s => s.Position.DistanceTo(b.Position)).ThenBy(s => s.Id.Value)
             .FirstOrDefault();
         if (recruit is null) { c.Reject(this, PlacementError.NoOneAvailable); return; }
@@ -394,6 +397,7 @@ public sealed record TrainSoldierCommand(BuildingId Barracks, string Unit) : IGa
         var gear = GearRules.Take(w, unit, b.Position, recruit);
         var squad = w.SquadFor(Barracks);
         w.Enlist(recruit, Unit, squad, gear);
+        if (wolf is not null) wolf.Rider = recruit.Id.Value;
         c.Events.Publish(new Military.SoldierTrained(recruit.Id, Unit, squad.Id));
     }
 }

@@ -74,7 +74,10 @@
         "strike": { "frames": [
           { "legs": [ 12, 6, 14, 8 ], "bend": [ 25, 20, 10, 10 ], "pitch": -7, "head": -14, "jaw": 0.35, "tail": 30, "bob": -0.08, "reach": -0.1 },
           { "legs": [ 44, 34, -28, -34 ], "bend": [ 10, 20, 0, 0 ], "pitch": 12, "head": 6, "jaw": 1, "tail": 46, "bob": 0.05, "reach": 0.3 },
-          { "legs": [ 16, 8, -8, -14 ], "bend": [ 5, 5, 0, 0 ], "pitch": -3, "head": -24, "jaw": 0, "tail": 36, "reach": 0.14 } ] }
+          { "legs": [ 16, 8, -8, -14 ], "bend": [ 5, 5, 0, 0 ], "pitch": -3, "head": -24, "jaw": 0, "tail": 36, "reach": 0.14 } ] },
+        "lie": { "fps": 0.3, "frames": [
+          { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": -6, "tail": 4, "bob": -0.44 },
+          { "legs": [ 78, 70, 62, 70 ], "bend": [ 150, 150, 60, 60 ], "head": -14, "tail": 8, "bob": -0.445 } ] }
       }
     },
     // Comes for the hens by night (С5, Х6); fights nobody.

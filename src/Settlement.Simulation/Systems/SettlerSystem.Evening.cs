@@ -60,7 +60,7 @@ public sealed partial class SettlerSystem
         foreach (var (b, storage) in w.StoragesByDistance(s.Position))
         {
             if (ReachableAccess(w, s, b.Id) is not { } access || access.DistanceTo(s.Position) > reach || access.DistanceTo(door) > reach) continue;
-            var dish = w.Defs.Resources.Where(r => r.Needs.TryGetValue(need.Id, out var v) && v <= missing && storage.Available(r.Id) > 0)
+            var dish = w.Defs.Resources.Where(r => r.Needs.TryGetValue(need.Id, out var v) && v <= missing && storage.Available(r.Id) > 0 && !WorgRules.IsKept(w, r.Id, starving: false))
                 .OrderByDescending(r => SpoilRules.Haste(w, r.Id)).ThenByDescending(r => r.Needs[need.Id]).ThenBy(r => r.Id, StringComparer.Ordinal).FirstOrDefault();
             if (dish is null) continue;
             storage.ReserveOut(dish.Id, 1);

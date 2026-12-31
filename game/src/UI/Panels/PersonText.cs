@@ -47,6 +47,7 @@ public static class PersonText
                 (FighterText.Strengths(defs, unit) is { Length: > 0 } strong ? strong + "\n" : "") +
                 $"Загін: {squad?.Name ?? "—"}, наказ: {Units.Describe(squad?.Order.Kind ?? OrderKind.None)}" +
                 (WarlordText.Of(w, s) is { Length: > 0 } lord ? "\n" + lord : "") +
+                (WorgText.Rider(w, s) is { Length: > 0 } rides ? "\n" + rides : "") +
                 (FighterText.Wall(w, s) is { Length: > 0 } wall ? "\n" + wall : "") +
                 (GearText.Of(w, s) is { Length: > 0 } gear ? "\n" + gear : "") +
                 (MoraleText.Of(w, s) is { Length: > 0 } heart ? "\n" + heart : ""),
@@ -108,6 +109,9 @@ public static class PersonText
     /// <summary>A cow or a sheep (stage С5).</summary>
     public static PanelInfo OfAnimal(GameWorld w, Settlement.Simulation.Livestock.Animal a, double now) =>
         new(LivestockText.Title(w, a, now), LivestockText.Of(w, a, now), [InfoBar.Level("Ситість", a.Satiety), InfoBar.Level("Здоров'я", a.Health)], []);
+
+    public static PanelInfo OfWorg(GameWorld w, Settlement.Simulation.Worgs.Worg x) =>
+        new(WorgText.Title(w, x), WorgText.Of(w, x), [InfoBar.Level("Сили", x.Health), InfoBar.Level("Приручення", x.Tame)], []);
 
     private static InfoBar Strength(double hp, double max) => InfoBar.Level("Сили", max > 0 ? hp / max : 0, $"{hp:0}/{max:0}");
 }

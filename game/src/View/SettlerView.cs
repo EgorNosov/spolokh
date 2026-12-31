@@ -2,6 +2,7 @@ using System;
 using Godot;
 using Settlement.Core.Geometry;
 using Settlement.Game.Bridge;
+using Settlement.Presentation.Beasts;
 using Settlement.Presentation.People;
 
 namespace Settlement.Game.View;
@@ -102,6 +103,27 @@ public partial class SettlerView : Node2D
         _layerCount = PersonDrawList.Build(PeopleSprites.Atlas, PeopleSprites.Look, _person, action, frame, facing, _layers, simplified);
         QueueRedraw();
     }
+
+    private BeastFigure? _mount;
+    private MountPose _mountPose;
+    /// <summary>The great wolf under a rider (Д7); null = on foot.</summary>
+    public BeastFigure? Mount => _mount;
+    public MountPose MountPose => _mountPose;
+
+    public void SetMount(BeastFigure? mount, MountPose pose)
+    {
+        if (mount == _mount && pose == _mountPose) return;
+        var height = _mount is null != mount is null;
+        (_mount, _mountPose) = (mount, pose);
+        QueueRedraw();
+        if (height) _marks?.QueueRedraw();
+    }
+
+    /// <summary>Where the figure is drawn against the view's own place: up in the saddle.</summary>
+    public Vector2 Seat => _mount is { } m ? MountSprites.RiderAt(Vector2.Zero, m, _mountPose, _facing) : Vector2.Zero;
+
+    /// <summary>Half the width of what is drawn.</summary>
+    public float HalfWidth => _mount is { } m ? Units.ToPixels(m.Look.Radius * BeastSprites.ScaleOf(m)) : Units.ToPixels(PeopleSprites.Look.RadiusOf(_person));
 
     public bool Selected
     {
@@ -232,7 +254,7 @@ public partial class SettlerView : Node2D
     }
 
     /// <summary>Screen height of the figure (pixels at zoom 1), for marks above the head.</summary>
-    public float FigureHeight => Units.ToPixels(PeopleSprites.Look.HeightOf(_person) * Units.Iso.HeightScale);
+    public float FigureHeight => Units.ToPixels(PeopleSprites.Look.HeightOf(_person) * Units.Iso.HeightScale) * (_mount is null ? 1 : MountSprites.Taller);
 
     public override void _Ready()
     {
@@ -247,7 +269,7 @@ public partial class SettlerView : Node2D
         var radius = PeopleSprites.Look.RadiusOf(_person);
         if (_alpha > 0.01f)
         {
-            if (!_inArms) PeopleSprites.Shadow(this, Vector2.Zero, radius, _alpha);
+            if (!_inArms) PeopleSprites.Shadow(this, Vector2.Zero, _mount is { } under ? under.Look.Radius * BeastSprites.ScaleOf(under) : radius, _alpha);
             if (_onLog)
             {
                 // Half a leg high, as the sitting poses are.
@@ -268,7 +290,8 @@ public partial class SettlerView : Node2D
                     Mathf.DegToRad((float)pose.Angle), new Vector2(1, (float)pose.Height));
             }
             else if (_cough > 0) DrawSetTransform(Vector2.Zero, 0, new Vector2(1, 1 - _cough * (float)PeopleSprites.Look.Coughs.Bow / FigureHeight));
-            PeopleSprites.Draw(this, Vector2.Zero, _person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), _alpha);
+            if (_mount is { } mount) BeastSprites.Draw(this, Vector2.Zero, mount, _mountPose.Anim, _mountPose.Frame, _mountPose.Facing);
+            PeopleSprites.Draw(this, Seat, _person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), _alpha);
             if (_lying || _cough > 0) DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             if (_cough > 0 && !_lying && _facing is not (Facing.NorthEast or Facing.NorthWest)) DrawPuff();
             if (_banner is { } cloth && !_lying) DrawBanner(cloth);

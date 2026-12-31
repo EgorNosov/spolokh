@@ -12,6 +12,9 @@
   "warBelow": -50,               // aggressive factions declare war at or below this
   "warAttitude": -80,
   "peaceAttitude": -20,
+  // Before the neighbours know a settlement of this race: colder by "attitude", dearer by "markup", no specialists, until their attitude has once reached "trustFrom".
+  // friends: its own kind, warmer by so much from the first day, and asks for no tribute.
+  "prejudices": [ { "race": "orc", "attitude": -20, "markup": 1.25, "trustFrom": 15, "friends": { "orda": 60 } } ],
   "warDeclaredReaction": 20,     // others' attitude change × their relation to the victim (-1..1)
 
   "deedsKept": 40,               // what a faction remembers the player for: the newest so many deeds
@@ -249,7 +252,7 @@
       "wants": [ "grain", "weapons", "clothes" ], "towns": [ "Сухий Лог", "Вітряний Курінь" ],
       "goods": { "salt": 25, "hides": 25, "berries": 30, "bows": 6 },
       "relations": { "lypova": -25, "chornogor": -30, "lisovyky": -35, "brama": -20, "monastyr": -30, "kaptur": 10 },
-      "horde": true,
+      "deals": [ "cub" ], "horde": true,
       "troops": { "kinds": [ { "unit": "wolfrider", "share": 0.6 }, { "unit": "ravager", "share": 0.4 } ], "leader": { "unit": "wolfrider", "name": "Ватажок", "warlord": "Хан" } },
       "specialist": { "name": "Псар", "does": "його пси женуть звіра: мисливці приносять у півтора раза більше", "work": { "hunter": 1.5 }, "gift": { "hides": 10 } },
       "former":

@@ -62,6 +62,9 @@ public sealed class Faction
     public long LastFairDay { get; set; } = -1000;
     public long LastGuestDay { get; set; } = -1000;
 
+    /// <summary>It has got to know this settlement and no longer minds who its people are (Д7).</summary>
+    public bool Trusts { get; set; }
+
     // ----- Monastery, horde, brotherhood, kin (Ф5) -----
     /// <summary>The settler who came from this faction by marriage.</summary>
     public int? Kin { get; set; }
@@ -133,6 +136,8 @@ public sealed class Journey
     public bool ToPlayer { get; set; }
     public DiplomaticRequest? Request { get; set; }
     public DiplomaticOffer? Offer { get; set; }
+    /// <summary>Where on the local map its scouts have left tracks that a hunter found (Д6); null = nobody has found any.</summary>
+    public Vec2? Tracks { get; set; }
     /// <summary>A war band marching on the player's settlement.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool AgainstPlayer => Kind == PartyKind.Band || Kind == PartyKind.Army && Target is null;

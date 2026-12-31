@@ -14,6 +14,8 @@ public sealed record BalanceDay(long Day, string Season, int People, int Childre
 public sealed record BalanceResult(string Style, ulong Seed, IReadOnlyList<BalanceDay> Days, IReadOnlyDictionary<string, int> Deaths, WarTally War, IReadOnlyList<string> Battles, HerdTally Herd, IReadOnlyDictionary<string, int> Sick, HealthTally Health)
 {
     public int People => Days[^1].People;
+    /// <summary>Great wolves (Д7): at the end, born, hunting cattle or people on so many mornings, run off.</summary>
+    public string Wolves { get; init; } = "";
     public int MostPeople => Days.Max(d => d.People);
     /// <summary>People at the end of a day of the game (0 once the settlement is gone).</summary>
     public int PeopleOn(int day) => day <= Days.Count ? Days[day - 1].People : 0;
@@ -43,9 +45,9 @@ public static class BalanceRun
 {
     /// <summary>A new game on a generated map, played for a number of days or until nobody is left.</summary>
     public static BalanceResult Play(DefDatabase defs, ulong seed, PlayStyle style, int days, bool threats = true, Action<GameSimulation>? eachDay = null,
-        string? difficulty = null)
+        string? difficulty = null, string? race = null)
     {
-        var sim = new GameSimulation(defs, seed, difficulty: difficulty);
+        var sim = new GameSimulation(defs, seed, difficulty: difficulty, race: race);
         var w = sim.World;
         w.ThreatsEnabled = threats;
         var player = new ScriptedPlayer(sim, style);
@@ -57,6 +59,7 @@ public static class BalanceRun
         HealthPlayer.Watch(sim, health);
         var herd = new HerdTally();
         HerdPlayer.Watch(sim, herd);
+        var wolves = new WolfTally(w);
         var ticksPerDay = (int)(defs.Calendar.SecondsPerDay * sim.Clock.TicksPerSecond);
         var need = defs.NeedSettings.FoodNeed;
         var food = defs.NeedIndex(need);
@@ -81,7 +84,7 @@ public static class BalanceRun
             HealthPlayer.Count(w, sim.GameSeconds / defs.Calendar.SecondsPerDay, health);
             eachDay?.Invoke(sim);
         }
-        return new BalanceResult(style.Name, seed, log, deaths, war, battles, herd, sick, health) { DiedSick = defs.Threats.Diseases.Sum(x => deaths.GetValueOrDefault(x.Id)) };
+        return new BalanceResult(style.Name, seed, log, deaths, war, battles, herd, sick, health) { Wolves = wolves.ToString(), DiedSick = defs.Threats.Diseases.Sum(x => deaths.GetValueOrDefault(x.Id)) };
     }
 
     /// <summary>The given definitions with the starting food and wood times a factor (a poor or a rich start).</summary>

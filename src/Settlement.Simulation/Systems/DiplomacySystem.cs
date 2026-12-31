@@ -46,6 +46,7 @@ public sealed class DiplomacySystem : ISimulationSystem
         changed |= Offers(c, rng);
         changed |= Wars(c, rng);
         changed |= Revenge(w);
+        changed |= TrackRules.Find(w);
         if (changed) c.Events.Publish(new DiplomacyChanged());
     }
 
@@ -93,6 +94,7 @@ public sealed class DiplomacySystem : ISimulationSystem
             }
             if (f.Stance == Stance.Peace)
             {
+                DiplomacyRules.Warm(w, f);
                 f.Attitude += (DiplomacyRules.Temper(w, f) - f.Attitude) * d.AttitudeDriftPerDay;
                 foreach (var deed in f.Deeds) deed.Weight *= 1 - d.AttitudeDriftPerDay;
             }
