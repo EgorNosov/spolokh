@@ -3342,6 +3342,8 @@ public partial class AutoTest : Node
             var p = new Vec2(centre.X + x, centre.Y + y);
             // Where settlers are drawn (and clicked): a crowd stands spread round its spot.
             var d = world.Settlers.Select(s => Drawn(s).DistanceTo(p)).DefaultIfEmpty(double.MaxValue).Min();
+            // Guests and armies of the factions are clicked before a building too, and take more room.
+            d = Math.Min(d, world.Diplomacy.Parties.Select(g => g.Position.DistanceTo(p) - 2).DefaultIfEmpty(double.MaxValue).Min());
             var picks = target is null || _main.WorldView.BuildingAtCanvas(Units.ToScreen(p))?.Id == target;
             var score = (picks ? 1000 : 0) + Math.Min(d, 100);
             if (score > bestScore) { best = p; bestScore = score; }
