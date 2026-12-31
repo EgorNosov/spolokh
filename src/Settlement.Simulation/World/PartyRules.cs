@@ -41,6 +41,7 @@ public static class PartyRules
         for (var i = 0; i < (kinds?.Count ?? count); i++) party.Members.Add(new PartyMember { Kind = kinds?[i] });
         party.InitialCount = party.Members.Count;
         party.Led = kinds is not null && TroopRules.LedBy(w, f.Id, kinds.Count) is not null;
+        if (party.Led) party.Warlord = WarlordRules.For(w, f.Id, count);
         foreach (var m in party.Members) m.Hp = TroopRules.MaxHp(w, party, m);
         w.Diplomacy.Parties.Add(party);
         return party;
@@ -53,7 +54,7 @@ public static class PartyRules
     public static Raid ToRaid(GameWorld w, Party p, double seconds)
     {
         w.Diplomacy.Parties.Remove(p);
-        var raid = w.StartRaid(LogEntry.War + p.Faction, w.Defs.Diplomacy.WarEnemy, p.Position, [.. p.Members.Select(m => m.Kind ?? w.Defs.Diplomacy.WarEnemy)], seconds, p.Faction, led: p.Led);
+        var raid = w.StartRaid(LogEntry.War + p.Faction, w.Defs.Diplomacy.WarEnemy, p.Position, [.. p.Members.Select(m => m.Kind ?? w.Defs.Diplomacy.WarEnemy)], seconds, p.Faction, led: p.Led, warlord: p.Warlord);
         raid.Exit = p.Home;
         for (var i = 0; i < raid.Members.Count; i++)
             if (w.GetEnemy(raid.Members[i]) is { } e) e.Hp = p.Members[i].Hp;

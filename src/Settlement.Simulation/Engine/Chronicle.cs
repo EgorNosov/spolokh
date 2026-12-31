@@ -67,6 +67,16 @@ public sealed class Chronicle
         {
             if (_w.Squads.GetValueOrDefault(e.Squad) is { } squad && _w.GetSettler(e.Leader) is { } s) Good("leader", $"{squad.Name}: загін веде {ClanRules.KnownAs(_w, s)}", At(s));
         });
+        events.Subscribe<WarlordWanted>(e => _w.Log("warlord", "Військо просить полководця: виберіть його в панелі «Військо»", major: true));
+        events.Subscribe<WarlordChosen>(e =>
+        {
+            if (_w.GetSettler(e.Settler) is { } s && _w.Warlord is { } x) _w.Log("warlord", $"Військо має полководця: {x.Name} ({WarlordRules.Temper(_w, x.Temper).Name.ToLowerInvariant()}){(_w.Famine ? "" : ". Село святкує")}", At(s), major: true);
+        });
+        events.Subscribe<WarlordGone>(e => _w.Log("warlord", e.Dead ? $"Загинув полководець: {e.Name}. Усе військо занепало духом" : e.Captured ? $"Полководець у полоні: {e.Name}. Викупіть його, а військо чекатиме нового" : $"Полководець склав зброю: {e.Name}", bad: true, major: true));
+        events.Subscribe<HeadTaken>(e =>
+        {
+            if (_w.GetSettler(e.Hunter) is { } s) Good("head", $"{s.Name} приносить трофей: {_w.Defs.Enemy(e.Kind).Head}. Він висітиме на казармі, і людям спокійніше", At(s));
+        });
         events.Subscribe<LeaderGearMade>(e => Good("leader_armour", $"{_w.Squads.GetValueOrDefault(e.Squad)?.Name ?? "Загін"}: {GearRules.NameOf(_w, e.Gear).ToLowerInvariant()} — готово", _w.AccessPoint(e.Shop) is { } door ? new EventPlace(door) : null));
         events.Subscribe<CharmGiven>(e =>
         {

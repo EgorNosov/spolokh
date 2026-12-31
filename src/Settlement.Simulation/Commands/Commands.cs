@@ -477,9 +477,23 @@ public sealed record AppointLeaderCommand(int Squad, int? Settler) : IGameComman
     {
         var w = c.World;
         if (w.Squads.GetValueOrDefault(Squad) is not { } squad) { c.Reject(this, PlacementError.NotFound); return; }
-        if (!LeaderRules.MayAppoint(w, squad) || Settler is { } id && !squad.Members.Contains(new Population.SettlerId(id))) { c.Reject(this, PlacementError.NotAvailable); return; }
+        if (!LeaderRules.MayAppoint(w, squad) || Settler is { } id && (!squad.Members.Contains(new Population.SettlerId(id)) || w.Warlord?.Settler == id)) { c.Reject(this, PlacementError.NotAvailable); return; }
         squad.Leader = Settler;
         if (MoraleRules.Commander(w, squad) is { } leader) c.Events.Publish(new Military.LeaderAppointed(squad.Id, leader.Id));
+    }
+}
+
+/// <summary>Puts one of those the army puts forward over all of it (Д4), for as long as they live and serve.</summary>
+public sealed record ChooseWarlordCommand(int Settler) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (!WarlordRules.MayChoose(w, Settler) || w.GetSettler(new Population.SettlerId(Settler)) is not { Soldier: { } soldier } s) { c.Reject(this, PlacementError.NotAvailable); return; }
+        w.Warlord = new Military.Warlord(Settler, ClanRules.KnownAs(w, s), w.WarlordBids.First(b => b.Settler == Settler).Temper, w.Day);
+        w.WarlordBids.Clear();
+        if (w.Squads.GetValueOrDefault(soldier.Squad) is { } squad && squad.Leader == Settler) squad.Leader = null;
+        c.Events.Publish(new Military.WarlordChosen(s.Id));
     }
 }
 

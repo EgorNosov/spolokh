@@ -86,7 +86,12 @@ public sealed partial class SettlerSystem
         var w = c.World;
         if (state.Input is not { } input || LeaderRules.Next(w, shop.DefId) is not var (squad, rules) || ReachableAccess(w, s, shop.Id) is not { } access) return false;
         if (rules.Cost.Any(kv => input.Available(kv.Key) < kv.Value))
-            return PlanFetchInput(c, s, shop, state, new RecipeDef { Id = "leader", Inputs = rules.Cost }, access, single: true);
+        {
+            if (PlanFetchInput(c, s, shop, state, new RecipeDef { Id = "leader", Inputs = rules.Cost }, access, single: true)) return true;
+            // The bench is full of what the everyday work takes: the spare goes back to the stores, or there would never be room for the rest.
+            return input.FreeSpace <= 0 && input.Contents.Select(kv => kv.Key).OrderBy(r => r, StringComparer.Ordinal).Select(r => (Resource: r, Spare: input.Available(r) - rules.Cost.GetValueOrDefault(r))).Where(x => x.Spare > 0)
+                .Select(x => (x.Resource, Spare: Math.Min(x.Spare, w.CarryCapacityOf(shop.Id)))).ToList().Any(x => PlanCarryBack(c, s, shop, input, BufferKind.Input, x.Resource, x.Spare, access));
+        }
         foreach (var (res, n) in rules.Cost)
         {
             input.ReserveOut(res, n);

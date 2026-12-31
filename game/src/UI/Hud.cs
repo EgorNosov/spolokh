@@ -128,6 +128,7 @@ public partial class Hud : CanvasLayer
     public PanelContainer MilitaryPanel => _military;
     public Label MilitaryBody => _military.Body;
     public string MilitaryCaptives => _military.CaptiveBody.Text;
+    public string MilitaryWarlord => _military.WarlordBody.Text;
     public Settlement.Simulation.Military.Captive? MilitaryCaptive => _military.Captive;
     public Squad? SelectedSquad => _military.Selected;
     public PanelContainer LogPanel => _log;

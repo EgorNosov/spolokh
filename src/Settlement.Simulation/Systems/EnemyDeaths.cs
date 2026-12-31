@@ -21,6 +21,11 @@ internal static class EnemyDeaths
         {
             raid.Killed++;
             CaptiveRules.TakeBanner(w, c.Events, raid, target);
+            if (HeadRules.Hunter(w, target) is { } hunter)
+            {
+                w.Heads.Add(new MonsterHead(target.DefId, ClanRules.KnownAs(w, hunter), w.Day));
+                c.Events.Publish(new HeadTaken(target.DefId, hunter.Id));
+            }
             // A faction's warrior killed: that faction's army is smaller.
             if (raid.Faction is { } id && w.Diplomacy.Get(id) is { } faction)
                 faction.Strength = Math.Max(0, faction.Strength - w.Defs.Diplomacy.StrengthPerKill * TroopRules.Worth(w, target.DefId));

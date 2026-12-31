@@ -1,3 +1,4 @@
+using Settlement.Presentation.Interface;
 using Settlement.Core.Defs;
 
 namespace Settlement.Pictures;
@@ -473,6 +474,15 @@ public sealed partial class Wiki
             <p>Загін веде найдосвідченіший, а в панелі «Військо» можна поставити іншого. Командира впізнати легко: на шоломі в нього червоний гребінь. Поруч із ним решта боїться менше, а його смерть лякає всіх. Посеред бою командира не змінюють.</p>
             <p>Там же можна замовити {m.Gear.Items[m.Leader.Armour.Gear].Name!.ToLowerInvariant()}: робить {LinkBuilding(m.Leader.Armour.Building)} за {Amounts(m.Leader.Armour.Cost)}. Він додає {N(m.Gear.Items[m.Leader.Armour.Gear].Armour)} захисту, удар стає сильнішим на {P(m.Gear.Items[m.Leader.Armour.Gear].Power - 1)}. {m.Gear.Items[m.Leader.Weapon.Gear].Name} теж робиться на замовлення: {LinkBuilding(m.Leader.Weapon.Building)}, {Amounts(m.Leader.Weapon.Cost)}, удар сильніший на {P(m.Gear.Items[m.Leader.Weapon.Gear].Power - 1)}. Зміниться командир — речі перейдуть до нового. Коли командир гине, вони лишаються на полі, і їх ще треба забрати.</p>
 
+            <h2 id="warlord">Полководець</h2>
+            <p>Коли у вас від {N(m.Warlord.Squads)} загонів і хтось із солдатів вистояв у {N(m.Warlord.Battles)} боях, військо просить полководця. У панелі «Військо» з'являються кандидати, кожен зі своєю вдачею. Кого виберете, той лишиться ним до кінця, а в селі буде невелике свято.</p>
+            {Table("Вдача полководця", ["Вдача", $"Що дає тим, хто ближче ніж за {N(m.Warlord.Near)} м"], m.Warlord.Tempers.Select(t => (IReadOnlyList<string>)[T(t.Name), T(WarlordText.Gives(t))]))}
+            <p>У поході, куди він пішов, це дістається всьому війську. Сам він на {P(m.Warlord.Hp - 1)} міцніший і б'є на {P(m.Warlord.Power - 1)} сильніше. Йому роблять власні речі: {m.Gear.Items[m.Warlord.Armour.Gear].Name!.ToLowerInvariant()} ({Amounts(m.Warlord.Armour.Cost)}) і {m.Gear.Items[m.Warlord.Weapon.Gear].Name!.ToLowerInvariant()} ({Amounts(m.Warlord.Weapon.Cost)}). Упізнати його легко: синій плащ і білий гребінь на шоломі.</p>
+            <p>Бережіть його. Якщо полководець загине або потрапить у полон, злякається все військо, а нового не буде {Days(m.Warlord.MourningDays)}. Із ворогом так само: військо від {N(m.Warlord.Enemy.From)} воїнів може вести полководець фракції, і його смерть лякає всіх, кого він привів.</p>
+
+            <h2 id="wall">Стіна щитів</h2>
+            {string.Concat(m.Units.Where(u => u.Shield?.Wall is not null).Select(u => $"<p>{u.Name}: якщо поруч стоять {N(u.Shield!.Wall!.From)} таких бійців і в них стріляють, вони змикають щити. Разом вони знімають {P(u.Shield.Wall.Arrows)} шкоди від стріл, але йдуть повільніше: {P(u.Shield.Wall.Speed)} звичайної швидкості.</p>"))}
+
             <h2 id="march">Збір перед походом</h2>
             <p>Військо збирається біля казарми, стає в ряди й виходить разом. Перед дорогою солдати їдять і висипляються, тому вночі військо не вирушає. На останніх чекають недовго, а якщо половина війська не змогла вийти, похід скасовується. Туди ж приходять рідні попрощатися, і дехто дає солдатові оберіг. З оберегом він боїться менше. Якщо солдат загине, оберіг повернеться рідним, і горювати їм буде трохи легше.</p>
             <p>Коли всі в строю, командир каже слово, і військо йде на штурм сміливішим. Якщо на когось не дочекалися, слова не буде. Потім сурмить ріг, і всі рушають.</p>
@@ -498,6 +508,9 @@ public sealed partial class Wiki
 
             <h2 id="trophies">Ворожі прапори</h2>
             <p>Військо фракції, у якому від {N(m.Trophies.BandFrom)} людей, несе прапор. Убийте або полоніть отамана, і прапор ваш. Він висить біля казарми, і кожен зменшує страх солдатів на {P(m.Trophies.Holds)}, але рахуються щонайбільше {N(m.Trophies.Most)}. У мирі прапор можна повернути фракції: ставлення зросте на {N(m.Trophies.Returned)}, зате ваші солдати втратять трофей.</p>
+
+            <h2 id="heads">Голови чудовиськ</h2>
+            <p>Якщо чудовисько здолали, а серед тих, хто бився, живий {string.Join(" або ", m.Units.Where(u => u.TakesHeads).Select(u => u.Name.ToLowerInvariant()))}, він принесе додому трофей: {string.Join(", ", _d.Threats.Enemies.Where(e => e.Head.Length > 0).Select(e => T(e.Head)))}. Трофей висить на казармі, і настрій у селі кращий на {P(m.Trophies.HeadMood)}. Рахуються щонайбільше {N(m.Trophies.HeadsMost)}.</p>
 
             <h2 id="pay">Плата і здобич</h2>
             <p>У перший день кожного сезону солдатам платять: {string.Join(", ", m.Units.Where(u => u.Pay > 0).Select(u => $"{u.Name.ToLowerInvariant()} {N(u.Pay)}"))} (монет). Ополченці й селяни зі списами служать задарма.</p>
@@ -551,7 +564,7 @@ public sealed partial class Wiki
                 ("Дружить", string.Join(", ", relations[f.Id].Friends.Select(LinkFaction))),
                 ("Ворогує", string.Join(", ", relations[f.Id].Foes.Select(LinkFaction))),
                 ("Угоди", string.Join("; ", f.Deals.Select(Deal))),
-                ("Військо", (f.Troops is { } troops ? string.Join(", ", troops.Kinds.Select(k => T(_d.Enemy(k.Unit).Names.ToLowerInvariant()))) + (troops.Leader is { } leads ? $"; загін веде {T(leads.Name.ToLowerInvariant())}" : "") : T(_d.Enemy(p.WarEnemy).Names.ToLowerInvariant()))),
+                ("Військо", (f.Troops is { } troops ? string.Join(", ", troops.Kinds.Select(k => T(_d.Enemy(k.Unit).Names.ToLowerInvariant()))) + (troops.Leader is { } leads ? $"; загін веде {T(leads.Name.ToLowerInvariant())}" + (leads.Warlord.Length > 0 ? $", велике військо — {T(leads.Warlord.ToLowerInvariant())}" : "") : "") : T(_d.Enemy(p.WarEnemy).Names.ToLowerInvariant()))),
                 ("Майстер", f.Specialist is { } s ? $"{T(s.Name)}: {T(s.Does)}" : null)) + "\n</div>\n</article>\n").Select((html, i) => Listed(p.Factions[i], html)))}
 
             <h2 id="attitude">Як здобути прихильність</h2>

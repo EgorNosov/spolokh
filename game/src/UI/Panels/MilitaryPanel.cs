@@ -47,6 +47,7 @@ public sealed partial class MilitaryPanel : SidePanel
         AddButton(AddRow(column), "leader_weapon", "", () => Order(LeaderRules.Settings(World).Weapon));
         AddButton(AddRow(column), "banner", "Зробити прапор", () => { if (Selected is { } squad) Sim.Enqueue(new RaiseBannerCommand(squad.Id)); RequestRefresh(); });
         AddButton(AddRow(column), "spoils", "", () => { Sim.Enqueue(new ShareSpoilsCommand(!World.SharesSpoils)); RequestRefresh(); });
+        FillWarlord(column);
         FillCaptives(column);
         var levyRow = AddRow(column);
         AddButton(levyRow, "levy_arm", "До зброї! (списи всім)", () => { Sim.Enqueue(new CallToArmsCommand(true)); RequestRefresh(); });
@@ -85,6 +86,58 @@ public sealed partial class MilitaryPanel : SidePanel
             order.Text = LeaderText.Order(w, squad!, piece);
             order.Disabled = !squad!.Orders.Contains(piece.Gear) && LeaderRules.Refuses(w, squad, piece) != PlacementError.None;
             order.TooltipText = LeaderText.Piece(w, squad, piece);
+        }
+    }
+
+    private Label _lordText = null!;
+
+    public Label WarlordBody => _lordText;
+
+    /// <summary>The one over the whole army: chosen here, and what is made for them (Д4).</summary>
+    private void FillWarlord(VBoxContainer column)
+    {
+        _lordText = AddBody(column, wrap: true);
+        for (var i = 0; i < WarlordSettings.MostBids; i++)
+        {
+            var n = i;
+            AddButton(AddRow(column), $"warlord_{i}", "", () => { if (World.WarlordBids.ElementAtOrDefault(n) is { } bid) Sim.Enqueue(new ChooseWarlordCommand(bid.Settler)); RequestRefresh(); });
+        }
+        AddButton(AddRow(column), "warlord_armour", "", () => OrderFor(WarlordRules.Settings(World).Armour));
+        AddButton(AddRow(column), "warlord_weapon", "", () => OrderFor(WarlordRules.Settings(World).Weapon));
+    }
+
+    /// <summary>The squad the warlord serves in: it takes the order.</summary>
+    private Squad? LordsSquad => WarlordRules.Of(World)?.Soldier is { } q ? World.Squads.GetValueOrDefault(q.Squad) : null;
+
+    private void OrderFor(LeaderPiece piece)
+    {
+        if (LordsSquad is { } squad) Sim.Enqueue(new OrderLeaderGearCommand(squad.Id, piece.Gear, !squad.Orders.Contains(piece.Gear)));
+        RequestRefresh();
+    }
+
+    private void RefreshWarlord()
+    {
+        var w = World;
+        var text = WarlordText.Of(w);
+        _lordText.Visible = text.Length > 0;
+        _lordText.Text = text;
+        for (var i = 0; i < WarlordSettings.MostBids; i++)
+        {
+            var button = Buttons[$"warlord_{i}"];
+            button.Visible = w.WarlordBids.ElementAtOrDefault(i) is not null;
+            if (w.WarlordBids.ElementAtOrDefault(i) is not { } bid) continue;
+            (button.Text, button.TooltipText) = (WarlordText.Bid(w, bid), WarlordText.About(w, bid));
+            button.Disabled = !WarlordRules.MayChoose(w, bid.Settler);
+        }
+        var squad = LordsSquad;
+        foreach (var (key, piece) in new[] { ("warlord_armour", WarlordRules.Settings(w).Armour), ("warlord_weapon", WarlordRules.Settings(w).Weapon) })
+        {
+            var order = Buttons[key];
+            order.Visible = piece.Enabled && squad is not null && LeaderRules.Wearer(w, squad, piece) is null;
+            if (!order.Visible) continue;
+            order.Text = LeaderText.Order(w, squad!, piece);
+            order.Disabled = !squad!.Orders.Contains(piece.Gear) && LeaderRules.Refuses(w, squad, piece) != PlacementError.None;
+            order.TooltipText = WarlordText.Piece(w, squad, piece);
         }
     }
 
@@ -137,6 +190,7 @@ public sealed partial class MilitaryPanel : SidePanel
         if (w.Captives.Count > 0) lines.Add($"Полонених: {w.Captives.Count}");
         lines.AddRange(w.Captives.Select((x, i) => $"{(i == _captiveIndex ? ">" : "  ")} {CaptiveText.Who(w, x)}: {CaptiveText.State(w, x)}"));
         if (CaptiveText.Trophies(w) is { Length: > 0 } trophies) lines.Add(trophies);
+        if (WarlordText.Heads(w) is { Length: > 0 } heads) lines.Add(heads);
         _captiveText.Visible = lines.Count > 0;
         _captiveText.Text = string.Join("\n", lines);
         _captiveRow.Visible = _captiveDo.Visible = Captive is not null;
@@ -190,6 +244,7 @@ public sealed partial class MilitaryPanel : SidePanel
             i++;
         }
         RefreshLeader();
+        RefreshWarlord();
         if (Selected is { } selected)
         {
             if (LeaderText.Of(w, selected) is { Length: > 0 } leads) text.AppendLine(leads);

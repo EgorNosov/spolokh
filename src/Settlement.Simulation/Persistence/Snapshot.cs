@@ -104,6 +104,7 @@ public static partial class Snapshot
             ArrowsKept = w.ArrowsKept,
             Captives = w.Captives.Select(x => x with { Path = x.Path?.ToList() }).ToList(),
             Trophies = [.. w.Trophies],
+            Heads = [.. w.Heads], Warlord = w.Warlord, WarlordBids = [.. w.WarlordBids], WarlordNotBefore = w.WarlordNotBefore,
             Fallen = [.. w.Fallen], Weariness = w.Weariness, IsWeary = w.IsWeary, SharesSpoils = w.SharesSpoils, PaidOn = w.PaidOn,
             Climate = new ClimateData
             {
@@ -162,7 +163,7 @@ public static partial class Snapshot
             Raids = w.Raids.Select(r => new RaidData
             {
                 Id = r.Id, EventId = r.EventId, Enemy = r.Enemy, Exit = r.Exit, StartSeconds = r.StartSeconds,
-                Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led,
+                Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led, Warlord = r.Warlord,
                 Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction, Unseen = r.Unseen,
                 Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed, Captured = r.Captured, DuelAsked = r.DuelAsked, Fighters = [.. r.Fighters], Duel = r.Duel is null ? null : r.Duel with { },
             }).ToList(),
@@ -386,6 +387,9 @@ public static partial class Snapshot
 
     private static WeatherSpellData SpellData(WeatherSpell x) =>
         new() { Weather = x.Weather, Intensity = x.Intensity, WindAngle = x.WindAngle, Wind = x.Wind };
+
+    /// <summary>A temper the game data still knows; an unknown one → DataMismatch.</summary>
+    private static string? Temper(GameWorld w, string? id) => id is null ? null : WarlordRules.Temper(w, id).Id;
 
     private static WeatherSpell Spell(GameWorld w, WeatherSpellData x)
     {
@@ -633,6 +637,13 @@ public static partial class Snapshot
             w.Captives.Add(x with { Path = x.Path?.ToList() });
         }
         w.Trophies.AddRange(d.Trophies);
+        foreach (var head in d.Heads) _ = w.Defs.Enemy(head.Kind); // unknown → DataMismatch
+        w.Heads.AddRange(d.Heads);
+        _ = Temper(w, d.Warlord?.Temper);
+        foreach (var bid in d.WarlordBids) _ = Temper(w, bid.Temper);
+        w.Warlord = d.Warlord;
+        w.WarlordBids.AddRange(d.WarlordBids);
+        w.WarlordNotBefore = d.WarlordNotBefore;
         w.Fallen.AddRange(d.Fallen);
         if (!(d.Weariness is >= 0 and <= 1)) throw new InvalidDataException("The weariness of war is out of range.");
         (w.Weariness, w.IsWeary, w.SharesSpoils, w.PaidOn) = (d.Weariness, d.IsWeary, d.SharesSpoils, d.PaidOn);
@@ -729,7 +740,7 @@ public static partial class Snapshot
         }
         foreach (var r in d.Raids)
         {
-            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, Captured = r.Captured, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led, Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
+            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, Captured = r.Captured, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led, Warlord = Temper(w, r.Warlord), Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
             raid.Fighters.UnionWith(r.Fighters);
             raid.Members.AddRange(r.Members);
             foreach (var (k, v) in r.Stolen) raid.Stolen[k] = v;
@@ -859,6 +870,7 @@ public static partial class Snapshot
             }
         foreach (var e in state.Embassies) e.Loot = new SortedDictionary<string, int>(e.Loot, StringComparer.Ordinal);
         foreach (var b in state.Battles) b.Loot = new SortedDictionary<string, int>(b.Loot, StringComparer.Ordinal);
+        foreach (var p in state.Parties) _ = Temper(w, p.Warlord);
         w.Diplomacy = state;
     }
 }

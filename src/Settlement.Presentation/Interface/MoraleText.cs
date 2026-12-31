@@ -29,6 +29,7 @@ public static class MoraleText
         else if (squad is not null && MoraleRules.Commander(w, squad)?.Id == s.Id) lines.Add("Командир загону: поруч інші бояться менше");
         var (up, down) = (new List<string>(), new List<string>());
         if (MoraleRules.HasCommander(w, s)) up.Add("командир поруч");
+        if (WarlordRules.Over(w, s) is { Holds: < 1 }) up.Add("полководець поруч");
         if (soldier.GarrisonedIn is not null) up.Add("у вежі не страшно");
         else if (MoraleRules.BehindWalls(w, s)) up.Add("мури поруч");
         if (MoraleRules.HearsBell(w, s)) up.Add("дзвін");

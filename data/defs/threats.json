@@ -45,7 +45,7 @@
     { "id": "thief", "kind": "man", "name": "Злодій", "color": "#3c3a44", "label": "З", "hp": 20, "attack": 1, "defense": 0, "range": 1.5,
       "cooldown": 2.0, "speed": 0.7, "behavior": "thief", "aggroRadius": 1, "drives": [ "sheep" ], "loot": 10, "fleeBelow": 0, "buildingDamage": 0,
       "stealTime": 12, "noticedFrom": 60 },
-    { "id": "troll", "kind": "monster", "name": "Троль", "color": "#4f6b3a", "label": "Т", "hp": 400, "attack": 25, "defense": 6, "range": 2.0,
+    { "id": "troll", "kind": "monster", "name": "Троль", "head": "голова троля", "color": "#4f6b3a", "label": "Т", "hp": 400, "attack": 25, "defense": 6, "range": 2.0,
       "cooldown": 2.0, "speed": 0.7, "behavior": "monster", "aggroRadius": 15, "loot": 0, "fleeBelow": 0, "buildingDamage": 0.18,
       "maxStaySeconds": 60 }
   ],

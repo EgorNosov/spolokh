@@ -31,9 +31,13 @@ public static class FighterText
         var ordered = u.Against.OrderBy(kv => known.IndexOf(kv.Key)).ToList();
         Add("Сильніший проти:", ordered.Where(kv => kv.Value > 1).OrderByDescending(kv => kv.Value));
         Add("Слабший проти:", ordered.Where(kv => kv.Value < 1));
-        if (u.Shield is { } shield) parts.Add($"Щит знімає {shield.Arrows * 100:0}% шкоди від стріл із себе й тих, хто ближче ніж за {shield.Radius:0.#} м");
+        if (u.Shield is { } shield) parts.Add($"Щит знімає {shield.Arrows * 100:0}% шкоди від стріл із себе й тих, хто ближче ніж за {shield.Radius:0.#} м" + (shield.Wall is { } wall ? $". Від {wall.From} поруч під стрілами стають стіною щитів: шкода їм −{wall.Arrows * 100:0}%, але йдуть повільно" : ""));
         return string.Join("\n", parts);
     }
+
+    /// <summary>On the card of a soldier in a wall of shields.</summary>
+    public static string Wall(GameWorld w, Simulation.Population.Settler s) =>
+        FighterRules.WallOf(w, s) is { } wall ? $"Стоїть у стіні щитів: стріли майже не беруть (−{wall.Arrows * 100:0}%), але йде повільно" : "";
 
     /// <summary>On the card of an enemy: what it is and who is good against it.</summary>
     public static string Weakness(DefDatabase defs, EnemyDef foe)

@@ -23,9 +23,9 @@ public static class LeaderText
     /// <summary>The next (or the one before) of a squad to lead after the present leader.</summary>
     public static int? Next(GameWorld w, Squad squad, int step)
     {
-        var all = squad.Members.Where(id => w.GetSettler(id) is not null).Select(id => id.Value).ToList();
+        var all = squad.Members.Where(id => w.GetSettler(id) is not null && w.Warlord?.Settler != id.Value).Select(id => id.Value).ToList();
         if (all.Count == 0) return null;
-        var at = all.IndexOf(MoraleRules.Commander(w, squad)?.Id.Value ?? all[0]);
+        var at = Math.Max(0, all.IndexOf(MoraleRules.Commander(w, squad)?.Id.Value ?? all[0]));
         return all[((at + step) % all.Count + all.Count) % all.Count];
     }
 

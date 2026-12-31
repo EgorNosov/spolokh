@@ -733,7 +733,7 @@ public sealed class GameWorld
         if (recipes.Count == 0) return null;
         // Room for two cycles of inputs (one being worked, one fetched) and a few of outputs.
         var carry = Defs.Population.CarryCapacity;
-        return (Math.Max(recipes.Max(r => r.Inputs.Values.Sum()) * 2, carry * Math.Max(1, recipes.SelectMany(r => r.Inputs.Keys).Distinct().Count())),
+        return (DefDatabase.InputRoom(recipes, carry),
             Math.Max(recipes.Max(r => r.Outputs.Values.Sum()) * 3, carry));
     }
 
@@ -948,6 +948,12 @@ public sealed class GameWorld
     /// <summary>Enemies who yielded, by their order, and banners taken (С7, К3).</summary>
     public List<Captive> Captives { get; } = [];
     public List<Trophy> Trophies { get; } = [];
+    /// <summary>Heads of monsters brought home (Д4).</summary>
+    public List<MonsterHead> Heads { get; } = [];
+    /// <summary>The one over the army; those it puts forward while there is none; the day before which nobody new can be (Д4).</summary>
+    public Warlord? Warlord { get; internal set; }
+    public List<WarlordBid> WarlordBids { get; } = [];
+    public long WarlordNotBefore { get; internal set; }
     // ----- After the battle (С7, К4) -----
     /// <summary>Those who fell in war, in order.</summary>
     public List<Fallen> Fallen { get; } = [];
@@ -1358,10 +1364,13 @@ public sealed class GameWorld
 
     /// <summary>Hit points of a settler: the unit's for soldiers, <see cref="MilitarySettings.CivilianHp"/> otherwise.</summary>
     public double MaxHpOf(Settler s) =>
-        (s.Soldier is { } soldier ? Defs.Unit(soldier.Unit).Hp : Defs.Military.CivilianHp) * Defs.Race(s.RaceId).HpMultiplier;
+        (s.Soldier is { } soldier ? Defs.Unit(soldier.Unit).Hp : Defs.Military.CivilianHp) * Defs.Race(s.RaceId).HpMultiplier * (WarlordRules.Is(this, s) ? Defs.Military.Warlord.Hp : 1);
 
     /// <summary>Attack of a settler: the unit's for soldiers, the civilian one otherwise, times the race's.</summary>
-    public double AttackOf(Settler s) =>
+    public double AttackOf(Settler s) => AttackAlone(s) * (WarlordRules.Over(this, s)?.Strike ?? 1);
+
+    /// <summary>The same without a warlord beside them.</summary>
+    internal double AttackAlone(Settler s) => (WarlordRules.Is(this, s) ? Defs.Military.Warlord.Power : 1) *
         (s.Soldier is { } soldier ? Defs.Unit(soldier.Unit).Attack * DealRules.SoldierAttack(this) * DealRules.CraftAttack(this, s) : Defs.Military.CivilianAttack) * GearRules.Attack(this, s) * VeteranRules.Strike(this, s) * (BannerRules.IsSeen(this, s) ? Defs.Military.Banner.Strike : 1) * SleepRules.Attack(this, s) * Defs.Race(s.RaceId).AttackMultiplier * WoundRules.Attack(this, s);
 
     /// <summary>
@@ -1416,6 +1425,7 @@ public sealed class GameWorld
     /// <summary>Takes hit points from an enemy and the heart with them; true when it is dead (the caller removes it).</summary>
     internal bool HurtEnemy(Enemy e, double damage)
     {
+        damage *= WarlordRules.Over(this, e)?.Harm ?? 1;
         e.Hp -= damage;
         MoraleRules.Scare(this, e, Defs.Military.Morale.Hurt * damage / EnemyMaxHp(e));
         return e.Hp <= 0;
@@ -1590,9 +1600,9 @@ public sealed class GameWorld
         Raids.FirstOrDefault(r => r.Id == raid)?.Faction is { } faction ? PartyRules.RaceOf(this, faction) : null;
 
     /// <summary>Hit points, attack and walking speed factor of an enemy: its definition's, times its faction's race.</summary>
-    public double EnemyMaxHp(Enemy e) => Defs.Enemy(e.DefId).Hp * (RaceOfRaid(e.Raid)?.HpMultiplier ?? 1) * (TroopRules.Leads(this, e) ? Defs.Diplomacy.BandLeader.Hp : 1);
-    public double EnemyDefense(Enemy e) => Defs.Enemy(e.DefId).Defense + (TroopRules.Leads(this, e) ? Defs.Diplomacy.BandLeader.Armour : 0);
-    public double EnemyAttack(Enemy e) => Defs.Enemy(e.DefId).Attack * (RaceOfRaid(e.Raid)?.AttackMultiplier ?? 1) * (TroopRules.Leads(this, e) ? Defs.Diplomacy.BandLeader.Attack : 1);
+    public double EnemyMaxHp(Enemy e) => Defs.Enemy(e.DefId).Hp * (RaceOfRaid(e.Raid)?.HpMultiplier ?? 1) * TroopRules.Chief(this, e).Hp;
+    public double EnemyDefense(Enemy e) => Defs.Enemy(e.DefId).Defense + TroopRules.Chief(this, e).Armour;
+    public double EnemyAttack(Enemy e) => Defs.Enemy(e.DefId).Attack * (RaceOfRaid(e.Raid)?.AttackMultiplier ?? 1) * TroopRules.Chief(this, e).Attack * (WarlordRules.Over(this, e)?.Strike ?? 1);
     public double EnemySpeed(Enemy e) => Defs.Enemy(e.DefId).Speed * (RaceOfRaid(e.Raid)?.SpeedMultiplier ?? 1);
 
     /// <summary>Where raiders head and migrants arrive: the storehouse nearest to the start.</summary>
@@ -1609,10 +1619,10 @@ public sealed class GameWorld
 
     /// <param name="enemy">The kind whose ways the band has: when it goes, how much it carries.</param>
     /// <param name="kinds">Each of its members, the leader first.</param>
-    internal Raid StartRaid(string eventId, string enemy, Vec2 entry, IReadOnlyList<string> kinds, double startSeconds, string? faction = null, bool quiet = false, bool led = false)
+    internal Raid StartRaid(string eventId, string enemy, Vec2 entry, IReadOnlyList<string> kinds, double startSeconds, string? faction = null, bool quiet = false, bool led = false, string? warlord = null)
     {
         var count = kinds.Count;
-        var raid = new Raid(NextRaidId++, eventId, enemy, entry, startSeconds) { Faction = faction, InitialCount = count, Unseen = quiet && Night, Led = led };
+        var raid = new Raid(NextRaidId++, eventId, enemy, entry, startSeconds) { Faction = faction, InitialCount = count, Unseen = quiet && Night, Led = led, Warlord = led ? warlord : null };
         Raids.Add(raid);
         for (var i = 0; i < count; i++)
         {

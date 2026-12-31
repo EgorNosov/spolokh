@@ -37,6 +37,7 @@ internal static class TownBattle
         };
 
         var hit = surrendered ? 0 : report.Won ? s.WonLoss / (ratio * ratio) : s.LostLoss;
+        hit *= WarlordRules.Among(w, people)?.Harm ?? 1; // a careful one brings more of them home
         var taken = new List<Settler>();
         foreach (var x in people)
         {

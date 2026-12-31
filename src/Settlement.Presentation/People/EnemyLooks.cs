@@ -41,22 +41,24 @@ public static class EnemyLooks
         var colour = kind.Race is null && sent is not null ? Rgb.Parse(sent.Color) : kind.Colours[e.Id % kind.Colours.Count];
         if (kind.Chief is { } chief && IsChief(w, e))
         {
-            return Leader(look, chief, PersonLooks.For(look, race, kind.Appearances[0], w.Seed, Key(e.Id), chief.Gear, chief.Colour ?? colour));
+            return Leader(look, chief, PersonLooks.For(look, race, kind.Appearances[0], w.Seed, Key(e.Id), chief.Gear, chief.Colour ?? colour), WarlordRules.Leads(w, e) ? colour : null);
         }
         // One after another, so even a small band shows different weapons.
         var gear = kind.Gear[e.Id % kind.Gear.Count];
         return PersonLooks.For(look, race, kind.Appearances[e.Id / kind.Gear.Count % kind.Appearances.Count], w.Seed, Key(e.Id), gear, colour);
     }
 
-    private static PersonLook Leader(PeopleLook look, ChiefLook chief, PersonLook p) =>
-        (chief.Leads ? PersonLooks.AsLeader(look, p, armoured: false) : p) with { HeightScale = chief.Size, WidthScale = chief.Size };
+    /// <param name="warlord">The colours of the warlord's faction; null = he leads only a band.</param>
+    private static PersonLook Leader(PeopleLook look, ChiefLook chief, PersonLook p, Rgb? warlord) =>
+        warlord is not null ? PersonLooks.AsWarlord(look, p, armoured: true, warlord) with { HeightScale = chief.Size * look.Warlord.Size, WidthScale = chief.Size * look.Warlord.Size }
+        : (chief.Leads ? PersonLooks.AsLeader(look, p, armoured: false) : p) with { HeightScale = chief.Size, WidthScale = chief.Size };
 
     /// <summary>One of a faction's party on the map (Д2): of its kind, or its leader.</summary>
     public static PersonLook For(PeopleLook look, GameWorld w, Simulation.Diplomacy.Party p, string? member, bool leads, Appearance face, long key, Rgb colour)
     {
         var race = w.Defs.Factions.First(f => f.Id == p.Faction).Race;
         if (look.Enemy(member ?? w.Defs.Diplomacy.WarEnemy) is not { } kind) return PersonLooks.For(look, race, face, w.Seed, key, look.Soldier("default"), colour);
-        return leads && kind.Chief is { } chief ? Leader(look, chief, PersonLooks.For(look, kind.Race ?? race, face, w.Seed, key, chief.Gear, colour))
+        return leads && kind.Chief is { } chief ? Leader(look, chief, PersonLooks.For(look, kind.Race ?? race, face, w.Seed, key, chief.Gear, colour), p.Warlord is null ? null : colour)
             : PersonLooks.For(look, kind.Race ?? race, face, w.Seed, key, kind.Gear[(int)(key % kind.Gear.Count)], colour);
     }
 
@@ -88,7 +90,7 @@ public static class EnemyLooks
 
     /// <summary>What the player calls it: the kind's name, or the leader's own.</summary>
     public static string NameOf(PeopleLook look, GameWorld w, Enemy e) =>
-        TroopRules.Leads(w, e) && TroopRules.Of(w, w.Raids.First(r => r.Id == e.Raid).Faction).Leader is { } leader ? leader.Name
+        TroopRules.Leads(w, e) && w.Raids.First(r => r.Id == e.Raid) is var raid && TroopRules.Title(w, raid.Faction, raid.Warlord is not null) is { } title ? title
             : look.Enemy(e.DefId)?.Chief is { } chief && IsChief(w, e) ? chief.Name : w.Defs.Enemy(e.DefId).Name;
 
     /// <summary>What the enemy is seen doing: carrying its loot off, fighting, filling a sack, walking or standing.</summary>

@@ -79,6 +79,9 @@ public sealed record CattleReturn
 /// <summary>A banner taken from a band whose leader fell or yielded: it hangs in the barracks.</summary>
 public sealed record Trophy(string Faction, long Day);
 
+/// <summary>The head of a monster on the wall of the barracks (Д4), and who brought it.</summary>
+public sealed record MonsterHead(string Kind, string Hunter, long Day);
+
 public sealed record EnemyYielded(int Captive) : IDomainEvent;
 public sealed record CaptiveLocked(int Captive, BuildingId Prison) : IDomainEvent;
 /// <summary>It is no longer here: let go, ransomed, away, dead or a settler now.</summary>

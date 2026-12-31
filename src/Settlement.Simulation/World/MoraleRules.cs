@@ -23,15 +23,17 @@ public static class MoraleRules
     public static int Experience(GameWorld w, Settler s) =>
         Settings(w).Deeds.Sum(d => s.Deeds.GetValueOrDefault(d)) + s.Battles + (s.Soldier is { Drilled: true } ? VeteranRules.Settings(w).Drill : 0);
 
-    /// <summary>Who leads a squad: the one the player chose, while they stand; else the most seasoned of those with it, the longest in it of equals. The next one steps up when they fall.</summary>
+    /// <summary>Who leads a squad: the one the player chose, while they stand; else the most seasoned of those with it, the longest in it of equals. The next one steps up when they fall. The warlord is over all of them and leads a squad only when there is nobody else.</summary>
     public static Settler? Commander(GameWorld w, Squad squad)
     {
         if (squad.Leader is { } chosen && squad.Members.Contains(new SettlerId(chosen)) && w.GetSettler(new SettlerId(chosen)) is { Soldier.Broken: false } named) return named;
-        Settler? best = null;
+        Settler? best = null, chief = null;
         var most = -1;
         foreach (var id in squad.Members)
-            if (w.GetSettler(id) is { Soldier.Broken: false } s && Experience(w, s) is var seen && seen > most) (best, most) = (s, seen);
-        return best;
+            if (w.GetSettler(id) is not { Soldier.Broken: false } s) continue;
+            else if (WarlordRules.Is(w, s)) chief = s;
+            else if (Experience(w, s) is var seen && seen > most) (best, most) = (s, seen);
+        return best ?? chief;
     }
 
     /// <summary>The most spirit somebody can have now: the hungry, the sleepless and the wounded fight with half a heart.</summary>
@@ -51,6 +53,7 @@ public static class MoraleRules
         return w.Defs.Unit(soldier.Unit).Fear
             * (1 - Math.Min(rules.SeasonedMost, Experience(w, s) * rules.Seasoned))
             * (HasCommander(w, s) ? rules.Commander : 1)
+            * (WarlordRules.Over(w, s)?.Holds ?? 1)
             * (BehindWalls(w, s) ? rules.Walls : 1)
             * (HearsBell(w, s) ? rules.Bell : 1)
             * (BannerRules.IsSeen(w, s) ? BannerRules.Settings(w).Holds : 1)
@@ -110,7 +113,7 @@ public static class MoraleRules
         if (!Fears(w, e)) return;
         var led = w.Raids.FirstOrDefault(r => r.Id == e.Raid) is { } raid && !IsChief(raid, e) && raid.Members is [var first, ..]
             && w.GetEnemy(first) is { Leaving: false } chief && chief.Position.DistanceTo(e.Position) <= Settings(w).Near;
-        e.Spirit = Math.Clamp(e.Spirit - by * w.Defs.Enemy(e.DefId).Fear * (led ? Settings(w).Commander : 1), 0, 1);
+        e.Spirit = Math.Clamp(e.Spirit - by * w.Defs.Enemy(e.DefId).Fear * (led ? Settings(w).Commander : 1) * (WarlordRules.Over(w, e)?.Holds ?? 1), 0, 1);
     }
 
     // ----- What everybody sees -----
@@ -131,6 +134,9 @@ public static class MoraleRules
         var rules = Settings(w);
         var chief = raid is not null && IsChief(raid, e);
         foreach (var o in w.Enemies.Where(o => o.Id != e.Id && o.Raid == e.Raid && !o.Leaving && o.Position.DistanceTo(e.Position) <= rules.Near)) Scare(w, o, fright * (chief ? rules.LeaderLost : 1));
+        // The warlord is down: the whole army hears of it.
+        if (chief && raid!.Warlord is not null)
+            foreach (var o in w.Enemies.Where(o => o.Id != e.Id && o.Raid == e.Raid && !o.Leaving)) Scare(w, o, WarlordRules.Settings(w).Lost);
         foreach (var s in Standing(w, e.Position)) s.Soldier!.Spirit = Math.Min(Math.Max(Ceiling(w, s), s.Soldier.Spirit), s.Soldier.Spirit + rules.Cheer);
     }
 }

@@ -45,6 +45,7 @@ public partial class WorldView
                 gone!.QueueFree();
             }
         SyncTrophies(world);
+        SyncHeads(world);
     }
 
     /// <summary>In an opened stockade they lie on the bunks (their ids are below zero: they are no settlers).</summary>
@@ -87,8 +88,31 @@ public partial class WorldView
         view.Show([.. world.Trophies.TakeLast(hung).Select(t => FactionColour(world, t.Faction))]);
     }
 
+    private HeadView? _heads;
+
+    /// <summary>On the other side of the door from the banners.</summary>
+    private void SyncHeads(GameWorld world)
+    {
+        var hung = world.Heads.Count == 0 ? 0 : HeadRules.Hung(world);
+        if (hung == 0) { _heads?.QueueFree(); _heads = null; return; }
+        if (_heads is null) _settlerLayer.AddChild(_heads = new HeadView { Name = "Heads" });
+        var barracks = world.Buildings.First(b => world.Defs.Building(b.DefId).Barracks is not null && world.IsComplete(b.Id));
+        var def = world.Defs.Building(barracks.DefId);
+        // On the wall under the eaves: over the door, or at the back when that is what the camera sees. The node itself stands before the house, to be drawn over it.
+        Vector2 At(double x, double y) => Units.ToScreen(barracks.Footprint.ToWorld(new Vec2(x, y * def.Depth)));
+        var front = At(0, 0.5).Y > At(0, -0.5).Y;
+        var (yard, wall) = front ? (0.5, 0.235) : (-0.5, -0.435);
+        _heads.Position = At(0, yard);
+        _heads.Show([.. Enumerable.Range(0, hung).Select(i => At(i * 1.3, wall) - At(0, yard) - new Vector2(0, Units.ToPixels(2.75)))]);
+    }
+
+    /// <summary>Heads of monsters seen on the barracks.</summary>
+    public int HeadsShown => _heads?.Count ?? 0;
+
     private void ClearCaptives()
     {
+        _heads?.QueueFree();
+        _heads = null;
         foreach (var v in _captives.Values) v.QueueFree();
         foreach (var v in _trophies.Values) v.QueueFree();
         _captives.Clear();

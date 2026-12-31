@@ -397,7 +397,7 @@ public sealed class DiplomacySystem : ISimulationSystem
         var warrior = horde && !avengers ? w.Defs.Diplomacy.Deals.HordeEnemy : w.Defs.Diplomacy.WarEnemy;
         // The horde that comes for its due sends plain riders; to war a faction sends what it has.
         var kinds = horde && !avengers ? [.. Enumerable.Repeat(warrior, j.Count)] : TroopRules.Muster(w, f.Id, j.Count);
-        var raid = w.StartRaid(LogEntry.War + f.Id, warrior, at, kinds, c.Tick * c.Dt, f.Id, led: !(horde && !avengers) && TroopRules.LedBy(w, f.Id, kinds.Count) is not null);
+        var raid = w.StartRaid(LogEntry.War + f.Id, warrior, at, kinds, c.Tick * c.Dt, f.Id, led: !(horde && !avengers) && TroopRules.LedBy(w, f.Id, kinds.Count) is not null, warlord: WarlordRules.For(w, f.Id, j.Count));
         foreach (var id in raid.Members) c.Events.Publish(new EnemySpawned(w.GetEnemy(id)!));
         c.Events.Publish(new RaidArrived(raid.Id, raid.EventId, warrior, kinds.Count));
         w.Log(raid.EventId, avengers ? $"Месники йдуть на поселення ({DiplomacyRules.Name(w, f.Id)})! {TroopRules.Band(w, raid)}" : $"Загін «{DiplomacyRules.Name(w, f.Id)}» іде на поселення! {TroopRules.Band(w, raid)}", new EventPlace(at, Raid: raid.Id), bad: true);

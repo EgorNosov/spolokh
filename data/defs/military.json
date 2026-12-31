@@ -30,7 +30,10 @@
       "spears":  { "attack": 0.6, "strike": 0.02, "mend": { "wood": 1 }, "pieces": 4, "mendTime": 8 },
       // Made to order for the leader of a squad ("leader" below): no resource, it is never in the stores. armour: points added to the unit's, power: strikes so much harder.
       "leader_armor": { "name": "Обладунок командира", "like": "armor", "armour": 3, "power": 1.1, "defense": 0.4, "struck": 0.01, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 24 },
-      "leader_weapon": { "name": "Зброя командира", "like": "weapons", "power": 1.15, "strike": 0.008, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 16 }
+      "leader_weapon": { "name": "Зброя командира", "like": "weapons", "power": 1.15, "strike": 0.008, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 16 },
+      // The same for the warlord ("warlord" below).
+      "warlord_armor": { "name": "Обладунок полководця", "like": "armor", "armour": 5, "power": 1.1, "defense": 0.4, "struck": 0.008, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 24 },
+      "warlord_weapon": { "name": "Меч полководця", "like": "weapons", "power": 1.25, "strike": 0.006, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 16 }
     },
     "goodFrom": 0.6, "mendBelow": 0.75, "asNewFrom": 0.9, "fitFrom": 0.3, "fallen": 0.8, "scrapBelow": 0.15,
     "trophyFrom": 0.2, "trophyTo": 0.55, "chiefDrops": 2, "fieldDays": 4, "workersAfterDays": 0.5, "reach": 12, "perTrip": 3
@@ -43,6 +46,22 @@
     "armour": { "gear": "leader_armor", "building": "armorer", "cost": { "iron": 4, "clothes": 1 }, "workTime": 60 },
     "weapon": { "gear": "leader_weapon", "building": "weaponsmith", "cost": { "iron": 3, "wood": 1 }, "workTime": 50 },
     "speech": { "time": 6, "heart": 0.15 }
+  },
+  // The warlord (Д4), one over the whole army. From so many "squads" on, once one soldier has come through "battles", the army puts forward up to "bids" of the
+  // most seasoned (the others with "otherBattles" or more), each of another temper; the player chooses. feastDays: the feast; mourningDays: no new one for so long after.
+  // hp, power: how much tougher and stronger they are; a temper works on everybody within "near" metres and on the army they go with.
+  // tempers: strike = so many times harder, harm = share of the harm that gets through, holds = share of a fright. lost: spirit every soldier loses with a warlord.
+  // enemy: an army of so many plain warriors brings one, if its people have ("warlord" of its leader in diplomacy.json).
+  "warlord": {
+    "squads": 3, "battles": 5, "otherBattles": 3, "bids": 3, "feastDays": 0.5, "mourningDays": 12, "near": 20, "hp": 1.25, "power": 1.2, "lost": 0.45,
+    "armour": { "gear": "warlord_armor", "building": "armorer", "cost": { "iron": 7, "clothes": 2 }, "workTime": 90 },
+    "weapon": { "gear": "warlord_weapon", "building": "weaponsmith", "cost": { "iron": 5, "wood": 1 }, "workTime": 70 },
+    "tempers": [
+      { "id": "steadfast", "name": "Стійкий", "harm": 0.95, "holds": 0.6 },
+      { "id": "bold", "name": "Нападник", "strike": 1.15 },
+      { "id": "careful", "name": "Обачний", "harm": 0.85 }
+    ],
+    "enemy": { "from": 10, "hp": 2, "attack": 1.3, "armour": 3 }
   },
   // A charm the family gives a soldier who marches, within "reach" metres. holds: share of a fright that gets through; heart: share of the spirit missing
   // at a storm that it makes up for; grief: share of the mourning left to the one it comes back to when its owner falls.
@@ -63,8 +82,9 @@
     "labourResource": "stone", "labourPerDay": 4, "asksAfterDays": 8, "asks": 0.5, "cattlePrice": 0.8
   },
   // A faction's band of bandFrom or more has a banner; each one taken takes "holds" off every fright, at most "most" of them count.
+  // headMood: what the head of a monster on the wall adds to everybody's mood, at most headsMost of them ("head" in threats.json, "takesHeads" of a unit).
   // returned: attitude of a faction to whom its banner is given back in peace.
-  "trophies": { "bandFrom": 4, "holds": 0.05, "most": 3, "returned": 10 },
+  "trophies": { "bandFrom": 4, "holds": 0.05, "most": 3, "returned": 10, "headMood": 0.03, "headsMost": 2 },
   // After the battle (stage С7, К4). Every season's first day each soldier gets the coins of the unit's "pay" (none for militia and the levy).
   // unpaid: so much lower is the most spirit for every season owed (at most unpaidMost); owed more than leavesAfter seasons, one lays the arms down.
   "pay": { "unpaid": 0.1, "unpaidMost": 0.3, "leavesAfter": 3 },
@@ -88,6 +108,7 @@
   "arrows": { "sticks": 0.4, "reach": 5, "most": 9, "days": 1, "reachHome": 45, "pullTime": 0.8, "gives": "iron", "perOne": 8 },
   // against: how many times harder it strikes a kind of enemy (threats.json, "kinds"); a kind that is not named, as usual.
   // shield: takes off "arrows" of the harm of an arrow for itself and for everybody within "radius" metres.
+  // wall: "from" of them within that radius close their shields when archers are near: "arrows" of the harm off for themselves, but they walk at "speed".
   // How to add one more: docs/NEW_FIGHTERS.md; what it still lacks: dotnet run --project tools/Settlement.Pictures -- check
   "units": [
     { "id": "militia",        "name": "Ополченець", "label": "О",    "hp": 60,  "attack": 6,  "defense": 1, "range": 1.5, "cooldown": 1.2, "speed": 1.0, "fear": 1.2 },
@@ -98,11 +119,11 @@
     { "id": "spearman",       "name": "Списник", "label": "Сп",      "hp": 90,  "attack": 10, "defense": 3, "range": 2.4, "cooldown": 1.3, "speed": 1.0, "fear": 1, "pay": 1,
       "against": { "rider": 2, "beast": 1.4, "monster": 1.7 }, "equipment": { "spears": 1 } },
     { "id": "shieldbearer",   "name": "Щитоносець", "label": "Щ",    "hp": 115, "attack": 10, "defense": 6, "range": 1.5, "cooldown": 1.3, "speed": 0.9, "fear": 0.8, "pay": 3,
-      "against": { "man": 1.2, "monster": 0.8 }, "shield": { "arrows": 0.6, "radius": 4 }, "equipment": { "weapons": 1, "wood": 2 } },
+      "against": { "man": 1.2, "monster": 0.8 }, "shield": { "arrows": 0.6, "radius": 4, "wall": { "from": 3, "arrows": 0.9, "speed": 0.6 } }, "equipment": { "weapons": 1, "wood": 2 } },
     { "id": "heavy_infantry", "name": "Важкий піхотинець", "label": "В", "hp": 150, "attack": 14, "defense": 9, "range": 1.5, "cooldown": 1.4, "speed": 0.8, "fear": 0.7, "pay": 4,
       "equipment": { "weapons": 1, "armor": 1 }, "requiresTech": "guilds" },
     { "id": "slayer",         "name": "Ловець чудовиськ", "label": "Лч", "hp": 120, "attack": 14, "defense": 5, "range": 2.0, "cooldown": 1.3, "speed": 1.05, "fear": 0.4, "pay": 6,
-      "against": { "monster": 2.2, "beast": 2, "man": 0.65, "rider": 0.65 }, "equipment": { "weapons": 1, "spears": 1, "armor": 1 }, "requiresTech": "guilds" },
+      "against": { "monster": 2.2, "beast": 2, "man": 0.65, "rider": 0.65 }, "takesHeads": true, "equipment": { "weapons": 1, "spears": 1, "armor": 1 }, "requiresTech": "guilds" },
     // Levy: an ordinary settler with a spear from storage, called up with "До зброї!" (not trained in barracks).
     { "id": "levy", "label": "С", "name": "Селянин зі списом", "hp": 50, "attack": 7, "defense": 1, "range": 2.0, "cooldown": 1.3, "speed": 1.0, "fear": 1.5,
       "equipment": { "spears": 1 } },

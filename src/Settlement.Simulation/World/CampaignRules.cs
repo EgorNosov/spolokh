@@ -33,20 +33,33 @@ public static class CampaignRules
         var min = w.Defs.Military.MinDamage;
         var defense = w.DefenseOf(s);
         double Hit(double attack, double armour) => Math.Max(min, attack - armour);
-        var ours = w.MaxHpOf(s) * s.Health / Hit(foe.Attack, defense) * Hit(FighterRules.Attack(w, s, foe), foe.Defense);
+        var ours = w.MaxHpOf(s) * s.Health / Hit(foe.Attack, defense) * Hit(w.AttackAlone(s) * (s.Soldier is { } q ? FighterRules.Against(w.Defs.Unit(q.Unit), foe.Kind) : 1), foe.Defense);
         var even = foe.Hp / Hit(foe.Attack, foe.Defense) * Hit(foe.Attack, foe.Defense);
         return Math.Sqrt(ours / even) * w.Defs.Diplomacy.StrengthPerWarrior * (1 - Settings(w).Heartless * (1 - Heart(w, s)));
     }
 
     /// <summary>The spirit one goes to a storm with: fright passes on the way, but debts, weariness of war, hunger and wounds go along.</summary>
-    public static double Heart(GameWorld w, Settler s) => s.IsSoldier && MoraleRules.Enabled(w) ? 1 - (1 - MoraleRules.Ceiling(w, s)) * (s.Charm is null ? 1 : 1 - CharmRules.Settings(w).Heart) * (WasSpokenTo(w, s) ? 1 - w.Defs.Military.Leader.Speech.Heart : 1) : 1;
+    public static double Heart(GameWorld w, Settler s) => s.IsSoldier && MoraleRules.Enabled(w) ? 1 - (1 - MoraleRules.Ceiling(w, s)) * (s.Charm is null ? 1 : 1 - CharmRules.Settings(w).Heart) * (WasSpokenTo(w, s) ? 1 - w.Defs.Military.Leader.Speech.Heart : 1) * Missing(w, s) : 1;
 
     /// <summary>The leader said a word to the ranks before the march (Д2).</summary>
     public static bool WasSpokenTo(GameWorld w, Settler s) => s.Embassy is { } id && w.Diplomacy.Embassies.FirstOrDefault(e => e.Id == id) is { Heartened: true };
 
     public static double Heart(GameWorld w, IReadOnlyCollection<Settler> people) => people.Count == 0 ? 1 : people.Average(s => Heart(w, s));
 
-    public static double Worth(GameWorld w, IEnumerable<Settler> people) => people.Sum(s => Worth(w, s));
+    /// <summary>What stays of the spirit missing at a storm with a warlord among them.</summary>
+    private static double Missing(GameWorld w, Settler s) =>
+        w.Warlord is { } x && s.Embassy is { } id && w.Diplomacy.Embassies.FirstOrDefault(e => e.Id == id)?.People.Contains(x.Settler) == true ? WarlordRules.Temper(w, x.Temper).Holds : 1;
+
+    /// <summary>An army together: with the warlord among them it is worth more.</summary>
+    public static double Worth(GameWorld w, IEnumerable<Settler> people)
+    {
+        var army = people as IReadOnlyCollection<Settler> ?? [.. people];
+        return army.Sum(s => Worth(w, s)) * Led(w, army);
+    }
+
+    /// <summary>How many times stronger an army is with our warlord: by the temper, as a soldier who strikes harder or is hurt less.</summary>
+    public static double Led(GameWorld w, IEnumerable<Settler> people) =>
+        WarlordRules.Among(w, people) is { } t ? Math.Sqrt(t.Strike / t.Harm) : 1;
 
     /// <summary>The town's share of the faction's people.</summary>
     public static double Share(Faction f, Town t) => f.Population <= 0 ? 1 : t.Population / f.Population;
@@ -202,11 +215,11 @@ public static class CampaignRules
         return at - front * (row * 1.7) + new Vec2(-front.Y, front.X) * ((col - 1.5) * 1.6);
     }
 
-    /// <summary>Who leads the army out: the leader of a squad among them, the most seasoned of several.</summary>
+    /// <summary>Who leads the army out: the warlord, or the leader of a squad among them, the most seasoned of several.</summary>
     public static Settler? Leader(GameWorld w, Embassy e)
     {
         var people = e.People.Select(id => w.GetSettler(new SettlerId(id)) ?? w.GetAway(new SettlerId(id))).OfType<Settler>().ToList();
-        return people.OrderBy(s => s.Soldier is { } q && w.Squads.GetValueOrDefault(q.Squad) is { } squad && (LeaderRules.PieceOf(w, s) is not null || MoraleRules.Commander(w, squad)?.Id == s.Id) ? 0 : 1)
+        return people.OrderBy(s => WarlordRules.Is(w, s) ? 0 : 1).ThenBy(s => s.Soldier is { } q && w.Squads.GetValueOrDefault(q.Squad) is { } squad && (LeaderRules.PieceOf(w, s) is not null || MoraleRules.Commander(w, squad)?.Id == s.Id) ? 0 : 1)
             .ThenByDescending(s => MoraleRules.Experience(w, s)).ThenBy(s => s.Id.Value).FirstOrDefault();
     }
 

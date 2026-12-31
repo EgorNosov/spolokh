@@ -121,6 +121,11 @@ public sealed class WorldData
     // Format 48 (captives).
     public List<Military.Captive> Captives { get; set; } = [];
     public List<Military.Trophy> Trophies { get; set; } = [];
+    // Format 54 (the warlord).
+    public List<Military.MonsterHead> Heads { get; set; } = [];
+    public Military.Warlord? Warlord { get; set; }
+    public List<Military.WarlordBid> WarlordBids { get; set; } = [];
+    public long WarlordNotBefore { get; set; }
     // Format 49 (after the battle).
     public List<Military.Fallen> Fallen { get; set; } = [];
     public double Weariness { get; set; }
@@ -620,6 +625,7 @@ public sealed class RaidData
     // Format 52.
     public double InitialHp { get; set; }
     public bool Led { get; set; }
+    public string? Warlord { get; set; }
 }
 
 public sealed class SquadData

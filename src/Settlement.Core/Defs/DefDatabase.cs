@@ -251,6 +251,10 @@ public sealed partial class DefDatabase
         return all.Distinct();
     }
 
+    /// <summary>Room in a workshop for what it works on: two cycles of inputs (one being worked, one fetched), or a load of each of them.</summary>
+    public static int InputRoom(IReadOnlyCollection<RecipeDef> recipes, int carry) =>
+        Math.Max(recipes.Max(r => r.Inputs.Values.Sum()) * 2, carry * Math.Max(1, recipes.SelectMany(r => r.Inputs.Keys).Distinct().Count()));
+
     /// <summary>The recipes a building runs, in file order; none for non-production buildings.</summary>
     public IReadOnlyList<RecipeDef> RecipesFor(string buildingId) => _recipesByBuilding.TryGetValue(buildingId, out var all) ? all : [];
     public int NeedIndex(string id) => _needIndex[id];
@@ -1087,6 +1091,7 @@ public sealed partial class DefDatabase
             foreach (var (kind, times) in u.Against)
                 if (times <= 0 || s.Threats.Kinds.All(k => k.Id != kind)) errors.Add($"unit '{u.Id}': against '{kind}': no such kind of enemy, or not above 0");
             if (u.Shield is { } shield && (shield.Arrows is <= 0 or > 1 || shield.Radius < 0)) errors.Add($"unit '{u.Id}': shield values out of range");
+            if (u.Shield?.Wall is { } wall && (wall.From < 2 || wall.Arrows is <= 0 or > 1 || wall.Speed is <= 0 or > 1)) errors.Add($"unit '{u.Id}': shield wall values out of range");
         }
         if (m.Arrows is { Sticks: not 0 } arrows && (arrows.Sticks is < 0 or > 1 || arrows.Reach <= 0 || arrows.Most < 1 || arrows.Days <= 0 || arrows.ReachHome < 0 || arrows.PullTime <= 0
             || arrows.PerOne < 1 || !resourceIds.Contains(arrows.Gives))) errors.Add("military: arrows values out of range or an unknown resource");
@@ -1211,7 +1216,7 @@ public sealed partial class DefDatabase
         var gear = s.Military.Gear;
         foreach (var (item, g) in gear.Items)
         {
-            var made = s.Military.Leader.Pieces.FirstOrDefault(p => p.Gear == item);
+            var made = s.Military.Ordered.FirstOrDefault(p => p.Gear == item);
             var ordered = made is not null;
             if (ordered ? resourceIds.Contains(item) || string.IsNullOrWhiteSpace(g.Name) || g.Like is null || !resourceIds.Contains(g.Like) : g.Name is not null || g.Like is not null)
                 errors.Add($"military: gear '{item}' needs a name and a resource it looks like if it is made to order, and only then");
@@ -1228,10 +1233,19 @@ public sealed partial class DefDatabase
         foreach (var e in t5.Enemies)
             if (e.Drops.Any(d => !gear.Items.ContainsKey(d.Key) || d.Value is < 0 or > 1)) errors.Add($"enemy '{e.Id}': drops must name gear and a chance");
         var (leader, charm) = (s.Military.Leader, s.Military.Charm);
-        foreach (var p in leader.Pieces)
+        foreach (var p in s.Military.Ordered)
             if (!gear.Items.ContainsKey(p.Gear) || s.Buildings.All(b => b.Id != p.Building) || p.WorkTime <= 0 || p.Cost.Count == 0 || p.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0))
                 errors.Add("military: leader needs gear from gear.items, a workshop, a cost and a time");
-        if (leader.Pieces.Select(p => p.Gear).Distinct().Count() < leader.Pieces.Count() || leader.Speech.Time < 0 || leader.Speech.Heart is < 0 or > 1) errors.Add("military: leader has the same gear twice or a speech out of range");
+            else if (s.Recipes.Where(r => r.Building == p.Building).ToList() is { Count: > 0 } made && p.Cost.Values.Sum() > InputRoom(made, s.Population.CarryCapacity))
+                errors.Add($"military: '{p.Gear}' takes more than the workshop has room for: it would never be made");
+        if (s.Military.Ordered.Select(p => p.Gear).Distinct().Count() < s.Military.Ordered.Count() || leader.Speech.Time < 0 || leader.Speech.Heart is < 0 or > 1) errors.Add("military: leader has the same gear twice or a speech out of range");
+        var lord = s.Military.Warlord;
+        if (lord.Enabled && (lord.Squads < 1 || lord.OtherBattles < 0 || lord.Battles < lord.OtherBattles || lord.Bids < 2 || lord.Bids > Math.Min(lord.Tempers.Count, WarlordSettings.MostBids) || lord.FeastDays < 0 || lord.MourningDays < 0 || lord.Near <= 0
+            || lord.Hp < 1 || lord.Power < 1 || lord.Lost < 0 || lord.Enemy.From < 0 || lord.Enemy.Hp < 1 || lord.Enemy.Attack < 1 || lord.Enemy.Armour < 0))
+            errors.Add("military: warlord values out of range, or fewer tempers than bids");
+        CheckUniqueIds(lord.Tempers.Select(t => t.Id), "temper", errors);
+        foreach (var t in lord.Tempers)
+            if (t.Name.Length == 0 || t.Strike < 1 || t.Harm is <= 0 or > 1 || t.Holds is <= 0 or > 1) errors.Add($"military: temper '{t.Id}' needs a name and must not weaken those beside a warlord");
         if (charm.Holds is <= 0 or > 1 || charm.Heart is < 0 or > 1 || charm.Grief is < 0 or > 1 || charm.Reach < 0) errors.Add("military: charm values out of range");
         var (banner, duel) = (s.Military.Banner, s.Military.Duel);
         if (banner.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0) || banner.Holds is <= 0 or > 1 || banner.Strike < 1 || banner.Lost < 0) errors.Add("military: banner values out of range");
@@ -1252,6 +1266,7 @@ public sealed partial class DefDatabase
         if (veterans.Battles < 0 || veterans.Strike < 1 || veterans.Drill < 0) errors.Add("military: veterans values out of range");
         if (named.Strike < 1 || named.Wear is < 0 or > 1 || named.Heir is <= 0 or > 1 || named.Deeds.Any(d => s.Skills.Deeds.All(x => x.Id != d)) || named.Names.Any(n => n.Value.Count == 0 || !s.Military.Gear.Items.ContainsKey(n.Key)))
             errors.Add("military: named weapons need known deeds, items that wear out, and names");
+        if (trophies.HeadMood is < 0 or > 1 || trophies.HeadsMost < 0) errors.Add("military: trophies: heads out of range");
         if (trophies.BandFrom < 0 || trophies.Most < 0 || trophies.Holds < 0 || trophies.Holds * trophies.Most >= 1) errors.Add("military: trophies values out of range");
         foreach (var b in s.Buildings)
             if (b.Cells < 0 || b.Cells > 0 && (b.Walkable || b.Workers <= 0)) errors.Add($"building '{b.Id}': cells must not be negative and need a warder's place");

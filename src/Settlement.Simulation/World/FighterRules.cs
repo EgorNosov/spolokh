@@ -31,7 +31,18 @@ public static class FighterRules
 
     /// <summary>The share of a blow that gets through a shield: an arrow from afar is stopped, a blade at hand is not.</summary>
     internal static double PastShields(GameWorld w, Enemy e, EnemyDef def, Settler victim) =>
-        TroopRules.Shoots(w, def) && e.Position.DistanceTo(victim.Position) > w.Defs.Military.MeleeRange && ShieldOver(w, victim.Position) is { } shield ? 1 - shield.Arrows : 1;
+        TroopRules.Shoots(w, def) && e.Position.DistanceTo(victim.Position) > w.Defs.Military.MeleeRange
+            ? 1 - Math.Max(ShieldOver(w, victim.Position)?.Arrows ?? 0, WallOf(w, victim)?.Arrows ?? 0) : 1;
+
+    /// <summary>The wall of shields this soldier stands in (Д4): enough shield-bearers side by side and enemy archers near enough to shoot; null = none.</summary>
+    public static ShieldWallDef? WallOf(GameWorld w, Settler s)
+    {
+        if (!Bears(s) || w.Defs.Unit(s.Soldier!.Unit).Shield is not { Wall: { } wall } shield || w.EnemyCount == 0) return null;
+        if (!w.Enemies.Any(e => !e.Leaving && w.Defs.Enemy(e.DefId) is var def && TroopRules.Shoots(w, def) && !WatchRules.IsUnseen(w, e) && e.Position.DistanceTo(s.Position) <= def.Range + shield.Radius)) return null;
+        return w.Settlers.Count(o => Bears(o) && w.Defs.Unit(o.Soldier!.Unit).Shield?.Wall is not null && o.Position.DistanceTo(s.Position) <= shield.Radius) >= wall.From ? wall : null;
+    }
+
+    private static bool Bears(Settler s) => s is { Soldier: { Broken: false, GarrisonedIn: null }, Health: > 0, Embassy: null };
 
     /// <summary>Soldiers who are better than usual against such an enemy, the best first.</summary>
     public static IReadOnlyList<UnitDef> BestAgainst(DefDatabase defs, EnemyDef foe) =>

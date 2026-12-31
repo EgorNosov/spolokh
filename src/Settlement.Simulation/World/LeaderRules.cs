@@ -13,7 +13,15 @@ public static class LeaderRules
 {
     public static LeaderSettings Settings(GameWorld w) => w.Defs.Military.Leader;
 
-    public static LeaderPiece? Def(GameWorld w, string gear) => Settings(w).Pieces.FirstOrDefault(p => p.Gear == gear);
+    /// <summary>It is the warlord's, not of the leader of a squad (Д4).</summary>
+    public static bool IsWarlords(GameWorld w, LeaderPiece piece) => WarlordRules.Settings(w).Pieces.Contains(piece);
+
+    /// <summary>For whom of a squad it is made: its leader, or the warlord if they serve in it.</summary>
+    public static Settler? Owner(GameWorld w, Squad squad, LeaderPiece piece) =>
+        IsWarlords(w, piece) ? WarlordRules.Of(w) is { Soldier: { } q } chief && q.Squad == squad.Id ? chief : null
+            : MoraleRules.Commander(w, squad) is { } leader && !WarlordRules.Is(w, leader) ? leader : null;
+
+    public static LeaderPiece? Def(GameWorld w, string gear) => w.Defs.Military.Ordered.FirstOrDefault(p => p.Gear == gear);
 
     /// <summary>The leader's armour somebody wears.</summary>
     public static GearPiece? PieceOf(GameWorld w, Settler s) => PieceOf(s, Settings(w).Armour);
@@ -25,7 +33,7 @@ public static class LeaderRules
 
     /// <summary>A leader's weapon is of no use to who has none of their own to put aside for it.</summary>
     public static bool Suits(GameWorld w, Settler s, LeaderPiece piece) =>
-        s.Soldier is { } q && (piece != Settings(w).Weapon || w.Defs.Unit(q.Unit).Equipment.Keys.Any(item => GearRules.Def(w, item) is { Strike: > 0 }));
+        s.Soldier is { } q && (GearRules.Def(w, piece.Gear) is { Armour: > 0 } || w.Defs.Unit(q.Unit).Equipment.Keys.Any(item => GearRules.Def(w, item) is { Strike: > 0 }));
 
     private static bool AtPeace(GameWorld w, Squad squad) =>
         !squad.Members.Select(w.GetSettler).OfType<Settler>().Any(s => MoraleRules.Foes(w, s.Position).Any());
@@ -37,18 +45,18 @@ public static class LeaderRules
     public static PlacementError Refuses(GameWorld w, Squad squad, LeaderPiece piece)
     {
         if (!piece.Enabled || squad.Levy || squad.Orders.Contains(piece.Gear) || squad.Members.Count == 0 || Wearer(w, squad, piece) is not null || !HasShop(w, piece)
-            || MoraleRules.Commander(w, squad) is { } leader && !Suits(w, leader, piece)) return PlacementError.NotAvailable;
+            || Owner(w, squad, piece) is not { } owner || !Suits(w, owner, piece)) return PlacementError.NotAvailable;
         return piece.Cost.All(kv => w.StockTotal(kv.Key) >= kv.Value) ? PlacementError.None : PlacementError.NotEnoughResources;
     }
 
     public static bool HasShop(GameWorld w, LeaderPiece piece) => w.Buildings.Any(b => b.DefId == piece.Building && w.IsComplete(b.Id));
 
-    public static bool HasOrder(GameWorld w, string building) => Settings(w).Pieces.Any(p => p.Building == building && w.Squads.Values.Any(q => q.Orders.Contains(p.Gear)));
+    public static bool HasOrder(GameWorld w, string building) => w.Defs.Military.Ordered.Any(p => p.Building == building && w.Squads.Values.Any(q => q.Orders.Contains(p.Gear)));
 
     /// <summary>The first order nobody works at yet.</summary>
     public static (Squad Squad, LeaderPiece Piece)? Next(GameWorld w, string building)
     {
-        foreach (var piece in Settings(w).Pieces.Where(p => p.Building == building))
+        foreach (var piece in w.Defs.Military.Ordered.Where(p => p.Building == building))
             foreach (var squad in w.Squads.Values)
                 if (squad.Orders.Contains(piece.Gear) && !w.Settlers.Any(s => s.Plan.Any(p => p.Kind == StepKind.ForgeArmour && p.Amount == squad.Id && p.Resource == piece.Gear))) return (squad, piece);
         return null;
@@ -66,9 +74,17 @@ public static class LeaderRules
     internal static void HandOver(GameWorld w, Squad squad)
     {
         if (squad.Leader is { } gone && !squad.Members.Contains(new SettlerId(gone))) squad.Leader = null;
-        if (squad.Levy || MoraleRules.Commander(w, squad) is not { } leader || !GearRules.IsAtHome(leader)) return;
-        foreach (var piece in Settings(w).Pieces)
-            if (PieceOf(leader, piece) is null && Suits(w, leader, piece)) HandOver(w, squad, leader, piece);
+        if (squad.Levy) return;
+        foreach (var piece in w.Defs.Military.Ordered)
+            if (Owner(w, squad, piece) is { } owner && GearRules.IsAtHome(owner) && PieceOf(owner, piece) is null && Suits(w, owner, piece)) HandOver(w, squad, owner, piece);
+        // A warlord does not wear two suits: what they had as the leader of a squad waits for the next one.
+        if (WarlordRules.Of(w) is not { Soldier: { } q } chief || q.Squad != squad.Id || !GearRules.IsAtHome(chief)) return;
+        foreach (var (own, old) in new[] { (WarlordRules.Settings(w).Armour, Settings(w).Armour), (WarlordRules.Settings(w).Weapon, Settings(w).Weapon) })
+            if (PieceOf(chief, own) is not null && PieceOf(chief, old) is { } spare)
+            {
+                q.Gear.Remove(spare);
+                w.WornGear.Add(spare);
+            }
     }
 
     private static void HandOver(GameWorld w, Squad squad, Settler leader, LeaderPiece piece)
@@ -91,7 +107,7 @@ public static class LeaderRules
     /// <summary>The leader fell far away, but the others hold the field: they carry the armour and the weapon home.</summary>
     internal static void BringHome(GameWorld w, Settler fallen)
     {
-        foreach (var piece in Settings(w).Pieces)
+        foreach (var piece in w.Defs.Military.Ordered)
         {
             if (PieceOf(fallen, piece) is not { } worn) continue;
             fallen.Soldier!.Gear.Remove(worn);

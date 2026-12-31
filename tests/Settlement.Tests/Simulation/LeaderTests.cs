@@ -305,6 +305,21 @@ public class LeaderTests
     }
 
     [Fact]
+    public void ABenchFullOfIronIsClearedForTheOrder()
+    {
+        var f = Village(armorer: true);
+        var w = f.World;
+        var squad = First(w);
+        var state = w.GetState(w.Buildings.First(b => b.DefId == "armorer").Id)!;
+        state.StockLimit = 0; // no everyday work that would use it up
+        state.Input!.Add("iron", state.Input.FreeSpace);
+        foreach (var (res, n) in LeaderRules.Settings(w).Armour.Cost) w.AddToStorages(res, n, EconomyFixture.StorePos);
+        f.Sim.Enqueue(new OrderLeaderGearCommand(squad.Id, LeaderRules.Settings(w).Armour.Gear, true));
+        f.RunUntil(() => LeaderRules.Wearer(w, squad) is not null, Day(w) * 4);
+        Assert.True(w.StockTotal("iron") > 0);
+    }
+
+    [Fact]
     public void AWeaponIsMadeForTheLeaderToo()
     {
         var f = Village();

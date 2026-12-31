@@ -48,6 +48,7 @@ public static class Advisor
 
         if (Count("well") == 0) yield return new("well", "У селі немає колодязя.", "Без води люди гинуть за кілька днів.", "well");
 
+        if (Foe(w) is { } foe) yield return foe;
         if (OldWell(w) is { } old) yield return old;
         if (Seed(w) is { } seed) yield return seed;
 
@@ -138,6 +139,7 @@ public static class Advisor
             yield return new("spirit", $"Війська мають мало духу: {string.Join(", ", FactionWords.WhyLow(w, army))}. Не ведіть їх у похід.", "Без духу військо слабше на штурмі й швидше тікає. Дайте йому відпочити й поїсти.");
         if (w.IsWeary && Count("memorial_stone") == 0)
             yield return new("weary", "Село втомилося від війни. Поставте камінь пам'яті.", "Настрій падає, коли гине багато людей. Час і мир лікують, а біля каменя це минає швидше.", "memorial_stone");
+        if (w.WarlordBids.Count > 0) yield return new("warlord", "Військо просить полководця. Виберіть його в панелі «Військо».", "Хто б'ється поруч із ним, той б'ється краще. Вибір — до кінця його життя.");
         if (Worn(w) is { } worn) yield return worn;
         if (YardRules.All(w).Any(a => a.Satiety < 0.1)) yield return new("yard", "Свині й кури голодують: у дворах бракує решток, а зайвого зерна немає.", "Вони їдять те, що лишають люди. Восени зайвих заріжуть, а взимку стане в пригоді запас зерна.", null);
         if (w.StockTotal("tallow") >= 6 && Count("chandler") == 0 && w.Buildings.Any(b => NightWorkRules.IsOn(w, b.Id)))
@@ -149,6 +151,26 @@ public static class Advisor
     }
 
     /// <summary>Soldiers go about with worn things and there is no workshop to mend them (С7, К2).</summary>
+    /// <summary>An enemy is coming, and there is nobody of those who are good against its kind, though the barracks could train one (Д4).</summary>
+    private static Advice? Foe(GameWorld w)
+    {
+        var barracks = w.Buildings.Where(b => w.IsComplete(b.Id)).Select(b => w.Defs.Building(b.DefId).Barracks).OfType<BarracksDef>().ToList();
+        if (barracks.Count == 0) return null;
+        foreach (var kind in w.Enemies.Where(e => !e.Leaving && !WatchRules.IsUnseen(w, e)).Select(e => e.DefId).Distinct().Select(w.Defs.Enemy).OrderByDescending(e => e.Hp))
+        {
+            var best = FighterRules.BestAgainst(w.Defs, kind).Where(u => FighterRules.Against(u, kind.Kind) >= MuchBetter).ToList();
+            if (best.Count == 0 || best.Any(u => w.Settlers.Any(s => s.Soldier?.Unit == u.Id))) continue;
+            var may = best.Where(u => w.Research.IsDone(u.RequiresTech) && barracks.Any(b => b.Units.Contains(u.Id))).ToList();
+            if (may.Count == 0) continue;
+            return new("foe", $"Іде {kind.Name.ToLowerInvariant()}, а проти нього нікого немає. Кого навчити: {string.Join(", ", may.Select(u => u.Name.ToLowerInvariant()))}.",
+                $"Його удар проти такого ворога сильніший у {FighterRules.Against(may[0], kind.Kind):0.#} раза.");
+        }
+        return null;
+    }
+
+    /// <summary>From so many times harder a blow on it is worth training one in haste.</summary>
+    private const double MuchBetter = 1.5;
+
     private static Advice? Worn(GameWorld w)
     {
         var worn = w.Settlers.Where(s => s.IsSoldier).SelectMany(s => s.Soldier!.Gear).Where(g => GearRules.IsWorn(w, g)).ToList();

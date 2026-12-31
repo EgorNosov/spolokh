@@ -61,15 +61,23 @@ public static class TroopRules
     /// <summary>The leader of a faction's band: stronger than the rest. A band of robbers has one too, but only in name.</summary>
     public static bool Leads(GameWorld w, Enemy e) => w.Raids.FirstOrDefault(r => r.Id == e.Raid) is { Led: true } raid && MoraleRules.IsChief(raid, e);
 
+    private static readonly BandLeaderSettings Common = new();
+
+    /// <summary>How much stronger he is than others of his kind: the leader of a band, a warlord, or nobody in particular.</summary>
+    public static BandLeaderSettings Chief(GameWorld w, Enemy e) => !Leads(w, e) ? Common : WarlordRules.Leads(w, e) ? WarlordRules.Settings(w).Enemy : Leaders(w);
+
+    /// <summary>What the leader of a band is called.</summary>
+    public static string? Title(GameWorld w, string? faction, bool warlord) => Of(w, faction).Leader is { } leader ? warlord && leader.Warlord.Length > 0 ? leader.Warlord : leader.Name : null;
+
     // ----- One of a party -----
 
     public static EnemyDef Unit(GameWorld w, PartyMember m) => w.Defs.Enemy(m.Kind ?? w.Defs.Diplomacy.WarEnemy);
-    private static bool Leads(Party p, PartyMember m) => p.Led && p.Members is [var first, ..] && first == m;
-    public static double MaxHp(GameWorld w, Party p, PartyMember m) => Unit(w, m).Hp * (PartyRules.RaceOf(w, p.Faction)?.HpMultiplier ?? 1) * (Leads(p, m) ? Leaders(w).Hp : 1);
+    private static BandLeaderSettings Chief(GameWorld w, Party p, PartyMember m) => !(p.Led && p.Members is [var first, ..] && first == m) ? Common : p.Warlord is null ? Leaders(w) : WarlordRules.Settings(w).Enemy;
+    public static double MaxHp(GameWorld w, Party p, PartyMember m) => Unit(w, m).Hp * (PartyRules.RaceOf(w, p.Faction)?.HpMultiplier ?? 1) * Chief(w, p, m).Hp;
     /// <summary>Hit points of those who are left, if none were hurt.</summary>
     public static double MaxHp(GameWorld w, Party p) => p.Members.Sum(m => MaxHp(w, p, m));
-    public static double Attack(GameWorld w, Party p, PartyMember m) => Unit(w, m).Attack * (PartyRules.RaceOf(w, p.Faction)?.AttackMultiplier ?? 1) * (Leads(p, m) ? Leaders(w).Attack : 1);
-    public static double Defense(GameWorld w, Party p, PartyMember m) => Unit(w, m).Defense + (Leads(p, m) ? Leaders(w).Armour : 0);
+    public static double Attack(GameWorld w, Party p, PartyMember m) => Unit(w, m).Attack * (PartyRules.RaceOf(w, p.Faction)?.AttackMultiplier ?? 1) * Chief(w, p, m).Attack;
+    public static double Defense(GameWorld w, Party p, PartyMember m) => Unit(w, m).Defense + Chief(w, p, m).Armour;
 
     // ----- Behind the walls -----
 
@@ -100,7 +108,7 @@ public static class TroopRules
     public static string Band(GameWorld w, Raid raid)
     {
         var kinds = raid.Members.Select(w.GetEnemy).OfType<Enemy>().Select(e => e.DefId).ToList();
-        return Sentence(Count(w, kinds) + (raid.Led && Of(w, raid.Faction).Leader is { } leader ? $", веде {leader.Name.ToLowerInvariant()}" : ""));
+        return Sentence(Count(w, kinds) + (raid.Led && Title(w, raid.Faction, raid.Warlord is not null) is { } title ? $", веде {title.ToLowerInvariant()}" + (raid.Warlord is { } temper ? $" ({WarlordRules.Temper(w, temper).Name.ToLowerInvariant()})" : "") : ""));
     }
 
     private static string Sentence(string text) => text.Length == 0 ? "" : char.ToUpperInvariant(text[0]) + text[1..] + ".";

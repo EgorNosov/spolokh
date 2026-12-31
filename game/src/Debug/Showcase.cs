@@ -1074,6 +1074,24 @@ public partial class Showcase : Node
         await Shot("people_leaders", At(2, 1), 4f, magnify: 2);
         await Shot("people_leaders_near", At(2, 1), 10f);
 
+        // The warlord (Д4): ours without and with their armour, and an enemy's in the colours of his faction.
+        gallery.Clear();
+        for (var r = 0; r < look.Races.Count; r++)
+        {
+            var plain = PeopleSprites.Person(look.Races[r].Id, appearances[r % 3], seed, 3600 + r, look.Soldier("infantry"), PeopleSprites.ToColor(look.SettlementColour));
+            gallery.Add(new(PersonLooks.AsLeader(look, plain, true), "idle", 0, Facing.SouthEast, At(0, r)));
+            gallery.Add(new(PersonLooks.AsWarlord(look, plain, false), "idle", 0, Facing.SouthEast, At(1, r)));
+            var full = PersonLooks.WithNamedWeapon(PersonLooks.AsWarlord(look, plain, true));
+            gallery.Add(new(full, "idle", 0, Facing.SouthEast, At(2, r)));
+            gallery.Add(new(full, "fight", 1, Facing.SouthEast, At(3, r)));
+            gallery.Add(new(full, "idle", 0, Facing.NorthWest, At(4, r)));
+            var lord = new Settlement.Simulation.Diplomacy.Party { Faction = new[] { "chornogor", "lisovyky", "brama" }[r % 3], Warlord = "bold" };
+            var of = world.Defs.Factions.First(f => f.Id == lord.Faction);
+            gallery.Add(new(EnemyLooks.For(look, world, lord, of.Troops!.Leader!.Unit, true, Appearance.Masculine, 3700 + r, Settlement.Presentation.Colour.Rgb.Parse(of.Color)), "idle", 0, Facing.SouthEast, At(5, r)));
+        }
+        await Shot("people_warlords", At(2, 1), 4f, magnify: 2);
+        await Shot("people_warlords_near", At(2, 1), 10f);
+
         // Enemies that are people (stage В1): every set of gear standing, walking and striking.
         gallery.Clear();
         var bandits = look.Enemy("bandit")!;

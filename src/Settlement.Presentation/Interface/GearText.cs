@@ -28,6 +28,8 @@ public static class GearText
         var less = new List<string>();
         if (LeaderRules.PieceOf(w, s) is not null) lines.Add($"Обладунок командира: захист +{GearRules.Armour(w, s):0.#}, удар сильніший");
         if (LeaderRules.PieceOf(s, LeaderRules.Settings(w).Weapon) is { } arm) lines.Add($"{GearRules.NameOf(w, arm.Item)}: удар сильніший");
+        foreach (var piece in WarlordRules.Settings(w).Pieces)
+            if (LeaderRules.PieceOf(s, piece) is { } own) lines.Add($"{GearRules.NameOf(w, own.Item)}: {(GearRules.Def(w, own.Item)!.Armour > 0 ? $"захист +{GearRules.Armour(w, s):0.#}, " : "")}удар сильніший");
         if (attack > 0.005) less.Add($"удар −{attack * 100:0}%");
         if (defense > 0.005 && w.Defs.Unit(soldier.Unit).Defense > 0) less.Add($"захист −{defense * 100:0}%");
         if (less.Count > 0) lines.Add($"Через знос: {string.Join(", ", less)}. Лагодять у майстерні, коли солдат удома й не на посту");

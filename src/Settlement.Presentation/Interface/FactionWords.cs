@@ -269,7 +269,7 @@ public static class FactionWords
         var gear = GearRules.Condition(people);
         return $"Дух {heart * 100:0}%" + (gear is { } g ? $", спорядження {g * 100:0}%" : "")
             + (heart < 0.9 ? $". Без духу сили менше на {w.Defs.Diplomacy.Campaign.Heartless * (1 - heart) * 100:0}%: {string.Join(", ", WhyLow(w, people))}" : "")
-            + (gear < GearRules.Settings(w).GoodFrom ? ". Зброя сточена: полагодьте її до походу" : "") + ".";
+            + (gear < GearRules.Settings(w).GoodFrom ? ". Зброя сточена: полагодьте її до походу" : "") + "." + WarlordText.March(w, people);
     }
 
     /// <summary>What keeps the spirit of these people down.</summary>

@@ -1456,6 +1456,8 @@ public sealed record UnitDef : ICombatStats
     /// <summary>How many times harder it strikes a kind of enemy (Д3; threats.json, "kinds"); a kind that is not here: 1.</summary>
     public Dictionary<string, double> Against { get; init; } = new();
     public ShieldDef? Shield { get; init; }
+    /// <summary>Brings home the head of a monster they helped to slay (Д4).</summary>
+    public bool TakesHeads { get; init; }
 }
 
 /// <summary>A shield big enough for more than one (Д3).</summary>
@@ -1465,6 +1467,15 @@ public sealed record ShieldDef
     public double Arrows { get; init; }
     /// <summary>For everybody within so many metres.</summary>
     public double Radius { get; init; }
+    public ShieldWallDef? Wall { get; init; }
+}
+
+/// <summary>So many shield-bearers side by side close their shields when archers are about (Д4): hardly an arrow gets through, but they walk slowly.</summary>
+public sealed record ShieldWallDef
+{
+    public int From { get; init; }
+    public double Arrows { get; init; }
+    public double Speed { get; init; } = 1;
 }
 
 /// <summary>Arrows that stick in wooden walls (Д3; military.json, "arrows"). Sticks 0 = none do.</summary>
@@ -1714,6 +1725,9 @@ public sealed record TrophySettings
     /// <summary>Each in the barracks takes this share off every fright of our soldiers, up to so many of them.</summary>
     public double Holds { get; init; }
     public int Most { get; init; }
+    /// <summary>Heads of monsters: each adds so much to everybody's mood, up to so many of them (Д4).</summary>
+    public double HeadMood { get; init; }
+    public int HeadsMost { get; init; }
     /// <summary>Attitude of the faction to whom its banner is given back.</summary>
     public double Returned { get; init; }
 }
@@ -1780,8 +1794,53 @@ public sealed record NamedSettings
     public Dictionary<string, List<string>> Names { get; init; } = new();
 }
 
+/// <summary>The one over the whole army, ours and the enemy's (Д4; military.json, "warlord"). No tempers = there are none.</summary>
+public sealed record WarlordSettings
+{
+    public bool Enabled => Tempers.Count > 0;
+    /// <summary>From so many squads on the army wants one.</summary>
+    public int Squads { get; init; } = 1;
+    /// <summary>One of those put forward has come through so many battles, the others through so many.</summary>
+    public int Battles { get; init; }
+    public int OtherBattles { get; init; }
+    public int Bids { get; init; } = 3;
+    /// <summary>The panel has room for so many to choose from.</summary>
+    public const int MostBids = 4;
+    /// <summary>Days of the feast when one is chosen, and days after one is gone before there can be another.</summary>
+    public double FeastDays { get; init; }
+    public int MourningDays { get; init; }
+    /// <summary>The temper works on those within so many metres.</summary>
+    public double Near { get; init; }
+    /// <summary>So many times tougher and stronger than others of the same training.</summary>
+    public double Hp { get; init; } = 1;
+    public double Power { get; init; } = 1;
+    /// <summary>Spirit everybody loses with a warlord, wherever they stand.</summary>
+    public double Lost { get; init; }
+    public LeaderPiece Armour { get; init; } = new();
+    public LeaderPiece Weapon { get; init; } = new();
+    public List<TemperDef> Tempers { get; init; } = [];
+    /// <summary>The enemy's: with so many plain warriors or more, in place of the leader of a band (diplomacy.json, "bandLeader").</summary>
+    public BandLeaderSettings Enemy { get; init; } = new() { From = 0 };
+    public IEnumerable<LeaderPiece> Pieces => new[] { Armour, Weapon }.Where(p => p.Enabled);
+}
+
+/// <summary>What a warlord gives to those beside them.</summary>
+public sealed record TemperDef
+{
+    public string Id { get; init; } = "";
+    public string Name { get; init; } = "";
+    /// <summary>So many times harder they strike.</summary>
+    public double Strike { get; init; } = 1;
+    /// <summary>The share of the harm that gets through to them, and of a fright.</summary>
+    public double Harm { get; init; } = 1;
+    public double Holds { get; init; } = 1;
+}
+
 public sealed record MilitarySettings
 {
+    public WarlordSettings Warlord { get; init; } = new();
+    /// <summary>All that is made to order: for leaders of squads and for the warlord.</summary>
+    public IEnumerable<LeaderPiece> Ordered => Leader.Pieces.Concat(Warlord.Pieces);
     public CaptiveSettings Captives { get; init; } = new();
     public TrophySettings Trophies { get; init; } = new();
     public PaySettings Pay { get; init; } = new();
@@ -1833,6 +1892,8 @@ public sealed record EnemyDef : ICombatStats
     public string Name { get; init; } = "";
     /// <summary>What several of them are called.</summary>
     public string Names { get; init; } = "";
+    /// <summary>What is brought home when a hunter slays it: "голова троля"; empty = nothing.</summary>
+    public string Head { get; init; } = "";
     /// <summary>What it is: <see cref="ThreatSettings.Kinds"/>.</summary>
     public string Kind { get; init; } = "man";
     /// <summary>How many plain warriors one of a faction's fighters is worth: so many fewer of them come (Д2).</summary>

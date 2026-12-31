@@ -39,9 +39,14 @@ public static class PersonLooks
         person.Weapon is { } weapon ? person with { Weapon = weapon with { Gilt = true } } : person;
 
     /// <summary>The same soldier as the leader of a squad (Д1): what leaders wear over the unit's gear, and with their own armour more of it.</summary>
-    public static PersonLook AsLeader(PeopleLook look, PersonLook person, bool armoured)
+    public static PersonLook AsLeader(PeopleLook look, PersonLook person, bool armoured) => InGearOf(look, person, look.Leader, armoured, Rgb.Parse(look.Leader.Cloak));
+
+    /// <summary>The same soldier as the warlord (Д4): a white crest and a cloak of another colour, and with their own armour a fur over the shoulders.</summary>
+    /// <param name="cloak">Null = our own warlord's.</param>
+    public static PersonLook AsWarlord(PeopleLook look, PersonLook person, bool armoured, Rgb? cloak = null) => InGearOf(look, person, look.Warlord, armoured, cloak ?? Rgb.Parse(look.Warlord.Cloak));
+
+    private static PersonLook InGearOf(PeopleLook look, PersonLook person, LeaderLook lead, bool armoured, Rgb cloak)
     {
-        var lead = look.Leader;
         var parts = person.Parts.ToList();
         foreach (var id in armoured ? lead.Armoured : lead.Always)
         {
@@ -52,7 +57,7 @@ public static class PersonLooks
             parts.Insert(at < 0 ? parts.Count : at, part.Kind == "cloak" ? part with { Tint = TintKey.Leader } : part.Kind == "cuirass" ? part with { Tint = TintKey.Gold } : part);
         }
         var tints = person.Tints.ToArray();
-        tints[(int)TintKey.Leader] = Rgb.Parse(lead.Cloak);
+        tints[(int)TintKey.Leader] = cloak;
         tints[(int)TintKey.Gold] = Rgb.Parse(lead.Gold);
         var size = armoured ? lead.Size : 1;
         return person with { Parts = parts, Tints = tints, HeightScale = person.HeightScale * size, WidthScale = person.WidthScale * size };

@@ -609,21 +609,28 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (resource is null) return false;
         var amount = Math.Min(output.Available(resource), w.CarryCapacityOf(building.Id));
         if (amount <= 0) return false;
+        if (PlanCarryBack(c, s, building, output, BufferKind.Output, resource, amount, access)) return true;
+        state.Status = WorkStatus.StorageFull;
+        return false;
+    }
 
+    /// <summary>Takes goods out of a workshop to the nearest store with room for them.</summary>
+    private static bool PlanCarryBack(SimContext c, Settler s, Building building, Stockpile stock, BufferKind kind, string resource, int amount, Vec2 access)
+    {
+        var w = c.World;
         foreach (var (store, storage) in w.StoragesFor(resource, building.Position))
         {
             if (w.RoomFor(storage, resource) < amount || ReachableAccess(w, s, store.Id) is not { } storeAccess) continue;
-            output.ReserveOut(resource, amount);
+            stock.ReserveOut(resource, amount);
             storage.ReserveIn(amount);
-            s.Reservations.Add(new Reservation(ReservationKind.StorageOut) { Building = building.Id, Resource = resource, Amount = amount, Buffer = BufferKind.Output });
+            s.Reservations.Add(new Reservation(ReservationKind.StorageOut) { Building = building.Id, Resource = resource, Amount = amount, Buffer = kind });
             s.Reservations.Add(new Reservation(ReservationKind.StorageIn) { Building = store.Id, Resource = resource, Amount = amount });
             s.Plan.Add(Move(access, SettlerActivity.CarryingOutputs));
-            s.Plan.Add(new TaskStep(StepKind.PickUp) { Building = building.Id, Resource = resource, Amount = amount, Buffer = BufferKind.Output, Activity = SettlerActivity.CarryingOutputs });
+            s.Plan.Add(new TaskStep(StepKind.PickUp) { Building = building.Id, Resource = resource, Amount = amount, Buffer = kind, Activity = SettlerActivity.CarryingOutputs });
             s.Plan.Add(Move(storeAccess, SettlerActivity.CarryingOutputs));
             s.Plan.Add(new TaskStep(StepKind.Store) { Building = store.Id, Resource = resource, Amount = amount, Activity = SettlerActivity.CarryingOutputs });
             return true;
         }
-        state.Status = WorkStatus.StorageFull;
         return false;
     }
 

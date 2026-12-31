@@ -46,6 +46,8 @@ public static class PersonText
             sections.Add(new InfoSection("soldier", "Солдат", $"{unit.Name} (атака {unit.Attack:0}, захист {unit.Defense:0}, дальність {unit.Range:0.#} м)\n" +
                 (FighterText.Strengths(defs, unit) is { Length: > 0 } strong ? strong + "\n" : "") +
                 $"Загін: {squad?.Name ?? "—"}, наказ: {Units.Describe(squad?.Order.Kind ?? OrderKind.None)}" +
+                (WarlordText.Of(w, s) is { Length: > 0 } lord ? "\n" + lord : "") +
+                (FighterText.Wall(w, s) is { Length: > 0 } wall ? "\n" + wall : "") +
                 (GearText.Of(w, s) is { Length: > 0 } gear ? "\n" + gear : "") +
                 (MoraleText.Of(w, s) is { Length: > 0 } heart ? "\n" + heart : ""),
                 []));
@@ -77,7 +79,7 @@ public static class PersonText
         text.AppendLine($"Раса: {defs.Race(fdef.Race).Name}");
         text.AppendLine($"Мета: {Units.PartyGoal(w, party)}");
         if (party.Kind == PartyKind.Guest) text.AppendLine("Їсть із ваших складів; голодний гість піде ображений.");
-        else text.AppendLine($"Склад: {TroopRules.Count(w, party.Members.Select(m => TroopRules.Unit(w, m).Id))}{(party.Led && TroopRules.Of(w, party.Faction).Leader is { } leads ? $"; веде {leads.Name.ToLowerInvariant()}" : "")} (втрачено {party.Lost})");
+        else text.AppendLine($"Склад: {TroopRules.Count(w, party.Members.Select(m => TroopRules.Unit(w, m).Id))}{(party.Led && TroopRules.Title(w, party.Faction, party.Warlord is not null) is { } leads ? $"; веде {leads.ToLowerInvariant()}" : "")} (втрачено {party.Lost})");
         return new PanelInfo(Units.PartyCaption(w, party), text.Tidy(),
             [Strength(party.Members.Sum(m => m.Hp), TroopRules.MaxHp(w, party))], []);
     }
@@ -92,6 +94,7 @@ public static class PersonText
             : enemy.TargetBuilding is { } tb ? $"Ціль: {Names.Building(w, tb)}" : "Шукає здобич");
         if (DuelRules.IsTruce(w, enemy)) text.AppendLine(DuelRules.FoeOf(w, enemy) is { } rival ? $"Б'ється на поєдинку: {rival.Name}" : "Стоїть і чекає, чим скінчиться поєдинок");
         text.AppendLine($"Атака {w.EnemyAttack(enemy):0}, захист {w.EnemyDefense(enemy):0}{(TroopRules.Shoots(w, def) ? $", стріляє на {def.Range:0} м" : "")}");
+        if (WarlordText.Of(w, enemy) is { Length: > 0 } lord) text.AppendLine(lord);
         if (FighterText.Weakness(defs, def) is { Length: > 0 } weak) text.AppendLine(weak);
         if (Settlement.Presentation.People.EnemyLooks.HasTorch(w, enemy)) text.AppendLine("Зі смолоскипом: підпалить першу хату, до якої добереться");
         if (w.Raids.FirstOrDefault(r => r.Id == enemy.Raid) is { Faction: not null, Members.Count: > 1 } band) text.AppendLine($"Загін: {TroopRules.Band(w, band)}");

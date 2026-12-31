@@ -73,6 +73,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--leaders")) await CheckLeaders();
             else if (OS.GetCmdlineUserArgs().Contains("--troops")) await CheckTroops();
             else if (OS.GetCmdlineUserArgs().Contains("--fighters")) await CheckFighters();
+            else if (OS.GetCmdlineUserArgs().Contains("--warlord")) await CheckWarlord();
             else
             {
                 await CheckScrolling();
@@ -89,6 +90,7 @@ public partial class AutoTest : Node
                 await CheckLeaders();
                 await CheckTroops();
                 await CheckFighters();
+                await CheckWarlord();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -3515,9 +3517,16 @@ public partial class AutoTest : Node
         // Stage R11e: now and then somebody walks to a shelf or another tool and back; on pause nobody moves.
         var clock = _main.Sim.Clock;
         var wasPaused = clock.IsPaused;
-        clock.Resume();
-        var strolls = await WaitFor(() => room.Walk is { } w && room.People.GetValueOrDefault(w.Id) is { Walked: > 0.3 }, 40);
-        clock.Pause();
+        var strolls = false;
+        for (var i = 0; i < 4 && !strolls; i++)
+        {
+            // The scholar may go out for a meal meanwhile: then once more when he is back.
+            await StepUntil(() => Studies(scholar), 6000);
+            clock.Resume();
+            strolls = await WaitFor(() => room.Walk is { } w && room.People.GetValueOrDefault(w.Id) is { Walked: > 0.3 } || room.Figures.Count == 0, 40)
+                && room.Figures.Count > 0;
+            clock.Pause();
+        }
         await Frames(2);
         if (room.Walk is { } stroll && room.People.GetValueOrDefault(stroll.Id) is { } walker)
         {

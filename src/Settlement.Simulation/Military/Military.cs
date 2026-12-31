@@ -76,6 +76,8 @@ public sealed class Raid(int id, string eventId, string enemy, Vec2 exit, double
     /// <summary>Hit points of all of them when they came (Д2; 0 = saved before that), and whether a faction's leader is at their head.</summary>
     public double InitialHp { get; set; }
     public bool Led { get; set; }
+    /// <summary>He is a warlord of this temper (Д4).</summary>
+    public string? Warlord { get; set; }
     /// <summary>Goods carried away by raiders who escaped.</summary>
     public SortedDictionary<string, int> Stolen { get; } = new(StringComparer.Ordinal);
     /// <summary>The faction that sent this war band (null for bandits, beasts and monsters).</summary>

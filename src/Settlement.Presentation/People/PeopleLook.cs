@@ -225,6 +225,8 @@ public sealed class PeopleLook
     public Coughs Coughs { get; private init; } = new();
     /// <summary>What sets the leader of a squad apart (Д1).</summary>
     public LeaderLook Leader { get; private init; } = new();
+    /// <summary>And the warlord (Д4).</summary>
+    public LeaderLook Warlord { get; private init; } = new();
     public GreyHair Grey { get; private init; } = GreyHair.None;
     /// <summary>Winter clothes (stage R7, looks only): who puts them on and when.</summary>
     public WinterWear Winter { get; private init; } = WinterWear.None;
@@ -477,7 +479,8 @@ public sealed class PeopleLook
             else grey = new GreyHair(from[0], from[1], gd.Years, Colour(gd.Color, $"{FileName}: grey color", "#d3cfc6"));
         }
         if (file.FurHat is not null && (!(file.Gear ?? []).TryGetValue(file.FurHat, out var fur) || fur.Slot != PersonSlot.Headwear)) errors.Add($"{FileName}: furHat must name shared gear worn on the head");
-        if (file.Leader is { } leads && (leads.Size is < 1 or > 1.3 || leads.Always.Concat(leads.Armoured).Any(id => file.Gear?.ContainsKey(id) != true))) errors.Add($"{FileName}: leader must name shared gear and a size of 1..1.3");
+        foreach (var (who, leads) in new[] { ("leader", file.Leader), ("warlord", file.Warlord) })
+            if (leads is not null && (leads.Size is < 1 or > 1.3 || leads.Always.Concat(leads.Armoured).Any(id => file.Gear?.ContainsKey(id) != true))) errors.Add($"{FileName}: {who} must name shared gear and a size of 1..1.3");
         if (file.Coughs is { } coughs && (coughs.Every <= coughs.Lasts || coughs.Lasts <= 0)) errors.Add($"{FileName}: coughs need every > lasts > 0");
         if (file.Growth is { } growth && (growth.Newborn is <= 0.1 or > 1 || growth.Grown < 1)) errors.Add($"{FileName}: growth needs newborn 0.1..1 and grown >= 1");
         var winter = WinterWear.None;
@@ -501,6 +504,7 @@ public sealed class PeopleLook
             Grey = grey,
             Growth = file.Growth ?? new GrowthLook(),
             Leader = file.Leader ?? new LeaderLook(),
+            Warlord = file.Warlord ?? new LeaderLook(),
             FurHat = file.FurHat, Coughs = file.Coughs ?? new Coughs(),
             _enemies = enemies,
         };
@@ -552,6 +556,7 @@ public sealed class PeopleLook
         public string? FurHat { get; set; }
         public Coughs? Coughs { get; set; }
         public LeaderLook? Leader { get; set; }
+        public LeaderLook? Warlord { get; set; }
         public Dictionary<string, RaceData>? Races { get; set; }
         public Dictionary<string, SetData>? AnimationSets { get; set; }
         public Dictionary<string, PropData>? Props { get; set; }

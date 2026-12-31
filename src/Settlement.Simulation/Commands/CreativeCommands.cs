@@ -141,8 +141,8 @@ public sealed record SendBandCommand(string Faction, int Warriors, Settlement.Co
         var w = c.World;
         if (w.Diplomacy.Get(Faction) is null || Warriors is < 1 or > 50 || Only is not null && w.Defs.Threats.Enemies.All(e => e.Id != Only)) { c.Reject(this, PlacementError.UnknownDefinition); return; }
         IReadOnlyList<string> kinds = Only is null ? TroopRules.Muster(w, Faction, Warriors) : [.. Enumerable.Repeat(Only, Warriors)];
-        w.StartRaid(Threats.LogEntry.War + Faction, w.Defs.Diplomacy.WarEnemy, At, kinds, (w.Day + 1) * w.Defs.Calendar.SecondsPerDay, Faction, // it leaves by the clock: counted from the coming morning
-            led: Only is null && TroopRules.LedBy(w, Faction, kinds.Count) is not null);
+        w.StartRaid(Threats.LogEntry.War + Faction, Only ?? w.Defs.Diplomacy.WarEnemy, At, kinds, (w.Day + 1) * w.Defs.Calendar.SecondsPerDay, Faction, // it leaves by the clock: counted from the coming morning
+            led: Only is null && TroopRules.LedBy(w, Faction, kinds.Count) is not null, warlord: WarlordRules.For(w, Faction, Warriors));
     }
 }
 

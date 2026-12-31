@@ -1,3 +1,4 @@
+using System;
 using Godot;
 
 namespace Settlement.Game.View;
@@ -14,6 +15,46 @@ public static class BannerArt
         var at = top + new Vector2(0, h * 0.06f);
         on.DrawColoredPolygon([at, at + new Vector2(-long_ * 0.5f, stir), at + new Vector2(-long_, 0), at + new Vector2(-long_ * 0.72f, high * 0.5f + stir), at + new Vector2(-long_, high), at + new Vector2(-long_ * 0.5f, high + stir), at + new Vector2(0, high)], cloth with { A = alpha });
         on.DrawLine(at + new Vector2(0, high * 0.5f), at + new Vector2(-long_ * 0.72f, high * 0.5f + stir), new Color(0.95f, 0.88f, 0.65f, alpha), h * 0.07f, true);
+    }
+}
+
+/// <summary>Heads of monsters on boards by the door of the barracks (Д4). A troll is all there is so far.</summary>
+public partial class HeadView : Node2D
+{
+    private Vector2[] _places = [];
+
+    public int Count => _places.Length;
+
+    /// <summary>Where on the wall each of them hangs, from here.</summary>
+    public void Show(Vector2[] places)
+    {
+        if (places.AsSpan().SequenceEqual(_places)) return;
+        _places = places;
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        var h = Bridge.Units.ToPixels(1.7);
+        var (wood, skin, dark, bone) = (new Color(0.36f, 0.25f, 0.15f), new Color(0.36f, 0.46f, 0.27f), new Color(0.2f, 0.27f, 0.15f), new Color(0.93f, 0.88f, 0.72f));
+        for (var i = 0; i < Count; i++)
+        {
+            var at = _places[i];
+            var r = h * 0.3f;
+            // The board, the ears, the head with a heavy jaw, the nose, the tusks and shut eyes.
+            DrawCircle(at, r * 1.32f, wood, true);
+            DrawCircle(at, r * 1.18f, wood.Lightened(0.18f), true);
+            foreach (var side in new[] { -1, 1 }) DrawColoredPolygon([at + new Vector2(side * r * 0.7f, -r * 0.35f), at + new Vector2(side * r * 1.5f, -r * 0.6f), at + new Vector2(side * r * 0.8f, r * 0.2f)], skin.Darkened(0.12f));
+            DrawCircle(at + new Vector2(0, -r * 0.2f), r * 0.82f, skin, true);
+            DrawCircle(at + new Vector2(0, r * 0.38f), r * 0.72f, skin.Darkened(0.08f), true);
+            DrawCircle(at + new Vector2(0, r * 0.08f), r * 0.26f, skin.Lightened(0.12f), true);
+            DrawLine(at + new Vector2(-r * 0.5f, r * 0.55f), at + new Vector2(r * 0.5f, r * 0.55f), dark, r * 0.12f);
+            foreach (var side in new[] { -1, 1 })
+            {
+                DrawColoredPolygon([at + new Vector2(side * r * 0.28f, r * 0.6f), at + new Vector2(side * r * 0.52f, r * 0.6f), at + new Vector2(side * r * 0.44f, r * 0.02f)], bone);
+                DrawLine(at + new Vector2(side * r * 0.2f, -r * 0.3f), at + new Vector2(side * r * 0.55f, -r * 0.4f), dark, r * 0.13f);
+            }
+        }
     }
 }
 

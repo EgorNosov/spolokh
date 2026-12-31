@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 53;
+    public const int FormatVersion = 54;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -312,6 +312,9 @@ public static class SaveFile
                 break;
             case 52:
                 // v53 (Д3) adds arrows stuck in walls and buckets that stand ready by a well: none yet.
+                break;
+            case 53:
+                // v54 (Д4) adds the warlord, those put forward, warlords of enemy bands and heads of monsters: none yet.
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

@@ -32,6 +32,8 @@
   "furHat": "fur_hat",
   // The leader of a squad: shared gear over the unit's own, more of it in the armour made for a leader; "size": how much bigger that one stands.
   "leader": { "always": [ "helmet", "crest" ], "armoured": [ "helmet", "crest", "cuirass", "envoy_cloak" ], "cloak": "#8a1f1a", "gold": "#d8a94a", "size": 1.07 },
+  // The warlord, one over the whole army: a white crest, a blue cloak (an enemy's is of his faction's colour) and a fur over the armour.
+  "warlord": { "always": [ "helmet", "white_crest", "envoy_cloak" ], "armoured": [ "helmet", "white_crest", "cuirass", "envoy_cloak", "fur_mantle" ], "cloak": "#28407e", "gold": "#e6c060", "size": 1.12 },
   // The sick cough and sneeze (С6): about once in "every" game seconds, for "lasts"; "bow": pixels the figure bends. of: disease → sounds of sound.json.
   "coughs": { "every": 8, "lasts": 0.7, "bow": 1.8, "of": { "chill": [ "sneeze", "cough" ], "fever": [ "cough" ] } },
 
@@ -193,6 +195,8 @@
     "mail": { "slot": "over", "kind": "vest", "tint": "metal" },
     // The leader of a squad: a red crest, and with their own armour a gilded cuirass under a long cloak.
     "crest": { "slot": "headwear", "kind": "plume", "tint": "none", "color": "#b8281e" },
+    "white_crest": { "slot": "headwear", "kind": "plume", "tint": "none", "color": "#efe8d6" },
+    "fur_mantle": { "slot": "over", "kind": "mantle", "tint": "none", "color": "#8a7a68", "params": { "length": 0.14 } },
     "cuirass": { "slot": "over", "kind": "cuirass", "tint": "metal" }, // steel; a leader's own is gilded: "leader" above
     "envoy_cloak": { "slot": "over", "kind": "cloak", "tint": "faction", "params": { "length": 0.8 } },
     "winter_cloak": { "slot": "over", "kind": "cloak", "tint": "cloth2", "params": { "length": 0.85, "hood": 1 } },

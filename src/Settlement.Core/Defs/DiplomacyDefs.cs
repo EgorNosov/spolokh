@@ -556,6 +556,8 @@ public sealed record BandLeaderDef
 {
     public string Unit { get; init; } = "";
     public string Name { get; init; } = "";
+    /// <summary>What he is called when he leads a whole army (Д4); empty = these people have no warlord.</summary>
+    public string Warlord { get; init; } = "";
 }
 
 public sealed record FactionDef

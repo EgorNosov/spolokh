@@ -1244,17 +1244,19 @@ public partial class WorldView : Node2D
     private PersonLook SettlerLook(Settler s)
     {
         var person = BareLook(s);
-        if (LeadsAs(s) is > 0 and var rank) person = PersonLooks.AsLeader(PeopleSprites.Look, person, armoured: rank > 1);
+        if (LeadsAs(s) is > 0 and var rank)
+            person = rank > 2 ? PersonLooks.AsWarlord(PeopleSprites.Look, person, armoured: rank > 3) : PersonLooks.AsLeader(PeopleSprites.Look, person, armoured: rank > 1);
         return IsNamed(s) ? PersonLooks.WithNamedWeapon(person) : person;
     }
 
-    /// <summary>0 = one of the squad, 1 = its leader, 2 = the leader in their own armour (Д1).</summary>
+    /// <summary>0 = one of the squad, 1 = its leader, 2 = the leader in their own armour (Д1), 3 and 4 = the warlord, without and with their own (Д4).</summary>
     private int LeadsAs(Settler s) =>
         s.Soldier is not { } soldier || _sim.World.Squads.GetValueOrDefault(soldier.Squad) is not { Levy: false } squad ? 0
+            : WarlordRules.Is(_sim.World, s) ? LeaderRules.PieceOf(s, WarlordRules.Settings(_sim.World).Armour) is not null ? 4 : 3
             : LeaderRules.PieceOf(_sim.World, s) is not null ? 2 : squad.Members.Count > 1 && MoraleRules.Commander(_sim.World, squad)?.Id == s.Id ? 1 : 0;
 
     /// <summary>Whether a soldier bears a weapon with a name (stage С7, К4) or one made for a leader (Д2): both gleam.</summary>
-    private bool IsNamed(Settler s) => s.Soldier is not null && (NamedArms.Of(s) is not null || LeaderRules.PieceOf(s, LeaderRules.Settings(_sim.World).Weapon) is not null);
+    private bool IsNamed(Settler s) => s.Soldier is not null && (NamedArms.Of(s) is not null || LeaderRules.PieceOf(s, LeaderRules.Settings(_sim.World).Weapon) is not null || LeaderRules.PieceOf(s, WarlordRules.Settings(_sim.World).Weapon) is not null);
 
     private PersonLook BareLook(Settler s) =>
         PersonLooks.AtAge(PeopleSprites.Look, PersonLooks.For(PeopleSprites.Look, s.RaceId, s.Appearance, _sim.World.Seed, s.Id.Value,

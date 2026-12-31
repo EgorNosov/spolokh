@@ -55,6 +55,8 @@ public sealed class Party
     public int InitialCount { get; set; }
     /// <summary>The first of them is a leader (Д2).</summary>
     public bool Led { get; set; }
+    /// <summary>He is a warlord of this temper (Д4).</summary>
+    public string? Warlord { get; set; }
     /// <summary>Members lost so far.</summary>
     public int Lost { get; set; }
     /// <summary>The party it is fighting now (another faction's).</summary>
