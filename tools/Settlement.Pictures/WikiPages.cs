@@ -403,9 +403,12 @@ public sealed partial class Wiki
             <p>Ґрунтову дорогу можна провести й самому, вона безкоштовна. Якщо нею ніхто не ходить, вона заростає травою, стає повільнішою, а десь за {Days(Math.Round(1 / _d.Trails.RoadFade / 6) * 6)} зникає зовсім; бруківка не заростає. Будівлю можна поставити просто на неї: зникне тільки те, що під будівлею. Бруківка місця не поступається, а мур зупиняється перед дорогою, щоб лишилося місце для брами. Якщо нова будівля закриє комусь вихід, гра попередить: люди крізь стіни не ходять.</p>
 
             <h2 id="fire">Пожежа</h2>
-            <p>Блискавка підпалює будівлю, вогонь перекидається на сусідні, найохочіше за вітром. Гасити біжать до {_d.Threats.Fire.Firefighters} людей, якщо колодязь не далі як за {N(_d.Threats.Fire.WaterRadius)} м. Дощ допомагає, а згорілий склад забирає з собою все, що в ньому було. Не горять лише {string.Join(", ", _d.Buildings.Where(b => !b.Flammable).Select(b => InText(b.Id)))}.</p>
+            <p>Блискавка підпалює будівлю, вогонь перекидається на сусідні, найохочіше за вітром. Гасити біжать до {_d.Threats.Fire.Firefighters} людей, якщо колодязь не далі як за {N(_d.Threats.Fire.WaterRadius)} м. Коли в селі помітять палія, люди біля колодязя заздалегідь наберуть до {_d.Threats.Fire.Ready.Buckets} відер: із повним відром не треба чекати, і гасить воно у {N(_d.Threats.Fire.Ready.Worth)} рази краще. Дощ допомагає, а згорілий склад забирає з собою все, що в ньому було. Не горять лише {string.Join(", ", _d.Buildings.Where(b => !b.Flammable).Select(b => InText(b.Id)))}.</p>
             """);
     }
+
+    private string? Versus(UnitDef u, Func<double, bool> which) =>
+        _d.Threats.Kinds.Where(k => u.Against.TryGetValue(k.Id, out var x) && which(x)).Select(k => $"{T(k.Whom)} ×{N(u.Against[k.Id])}").ToList() is { Count: > 0 } kinds ? string.Join(", ", kinds) : null;
 
     private string Threats()
     {
@@ -423,6 +426,7 @@ public sealed partial class Wiki
                 ("Скільки", _d.Threats.Events.FirstOrDefault(x => x.Enemy == e.Id) is { } raid ? HowMany(raid) : null),
                 ("Кому служить", _d.Diplomacy.Factions.Where(f => f.Troops?.Kinds.Any(k => k.Unit == e.Id) == true).Select(f => LinkFaction(f)).ToList() is { Count: > 0 } lords ? string.Join(", ", lords) : null),
                 ("Здоров'я", N(e.Hp)), ("Удар", N(e.Attack)), ("Захист", N(e.Defense)), ("Дальність", e.Range > m.MeleeRange ? $"{N(e.Range)} м" : null),
+                ("Хто це", _d.Threats.Kinds.FirstOrDefault(k => k.Id == e.Kind)?.Name), ("Добрі проти нього", Settlement.Simulation.World.FighterRules.BestAgainst(_d, e) is { Count: > 0 } best ? string.Join(", ", best.Select(u => T(u.Name.ToLower(Uk)))) : null),
                 ("Швидкість", e.Speed == 1 ? "як у людини" : Change(e.Speed)), ("Забирає", e.Loot > 0 ? $"до {e.Loot} одиниць" : null)), "ворог")))}
 
             <h2 id="events">Інші біди й радощі</h2>
@@ -445,7 +449,11 @@ public sealed partial class Wiki
                 ("Звідки", u.Id == m.LevyUnit ? "наказ «До зброї!»" : LinkBuilding("barracks")),
                 ("Технологія", u.RequiresTech is { } t ? Tech(t) : null),
                 ("Здоров'я", N(u.Hp)), ("Удар", N(u.Attack)), ("Захист", N(u.Defense)),
-                ("Дальність", u.Range > m.MeleeRange ? $"{N(u.Range)} м" : null), ("Швидкість", u.Speed == 1 ? null : Change(u.Speed))), "солдат")))}
+                ("Дальність", u.Range > m.MeleeRange ? $"{N(u.Range)} м" : null), ("Швидкість", u.Speed == 1 ? null : Change(u.Speed)),
+                ("Сильніший проти", Versus(u, x => x > 1)), ("Слабший проти", Versus(u, x => x < 1)),
+                ("Щит", u.Shield is { } sh ? $"знімає {P(sh.Arrows)} шкоди від стріл на {N(sh.Radius)} м довкола" : null), ("Плата", u.Pay > 0 ? $"{u.Pay} за сезон" : null)), "солдат")))}
+            <p>Після стрільби стріли ще день стирчать у дерев'яних стінах. Діти їх витягають, і з {m.Arrows.PerOne} наконечників виходить одне {Goods(m.Arrows.Gives).Name.ToLowerInvariant()}.</p>
+            <p>Перемагає той, хто знає, проти кого йде. На троля беріть списників або ловця чудовиськ, проти воїнів сусідів — піхоту зі щитоносцем, а коли в них є стрільці, без щитоносця не виходьте. Хто добрий проти ворога, написано в його картці.</p>
             <p>Шкода від удару — це удар нападника мінус захист того, кого б'ють. Тому бандитові важко пробити важкого піхотинця, а тролеві ні. Під деревами удар слабший на {P(1 - _d.Terrains.First(t => t.Id == "forest").Cover)}. Звичайний мешканець має {N(m.CivilianHp)} здоров'я й відбивається з силою {N(m.CivilianAttack)}.</p>
 
             <h2 id="morale">Бойовий дух</h2>
@@ -474,7 +482,7 @@ public sealed partial class Wiki
 
             <h2 id="duel">Поєдинок із отаманом</h2>
             <p>Отаман ватаги, у якій від {N(m.Duel.BandFrom)} людей, інколи кличе вашого командира на поєдинок. Відповісти треба за {N(m.Duel.AnswerSeconds)} секунд. Гра підкаже, хто на око сильніший, але напевно цього не знає ніхто.</p>
-            <p>Поки двоє б'ються, решта стоїть. Б'ються не до смерті: програє той, у кого лишилося менше ніж {P(m.Duel.YieldsBelow)} здоров'я. Програв отаман — він тікає або здається в полон, а ватага дуже лякається. Програв ваш — злякається загін. Відмова теж трохи знижує дух.</p>
+            <p>Поки двоє б'ються, решта стоїть. Б'ються не до смерті: програє той, у кого лишилося менше ніж {P(m.Duel.YieldsBelow)} здоров'я. Програв отаман — він тікає або здається в полон, а ватага дуже лякається. Буває ({P(m.Duel.Withdraws)}), що без отамана вона одразу повертає додому, без бою. Програв ваш — злякається загін. Відмова теж трохи знижує дух.</p>
 
             <h2 id="captives">Полонені</h2>
             <p>Бандит чи воїн, який тікає, може здатися, якщо поруч ваш солдат, а сам він поранений або оточений. Звірі, троль і злодії не здаються. Полоненого треба відвести в {LinkBuilding("stockade")}: там {N(_d.Building("stockade").Cells)} місць. Без острогу його можна лише відпустити, а якщо довго чекати, він піде сам.</p>

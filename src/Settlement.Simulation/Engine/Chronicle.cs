@@ -87,12 +87,15 @@ public sealed class Chronicle
             var who = s?.Name ?? "Командир";
             _w.Log("duel", e.Outcome switch
             {
+                DuelPhase.Won when e.Withdrew => $"Поєдинок виграно! {who} перемагає отамана, і його ватага повертає додому без бою",
                 DuelPhase.Won => $"Поєдинок виграно! {who} перемагає отамана, і його ватага злякалась",
                 DuelPhase.Lost => $"Поєдинок програно: {who} не може битися далі, і загін злякався",
                 DuelPhase.Drawn => $"Поєдинок скінчився нічиєю: {who} і отаман розходяться",
                 _ => "На виклик отамана ніхто не вийшов",
             }, s is null ? null : At(s), bad: e.Outcome is DuelPhase.Lost or DuelPhase.Refused, major: e.Outcome is DuelPhase.Won or DuelPhase.Lost);
         });
+        events.Subscribe<ArrowsGathered>(e => { if (e.Goods > 0) Good("arrows", $"Діти повитягали стріли зі стін: {_w.Defs.Resource(ArrowRules.Settings(_w).Gives).Name.ToLowerInvariant()} +{e.Goods}", At(e.From)); });
+        events.Subscribe<WaterReady>(e => Good("water_ready", "Побачили палія: люди набирають воду біля колодязя", At(e.Well)));
         events.Subscribe<EnemyYielded>(e =>
         {
             if (CaptiveRules.Find(_w, e.Captive) is not { } x) return;

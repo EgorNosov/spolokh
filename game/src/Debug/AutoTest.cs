@@ -72,6 +72,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--after")) await CheckAfterBattle();
             else if (OS.GetCmdlineUserArgs().Contains("--leaders")) await CheckLeaders();
             else if (OS.GetCmdlineUserArgs().Contains("--troops")) await CheckTroops();
+            else if (OS.GetCmdlineUserArgs().Contains("--fighters")) await CheckFighters();
             else
             {
                 await CheckScrolling();
@@ -87,6 +88,7 @@ public partial class AutoTest : Node
                 await CheckAfterBattle();
                 await CheckLeaders();
                 await CheckTroops();
+                await CheckFighters();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }

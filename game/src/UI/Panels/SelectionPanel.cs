@@ -31,7 +31,7 @@ public sealed partial class SelectionPanel : HudPanel
     private HBoxContainer _ruinButtons = null!;
     private HBoxContainer _repairButtons = null!;
     private HBoxContainer _conditionButtons = null!;
-    private HBoxContainer _trainButtons = null!;
+    private HFlowContainer _trainButtons = null!;
     private HBoxContainer _soldierButtons = null!;
     private HBoxContainer _roomNav = null!;
     private Label _roomNavLabel = null!;
@@ -159,7 +159,9 @@ public sealed partial class SelectionPanel : HudPanel
         AddButton(_conditionButtons, "cr:damage", "Пошкодити", () => Condition(ConditionTool.Damage));
         AddButton(_conditionButtons, "cr:soot", "Закоптити", () => Condition(ConditionTool.Soot));
         AddButton(_conditionButtons, "cr:renew", "Як нова", () => Condition(ConditionTool.Renew));
-        _trainButtons = AddRow(info, "TrainButtons");
+        // As many kinds of fighters as the data has: they wrap, the panel does not grow over the messages.
+        _trainButtons = new HFlowContainer { Name = "TrainButtons", CustomMinimumSize = new Vector2(TextWidth, 0) };
+        info.AddChild(_trainButtons);
         AddButton(AddRow(info), "show_captives", "Що робити з полоненими", () => CaptivesRequested?.Invoke());
         _soldierButtons = AddRow(info);
         AddButton(_soldierButtons, "disband", "Розпустити", () =>
@@ -425,8 +427,7 @@ public sealed partial class SelectionPanel : HudPanel
                 button.Visible = barracksDef.Units.Contains(unit.Id);
                 var locked = !w.Research.IsDone(unit.RequiresTech);
                 button.Disabled = locked;
-                var equipment = unit.Equipment.Count == 0 ? "без спорядження" : string.Join(", ", unit.Equipment.Select(kv => $"{defs.Resource(kv.Key).Name} {kv.Value}"));
-                button.TooltipText = locked ? $"Потрібна технологія: {defs.Tech(unit.RequiresTech!).Name}" : $"Навчити: {equipment}";
+                button.TooltipText = FighterText.Train(defs, unit, locked ? defs.Tech(unit.RequiresTech!).Name : null);
             }
     }
 

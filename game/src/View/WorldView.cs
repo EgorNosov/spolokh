@@ -498,6 +498,7 @@ public partial class WorldView : Node2D
             if (view.HasSails) view.SailAngle = _sailAngle + b.Id.Value * 0.7;
             var def = world.Defs.Building(b.DefId);
             view.Fire = (float)state.Fire;
+            view.Strew(state.Arrows, state.Buckets);
             view.SimStages = world.StagesOf(b.Id);
             view.HpShare = def.Hp > 0 ? (float)(state.Hp / def.Hp) : 1f;
             view.Badge = def.Defense is { } defense && state.Site is null ? $"{state.Garrison.Count}/{defense.Garrison}" : "";

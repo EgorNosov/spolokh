@@ -17,7 +17,7 @@ public sealed partial class SettlerSystem
         if (!ChildhoodRules.MayBeOut(w, s, seconds)) return false;
         var now = seconds / w.Defs.Calendar.SecondsPerDay;
         if (PlanLesson(w, s, now)) return true;
-        if (ChildhoodRules.MayHelp(w, s, now) && (PlanWaterForHome(w, s) || PlanYardChores(c, s) || PlanMindHerd(c, s) || PlanForage(w, s)))
+        if (ChildhoodRules.MayHelp(w, s, now) && (PlanPullArrows(w, s) || PlanWaterForHome(w, s) || PlanYardChores(c, s) || PlanMindHerd(c, s) || PlanForage(w, s)))
         {
             s.NextChoreAt = now + ChildhoodRules.Settings(w).ChorePauseDays;
             return true;

@@ -33,7 +33,7 @@ public static class CampaignRules
         var min = w.Defs.Military.MinDamage;
         var defense = w.DefenseOf(s);
         double Hit(double attack, double armour) => Math.Max(min, attack - armour);
-        var ours = w.MaxHpOf(s) * s.Health / Hit(foe.Attack, defense) * Hit(w.AttackOf(s), foe.Defense);
+        var ours = w.MaxHpOf(s) * s.Health / Hit(foe.Attack, defense) * Hit(FighterRules.Attack(w, s, foe), foe.Defense);
         var even = foe.Hp / Hit(foe.Attack, foe.Defense) * Hit(foe.Attack, foe.Defense);
         return Math.Sqrt(ours / even) * w.Defs.Diplomacy.StrengthPerWarrior * (1 - Settings(w).Heartless * (1 - Heart(w, s)));
     }

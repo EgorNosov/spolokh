@@ -117,6 +117,12 @@ public sealed class BuildingState
     public SortedDictionary<string, int> Keep { get; } = new(StringComparer.Ordinal);
     /// <summary>A pen: units of dung in its heap (С5).</summary>
     public double Dung { get; set; }
+    /// <summary>Arrows stuck in its walls (Д3), and the day they fall out.</summary>
+    public int Arrows { get; set; }
+    public double ArrowsUntil { get; set; }
+    /// <summary>A well: buckets that stand filled by it (Д3), and the day they are poured out.</summary>
+    public int Buckets { get; set; }
+    public double BucketsUntil { get; set; }
     /// <summary>A well: mud in it, 0..1 (С6); storms wash it in, people clear it out.</summary>
     public double Silt { get; set; }
     /// <summary>A well: its water is known to be foul.</summary>

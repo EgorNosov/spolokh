@@ -474,6 +474,20 @@ public partial class BuildingView : Node2D
         }
     }
 
+    private StrewnView? _strewn;
+    /// <summary>Arrows in its walls and full buckets by it (Д3); null while there were none.</summary>
+    public StrewnView? Strewn => _strewn;
+
+    public void Strew(int arrows, int buckets)
+    {
+        if (_strewn is null && arrows == 0 && buckets == 0) return;
+        if (_strewn is null) AddChild(_strewn = new StrewnView { Name = "Strewn" });
+        _strewn.Visible = _open <= 0;
+        var step = Doorstep - _footprint.Center;
+        var along = new Vec2(-step.Y, step.X).Normalized();
+        _strewn.Set(arrows, buckets, _faces ?? [], Doorstep + along * 1.6, along, _id);
+    }
+
     /// <summary>Tops of the chimneys (world space; none for a ruin), where the hearth's smoke rises.</summary>
     public IReadOnlyList<Settlement.Presentation.Iso.Vec3> ChimneyTops =>
         _look is null || _open > 0.5f ? [] : BuildingAssembly.ChimneyTops(_footprint, Variant, Condition);

@@ -107,7 +107,7 @@ public sealed class PartySystem : ISimulationSystem
             var kind = TroopRules.Unit(w, m);
             if (m.Cooldown > 0 || foe.Members.Count == 0 || away > w.InSight(kind.Range) + 0.5) continue;
             m.Cooldown = kind.Cooldown;
-            if (TroopRules.Shoots(w, kind)) c.Events.Publish(new ArrowShot(p.Position, foe.Position));
+            if (TroopRules.Shoots(w, kind)) ArrowRules.Shoot(w, c.Events, p.Position, foe.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
             var target = foe.Members[^1];
             target.Hp -= Combat.Damage(TroopRules.Attack(w, p, m), TroopRules.Defense(w, foe, target), 1, w.Defs.Military.MinDamage);
             if (target.Hp > 0) continue;
@@ -153,7 +153,7 @@ public sealed class PartySystem : ISimulationSystem
             var kind = TroopRules.Unit(w, m);
             if (m.Cooldown > 0 || target.Hp <= 0 || away > w.InSight(kind.Range) + 0.5) continue;
             m.Cooldown = kind.Cooldown;
-            if (TroopRules.Shoots(w, kind)) c.Events.Publish(new ArrowShot(p.Position, target.Position));
+            if (TroopRules.Shoots(w, kind)) ArrowRules.Shoot(w, c.Events, p.Position, target.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
             w.HurtEnemy(target, Combat.Damage(TroopRules.Attack(w, p, m), w.EnemyDefense(target), w.CoverAt(target.Position), w.Defs.Military.MinDamage));
         }
         if (target.Hp <= 0) EnemyDeaths.Kill(c, target);
@@ -164,7 +164,7 @@ public sealed class PartySystem : ISimulationSystem
         {
             if (p.Members.Count == 0) break;
             e.Cooldown = w.Defs.Enemy(e.DefId).Cooldown;
-            if (TroopRules.Shoots(w, w.Defs.Enemy(e.DefId))) c.Events.Publish(new ArrowShot(e.Position, p.Position));
+            if (TroopRules.Shoots(w, w.Defs.Enemy(e.DefId))) ArrowRules.Shoot(w, c.Events, e.Position, p.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
             var victim = p.Members[^1];
             victim.Hp -= Combat.Damage(w.EnemyAttack(e), TroopRules.Defense(w, p, victim), 1, w.Defs.Military.MinDamage);
             if (victim.Hp > 0) continue;

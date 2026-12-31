@@ -124,6 +124,11 @@ public sealed class Enemy(int id, string defId, int raid, Vec2 position, double 
     public BuildingId? TargetBuilding { get; set; }
 }
 
+/// <summary>An arrow was pulled out of the walls: <paramref name="Goods"/> of the resource came of the heads.</summary>
+public sealed record ArrowsGathered(BuildingId From, SettlerId By, int Goods) : IDomainEvent;
+/// <summary>The first buckets stand filled by a well: somebody with a torch was seen.</summary>
+public sealed record WaterReady(BuildingId Well) : IDomainEvent;
+
 /// <summary>Damage rules shared by soldiers, towers and enemies.</summary>
 public static class Combat
 {
@@ -156,7 +161,8 @@ public sealed record BannerPassed(int Squad, SettlerId Bearer) : IDomainEvent;
 public sealed record BannerLost(int Squad, Vec2 Position) : IDomainEvent;
 public sealed record DuelOffered(int Raid, SettlerId Champion) : IDomainEvent;
 public sealed record DuelAccepted(int Raid, SettlerId Champion) : IDomainEvent;
-public sealed record DuelOver(int Raid, SettlerId Champion, DuelPhase Outcome) : IDomainEvent;
+/// <param name="Withdrew">The band goes home without a fight.</param>
+public sealed record DuelOver(int Raid, SettlerId Champion, DuelPhase Outcome, bool Withdrew = false) : IDomainEvent;
 public sealed record EnemyBroke(int Enemy, int Raid) : IDomainEvent;
 public sealed record SquadOrdered(int Squad, OrderKind Kind) : IDomainEvent;
 public sealed record RaidArrived(int Raid, string EventId, string Enemy, int Count) : IDomainEvent;

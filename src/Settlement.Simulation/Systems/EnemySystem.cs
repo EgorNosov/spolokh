@@ -288,11 +288,11 @@ public sealed class EnemySystem : ISimulationSystem
         e.Cooldown = def.Cooldown;
         Noise(w, e);
         GearRules.Struck(w, victim);
-        if (TroopRules.Shoots(w, def)) c.Events.Publish(new ArrowShot(e.Position, victim.Position));
+        if (TroopRules.Shoots(w, def)) ArrowRules.Shoot(w, c.Events, e.Position, victim.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
         if (victim.IsSoldier) w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Fighters.Add(victim.Id.Value);
         var attack = w.EnemyAttack(e) * DuelRules.Attack(w, e);
         var defense = w.DefenseOf(victim);
-        var damage = Combat.Damage(attack, defense, w.CoverAt(victim.Position), w.Defs.Military.MinDamage);
+        var damage = Combat.Damage(attack, defense, w.CoverAt(victim.Position), w.Defs.Military.MinDamage) * FighterRules.PastShields(w, e, def, victim);
         if (DuelRules.FoeOf(w, e) is not null) damage = DuelRules.Spare(damage, victim.Health * w.MaxHpOf(victim));
         if (w.HurtSettler(victim, damage, def.Id))
             c.Events.Publish(new SettlerWounded(victim.Id, def.Id));

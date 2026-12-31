@@ -194,7 +194,7 @@
       "about": "Тут мешканці стають солдатами. Спорядження беруть зі складу.",
       "category": "military", "width": 10, "depth": 8, "color": "#7a4b4b", "label": "К",
       "cost": { "wood": 40, "stone": 20 }, "buildWork": 40, "hp": 300,
-      "barracks": { "units": [ "militia", "infantry", "archer", "heavy_infantry", "cavalry" ] } },
+      "barracks": { "units": [ "militia", "infantry", "spearman", "shieldbearer", "archer", "heavy_infantry", "slayer", "cavalry" ] } },
     // cells: so many captives are kept here (stage С7); the worker is their warder.
     { "id": "stockade", "name": "Острог",
       "about": "Сюди ведуть ворогів, які здалися. Вартовий носить їм їжу й пильнує, щоб не втекли. Без острогу полонених можна лише відпустити.",

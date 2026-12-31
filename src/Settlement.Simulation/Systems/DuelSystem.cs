@@ -76,6 +76,12 @@ public sealed class DuelSystem : ISimulationSystem
             if (w.GetEnemy(duel.Chief) is { } beaten) (beaten.Leaving, beaten.Path, beaten.Spirit) = (true, null, 0);
             foreach (var e in band.Where(e => e.Id != duel.Chief)) MoraleRules.Scare(w, e, rules.Won);
             foreach (var s in ours) s.Soldier!.Spirit = Math.Min(1, s.Soldier.Spirit + rules.Cheer);
+            // Without him the rest may have no wish to fight at all (Д3).
+            if (band.Any(e => e.Id != duel.Chief) && new DeterministicRng(w.Seed ^ (0xD6E8FEB86659FD93UL * (ulong)(raid.Id + 1)) ^ 0x90E5UL).NextDouble() < rules.Withdraws)
+            {
+                raid.Phase = RaidPhase.Leaving;
+                foreach (var e in band) (e.Leaving, e.Path) = (true, null);
+            }
             if (w.GetSettler(new SettlerId(duel.Champion)) is { } winner) SkillRules.Did(w, winner, rules.Deed);
         }
         else if (how != DuelPhase.Drawn)
@@ -89,6 +95,6 @@ public sealed class DuelSystem : ISimulationSystem
                     (soldier.Broken, soldier.Spirit, soldier.Target, loser.Path) = (true, 0, null, null);
             }
         }
-        events.Publish(new DuelOver(raid.Id, new SettlerId(duel.Champion), how));
+        events.Publish(new DuelOver(raid.Id, new SettlerId(duel.Champion), how, how == DuelPhase.Won && raid.Phase == RaidPhase.Leaving));
     }
 }

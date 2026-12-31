@@ -76,6 +76,8 @@ public static class Units
         SettlerActivity.GoingOut => "іде до людей",
         SettlerActivity.HeatingBath => "топить лазню",
         SettlerActivity.Washing => "миється в лазні",
+        SettlerActivity.PullingArrows => "витягає стріли зі стін",
+        SettlerActivity.FillingBuckets => "набирає воду про запас: побачили палія",
         SettlerActivity.CleaningWell => "чистить колодязь",
         SettlerActivity.GatheringHerbs => "збирає трави",
         SettlerActivity.TreatingBeasts => "лікує худобу",

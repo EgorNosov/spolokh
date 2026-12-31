@@ -8,15 +8,25 @@ using Settlement.Presentation.Interface;
 //   dotnet run --project tools/Settlement.Pictures -- icons <folder> [size]     every building and resource, PNG
 //   dotnet run --project tools/Settlement.Pictures -- site <folder>             icons, parchment and wood into its img/, lists into its index.html, the wiki
 //   dotnet run --project tools/Settlement.Pictures -- installer <folder>        game.ico, game.png, side.bmp, header.bmp
-if (args.Length < 2)
+//   dotnet run --project tools/Settlement.Pictures -- check                     what a new soldier or enemy still lacks (docs/NEW_FIGHTERS.md); 0 = nothing
+if (args.Length < 2 && args is not ["check"])
 {
-    Console.Error.WriteLine("usage: icons <folder> [size] | site <folder> | installer <folder>");
+    Console.Error.WriteLine("usage: check | icons <folder> [size] | site <folder> | installer <folder>");
     return 2;
 }
 var root = AppContext.BaseDirectory;
 while (!Directory.Exists(Path.Combine(root, "data", "defs")))
     root = Path.GetDirectoryName(root) ?? throw new DirectoryNotFoundException("data/defs");
 var defs = DefDatabase.LoadFromDirectory(Path.Combine(root, "data", "defs"));
+if (args[0] == "check")
+{
+    var look = Path.Combine(root, "data", "visuals");
+    var lacks = FighterCheck.Lacking(defs, Settlement.Presentation.People.PeopleLook.LoadFromFile(Path.Combine(look, Settlement.Presentation.People.PeopleLook.FileName), defs),
+        Settlement.Presentation.Beasts.BeastLooks.LoadFromFile(Path.Combine(look, Settlement.Presentation.Beasts.BeastLooks.FileName), defs));
+    foreach (var line in lacks) Console.WriteLine(line);
+    Console.WriteLine(lacks.Count == 0 ? $"Усе є: бійців {defs.Units.Count}, ворогів {defs.Threats.Enemies.Count}." : $"Бракує: {lacks.Count}.");
+    return lacks.Count == 0 ? 0 : 1;
+}
 var visuals = VisualCatalog.LoadFromDirectory(Path.Combine(root, "data", "visuals"), defs);
 var folder = args[1];
 Directory.CreateDirectory(folder);

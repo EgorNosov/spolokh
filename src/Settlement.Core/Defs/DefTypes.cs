@@ -1453,6 +1453,44 @@ public sealed record UnitDef : ICombatStats
     /// <summary>Taken from storage when a settler is trained, returned when disbanded.</summary>
     public Dictionary<string, int> Equipment { get; init; } = new();
     public string? RequiresTech { get; init; }
+    /// <summary>How many times harder it strikes a kind of enemy (Д3; threats.json, "kinds"); a kind that is not here: 1.</summary>
+    public Dictionary<string, double> Against { get; init; } = new();
+    public ShieldDef? Shield { get; init; }
+}
+
+/// <summary>A shield big enough for more than one (Д3).</summary>
+public sealed record ShieldDef
+{
+    /// <summary>Share of the harm of an arrow it takes off.</summary>
+    public double Arrows { get; init; }
+    /// <summary>For everybody within so many metres.</summary>
+    public double Radius { get; init; }
+}
+
+/// <summary>Arrows that stick in wooden walls (Д3; military.json, "arrows"). Sticks 0 = none do.</summary>
+public sealed record ArrowSettings
+{
+    public double Sticks { get; init; }
+    /// <summary>Metres between the mark and the wall.</summary>
+    public double Reach { get; init; }
+    /// <summary>In one building.</summary>
+    public int Most { get; init; }
+    public double Days { get; init; }
+    /// <summary>Metres from home children go for them, seconds each takes.</summary>
+    public double ReachHome { get; init; }
+    public double PullTime { get; init; }
+    public string Gives { get; init; } = "";
+    /// <summary>So many make one of <see cref="Gives"/>.</summary>
+    public int PerOne { get; init; } = 1;
+}
+
+/// <summary>What an enemy is (Д3; threats.json, "kinds"): soldiers may be better or worse against it.</summary>
+public sealed record EnemyKindDef
+{
+    public string Id { get; init; } = "";
+    public string Name { get; init; } = "";
+    /// <summary>The word after "against": "людей".</summary>
+    public string Whom { get; init; } = "";
 }
 
 /// <summary>The spirit of fighters, 0..1 (stage С7, К1; military.json, "morale"). BreaksBelow 0 = nobody ever runs.</summary>
@@ -1610,6 +1648,8 @@ public sealed record DuelSettings
     public double Luck { get; init; }
     /// <summary>Spirit the band loses when its leader is beaten; ours when the commander is, or did not go; what the victors gain.</summary>
     public double Won { get; init; }
+    /// <summary>Chance that the band goes home when its leader is beaten (Д3).</summary>
+    public double Withdraws { get; init; }
     public double Lost { get; init; }
     public double Refused { get; init; }
     public double Cheer { get; init; }
@@ -1756,6 +1796,7 @@ public sealed record MilitarySettings
     public DuelSettings Duel { get; init; } = new();
     public MoraleSettings Morale { get; init; } = new();
     public List<UnitDef> Units { get; init; } = [];
+    public ArrowSettings Arrows { get; init; } = new();
     /// <summary>Most soldiers in one squad.</summary>
     public int SquadSize { get; init; }
     /// <summary>Unit that settlers called to arms become (equipment taken from storage); empty = no levy.</summary>
@@ -1792,6 +1833,8 @@ public sealed record EnemyDef : ICombatStats
     public string Name { get; init; } = "";
     /// <summary>What several of them are called.</summary>
     public string Names { get; init; } = "";
+    /// <summary>What it is: <see cref="ThreatSettings.Kinds"/>.</summary>
+    public string Kind { get; init; } = "man";
     /// <summary>How many plain warriors one of a faction's fighters is worth: so many fewer of them come (Д2).</summary>
     public double Worth { get; init; } = 1;
     /// <summary>Seconds it takes to set a building on fire, which each does once; 0 = it does not.</summary>
@@ -2041,6 +2084,22 @@ public sealed record FireSettings
     public double FetchTime { get; init; }
     /// <summary>Intensity removed by one bucket.</summary>
     public double ExtinguishPerTrip { get; init; }
+    public ReadyWaterSettings Ready { get; init; } = new();
+}
+
+/// <summary>Buckets filled beforehand, when somebody with a torch is seen (Д3; threats.json, "fire", "ready"). Buckets 0 = nobody does.</summary>
+public sealed record ReadyWaterSettings
+{
+    /// <summary>By one well.</summary>
+    public int Buckets { get; init; }
+    /// <summary>So many fill them at one well, from within so many metres.</summary>
+    public int People { get; init; }
+    public double Within { get; init; }
+    public double FillTime { get; init; }
+    /// <summary>Whoever takes a full one puts out so many times as much.</summary>
+    public double Worth { get; init; } = 1;
+    /// <summary>They stand so long.</summary>
+    public double Days { get; init; }
 }
 
 public enum ThreatKind { Raid, Disease, Fire, Hail, Migrants }
@@ -2130,6 +2189,7 @@ public sealed record ThreatSettings
     public double SalvageShare { get; init; }
     public int LogSize { get; init; } = 30;
     public List<EnemyDef> Enemies { get; init; } = [];
+    public List<EnemyKindDef> Kinds { get; init; } = [];
     public List<DiseaseDef> Diseases { get; init; } = [];
     public SicknessSettings Sickness { get; init; } = new();
     public WoundSettings Wounds { get; init; } = new();

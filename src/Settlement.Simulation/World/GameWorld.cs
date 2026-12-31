@@ -942,6 +942,8 @@ public sealed class GameWorld
     public List<FieldGear> FieldGear { get; } = [];
     public List<GearPiece> WornGear { get; } = [];
     internal int NextFieldGearId { get; set; } = 1;
+    /// <summary>Arrows children have gathered that do not yet make a whole unit (Д3).</summary>
+    public int ArrowsKept { get; internal set; }
 
     /// <summary>Enemies who yielded, by their order, and banners taken (С7, К3).</summary>
     public List<Captive> Captives { get; } = [];

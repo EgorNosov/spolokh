@@ -44,6 +44,7 @@ public static class PersonText
             var unit = defs.Unit(soldier.Unit);
             var squad = w.Squads.GetValueOrDefault(soldier.Squad);
             sections.Add(new InfoSection("soldier", "Солдат", $"{unit.Name} (атака {unit.Attack:0}, захист {unit.Defense:0}, дальність {unit.Range:0.#} м)\n" +
+                (FighterText.Strengths(defs, unit) is { Length: > 0 } strong ? strong + "\n" : "") +
                 $"Загін: {squad?.Name ?? "—"}, наказ: {Units.Describe(squad?.Order.Kind ?? OrderKind.None)}" +
                 (GearText.Of(w, s) is { Length: > 0 } gear ? "\n" + gear : "") +
                 (MoraleText.Of(w, s) is { Length: > 0 } heart ? "\n" + heart : ""),
@@ -91,6 +92,7 @@ public static class PersonText
             : enemy.TargetBuilding is { } tb ? $"Ціль: {Names.Building(w, tb)}" : "Шукає здобич");
         if (DuelRules.IsTruce(w, enemy)) text.AppendLine(DuelRules.FoeOf(w, enemy) is { } rival ? $"Б'ється на поєдинку: {rival.Name}" : "Стоїть і чекає, чим скінчиться поєдинок");
         text.AppendLine($"Атака {w.EnemyAttack(enemy):0}, захист {w.EnemyDefense(enemy):0}{(TroopRules.Shoots(w, def) ? $", стріляє на {def.Range:0} м" : "")}");
+        if (FighterText.Weakness(defs, def) is { Length: > 0 } weak) text.AppendLine(weak);
         if (Settlement.Presentation.People.EnemyLooks.HasTorch(w, enemy)) text.AppendLine("Зі смолоскипом: підпалить першу хату, до якої добереться");
         if (w.Raids.FirstOrDefault(r => r.Id == enemy.Raid) is { Faction: not null, Members.Count: > 1 } band) text.AppendLine($"Загін: {TroopRules.Band(w, band)}");
         if (enemy.LootResource is { } loot && enemy.LootAmount > 0) text.AppendLine($"Несе: {defs.Resource(loot).Name} × {enemy.LootAmount}");

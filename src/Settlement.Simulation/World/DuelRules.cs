@@ -48,7 +48,8 @@ public static class DuelRules
         var hit = Combat.Damage(w.EnemyAttack(chief) * Settings(w).ChiefAttack, w.DefenseOf(s), 1, min);
         var ours = Blows((s.Health - least) * max, hit) * def.Cooldown;
         // Once wounded, ours strikes weaker.
-        var (sound, hurt) = (w.AttackOf(s), w.AttackOf(s) * (s.Wound is null ? wounds.Attack : 1));
+        var blow = FighterRules.Attack(w, s, def);
+        var (sound, hurt) = (blow, blow * (s.Wound is null ? wounds.Attack : 1));
         var left = chief.Hp - least * w.EnemyMaxHp(chief);
         if (left <= 0) return 10;
         var whole = Math.Floor(Blows((s.Health - wounds.From) * max, hit) * def.Cooldown / unit.Cooldown); // blows struck before that

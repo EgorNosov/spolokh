@@ -8,6 +8,14 @@
   "stealTime": 4,            // seconds a raider spends filling its sack
   "salvageShare": 0.5,       // goods saved to other storages when enemies wreck a storehouse (fire burns all)
   "logSize": 1000,           // lines of the settlement's history kept (and saved)
+  // What an enemy is ("kind" below): soldiers strike some kinds harder and others weaker (military.json, "against").
+  // name: as the panel of an enemy calls it; whom: after "against". Riders come with the horde of the orcs (stage Д6): none yet.
+  "kinds": [
+    { "id": "man", "name": "людина", "whom": "людей" },
+    { "id": "rider", "name": "вершник", "whom": "вершників" },
+    { "id": "beast", "name": "звір", "whom": "звірів" },
+    { "id": "monster", "name": "чудовисько", "whom": "чудовиськ" }
+  ],
   // behavior: raider (steals from storages, runs with loot), predator (hunts settlers), monster (smashes buildings),
   // thief (comes by night, steals quietly, fights and scares nobody; soldiers see it from "noticedFrom" metres, walls keep it out).
   // preys, drives: livestock a predator kills and a robber drives away (livestock.json "beasts", "driving").
@@ -15,29 +23,29 @@
   // maxStaySeconds: this enemy's own time limit on the map (0 or missing = the common one above);
   //   a monster's way to the houses is not counted.
   "enemies": [
-    { "id": "bandit", "name": "Бандит", "color": "#7a2a2a", "label": "Б", "hp": 70, "attack": 9, "defense": 2, "range": 1.5,
+    { "id": "bandit", "kind": "man", "name": "Бандит", "color": "#7a2a2a", "label": "Б", "hp": 70, "attack": 9, "defense": 2, "range": 1.5,
       "cooldown": 1.3, "speed": 1.0, "behavior": "raider", "aggroRadius": 12, "drives": [ "cow", "sheep" ], "loot": 15, "fleeBelow": 0.4, "fear": 1.5, "drops": { "weapons": 0.25 }, "buildingDamage": 0.6, "names": "Бандити", "worth": 0.8 },
-    { "id": "warrior", "name": "Воїн", "color": "#5a1f3a", "label": "Д", "hp": 90, "attack": 11, "defense": 3, "range": 1.5,
+    { "id": "warrior", "kind": "man", "name": "Воїн", "color": "#5a1f3a", "label": "Д", "hp": 90, "attack": 11, "defense": 3, "range": 1.5,
       "cooldown": 1.2, "speed": 1.0, "behavior": "raider", "aggroRadius": 14, "drives": [ "cow", "sheep" ], "loot": 20, "fleeBelow": 0.3, "fear": 1, "drops": { "weapons": 0.5 }, "buildingDamage": 0.8, "names": "Воїни" },
     // Fighters of the factions (diplomacy.json, "troops"). worth: how many plain warriors one is worth, so many fewer come;
     // range above military.json "meleeRange": it shoots, over walls too; torch: seconds to set one building on fire, once.
-    { "id": "knight", "name": "Лицар", "names": "Лицарі", "color": "#6e2a2a", "label": "Л", "hp": 120, "attack": 14, "defense": 6, "range": 1.5, "worth": 1.6,
+    { "id": "knight", "kind": "man", "name": "Лицар", "names": "Лицарі", "color": "#6e2a2a", "label": "Л", "hp": 120, "attack": 14, "defense": 6, "range": 1.5, "worth": 1.6,
       "cooldown": 1.3, "speed": 0.9, "behavior": "raider", "aggroRadius": 14, "drives": [ "cow" ], "loot": 15, "fleeBelow": 0.2, "fear": 0.6, "drops": { "weapons": 0.5, "armor": 0.35 }, "buildingDamage": 0.8 },
-    { "id": "ironclad", "name": "Панцирник", "names": "Панцирники", "color": "#5a6070", "label": "П", "hp": 100, "attack": 11, "defense": 8, "range": 1.5, "worth": 1.5,
+    { "id": "ironclad", "kind": "man", "name": "Панцирник", "names": "Панцирники", "color": "#5a6070", "label": "П", "hp": 100, "attack": 11, "defense": 8, "range": 1.5, "worth": 1.5,
       "cooldown": 1.3, "speed": 0.8, "behavior": "raider", "aggroRadius": 12, "loot": 25, "fleeBelow": 0.2, "fear": 0.5, "drops": { "weapons": 0.4, "armor": 0.45 }, "buildingDamage": 1.2 },
-    { "id": "bowman", "name": "Стрілець", "names": "Стрільці", "color": "#3f6a34", "label": "С", "hp": 55, "attack": 10, "defense": 1, "range": 14, "worth": 0.9,
+    { "id": "bowman", "kind": "man", "name": "Стрілець", "names": "Стрільці", "color": "#3f6a34", "label": "С", "hp": 55, "attack": 10, "defense": 1, "range": 14, "worth": 0.9,
       "cooldown": 1.9, "speed": 1.05, "behavior": "raider", "aggroRadius": 18, "drives": [ "sheep" ], "loot": 12, "fleeBelow": 0.3, "fear": 1.3, "drops": { "bows": 0.4 }, "buildingDamage": 0.4 },
-    { "id": "guard", "name": "Вартовий", "names": "Міська варта", "color": "#7a6a2a", "label": "М", "hp": 95, "attack": 10, "defense": 5, "range": 1.8, "worth": 1.1,
+    { "id": "guard", "kind": "man", "name": "Вартовий", "names": "Міська варта", "color": "#7a6a2a", "label": "М", "hp": 95, "attack": 10, "defense": 5, "range": 1.8, "worth": 1.1,
       "cooldown": 1.3, "speed": 0.95, "behavior": "raider", "aggroRadius": 12, "loot": 15, "fleeBelow": 0.35, "fear": 1, "drops": { "spears": 0.4 }, "buildingDamage": 0.7 },
-    { "id": "torcher", "name": "Палій", "names": "Палії", "color": "#a04a1a", "label": "Ж", "hp": 60, "attack": 8, "defense": 1, "range": 1.5, "worth": 0.7,
+    { "id": "torcher", "kind": "man", "name": "Палій", "names": "Палії", "color": "#a04a1a", "label": "Ж", "hp": 60, "attack": 8, "defense": 1, "range": 1.5, "worth": 0.7,
       "cooldown": 1.3, "speed": 1.1, "behavior": "raider", "aggroRadius": 9, "loot": 10, "fleeBelow": 0.4, "fear": 1.5, "torch": 4, "buildingDamage": 0.5 },
-    { "id": "wolf", "name": "Вовк", "color": "#5d5d66", "label": "В", "hp": 40, "attack": 7, "defense": 0, "range": 1.2,
+    { "id": "wolf", "kind": "beast", "name": "Вовк", "color": "#5d5d66", "label": "В", "hp": 40, "attack": 7, "defense": 0, "range": 1.2,
       "cooldown": 1.0, "speed": 1.4, "behavior": "predator", "aggroRadius": 45, "loot": 0, "fleeBelow": 0.5, "buildingDamage": 0.2,
       "leavesAfterKill": true, "preys": [ "sheep", "cow", "pig", "hen" ] },
-    { "id": "thief", "name": "Злодій", "color": "#3c3a44", "label": "З", "hp": 20, "attack": 1, "defense": 0, "range": 1.5,
+    { "id": "thief", "kind": "man", "name": "Злодій", "color": "#3c3a44", "label": "З", "hp": 20, "attack": 1, "defense": 0, "range": 1.5,
       "cooldown": 2.0, "speed": 0.7, "behavior": "thief", "aggroRadius": 1, "drives": [ "sheep" ], "loot": 10, "fleeBelow": 0, "buildingDamage": 0,
       "stealTime": 12, "noticedFrom": 60 },
-    { "id": "troll", "name": "Троль", "color": "#4f6b3a", "label": "Т", "hp": 400, "attack": 25, "defense": 6, "range": 2.0,
+    { "id": "troll", "kind": "monster", "name": "Троль", "color": "#4f6b3a", "label": "Т", "hp": 400, "attack": 25, "defense": 6, "range": 2.0,
       "cooldown": 2.0, "speed": 0.7, "behavior": "monster", "aggroRadius": 15, "loot": 0, "fleeBelow": 0, "buildingDamage": 0.18,
       "maxStaySeconds": 60 }
   ],
@@ -120,7 +128,10 @@
     // Wind at full strength (stage R10c): jumps 1 + windChance times as often; the radius grows downwind
     // and shrinks upwind by windReach; downwind buildings are likelier targets by windBias.
     "windChance": 0.8, "windReach": 0.6, "windBias": 0.8,
-    "alarmRadius": 100, "firefighters": 6, "waterRadius": 80, "fetchTime": 3, "extinguishPerTrip": 0.12
+    "alarmRadius": 100, "firefighters": 6, "waterRadius": 80, "fetchTime": 3, "extinguishPerTrip": 0.12,
+    // Water made ready (Д3): when somebody with a torch is seen, up to "people" within "within" metres of a well fill "buckets" there, fillTime seconds each,
+    // the bell or not, until an enemy is near. Whoever takes a full one does not wait and puts out "worth" times as much. They stand for "days".
+    "ready": { "buckets": 8, "people": 4, "within": 50, "fillTime": 4, "worth": 2, "days": 1 }
   },
   // nightChance: how often it comes by night rather than at dawn; what no longer can happen by then does not.
   // kind: raid (enemy, count + 1 per countPerSettlers), disease, fire (lightning), hail (crop damage), migrants.

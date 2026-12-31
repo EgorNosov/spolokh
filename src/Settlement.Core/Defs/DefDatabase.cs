@@ -1084,7 +1084,12 @@ public sealed partial class DefDatabase
                 if (n <= 0) errors.Add($"unit '{u.Id}': equipment amounts must be positive");
             }
             if (u.RequiresTech is { } t && !techIds.Contains(t)) errors.Add($"unit '{u.Id}': unknown technology '{t}'");
+            foreach (var (kind, times) in u.Against)
+                if (times <= 0 || s.Threats.Kinds.All(k => k.Id != kind)) errors.Add($"unit '{u.Id}': against '{kind}': no such kind of enemy, or not above 0");
+            if (u.Shield is { } shield && (shield.Arrows is <= 0 or > 1 || shield.Radius < 0)) errors.Add($"unit '{u.Id}': shield values out of range");
         }
+        if (m.Arrows is { Sticks: not 0 } arrows && (arrows.Sticks is < 0 or > 1 || arrows.Reach <= 0 || arrows.Most < 1 || arrows.Days <= 0 || arrows.ReachHome < 0 || arrows.PullTime <= 0
+            || arrows.PerOne < 1 || !resourceIds.Contains(arrows.Gives))) errors.Add("military: arrows values out of range or an unknown resource");
         if (m.SquadSize <= 0) errors.Add("military: squadSize must be positive");
         if (m.LevyUnit.Length > 0 && !m.Units.Any(u => u.Id == m.LevyUnit)) errors.Add($"military: unknown levyUnit '{m.LevyUnit}'");
         if (m.AggroRadius <= 0 || m.GuardRadius <= 0) errors.Add("military: aggroRadius and guardRadius must be positive");
@@ -1128,6 +1133,9 @@ public sealed partial class DefDatabase
         // ----- Threats -----
         var t5 = s.Threats;
         CheckUniqueIds(t5.Enemies.Select(e => e.Id), "enemy", errors);
+        CheckUniqueIds(t5.Kinds.Select(k => k.Id), "kind of enemy", errors);
+        if (t5.Kinds.Count > 0)
+            foreach (var e in t5.Enemies.Where(e => t5.Kinds.All(k => k.Id != e.Kind))) errors.Add($"enemy '{e.Id}': unknown kind '{e.Kind}'");
         foreach (var e in t5.Enemies)
         {
             CheckStats($"enemy '{e.Id}'", e);
@@ -1187,6 +1195,7 @@ public sealed partial class DefDatabase
         foreach (var b in s.Buildings)
             if (b.Graves < 0 || b.Graves > 0 && !b.Walkable) errors.Add($"building '{b.Id}': graves must not be negative and need a walkable plot");
         var f = t5.Fire;
+        if (f.Ready is { Buckets: not 0 } ready && (ready.Buckets < 0 || ready.People < 1 || ready.Within <= 0 || ready.FillTime <= 0 || ready.Worth < 1 || ready.Days <= 0)) errors.Add("threats: fire: ready water out of range");
         if (f.StartIntensity is <= 0 or > 1 || f.GrowthPerSecond < 0 || f.DamagePerSecond <= 0 || f.SpreadChancePerSecond is < 0 or > 1
             || f.SpreadRadius < 0 || f.AlarmRadius <= 0 || f.Firefighters <= 0 || f.WaterRadius <= 0 || f.FetchTime < 0 || f.ExtinguishPerTrip <= 0)
             errors.Add("threats: fire values out of range");
@@ -1227,7 +1236,7 @@ public sealed partial class DefDatabase
         var (banner, duel) = (s.Military.Banner, s.Military.Duel);
         if (banner.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0) || banner.Holds is <= 0 or > 1 || banner.Strike < 1 || banner.Lost < 0) errors.Add("military: banner values out of range");
         if (duel.Enabled && (duel.Chance > 1 || duel.BandFrom < 1 || duel.Within <= 0 || duel.AnswerSeconds <= 0 || duel.FightSeconds <= 0 || duel.YieldsBelow is <= 0 or >= 1 || duel.HealthFrom <= duel.YieldsBelow
-            || duel.ChiefAttack < 1 || duel.Luck is < 0 or >= 1 || duel.Won < 0 || duel.Lost < 0 || duel.Refused < 0 || duel.Cheer < 0 || s.Skills.Deeds.All(d => d.Id != duel.Deed)))
+            || duel.ChiefAttack < 1 || duel.Luck is < 0 or >= 1 || duel.Won < 0 || duel.Withdraws is < 0 or > 1 || duel.Lost < 0 || duel.Refused < 0 || duel.Cheer < 0 || s.Skills.Deeds.All(d => d.Id != duel.Deed)))
             errors.Add("military: duel values out of range or an unknown deed");
         var (captives, trophies) = (s.Military.Captives, s.Military.Trophies);
         if (captives.Enabled && (new[] { captives.Yields, captives.ChiefYields, captives.Hurt, captives.FeedBelow, captives.Hungry, captives.Escape, captives.Asks }.Any(x => x is < 0 or > 1)

@@ -845,8 +845,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var w = c.World;
         if (IsHiding(s)) return;
         var alarm = w.InSight(w.Defs.Threats.AlarmRadius);
-        if (w.EnemyCount > 0 && (s.Embassy is null && AlarmRules.Hears(w, bells, s.Position)
-            || w.Enemies.Any(e => AlarmRules.Frightens(w, e) && e.Position.DistanceTo(s.Position) <= alarm && !EmbassyRules.LetsPass(w, e, s))))
+        var near = w.EnemyCount > 0 && w.Enemies.Any(e => AlarmRules.Frightens(w, e) && e.Position.DistanceTo(s.Position) <= alarm && !EmbassyRules.LetsPass(w, e, s));
+        if (!near && MakesWaterReady(c, s)) return; // the bell or not: till somebody comes near
+        if (near || w.EnemyCount > 0 && s.Embassy is null && AlarmRules.Hears(w, bells, s.Position))
         {
             w.AbortPlan(s);
             PlanHide(c, s);
@@ -1267,7 +1268,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Reap => ExecuteReap(c, s, step),
             StepKind.Research => AtBuilding(c, s, step) && ExecuteResearch(c, s, step),
             StepKind.Hide => AtBuilding(c, s, step) && ExecuteHide(c, s, step),
-            StepKind.FetchWater => AtBuilding(c, s, step) && ExecuteWait(c, s, step),
+            StepKind.FetchWater => AtBuilding(c, s, step) && ExecuteFetchWater(c, s, step),
+            StepKind.FillBucket => AtBuilding(c, s, step) && ExecuteFillBucket(c, s, step),
+            StepKind.PullArrows => AtBuilding(c, s, step) && ExecutePullArrows(c, s, step),
             StepKind.Extinguish => AtBuilding(c, s, step) && ExecuteExtinguish(c, s, step),
             StepKind.Plant => ExecutePlant(c, s, step),
             StepKind.LiftBody => ExecuteLiftBody(c, s, step),

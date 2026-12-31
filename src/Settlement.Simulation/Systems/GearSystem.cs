@@ -16,6 +16,13 @@ public sealed class GearSystem : ISimulationSystem
             var now = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay;
             w.FieldGear.RemoveAll(g => g.Taker is null && now - g.Since > GearRules.Settings(w).FieldDays);
         }
+        var today = c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay;
+        foreach (var b in w.Buildings)
+        {
+            var state = w.GetState(b.Id)!;
+            if (state.Arrows > 0 && today >= state.ArrowsUntil) state.Arrows = 0;
+            if (state.Buckets > 0 && today >= state.BucketsUntil) state.Buckets = 0;
+        }
         // Mended while the stores were full: put away once there is room.
         if (w.WornGear.Find(g => g.Name is null && !GearRules.IsOrdered(w, g.Item) && g.Condition >= GearRules.Settings(w).AsNewFrom) is { } waits)
         {

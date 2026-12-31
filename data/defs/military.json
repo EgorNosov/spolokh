@@ -48,8 +48,9 @@
   // at a storm that it makes up for; grief: share of the mourning left to the one it comes back to when its owner falls.
   "charm": { "holds": 0.9, "heart": 0.2, "grief": 0.7, "reach": 9 },
   // The leader of a band of bandFrom or more may call the commander out, once a raid. Both yield below yieldsBelow of their health and live. luck: the leader's blow is up to so much weaker or stronger than it looks.
+  // withdraws: chance that the band goes home without a fight when its leader is beaten.
   "duel": { "chance": 0.6, "bandFrom": 3, "within": 45, "answerSeconds": 60, "fightSeconds": 120, "healthFrom": 0.6, "yieldsBelow": 0.3, "chiefAttack": 1.3, "luck": 0.2,
-    "won": 0.45, "lost": 0.3, "refused": 0.08, "cheer": 0.15, "deed": "duel" },
+    "won": 0.45, "withdraws": 0.4, "lost": 0.3, "refused": 0.08, "cheer": 0.15, "deed": "duel" },
   // Enemies who run may yield: those of that sort (yields) with a soldier within "near" metres, hurt below "hurt" or with "surrounded" times more of ours about.
   // They wait waitDays to be led to a stockade. Food below feedBelow is brought; starvePerDay, healPerDay: health a day.
   // escape: chance a night, times warder (somebody works there), watchman (one is on watch), labour, hunger, leader. catch: metres from a soldier.
@@ -82,14 +83,26 @@
       "bows": [ "Співучий", "Яструб", "Вітер", "Шепіт", "Далекий" ],
       "spears": [ "Жало", "Осика", "Журавель", "Промінь", "Клик" ]
     } },
+  // Arrows (Д3): one that is shot sticks with chance "sticks" in a building that burns, if one stands within "reach" metres of the mark; no more than
+  // "most" in one. They stay for "days"; children pull them out ("reachHome" metres from home, pullTime seconds each) and every "perOne" give one "gives": the heads are iron.
+  "arrows": { "sticks": 0.4, "reach": 5, "most": 9, "days": 1, "reachHome": 45, "pullTime": 0.8, "gives": "iron", "perOne": 8 },
+  // against: how many times harder it strikes a kind of enemy (threats.json, "kinds"); a kind that is not named, as usual.
+  // shield: takes off "arrows" of the harm of an arrow for itself and for everybody within "radius" metres.
+  // How to add one more: docs/NEW_FIGHTERS.md; what it still lacks: dotnet run --project tools/Settlement.Pictures -- check
   "units": [
     { "id": "militia",        "name": "Ополченець", "label": "О",    "hp": 60,  "attack": 6,  "defense": 1, "range": 1.5, "cooldown": 1.2, "speed": 1.0, "fear": 1.2 },
     { "id": "infantry",       "name": "Піхотинець", "label": "П",    "hp": 100, "attack": 12, "defense": 4, "range": 1.5, "cooldown": 1.2, "speed": 1.0, "fear": 1, "pay": 2,
       "equipment": { "weapons": 1 } },
     { "id": "archer",         "name": "Лучник", "label": "Л",        "hp": 70,  "attack": 9,  "defense": 1, "range": 22,  "cooldown": 2.0, "speed": 1.0, "fear": 1.1, "pay": 2,
       "equipment": { "bows": 1 } },
+    { "id": "spearman",       "name": "Списник", "label": "Сп",      "hp": 90,  "attack": 10, "defense": 3, "range": 2.4, "cooldown": 1.3, "speed": 1.0, "fear": 1, "pay": 1,
+      "against": { "rider": 2, "beast": 1.4, "monster": 1.7 }, "equipment": { "spears": 1 } },
+    { "id": "shieldbearer",   "name": "Щитоносець", "label": "Щ",    "hp": 115, "attack": 10, "defense": 6, "range": 1.5, "cooldown": 1.3, "speed": 0.9, "fear": 0.8, "pay": 3,
+      "against": { "man": 1.2, "monster": 0.8 }, "shield": { "arrows": 0.6, "radius": 4 }, "equipment": { "weapons": 1, "wood": 2 } },
     { "id": "heavy_infantry", "name": "Важкий піхотинець", "label": "В", "hp": 150, "attack": 14, "defense": 9, "range": 1.5, "cooldown": 1.4, "speed": 0.8, "fear": 0.7, "pay": 4,
       "equipment": { "weapons": 1, "armor": 1 }, "requiresTech": "guilds" },
+    { "id": "slayer",         "name": "Ловець чудовиськ", "label": "Лч", "hp": 120, "attack": 14, "defense": 5, "range": 2.0, "cooldown": 1.3, "speed": 1.05, "fear": 0.4, "pay": 6,
+      "against": { "monster": 2.2, "beast": 2, "man": 0.65, "rider": 0.65 }, "equipment": { "weapons": 1, "spears": 1, "armor": 1 }, "requiresTech": "guilds" },
     // Levy: an ordinary settler with a spear from storage, called up with "До зброї!" (not trained in barracks).
     { "id": "levy", "label": "С", "name": "Селянин зі списом", "hp": 50, "attack": 7, "defense": 1, "range": 2.0, "cooldown": 1.3, "speed": 1.0, "fear": 1.5,
       "equipment": { "spears": 1 } },

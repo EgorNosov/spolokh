@@ -69,6 +69,8 @@ public static class BuildingText
             else if (w.WorkersOf(id) > 0) head.AppendLine($"Робота: {Units.Describe(state.Status)}");
             if (def.Levels.Count > 0) head.AppendLine($"Рівень: {state.Level} з {def.Levels.Count + 1}" + (w.WorkSpeedOf(id) > 1 ? $" (швидкість роботи ×{w.WorkSpeedOf(id):0.##})" : ""));
 
+            if (state.Arrows > 0) head.AppendLine($"У стінах стирчать стріли: {state.Arrows}. Їх повитягають діти");
+            if (state.Buckets > 0) head.AppendLine($"Повних відер напоготові: {state.Buckets}");
             if (def.WaterSource) head.AppendLine(WaterText.Of(w, id));
             if (def.Bath is not null) head.AppendLine(WaterText.Bath(w, b, tick));
 

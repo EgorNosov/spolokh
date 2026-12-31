@@ -101,6 +101,7 @@ public static partial class Snapshot
             FieldGear = w.FieldGear.Select(g => g with { Piece = g.Piece with { } }).ToList(),
             WornGear = w.WornGear.Select(g => g with { }).ToList(),
             NextFieldGearId = w.NextFieldGearId,
+            ArrowsKept = w.ArrowsKept,
             Captives = w.Captives.Select(x => x with { Path = x.Path?.ToList() }).ToList(),
             Trophies = [.. w.Trophies],
             Fallen = [.. w.Fallen], Weariness = w.Weariness, IsWeary = w.IsWeary, SharesSpoils = w.SharesSpoils, PaidOn = w.PaidOn,
@@ -244,6 +245,7 @@ public static partial class Snapshot
         StockLimit = s.StockLimit,
         AutoLimit = s.AutoLimit,
         Dung = s.Dung,
+        Arrows = s.Arrows, ArrowsUntil = s.ArrowsUntil, Buckets = s.Buckets, BucketsUntil = s.BucketsUntil,
         Silt = s.Silt, Foul = s.Foul, DugBy = s.DugBy,
         Keep = s.Keep.Count > 0 ? new(s.Keep) : null,
         Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps, CullSick = s.CullSick, HearsCock = s.HearsCock, LeaderBell = s.LeaderBell, SprungDay = s.SprungDay, Caught = s.Caught,
@@ -487,6 +489,7 @@ public static partial class Snapshot
             state.Garrison.AddRange(b.Garrison.Select(x => new SettlerId(x)));
             state.Graves.AddRange(b.Graves ?? []);
             state.Dung = Math.Max(0, b.Dung);
+            (state.Arrows, state.ArrowsUntil, state.Buckets, state.BucketsUntil) = (Math.Max(0, b.Arrows), b.ArrowsUntil, Math.Max(0, b.Buckets), b.BucketsUntil);
             (state.Silt, state.Foul, state.DugBy) = (b.Silt is >= 0 and <= 1 ? b.Silt : throw new InvalidDataException("Mud in a well out of range."), b.Foul, b.DugBy);
             foreach (var (kind, keep) in b.Keep ?? []) if (keep >= 0) state.Keep[kind] = keep;
             w.RestoreBuilding(b.Def, new BuildingId(b.Id), b.Position, b.Rotation, state);
@@ -622,6 +625,7 @@ public static partial class Snapshot
         w.FieldGear.AddRange(d.FieldGear.Select(g => g with { Piece = g.Piece with { } }));
         w.WornGear.AddRange(d.WornGear.Select(g => g with { }));
         w.NextFieldGearId = d.NextFieldGearId;
+        w.ArrowsKept = Math.Max(0, d.ArrowsKept);
         foreach (var x in d.Captives)
         {
             _ = (w.Defs.Race(x.Race), w.Defs.Enemy(x.Kind)); // unknown → DataMismatch

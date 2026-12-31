@@ -117,6 +117,7 @@ public sealed class WorldData
     public List<Military.FieldGear> FieldGear { get; set; } = [];
     public List<Military.GearPiece> WornGear { get; set; } = [];
     public int NextFieldGearId { get; set; } = 1;
+    public int ArrowsKept { get; set; }
     // Format 48 (captives).
     public List<Military.Captive> Captives { get; set; } = [];
     public List<Military.Trophy> Trophies { get; set; } = [];
@@ -240,6 +241,10 @@ public sealed class BuildingData
     public double Dung { get; set; }
     /// <summary>Format 42: mud in a well, whether people know of it, and who dug it.</summary>
     public double Silt { get; set; }
+    public int Arrows { get; set; }
+    public double ArrowsUntil { get; set; }
+    public int Buckets { get; set; }
+    public double BucketsUntil { get; set; }
     public bool Foul { get; set; }
     public string? DugBy { get; set; }
     public bool Replant { get; set; }

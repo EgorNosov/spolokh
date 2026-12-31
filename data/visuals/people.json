@@ -213,6 +213,9 @@
     "sword": { "kind": "sword", "params": { "length": 0.75 } },
     "bow": { "kind": "bow", "params": { "length": 0.9 } },
     "shield": { "kind": "shield", "tint": "faction", "params": { "radius": 0.28 } },
+    "pike": { "kind": "spear", "params": { "length": 2.0 } },
+    "great_shield": { "kind": "shield", "tint": "faction", "params": { "radius": 0.42 } },
+    "great_axe": { "kind": "axe", "params": { "length": 1.0 } },
     "banner": { "kind": "banner", "tint": "faction", "params": { "length": 1.9 } },
     "staff": { "kind": "staff", "params": { "length": 1.0 } },
     "club": { "kind": "club", "params": { "length": 0.62 } },
@@ -257,7 +260,12 @@
     "militia": { "over": "tabard", "weapon": "spear" },
     "levy": { "weapon": "spear" },
     "archer": { "helmet": "helmet", "over": "tabard", "weapon": "bow" },
-    "heavy_infantry": { "helmet": "helmet", "over": "mail", "weapon": "sword", "shield": "shield" }
+    "heavy_infantry": { "helmet": "helmet", "over": "mail", "weapon": "sword", "shield": "shield" },
+    "spearman": { "helmet": "helmet", "over": "tabard", "weapon": "pike" },
+    "shieldbearer": { "helmet": "helmet", "over": "tabard", "weapon": "sword", "shield": "great_shield" },
+    "infantry": { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" },
+    "cavalry": { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" }, // the horse is not drawn yet
+    "slayer": { "helmet": "fur_hat", "over": "cuirass", "weapon": "great_axe" }
   },
   // Enemies that are people, by enemy id of threats.json (beasts and monsters have no entry here).
   // race: left out = the race and colours of the faction that sent them; colors: of the clothes, one
@@ -325,6 +333,8 @@
     { "step": "kindle", "moving": false, "anim": "handle" },
     { "step": "heatBath", "moving": false, "anim": "tend", "inside": true, "room": "work" },
     { "step": "wash", "moving": false, "anim": "idle", "inside": true, "room": "sit", "seated": "sit" },
+    { "step": "fillBucket", "moving": false, "anim": "gather", "tool": "bucket" },
+    { "step": "pullArrows", "moving": false, "anim": "handle" },
     { "step": "cleanWell", "moving": false, "anim": "gather", "tool": "bucket" },
     { "step": "celebrate", "moving": false, "anim": "dance" },
     { "step": "play", "moving": false, "anim": "play" },
