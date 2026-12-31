@@ -131,7 +131,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             if (!PlanEvening(c, s) && !PlanChildhood(c, s)) PlanIdle(c, s); // children stay about the house
             return;
         }
-        if (c.World.BodyCount > 0 && s.Disease is null && PlanBurial(c, s)) return;
+        if (s.Disease is null && (c.World.BodyCount > 0 && PlanBurial(c, s) || c.World.Unreturned.Count > 0 && PlanEmptyGrave(c, s))) return;
         if (PlanEscort(c, s)) return;
         if (PlanGatherGear(c, s)) return;
         if (!s.IsSoldier && s.Workplace is null && PlanFeedCaptives(c, s, null)) return;
@@ -820,6 +820,25 @@ public sealed partial class SettlerSystem : ISimulationSystem
         return true;
     }
 
+    /// <summary>Makes a grave without a body for one who did not come home. Only free hands, or one who mourns them, and only when no body waits for its place.</summary>
+    private static bool PlanEmptyGrave(SimContext c, Settler s)
+    {
+        var w = c.World;
+        if (w.BodyCount > 0 || BurialRules.Awaited(w) is not { } lost || (s.Workplace is not null || s.IsSoldier) && s.GriefFor != lost.Id.Value) return false;
+        var region = w.Nav.RegionOf(s.Position);
+        var cemetery = region < 0 ? null : w.Buildings.Where(b => w.Defs.Building(b.DefId).Graves > 0 && BurialRules.FreePlaces(w, b.Id) > 0 && ReachableAccess(w, s, b.Id) is not null)
+            .OrderBy(b => b.Position.DistanceTo(s.Position)).ThenBy(b => b.Id.Value).FirstOrDefault();
+        if (cemetery is null) return false;
+        var def = w.Defs.Building(cemetery.DefId);
+        var spot = BurialRules.GraveSpot(def, cemetery.Footprint, def.Graves - BurialRules.FreePlaces(w, cemetery.Id));
+        if (w.Nav.RegionOf(spot) != region) spot = cemetery.Position;
+        lost.Bearer = s.Id;
+        s.Reservations.Add(new Reservation(ReservationKind.Burial) { Building = cemetery.Id, Amount = lost.Id.Value });
+        s.Plan.Add(Move(spot, SettlerActivity.Burying));
+        s.Plan.Add(new TaskStep(StepKind.Bury) { Building = cemetery.Id, Amount = lost.Id.Value, Duration = w.Defs.Threats.Burial.DigTime, Activity = SettlerActivity.Burying });
+        return true;
+    }
+
     private static bool ExecuteLiftBody(SimContext c, Settler s, TaskStep step)
     {
         if (c.World.GetBody(new SettlerId(step.Amount)) is not { } body || body.Bearer != s.Id) return Fail(c, s);
@@ -831,17 +850,22 @@ public sealed partial class SettlerSystem : ISimulationSystem
     {
         var w = c.World;
         var id = step.Building!.Value;
-        if (w.GetBody(new SettlerId(step.Amount)) is not { } body || body.Bearer != s.Id || w.GetState(id) is not { } state) return Fail(c, s);
+        var dead = new SettlerId(step.Amount);
+        var (body, lost) = (w.GetBody(dead), w.Unreturned.FirstOrDefault(x => x.Id == dead));
+        if ((body?.Bearer ?? lost?.Bearer) != s.Id || w.GetState(id) is not { } state) return Fail(c, s);
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
         s.Timer -= c.Dt * SleepRules.Pace(w, s);
         if (s.Timer > 1e-9) return false;
-        state.Graves.Add(new Grave(body.Id.Value, body.Name, w.Day, body.Cause, body.Age, body.Warlord));
-        w.RemoveBody(body.Id);
+        var grave = body is not null ? new Grave(dead.Value, body.Name, w.Day, body.Cause, body.Age, body.Warlord)
+            : new Grave(dead.Value, lost!.Name, w.Day, lost.Cause, lost.Age, lost.Warlord, Empty: true);
+        state.Graves.Add(grave);
+        if (body is not null) w.RemoveBody(dead);
+        else w.Unreturned.Remove(lost!);
         Consume(w, s, ReservationKind.Burial, id, null);
         // The mourning is shorter for one laid to rest.
         foreach (var m in w.Settlers.Concat(w.Away))
-            if (m.GriefFor == body.Id.Value) m.Grief = Math.Min(m.Grief, w.Defs.Threats.Burial.BuriedGriefDays);
-        c.Events.Publish(new SettlerBuried(body.Id, body.Name, id));
+            if (m.GriefFor == dead.Value) m.Grief = Math.Min(m.Grief, w.Defs.Threats.Burial.BuriedGriefDays);
+        c.Events.Publish(new SettlerBuried(dead, grave.Name, id, grave.Empty));
         return Advance(s);
     }
 

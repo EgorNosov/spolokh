@@ -36,8 +36,6 @@ public static class EnemyLooks
     public static PersonLook? For(PeopleLook look, GameWorld w, Enemy e)
     {
         if (look.Enemy(e.DefId) is not { } kind) return null;
-        // The unburied one walks as itself, pale, in its shroud (Д5).
-        if (w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Risen is { } dead) return Risen(PersonLooks.For(look, dead.RaceId, dead.Appearance, w.Seed, dead.Id.Value, kind.Gear[0], kind.Colours[0]));
         var sent = w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Faction is { } id ? w.Defs.Factions.FirstOrDefault(f => f.Id == id) : null;
         var race = kind.Race ?? sent?.Race ?? look.Races[0].Id;
         var colour = kind.Race is null && sent is not null ? Rgb.Parse(sent.Color) : kind.Colours[e.Id % kind.Colours.Count];
@@ -48,13 +46,6 @@ public static class EnemyLooks
         // One after another, so even a small band shows different weapons.
         var gear = kind.Gear[e.Id % kind.Gear.Count];
         return PersonLooks.For(look, race, kind.Appearances[e.Id / kind.Gear.Count % kind.Appearances.Count], w.Seed, Key(e.Id), gear, colour);
-    }
-
-    private static PersonLook Risen(PersonLook p)
-    {
-        var tints = p.Tints.ToArray();
-        tints[(int)TintKey.Skin] = tints[(int)TintKey.Skin].Lerp(Rgb.Parse("#a9bcae"), 0.8);
-        return p with { Tints = tints };
     }
 
     /// <param name="warlord">The colours of the warlord's faction; null = he leads only a band.</param>

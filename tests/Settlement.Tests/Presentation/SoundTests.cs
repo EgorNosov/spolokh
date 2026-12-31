@@ -41,6 +41,15 @@ public class SoundTests
     }
 
     [Fact]
+    public void MonstersHaveVoices()
+    {
+        Assert.Equal("bubbles", Look.Voice("bog", VoiceWhen.Lying));
+        Assert.Equal("knock", Look.Voice("upyr", VoiceWhen.AtDoor));
+        Assert.Null(Look.Voice("bog", VoiceWhen.AtDoor));
+        Assert.Null(Look.Voice("troll", VoiceWhen.Lying));
+    }
+
+    [Fact]
     public void BlowsNameFramesTheAnimationsHave()
     {
         var people = PeopleLook.LoadFromFile(Path.Combine(Root(), "data", "visuals", PeopleLook.FileName), TestData.Defs);

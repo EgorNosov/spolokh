@@ -994,12 +994,20 @@ public sealed class GameWorld
         if (s.Soldier is { Broken: false } soldier) MoraleRules.Lost(this, s, Defs.Military.Morale.Fallen, Squads.GetValueOrDefault(soldier.Squad) is { } squad && MoraleRules.Commander(this, squad) == s);
         GearRules.DropAll(this, s, now);
         RemoveSettler(s.Id);
-        if (cause != LurkerRules.Taken)
+        if (cause == LurkerRules.Taken) Lose(s, cause);
+        else
             LayDown(new Body { Id = s.Id, Name = s.Name, RaceId = s.RaceId, Appearance = s.Appearance, Age = AgeOf(s), Position = s.Position, DiedAt = now, Cause = cause, Home = s.Home, Warlord = WarlordRules.Is(this, s) });
     }
 
     private void Remember(Settler s, string cause) =>
         Ancestors[s.Id.Value] = new Ancestor(s.Id.Value, s.Name, ClanRules.KnownAs(this, s), s.Sex, AgeOf(s), Day, cause, s.Mother, s.Father, s.Spouse, SkillRules.Best(this, s)?.Id);
+
+    /// <summary>Those whose bodies were never brought home and who have no grave yet, in the order they were lost.</summary>
+    public List<Lost> Unreturned { get; } = [];
+
+    /// <summary>Remembered until somebody makes a grave without a body.</summary>
+    private void Lose(Settler s, string cause) =>
+        Unreturned.Add(new Lost { Id = s.Id, Name = s.Name, Age = AgeOf(s), Cause = cause, Warlord = WarlordRules.Is(this, s), Journey = s.Embassy });
 
     internal void LayDown(Body body) => _bodies[body.Id.Value] = body;
 
@@ -1042,6 +1050,7 @@ public sealed class GameWorld
     internal void RemoveAway(SettlerId id, string? town = null, bool broughtHome = true)
     {
         if (!_away.Remove(id.Value, out var s)) return;
+        Lose(s, s.HarmCause ?? Systems.NeedsSystem.WeaknessCause);
         Mourn(s);
         Remember(s, s.HarmCause ?? Systems.NeedsSystem.WeaknessCause);
         WarRules.Fell(this, s, s.HarmCause ?? "", town);
@@ -1346,6 +1355,9 @@ public sealed class GameWorld
                 break;
             case ReservationKind.Burial when GetBody(new SettlerId(r.Amount)) is { } body:
                 body.Bearer = null;
+                break;
+            case ReservationKind.Burial when Unreturned.FirstOrDefault(x => x.Id.Value == r.Amount) is { } lost:
+                lost.Bearer = null;
                 break;
             case ReservationKind.Gear when FieldGear.FirstOrDefault(g => g.Id == r.Amount) is { } gear:
                 gear.Taker = null;

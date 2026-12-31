@@ -297,9 +297,7 @@
       "chief": { "name": "Старший", "helmet": "hood", "over": "envoy_cloak", "weapon": "bow", "size": 1.1, "leads": true } },
     "guard": { "colors": ["#7a6a2a"], "gear": [ { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ],
       "chief": { "name": "Старший", "helmet": "helmet", "over": "envoy_cloak", "weapon": "sword", "shield": "shield", "size": 1.12, "leads": true } },
-    "torcher": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#5a322a", "#3a3530"], "gear": [ { "helmet": "hood", "over": "vest" } ] },
-    // The unburied one: its own face and race, pale, in a shroud of this colour.
-    "upyr": { "race": "human", "appearances": ["masculine"], "colors": ["#d9d5c6"], "gear": [ { "over": "envoy_cloak" } ] }
+    "torcher": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#5a322a", "#3a3530"], "gear": [ { "helmet": "hood", "over": "vest" } ] }
   },
   "settlementColor": "#3a5a9a",
   "envoy": "staff",

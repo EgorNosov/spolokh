@@ -21,6 +21,10 @@ public static class BurialRules
     /// <summary>Bodies nobody is burying now.</summary>
     public static int Unburied(GameWorld w) => w.Bodies.Count(b => b.Bearer is null);
 
+    /// <summary>The first of the lost that waits for a grave without a body: the rest of their party is home and told of it.</summary>
+    public static Lost? Awaited(GameWorld w) =>
+        w.Unreturned.FirstOrDefault(x => x.Bearer is null && (x.Journey is not { } j || w.Diplomacy.Embassies.All(e => e.Id != j)));
+
     /// <summary>Mood everybody loses because of the bodies lying about.</summary>
     public static double MoodLoss(GameWorld w, double now)
     {

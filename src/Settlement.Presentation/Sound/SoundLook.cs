@@ -16,6 +16,12 @@ public sealed record SoundDef(string Id, SoundGroup Group, IReadOnlyList<string>
 /// <summary>A tool lands in this frame of an animation and sounds so.</summary>
 public sealed record BlowRule(string Anim, IReadOnlyList<string> Buildings, int Frame, string Sound);
 
+/// <summary>What an enemy is doing when it is heard. Coming: it has just stepped onto the map (the leader of a band only).</summary>
+public enum VoiceWhen { Lying, AtDoor, Coming }
+
+/// <summary>The voice of a kind of enemy; every so often while it goes on (the sound's gap).</summary>
+public sealed record VoiceRule(string Enemy, VoiceWhen When, string Sound);
+
 /// <summary>Everything about sound from data/visuals/sound.json (stage Z1); silence without the file.</summary>
 public sealed class SoundLook
 {
@@ -28,6 +34,7 @@ public sealed class SoundLook
     /// <summary>All sounds, in file order.</summary>
     public IReadOnlyList<SoundDef> Sounds { get; private init; } = [];
     public IReadOnlyList<BlowRule> Blows { get; private init; } = [];
+    public IReadOnlyList<VoiceRule> Voiced { get; private init; } = [];
     public double Fade { get; private init; } = 0.7;
     public int Voices { get; private init; } = 24;
     public double Paused { get; private init; } = 0.5;
@@ -46,6 +53,14 @@ public sealed class SoundLook
     {
         foreach (var b in Blows)
             if (b.Anim == anim && (b.Buildings.Count == 0 || building is not null && b.Buildings.Contains(building))) return b;
+        return null;
+    }
+
+    /// <summary>What such an enemy is heard with now; null = nothing.</summary>
+    public string? Voice(string enemy, VoiceWhen when)
+    {
+        foreach (var v in Voiced)
+            if (v.Enemy == enemy && v.When == when) return v.Sound;
         return null;
     }
 
@@ -99,6 +114,14 @@ public sealed class SoundLook
             foreach (var id in b.Buildings ?? []) Check(buildings.Contains(id), $"a blow names unknown building '{id}'");
             blows.Add(new BlowRule(b.Anim ?? "", b.Buildings ?? [], b.Frame, b.Sound ?? ""));
         }
+        var voiced = new List<VoiceRule>();
+        foreach (var v in file.EnemyVoices ?? [])
+        {
+            Check(v.Sound is not null && sounds.Any(s => s.Id == v.Sound && !s.Loop), $"a voice names unknown sound '{v.Sound}'");
+            Check(defs.Threats.Enemies.Any(e => e.Id == v.Enemy), $"a voice names unknown enemy '{v.Enemy}'");
+            Check(Enum.TryParse<VoiceWhen>(v.When, true, out var when), $"a voice sounds at unknown '{v.When}'");
+            voiced.Add(new VoiceRule(v.Enemy ?? "", when, v.Sound ?? ""));
+        }
         foreach (var id in (file.LoudHouses ?? []).Concat(file.Mills ?? [])) Check(buildings.Contains(id), $"unknown building '{id}'");
         var near = Pair(file.Near, "near", (0.3, 0.85));
         Check(near.Item1 < near.Item2, "near must grow");
@@ -106,7 +129,7 @@ public sealed class SoundLook
             "needs fade and crowdOf above 0, voices of 1 or more, paused and indoors within 0..1");
         var look = new SoundLook
         {
-            Sounds = sounds, Blows = blows, Fade = file.Fade, Voices = file.Voices, Paused = file.Paused, Near = near, Indoors = file.Indoors, CrowdOf = file.CrowdOf,
+            Sounds = sounds, Blows = blows, Voiced = voiced, Fade = file.Fade, Voices = file.Voices, Paused = file.Paused, Near = near, Indoors = file.Indoors, CrowdOf = file.CrowdOf,
             LoudHouses = file.LoudHouses ?? [], Mills = file.Mills ?? [],
             Bolt = Pair(file.Thunder?.Bolt, "thunder.bolt", (0.5, 1)), Cloud = Pair(file.Thunder?.Cloud, "thunder.cloud", (2, 0.5)),
         };
@@ -123,6 +146,7 @@ public sealed class SoundLook
         public double[]? Near { get; set; }
         public Dictionary<string, SoundData>? Sounds { get; set; }
         public BlowData[]? Blows { get; set; }
+        public VoiceData[]? EnemyVoices { get; set; }
         public double Indoors { get; set; } = 0.7;
         public double CrowdOf { get; set; } = 14;
         public string[]? LoudHouses { get; set; }
@@ -149,6 +173,13 @@ public sealed class SoundLook
         public string? Anim { get; set; }
         public string[]? Buildings { get; set; }
         public int Frame { get; set; }
+        public string? Sound { get; set; }
+    }
+
+    private sealed class VoiceData
+    {
+        public string? Enemy { get; set; }
+        public string? When { get; set; }
         public string? Sound { get; set; }
     }
 

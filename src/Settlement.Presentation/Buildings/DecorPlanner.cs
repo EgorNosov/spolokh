@@ -13,6 +13,8 @@ public sealed record DecorSite(ulong Id, string DefId, OrientedRect Footprint, i
     public IReadOnlyList<Vec2> Graves { get; init; } = [];
     /// <summary>Which of them are of warlords: a sword stands there (Д5).</summary>
     public IReadOnlyList<int> LordsGraves { get; init; } = [];
+    /// <summary>Those with nobody in them.</summary>
+    public IReadOnlyList<int> EmptyGraves { get; init; } = [];
 }
 
 /// <summary>An active building combination as the decor planner sees it: the rule and its two buildings.</summary>
@@ -92,7 +94,7 @@ public static class DecorPlanner
             // Graves lie inside the plot, where the simulation dug them: the head away from the entrance.
             if (site.Graves.Count > 0 && flora.Find("grave") is { } grave)
                 for (var i = 0; i < site.Graves.Count; i++)
-                    Put((site.LordsGraves.Contains(i) ? flora.Find("lords_grave") ?? grave : grave).Index, site.Graves[i], site.Footprint.Rotation + Math.PI / 2, LatticeHash.Hash((long)site.Id, i, seed ^ 0x6EA7EUL), 0);
+                    Put((site.LordsGraves.Contains(i) ? flora.Find("lords_grave") ?? grave : site.EmptyGraves.Contains(i) ? flora.Find("empty_grave") ?? grave : grave).Index, site.Graves[i], site.Footprint.Rotation + Math.PI / 2, LatticeHash.Hash((long)site.Id, i, seed ^ 0x6EA7EUL), 0);
             var look = catalog.Building(site.DefId);
             var rng = new DeterministicRng(LatticeHash.Hash((long)site.Id, site.Level, seed ^ 0xDEC0DEC0UL));
             var fp = site.Footprint;

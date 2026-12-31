@@ -7,7 +7,7 @@
 
   // group: nature | settlement | events | interface (each has its volume in the settings).
   // files: recordings in data/sounds (.ogg), one is drawn each time; synth: made by the game itself
-  //   (SoundSynth: wind, rain, bell, chime, rooster, cowbell, song, creak, bark, splash, cough, sneeze, horn).
+  //   (SoundSynth: wind, rain, bell, chime, rooster, cowbell, song, creak, bark, splash, cough, sneeze, horn, bubbles, knock, howl).
   // loop: lasts as long as its cause; volume 0..1; reach: metres from the middle of the screen to
   //   silence (0 = heard everywhere); most: how many at once, the loudest win;
   // pitch, spread: how much the tone and the loudness vary; gap: least real seconds between two of
@@ -40,6 +40,10 @@
     "fire":     { "group": "events", "files": ["fire"], "loop": true, "volume": 0.7, "reach": 80 },
     "news":     { "group": "events", "synth": "chime", "volume": 0.35, "most": 1, "gap": 6 },
 
+    "bubbles":  { "group": "events", "synth": "bubbles", "volume": 0.45, "reach": 60, "most": 1, "pitch": 0.08, "spread": 0.25, "gap": 9 },
+    "knock":    { "group": "events", "synth": "knock", "volume": 0.6, "reach": 90, "most": 1, "pitch": 0.03, "spread": 0.1, "gap": 6 },
+    "howl":     { "group": "events", "synth": "howl", "volume": 0.5, "reach": 280, "most": 2, "pitch": 0.1, "spread": 0.2, "gap": 30 },
+
     "click":    { "group": "interface", "files": ["click"], "volume": 0.25, "most": 1, "gap": 0.05 }
   },
 
@@ -50,6 +54,12 @@
     { "anim": "hammer", "frame": 1, "sound": "hammer" },
     { "anim": "chop", "frame": 2, "sound": "axe" },
     { "anim": "mine", "frame": 2, "sound": "pick" }
+  ],
+  // Voices of enemies (threats.json). when: lying (in its lair, and its lights before it comes), atDoor (it stands
+  // at a house by night), coming (a band steps onto the map: its leader).
+  "enemyVoices": [
+    { "enemy": "bog", "when": "lying", "sound": "bubbles" },
+    { "enemy": "upyr", "when": "atDoor", "sound": "knock" }
   ],
   // Behind closed doors a blow is this much quieter.
   "indoors": 0.7,

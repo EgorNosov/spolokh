@@ -60,7 +60,7 @@ public sealed class BeastAtlas
     /// <summary>Canvas (atlas pixels) big enough for every pose of a beast.</summary>
     internal static (int Width, int Height, Vec2 Anchor) CanvasFor(BeastLook beast, IsoProjection iso, int scale)
     {
-        var giant = beast.Shape == BeastShape.Giant;
+        var giant = beast.Shape is BeastShape.Giant or BeastShape.Ghoul or BeastShape.Lurker;
         var reach = giant ? beast.Height * 1.1 : beast.Length * 1.3 + beast.Height;
         var ppm = iso.PixelsPerMetre * scale;
         var above = beast.Height * (giant ? 1.7 : 2) * iso.HeightScale * ppm + reach * Math.Sqrt(0.5) * ppm;
@@ -115,6 +115,8 @@ internal static partial class BeastShapes
         return b.Shape switch
         {
             BeastShape.Giant => Giant(r, b, pose, facing, variant),
+            BeastShape.Ghoul => Ghoul(r, b, pose, facing),
+            BeastShape.Lurker => Lurker(r, b, pose, facing),
             BeastShape.Cow or BeastShape.Sheep => Grazer(r, b, pose, facing, variant == 1),
             BeastShape.Pig => Pig(r, b, pose, facing, variant == 1),
             BeastShape.Hen => Hen(r, b, pose, facing, variant == 1),
@@ -126,8 +128,10 @@ internal static partial class BeastShapes
     private static Surface MaterialOf(BeastLook b, Rgb c)
     {
         if (c == b.Eyes) return Surface.Eye;
-        if (c == b.Nose) return b.Shape == BeastShape.Hen ? Surface.Skin : Surface.Leather;
+        if (c == b.Nose) return b.Shape switch { BeastShape.Hen => Surface.Skin, BeastShape.Ghoul => Surface.Hair, _ => Surface.Leather };
         if (c == b.Mouth) return Surface.Horn;
+        if (b.Shape == BeastShape.Ghoul) return c == b.Fur || c == b.Belly ? Surface.Skin : Surface.Cloth;
+        if (b.Shape == BeastShape.Lurker) return c == b.Fur || c == b.Belly ? Surface.Leather : c == Bark ? Surface.Wood : Surface.Wool;
         if (c == Bark) return Surface.Wood;
         if (c == Stone || c == DarkStone) return Surface.Stone;
         var bare = c == b.Belly;

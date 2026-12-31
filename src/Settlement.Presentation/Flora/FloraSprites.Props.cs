@@ -348,6 +348,26 @@ public static partial class FloraSprites
                 }
                 break;
             }
+            case FloraShape.EmptyGrave:
+            {
+                // No mound: a ring of stones laid flat, and a post at the head with the helmet of the one who did not come home.
+                for (var k = 0; k < 12; k++)
+                {
+                    var turn = k * Math.Tau / 12;
+                    var centre = along * (Math.Cos(turn) * w * 0.4) + across * (Math.Sin(turn) * w * 0.19) + new Vec3(0, 0, 0.05);
+                    var n = k;
+                    Part(centre, () => c.Blob(centre, w * (0.055 + 0.015 * (n % 3)), 0.6, t => Accent(1, Rgb.Parse("#8f8d88")) * (0.55 + 0.5 * t), seed + (ulong)n, 0.12));
+                }
+                var post = along * (-w * 0.44);
+                Part(post, () =>
+                {
+                    c.Box(post, 0.09, 0.09, h * 0.9, yaw, (f, u, v, l) => Lit(sp.Trunk, l));
+                    c.Box(post + new Vec3(0, 0, h * 0.52), 0.07, h * 0.42, 0.07, yaw, (f, u, v, l) => Lit(sp.Trunk, l));
+                    c.Blob(post + new Vec3(0, 0, h * 0.95), h * 0.17, 0.85, t => Accent(2, Rgb.Parse("#a9b0b8")) * (0.45 + 0.65 * t), seed + 40, 0.02);
+                    c.Box(post + new Vec3(0, 0, h * 0.86), h * 0.36, h * 0.36, 0.035, yaw, (f, u, v, l) => Lit(Accent(2, Rgb.Parse("#a9b0b8")) * 0.8, l));
+                });
+                break;
+            }
             case FloraShape.Grave:
             case FloraShape.LordsGrave:
             {

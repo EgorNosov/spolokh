@@ -478,6 +478,67 @@ public class MonsterTests
 
     // ----- Saves and data -----
 
+    // ----- A grave without a body -----
+
+    [Fact]
+    public void OneTheMarshTookHasAGraveWithNobodyInIt()
+    {
+        var f = Village(4, "cemetery");
+        var w = f.World;
+        RunTo(f, 0.35);
+        var victim = w.Settlers.Last();
+        var kin = w.Settlers.First();
+        kin.Spouse = victim.Id.Value;
+        w.Die(victim, LurkerRules.Taken, Now(f));
+        Assert.Equal(0, w.BodyCount);
+        Assert.Equal(victim.Id, Assert.Single(w.Unreturned).Id);
+        // A body comes first.
+        var body = Dead(f, 0.1);
+        var yard = w.GetState(w.Buildings.First(b => b.DefId == "cemetery").Id)!;
+        f.RunUntil(() => yard.Graves.Count > 0, Day(f));
+        Assert.Equal((body.Id.Value, false), (yard.Graves[0].Id, yard.Graves[0].Empty));
+        var before = kin.Grief;
+        f.RunUntil(() => yard.Graves.Count > 1, Day(f));
+        Assert.Equal((victim.Id.Value, true, LurkerRules.Taken), (yard.Graves[1].Id, yard.Graves[1].Empty, yard.Graves[1].Cause));
+        Assert.Empty(w.Unreturned);
+        Assert.True(kin.Grief < before);
+        Assert.True(Logged(f, "Могила без тіла: " + victim.Name));
+    }
+
+    [Fact]
+    public void NobodyKnowsOfTheFallenUntilTheOthersAreHome()
+    {
+        var f = Village(6, "cemetery");
+        var w = f.World;
+        RunTo(f, 0.3);
+        var gone = w.Settlers.Last();
+        w.Diplomacy.Embassies.Add(new Settlement.Simulation.Diplomacy.Embassy { Id = 77, Faction = w.Diplomacy.Factions[0].Id, Town = w.Diplomacy.Factions[0].Capital.Name, People = [], Phase = Settlement.Simulation.Diplomacy.EmbassyPhase.Going, Start = Now(f), End = Now(f) + 50, RoadDays = 50 });
+        gone.Embassy = 77;
+        w.SendAway(gone);
+        w.RemoveAway(gone.Id);
+        Assert.Equal(77, Assert.Single(w.Unreturned).Journey);
+        Assert.Null(BurialRules.Awaited(w));
+        f.Run(Day(f) * 0.3);
+        Assert.Single(w.Unreturned);
+        w.Diplomacy.Embassies.Clear();
+        Assert.NotNull(BurialRules.Awaited(w));
+        f.RunUntil(() => w.Unreturned.Count == 0, Day(f) * 1.5);
+        Assert.True(Assert.Single(w.GetState(w.Buildings.First(b => b.DefId == "cemetery").Id)!.Graves).Empty);
+    }
+
+    [Fact]
+    public void WhoeverIsCalledAwayLeavesTheEmptyGraveToAnother()
+    {
+        var f = Village(3, "cemetery");
+        var w = f.World;
+        RunTo(f, 0.35);
+        w.Die(w.Settlers.Last(), LurkerRules.Taken, Now(f));
+        f.RunUntil(() => w.Unreturned[0].Bearer is not null, Day(f));
+        w.AbortPlan(w.GetSettler(w.Unreturned[0].Bearer!.Value)!);
+        Assert.Null(w.Unreturned[0].Bearer);
+        f.RunUntil(() => w.Unreturned.Count == 0, Day(f));
+    }
+
     [Fact]
     public void AllOfItIsSaved()
     {
@@ -494,10 +555,14 @@ public class MonsterTests
         w.CraftOrders.Add(new CraftOrder("fang_blade", new MonsterHead("upyr", "Хтось", 3)));
         w.Relics.Add("bog_lantern");
         w.Omen = new Omen("bog", 9, new(90, 90));
+        w.Unreturned.Add(new Lost { Id = new(900), Name = "Далекий", Age = 40, Cause = "war", Warlord = true, Journey = 5 });
         var file = SaveFile.Write(sim, "t");
         var back = SaveFile.Load(Defs, file).World;
         Assert.Equal(w.CraftOrders, back.CraftOrders);
         Assert.Equal(w.Relics, back.Relics);
+        var lost = Assert.Single(back.Unreturned);
+        Assert.Equal((900, "Далекий", 40, "war", true, 5), (lost.Id.Value, lost.Name, lost.Age, lost.Cause, lost.Warlord, lost.Journey));
+        Assert.Empty(SaveFile.Load(Defs, SnowAndIceTests.Downgrade(file, 55, x => x.Remove("Unreturned"))).World.Unreturned);
         Assert.Equal((w.Omen, w.LastRisenRoll, w.RisenRestsUntil), (back.Omen, back.LastRisenRoll, back.RisenRestsUntil));
         Assert.Equal(w.Day + Risen.EveryDays, back.RisenRestsUntil);
         var risen = back.Raids.Single().Risen!;

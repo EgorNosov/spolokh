@@ -662,6 +662,7 @@ public partial class WorldView : Node2D
             sites.Add(new DecorSite((ulong)b.Id.Value, b.DefId, b.Footprint, level, condition, finished)
             {
                 LordsGraves = graves == 0 ? [] : [.. Enumerable.Range(0, graves).Where(i => state!.Graves[i].Warlord)],
+                EmptyGraves = graves == 0 ? [] : [.. Enumerable.Range(0, graves).Where(i => state!.Graves[i].Empty)],
                 Graves = graves == 0 ? [] : [.. Enumerable.Range(0, graves).Select(i => BurialRules.GraveSpot(world.Defs.Building(b.DefId), b.Footprint, i))],
             });
             signature = signature * 31 + graves;
@@ -1029,6 +1030,11 @@ public partial class WorldView : Node2D
             PoseEnemy(world, e, def, view, ground, alpha);
             view.HpShare = (float)(e.Hp / _sim.World.EnemyMaxHp(e));
             view.EyeGlow = eyes;
+            if (Sounds is { } heard)
+            {
+                VoiceWhen? does = LurkerRules.Lies(world, e) ? VoiceWhen.Lying : def.Behavior == EnemyBehavior.Haunter && !EnemyLooks.IsMoving(e) && !e.Leaving ? VoiceWhen.AtDoor : null;
+                if (does is { } now && heard.Look.Voice(e.DefId, now) is { } voice) heard.Frame.Cues.Add(new SoundCue(voice, ground, 3_000_000 + e.Id));
+            }
             view.Banner = BandBanner(world, e);
             view.Visible = !(LurkerRules.Lies(world, e) && WatchRules.IsUnseen(world, e)); // under the water: only its lights are seen
             view.Torch = EnemyLooks.HasTorch(world, e);

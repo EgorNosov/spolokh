@@ -19,7 +19,7 @@ public sealed record BeastPose(IReadOnlyList<double> Legs, IReadOnlyList<double>
 public sealed record BeastAnimation(string Name, double Stride, double Fps, IReadOnlyList<BeastPose> Frames);
 
 /// <summary>How a beast's body is put together.</summary>
-public enum BeastShape { Quadruped, Giant, Cow, Sheep, Pig, Hen, Dog }
+public enum BeastShape { Quadruped, Giant, Ghoul, Lurker, Cow, Sheep, Pig, Hen, Dog }
 
 /// <summary>How one kind of beast is built and coloured. Weapons: what it may carry (one of them each), empty = nothing.</summary>
 public sealed record BeastLook(string Id, int Index, BeastShape Shape, double Height, double Length, double Girth, double Radius, double SizeJitter,
@@ -28,7 +28,7 @@ public sealed record BeastLook(string Id, int Index, BeastShape Shape, double He
     /// <summary>An animal of the settlement (livestock.json); its variants: 0 = female, 1 = male.</summary>
     public bool IsLivestock => Tame(Shape);
 
-    internal static bool Tame(BeastShape shape) => shape is not (BeastShape.Quadruped or BeastShape.Giant);
+    internal static bool Tame(BeastShape shape) => shape is not (BeastShape.Quadruped or BeastShape.Giant or BeastShape.Ghoul or BeastShape.Lurker);
 
     /// <summary>Different bodies painted: one per weapon.</summary>
     public int Variants => IsLivestock ? 2 : Math.Max(1, Weapons.Count);

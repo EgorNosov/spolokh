@@ -160,7 +160,7 @@ public sealed class Chronicle
         {
             if (_w.GetSettler(e.Id) is { } s) Good("healed", $"Рана загоїлась: {s.Name}" + (e.Lame ? " (кульгатиме до кінця життя)" : e.Scar ? " (лишився шрам)" : ""), At(s));
         });
-        events.Subscribe<SettlerBuried>(e => Good("buried", $"Поховано: {e.Name}", At(e.Cemetery)));
+        events.Subscribe<SettlerBuried>(e => Good("buried", e.Empty ? $"Могила без тіла: {e.Name}. Додому не вернувся ніхто, але є де згадати" : $"Поховано: {e.Name}", At(e.Cemetery)));
         events.Subscribe<BodyDecayed>(e => Bad("unburied", $"Тіло зотліло без поховання: {e.Name}", new EventPlace(e.Position)));
         events.Subscribe<FamineChanged>(e => { if (e.Famine) Bad("famine", "Голод! Їжі не вистачає", null); });
         events.Subscribe<DayEnded>(e => { WarnOfHunger(); WarnOfNoRoom(); WarnOfSeed(); TellSpoiled(e.Record); WarnOfNoGraves(); TellMemorial(); WarnOfAgeing(); WarnOfSleepless(); WarnOfHungryHerd(); WarnOfHay(); });

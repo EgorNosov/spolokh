@@ -105,6 +105,11 @@ public partial class AutoTest
             cam.CenterOn(Units.ToScreen(den.Exit));
             await Frames(60);
             await Shot("107_lights");
+            bool Bubbles() => _main.Sound.Started.GetValueOrDefault("bubbles") > 0;
+            _main.Sim.Clock.Resume(); // the world is silent while paused
+            await RealTime(Bubbles, 5);
+            _main.Sim.Clock.Pause();
+            Check("the marsh bubbles and laughs", Bubbles());
             var free = world.Settlers.Where(s => !s.IsSoldier && !FamilyRules.IsChild(world, s) && !s.Sheltered).Take(4).ToList();
             var region = world.EnemyNav.RegionOf(den.Exit);
             var bait = Enumerable.Range(0, 24).Select(i => den.Exit + new Vec2(System.Math.Cos(i * 0.262), System.Math.Sin(i * 0.262)) * 13).OrderBy(Woods).First(p => world.Map.InWorldBounds(p) && world.EnemyNav.RegionOf(p) == region);
@@ -151,10 +156,21 @@ public partial class AutoTest
         await Step(20);
         await Frames(10);
         if (world.GetEnemy(walk.Members[0]) is not { } upyr) { Fail("the unburied walks", string.Join(" | ", world.EventLog.TakeLast(3).Select(e => e.Text))); return; }
-        Check("it walks with its own face, pale", EnemyLooks.For(PeopleSprites.Look, world, upyr) is { } pale && pale.Race.Id == dead.RaceId && world.GetBody(dead.Id) is null && view.Signs.Count == 0, $"{view.Signs.Count} signs");
+        Check("nobody can take it for a settler: its own bent shape, eyes that shine", EnemyLooks.For(PeopleSprites.Look, world, upyr) is null && view.GetEnemyView(upyr.Id) is { Beast.Look: { Shape: Settlement.Presentation.Beasts.BeastShape.Ghoul, EyesGlow: true }, EyeGlow: > 0 } && world.GetBody(dead.Id) is null && view.Signs.Count == 0, $"{view.Signs.Count} signs");
         cam.CenterOn(Units.ToScreen(upyr.Position));
         await Frames(60);
         await Shot("107_upyr");
+        bool Knocked() => _main.Sound.Started.GetValueOrDefault("knock") > 0;
+        await StepUntil(() => world.EnemyCount == 0 || upyr.Leaving || upyr.Stealing > 0 || !EnemyLooks.IsMoving(upyr), ticksPerDay / 4, 2);
+        var stood = !EnemyLooks.IsMoving(upyr) && !upyr.Leaving;
+        cam.CenterOn(Units.ToScreen(upyr.Position));
+        await Frames(5);
+        await Shot("107_door");
+        _main.Sim.Clock.Resume(); // the world is silent while paused
+        await RealTime(Knocked, 5);
+        _main.Sim.Clock.Pause();
+        if (!stood) GD.Print("  (the village was awake: it did not stand at a door, so its knocking is not checked)");
+        else Check("it is heard at the door", Knocked(), $" leaving {upyr.Leaving}, {upyr.Stealing:0.0} s, {string.Join(" | ", world.EventLog.TakeLast(3).Select(e => e.Text))}");
         await StepUntil(() => world.EventLog.Any(e => e.EventId == "drunk") || world.EnemyCount == 0 || upyr.Leaving, ticksPerDay / 3, 5);
         Check("it drank somebody's strength, or the village was awake", world.EventLog.Any(e => e.EventId == "drunk" || e.Text.Contains("Село не спить") || e.Text.Contains("злякався смолоскипа")));
         await StepUntil(() => world.EnemyCount == 0, ticksPerDay, 10);
@@ -200,6 +216,15 @@ public partial class AutoTest
         _main.Tools.ShowBuilding(yard.Id);
         await Frames(20);
         Check("the cemetery names the warlord", hud.InfoText.Contains("Полководець " + world.GetState(yard.Id)!.Graves.Last(g => g.Warlord).Name), hud.InfoText.ReplaceLineEndings(" / "));
+
+        // ---- One who did not come home: a grave without a body ----
+        world.Unreturned.Add(new Lost { Id = new SettlerId(990_001), Name = "Далекий Воїн", Age = 33, Cause = "food" });
+        await StepUntil(() => world.Unreturned.Count == 0, ticksPerDay * 2, 10);
+        Send(new SetTimeOfDayCommand(DayPhase.Day));
+        await Step(3);
+        await Frames(90);
+        Check("one who did not come home has a grave without a body", world.GetState(yard.Id)!.Graves.Any(g => g.Empty) && hud.InfoText.Contains("тіла тут немає"), hud.InfoText.ReplaceLineEndings(" / "));
+        await Shot("107_empty_grave");
         await CancelTool();
     }
 }

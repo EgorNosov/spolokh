@@ -24,6 +24,10 @@ public partial class WorldView
         if (world.Omen is { Place: { } omen }) wanted["omen"] = (false, omen);
         foreach (var raid in world.Raids)
             if (world.Defs.Enemy(raid.Enemy).Lair is not null) wanted["lair" + raid.Id] = (false, raid.Exit);
+        // The marsh is heard before anybody has seen what lies in it.
+        if (world.Omen is { Place: { } marsh } warned && Sounds is { } heard && world.Defs.Threats.Events.FirstOrDefault(x => x.Id == warned.Event)?.Enemy is { } coming
+            && heard.Look.Voice(coming, Settlement.Presentation.Sound.VoiceWhen.Lying) is { } voice)
+            heard.Frame.Cues.Add(new Settlement.Presentation.Sound.SoundCue(voice, marsh, 3_000_000));
         if (wanted.Count == 0 && _signs.Count == 0) return;
         foreach (var id in _signs.Keys.Where(id => !wanted.ContainsKey(id)).ToList())
         {

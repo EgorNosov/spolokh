@@ -122,6 +122,7 @@ public sealed class WorldData
     public List<Military.Captive> Captives { get; set; } = [];
     public List<Military.Trophy> Trophies { get; set; } = [];
     // Format 54 (the warlord).
+    public List<Lost> Unreturned { get; set; } = [];
     public List<Military.MonsterHead> Heads { get; set; } = [];
     // Format 55.
     public List<Military.CraftOrder> CraftOrders { get; set; } = [];

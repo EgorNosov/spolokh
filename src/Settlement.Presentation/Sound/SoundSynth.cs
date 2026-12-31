@@ -8,7 +8,7 @@ namespace Settlement.Presentation.Sound;
 public static class SoundSynth
 {
     public const int Rate = 22050;
-    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell", "song", "creak", "bark", "splash", "cough", "sneeze", "horn"];
+    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell", "song", "creak", "bark", "splash", "cough", "sneeze", "horn", "bubbles", "knock", "howl"];
 
     /// <summary>Mono samples −1..1.</summary>
     public static float[] Make(string name) => name switch
@@ -26,6 +26,9 @@ public static class SoundSynth
         "splash" => Splash(),
         "cough" => Cough(),
         "sneeze" => Sneeze(),
+        "bubbles" => Bubbles(),
+        "knock" => Knock(),
+        "howl" => Howl(),
         _ => throw new ArgumentOutOfRangeException(nameof(name), name, "no such synth"),
     };
 
@@ -338,6 +341,91 @@ public static class SoundSynth
             }
             return x;
         }, 0.5);
+    }
+
+    /// <summary>A marsh that laughs: slow bubbles rising through mud, and a low throat under the water that chuckles after them.</summary>
+    private static float[] Bubbles()
+    {
+        var x = new double[(int)(Rate * 3.6)];
+        var dice = new Dice(101);
+        for (var d = 0; d < 26; d++)
+        {
+            var at = (int)((0.05 + 3.0 * d / 26 + 0.12 * dice.Unit()) * Rate);
+            var tone = 110 + 240 * dice.Unit();
+            var loud = 0.3 + 0.5 * dice.Unit();
+            var length = (int)(Rate * (0.05 + 0.09 * dice.Unit()));
+            for (var i = 0; i < length && at + i < x.Length; i++)
+            {
+                var u = (double)i / length;
+                x[at + i] += loud * Math.Sin(Math.Tau * tone * (1 + 0.7 * u * u) * i / Rate) * Math.Min(1, u / 0.08) * Math.Exp(-3.2 * u);
+            }
+        }
+        var (throat, water) = (new Resonator(), new Resonator());
+        var phase = 0.0;
+        foreach (var (at, length, tone, loud) in new[] { (1.15, 0.17, 92.0, 0.7), (1.42, 0.16, 88.0, 0.85), (1.68, 0.16, 82.0, 0.9), (1.95, 0.19, 75.0, 0.8), (2.28, 0.42, 66.0, 0.65) })
+        {
+            var n = (int)(length * Rate);
+            for (var i = 0; i < n; i++)
+            {
+                var u = (double)i / n;
+                phase += tone * (1.12 - 0.25 * u) / Rate;
+                var voice = (1 - 2 * (phase % 1)) * (0.7 + 0.5 * Math.Sin(Math.Tau * 23 * i / Rate)) + 0.25 * dice.Next();
+                x[(int)(at * Rate) + i] += 1.5 * loud * Math.Sin(Math.PI * Math.Pow(u, 0.7)) * (throat.Pass(voice, 330, 3) + 0.4 * water.Pass(voice, 720, 4));
+            }
+        }
+        return Finish(x, 0.7);
+    }
+
+    /// <summary>Three slow knocks on a wooden door, and nails drawn down it.</summary>
+    private static float[] Knock()
+    {
+        var x = new double[(int)(Rate * 3.9)];
+        var dice = new Dice(103);
+        foreach (var (at, loud) in new[] { (0.02, 0.8), (0.92, 0.9), (1.82, 1.0) })
+            for (var i = 0; i < Rate * 0.4; i++)
+            {
+                var t = (double)i / Rate;
+                x[(int)(at * Rate) + i] += loud * (Math.Sin(Math.Tau * 96 * t) * Math.Exp(-t / 0.07) + 0.6 * Math.Sin(Math.Tau * 213 * t) * Math.Exp(-t / 0.045)
+                    + 0.35 * Math.Sin(Math.Tau * 407 * t) * Math.Exp(-t / 0.025) + 0.5 * dice.Next() * Math.Exp(-t / 0.004));
+            }
+        var (wood, nail) = (new Resonator(), new Resonator());
+        var from = (int)(2.55 * Rate);
+        for (var i = 0; from + i < x.Length; i++)
+        {
+            var u = (double)i / (x.Length - from);
+            // Four nails catch on the grain, slower and slower.
+            var grain = Math.Pow(0.5 + 0.5 * Math.Sin(Math.Tau * (70 * u - 22 * u * u)), 5);
+            var noise = dice.Next() * grain * Math.Sin(Math.PI * Math.Pow(u, 0.6));
+            x[from + i] += 0.5 * wood.Pass(noise, 900, 3) + 0.28 * nail.Pass(noise, 2500 - 700 * u, 6);
+        }
+        return Finish(x, 0.8);
+    }
+
+    /// <summary>A great wolf: a voice that climbs out of a growl, is held, and sinks; a second one takes it up.</summary>
+    private static float[] Howl()
+    {
+        var x = new double[(int)(Rate * 4.2)];
+        var dice = new Dice(107);
+        foreach (var (at, length, tone, loud) in new[] { (0.0, 3.0, 205.0, 1.0), (1.15, 2.9, 172.0, 0.6) })
+        {
+            var (chest, muzzle) = (new Resonator(), new Resonator());
+            var (phase, rough) = (0.0, 0.0);
+            var n = (int)(length * Rate);
+            for (var i = 0; i < n; i++)
+            {
+                var u = (double)i / n;
+                rough += 0.1 * (dice.Next() - rough);
+                var climb = u < 0.22 ? 0.5 + 0.9 * Math.Pow(u / 0.22, 1.4) : u < 0.7 ? 1.4 + 0.05 * Math.Sin(Math.Tau * 4.4 * u * length) : 1.4 - 0.75 * Math.Pow((u - 0.7) / 0.3, 1.5);
+                phase += tone * climb * (1 + 0.04 * rough) / Rate;
+                var growl = Math.Max(0, 1 - u / 0.2);
+                double voice = 0;
+                for (var h = 1; h <= 7; h++) voice += Math.Sin(Math.Tau * h * phase) / Math.Pow(h, 1.3 - 0.6 * growl);
+                voice = voice * (1 + 0.7 * growl * Math.Sin(Math.Tau * 38 * i / Rate)) + (0.1 + 0.5 * growl) * dice.Next();
+                var swell = Math.Min(1, u / 0.1) * Math.Min(1, (1 - u) / 0.25);
+                x[(int)(at * Rate) + i] += loud * swell * (0.45 * voice + 0.6 * chest.Pass(voice, 480, 2.5) + 0.3 * muzzle.Pass(voice, 1050, 3));
+            }
+        }
+        return Finish(x, 0.8);
     }
 
     /// <summary>Two plucked strings, a fifth apart.</summary>

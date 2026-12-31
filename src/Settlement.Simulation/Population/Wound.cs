@@ -47,8 +47,23 @@ public sealed class Body
     public bool Walked { get; set; }
 }
 
+/// <summary>Somebody who died where no body could be brought from: at a far town, on the road, in a marsh. A grave without one is made for them. Plain data.</summary>
+public sealed class Lost
+{
+    public required SettlerId Id { get; init; }
+    public required string Name { get; init; }
+    public int? Age { get; init; }
+    public string Cause { get; init; } = "";
+    public bool Warlord { get; init; }
+    /// <summary>The journey it did not come back from; until the others are home nobody knows. Null = it is known.</summary>
+    public int? Journey { get; init; }
+    /// <summary>The settler who came to make the grave.</summary>
+    public SettlerId? Bearer { get; set; }
+}
+
 /// <summary>A grave at a cemetery.</summary>
-public sealed record Grave(int Id, string Name, long Day, string Cause, int? Age = null, bool Warlord = false);
+/// <param name="Empty">There is nobody in it: the body was never brought home.</param>
+public sealed record Grave(int Id, string Name, long Day, string Cause, int? Age = null, bool Warlord = false, bool Empty = false);
 
 public sealed record SettlerWounded(SettlerId Id, string Cause) : IDomainEvent;
 public sealed record WoundFestered(SettlerId Id) : IDomainEvent;
@@ -57,6 +72,6 @@ public sealed record WoundedCarried(SettlerId Id, SettlerId Bearer) : IDomainEve
 public sealed record WoundDressed(SettlerId Id) : IDomainEvent;
 /// <param name="Lame">It left the settler lame; otherwise only a scar at most.</param>
 public sealed record WoundHealed(SettlerId Id, bool Lame, bool Scar) : IDomainEvent;
-public sealed record SettlerBuried(SettlerId Id, string Name, Buildings.BuildingId Cemetery) : IDomainEvent;
+public sealed record SettlerBuried(SettlerId Id, string Name, Buildings.BuildingId Cemetery, bool Empty = false) : IDomainEvent;
 /// <summary>Nobody buried the body in time.</summary>
 public sealed record BodyDecayed(SettlerId Id, string Name, Vec2 Position) : IDomainEvent;

@@ -40,7 +40,7 @@ public sealed class SaveException(SaveError error, string message, Exception? in
 /// </summary>
 public static class SaveFile
 {
-    public const int FormatVersion = 55;
+    public const int FormatVersion = 56;
     private static readonly byte[] Magic = "MSAVE\n"u8.ToArray();
 
     private static readonly string[] OrderBefore34 =
@@ -318,6 +318,9 @@ public static class SaveFile
                 break;
             case 54:
                 // v55 (Д5) adds the walking dead, lurkers, omens, what is made of trophies, and the graves of warlords: none yet.
+                break;
+            case 55:
+                // v56 (Д6) adds those who never came home: none yet. The horde of an old game stays the people of the steppe ("orda" of diplomacy.json, "retired").
                 break;
             default:
                 throw new SaveException(SaveError.UnsupportedVersion, $"No migration from save format {from}.");

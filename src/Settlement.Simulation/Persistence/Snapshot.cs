@@ -100,7 +100,7 @@ public static partial class Snapshot
             ArrowsKept = w.ArrowsKept,
             Captives = w.Captives.Select(x => x with { Path = x.Path?.ToList() }).ToList(),
             Trophies = [.. w.Trophies],
-            Heads = [.. w.Heads], CraftOrders = [.. w.CraftOrders], Relics = [.. w.Relics], Omen = w.Omen, LastRisenRoll = w.LastRisenRoll, RisenRestsUntil = w.RisenRestsUntil, Warlord = w.Warlord, WarlordBids = [.. w.WarlordBids], WarlordNotBefore = w.WarlordNotBefore,
+            Unreturned = [.. w.Unreturned], Heads = [.. w.Heads], CraftOrders = [.. w.CraftOrders], Relics = [.. w.Relics], Omen = w.Omen, LastRisenRoll = w.LastRisenRoll, RisenRestsUntil = w.RisenRestsUntil, Warlord = w.Warlord, WarlordBids = [.. w.WarlordBids], WarlordNotBefore = w.WarlordNotBefore,
             Fallen = [.. w.Fallen], Weariness = w.Weariness, IsWeary = w.IsWeary, SharesSpoils = w.SharesSpoils, PaidOn = w.PaidOn,
             Climate = new ClimateData
             {
@@ -652,6 +652,7 @@ public static partial class Snapshot
         w.Trophies.AddRange(d.Trophies);
         foreach (var head in d.Heads) _ = w.Defs.Enemy(head.Kind); // unknown → DataMismatch
         w.Heads.AddRange(d.Heads);
+        w.Unreturned.AddRange(d.Unreturned);
         foreach (var order in d.CraftOrders) if (CraftRules.Def(w, order.Craft) is null) throw new InvalidDataException($"Unknown craft '{order.Craft}'.");
         foreach (var relic in d.Relics) if (CraftRules.Def(w, relic) is not { Relic: not null }) throw new InvalidDataException($"Unknown relic '{relic}'.");
         w.CraftOrders.AddRange(d.CraftOrders);

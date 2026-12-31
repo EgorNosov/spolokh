@@ -87,27 +87,50 @@
           { "legs": [ 20, 34, 16, -16 ], "bend": [ 25, 30, 14, 8 ], "grip": 78, "pitch": -14, "head": -8, "jaw": 0.2, "bob": -0.02 } ] }
       }
     },
-    // It lies in a marsh (Д5): the build of a troll, wet and green, long bare arms.
+    // One of our own dead (Д5): legs = left arm, right arm, left leg, right leg, as of a giant. nose = the hair, back = the shroud.
+    "upyr": {
+      "shape": "ghoul", "eyesGlow": true,
+      "height": 2.0, "length": 0.78, "girth": 0.27, "radius": 0.5, "sizeJitter": 0.04,
+      "fur": "#8fa89c", "back": "#7c7a6c", "belly": "#c3cdbb", "nose": "#e9ebe4", "eyes": "#ff3a22", "mouth": "#2a1416",
+      "coats": [ "#ffffff", "#e8f0f4", "#eef0dc" ],
+      "animations": {
+        "idle": { "fps": 0.9, "frames": [
+          { "legs": [ 22, 30, 6, -6 ], "bend": [ 26, 34, 10, 10 ], "head": -6 },
+          { "legs": [ 26, 26, 6, -6 ], "bend": [ 32, 28, 10, 10 ], "pitch": -4, "head": 10, "jaw": 0.4 } ] },
+        "walk": { "stride": 1.5, "frames": [
+          { "legs": [ 66, 78, 26, -22 ], "bend": [ 14, 22, 4, 10 ], "jaw": 0.3 },
+          { "legs": [ 72, 74, 12, -10 ], "bend": [ 18, 18, 2, 34 ], "pitch": -4, "bob": 0.01, "head": 5, "jaw": 0.3 },
+          { "legs": [ 78, 68, -6, 14 ], "bend": [ 22, 14, 0, 30 ], "pitch": -6, "head": 8, "jaw": 0.5 },
+          { "legs": [ 78, 66, -22, 26 ], "bend": [ 22, 14, 10, 4 ], "jaw": 0.3 },
+          { "legs": [ 74, 72, -10, 12 ], "bend": [ 18, 18, 34, 2 ], "pitch": -4, "bob": 0.01, "head": -5, "jaw": 0.3 },
+          { "legs": [ 68, 78, 14, -6 ], "bend": [ 14, 22, 30, 0 ], "pitch": -6, "head": -8, "jaw": 0.5 } ] },
+        "strike": { "frames": [
+          { "legs": [ 130, 140, 14, -14 ], "bend": [ 30, 30, 8, 4 ], "pitch": 14, "head": 10, "jaw": 0.7 },
+          { "legs": [ 58, 62, 30, -28 ], "bend": [ 6, 6, 16, 6 ], "pitch": -16, "head": -4, "jaw": 1, "reach": 0.08 },
+          { "legs": [ 36, 40, 16, -16 ], "bend": [ 30, 30, 14, 8 ], "pitch": -8, "jaw": 0.4 } ] }
+      }
+    },
+    // It lies in a marsh (Д5): a hump of mud and weed on the legs of a frog, the arms drag on the ground.
     "bog": {
-      "shape": "giant", "eyesGlow": true,
-      "height": 2.4, "length": 1.45, "girth": 0.46, "radius": 0.85, "sizeJitter": 0.04,
-      "fur": "#5c7a58", "back": "#33492e", "belly": "#8a9a6c", "nose": "#4c6a4c", "eyes": "#c8ff8a", "mouth": "#2e3a22",
-      "coats": [ "#ffffff", "#e6f0dc", "#d8e6e6" ],
+      "shape": "lurker", "eyesGlow": true,
+      "height": 2.3, "length": 1.6, "girth": 0.5, "radius": 0.95, "sizeJitter": 0.04,
+      "fur": "#5f6a3c", "back": "#3d4a22", "belly": "#a39a62", "nose": "#4c6a4c", "eyes": "#e8ff6a", "mouth": "#3a1f24",
+      "coats": [ "#ffffff", "#eee8d4", "#dfe8dc" ],
       "animations": {
         "idle": { "fps": 0.6, "frames": [
-          { "legs": [ 12, 12, 10, 14 ], "bend": [ 18, 18, 24, 24 ], "pitch": -8, "bob": -0.08 },
-          { "legs": [ 8, 16, 10, 14 ], "bend": [ 22, 14, 24, 24 ], "pitch": -4, "head": 8, "bob": -0.07 } ] },
+          { "legs": [ 14, 14, 10, 14 ], "bend": [ 6, 6, 24, 24 ], "bob": -0.05 },
+          { "legs": [ 10, 18, 10, 14 ], "bend": [ 10, 4, 24, 24 ], "pitch": 4, "head": 8, "jaw": 0.3, "bob": -0.04 } ] },
         "walk": { "stride": 2.3, "frames": [
-          { "legs": [ -16, 30, 28, -24 ], "bend": [ 14, 30, 8, 14 ], "pitch": -14 },
-          { "legs": [ -4, 20, 14, -12 ], "bend": [ 16, 24, 4, 42 ], "pitch": -12, "bob": 0.012 },
-          { "legs": [ 16, 6, -6, 16 ], "bend": [ 22, 18, 0, 38 ], "pitch": -12, "bob": 0.016 },
-          { "legs": [ 30, -16, -24, 28 ], "bend": [ 30, 14, 14, 8 ], "pitch": -14 },
-          { "legs": [ 20, -4, -12, 14 ], "bend": [ 24, 16, 42, 4 ], "pitch": -12, "bob": 0.012 },
-          { "legs": [ 6, 16, 16, -6 ], "bend": [ 18, 22, 38, 0 ], "pitch": -12, "bob": 0.016 } ] },
+          { "legs": [ -8, 42, 28, -24 ], "bend": [ 4, 12, 8, 14 ] },
+          { "legs": [ 4, 28, 14, -12 ], "bend": [ 14, 8, 4, 42 ], "pitch": 3, "bob": 0.014 },
+          { "legs": [ 22, 10, -6, 16 ], "bend": [ 26, 4, 0, 38 ], "pitch": 3, "bob": 0.018 },
+          { "legs": [ 42, -8, -24, 28 ], "bend": [ 12, 4, 14, 8 ] },
+          { "legs": [ 28, 4, -12, 14 ], "bend": [ 8, 14, 42, 4 ], "pitch": 3, "bob": 0.014 },
+          { "legs": [ 10, 22, 16, -6 ], "bend": [ 4, 26, 38, 0 ], "pitch": 3, "bob": 0.018 } ] },
         "strike": { "frames": [
-          { "legs": [ 110, 110, 12, -12 ], "bend": [ 30, 30, 8, 4 ], "pitch": 8, "head": 10, "jaw": 0.5 },
-          { "legs": [ 62, 62, 26, -26 ], "bend": [ 10, 10, 14, 6 ], "pitch": -26, "jaw": 1, "bob": -0.03, "reach": 0.06 },
-          { "legs": [ 40, 40, 16, -16 ], "bend": [ 30, 30, 14, 8 ], "pitch": -14, "head": -6, "jaw": 0.3, "bob": -0.02 } ] }
+          { "legs": [ 112, 112, 12, -12 ], "bend": [ 34, 34, 8, 4 ], "pitch": 22, "head": 10, "jaw": 0.6 },
+          { "legs": [ 60, 60, 26, -26 ], "bend": [ 4, 4, 14, 6 ], "pitch": -8, "jaw": 1, "bob": -0.03, "reach": 0.08 },
+          { "legs": [ 38, 38, 16, -16 ], "bend": [ 20, 20, 14, 8 ], "head": -6, "jaw": 0.3, "bob": -0.02 } ] }
       }
     },
     // Livestock (С5): the female and the male are two variants of one shape. head = the neck up from its rest
