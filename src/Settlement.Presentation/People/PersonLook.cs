@@ -49,10 +49,11 @@ public static class PersonLooks
             // Armour and the helmet take the place of the unit's own; the cloak and the crest go over them.
             if (part.Kind is "cuirass" or "helmet") parts.RemoveAll(p => p.Slot == part.Slot);
             var at = parts.FindIndex(p => p.Slot > part.Slot);
-            parts.Insert(at < 0 ? parts.Count : at, part.Kind == "cloak" ? part with { Tint = TintKey.Leader } : part);
+            parts.Insert(at < 0 ? parts.Count : at, part.Kind == "cloak" ? part with { Tint = TintKey.Leader } : part.Kind == "cuirass" ? part with { Tint = TintKey.Gold } : part);
         }
         var tints = person.Tints.ToArray();
         tints[(int)TintKey.Leader] = Rgb.Parse(lead.Cloak);
+        tints[(int)TintKey.Gold] = Rgb.Parse(lead.Gold);
         var size = armoured ? lead.Size : 1;
         return person with { Parts = parts, Tints = tints, HeightScale = person.HeightScale * size, WidthScale = person.WidthScale * size };
     }
@@ -113,7 +114,7 @@ public static class PersonLooks
         tints[(int)TintKey.None] = Rgb.White;
         foreach (var t in Enum.GetValues<TintKey>())
         {
-            if (t is TintKey.None or TintKey.Faction or TintKey.Leader) continue;
+            if (t is TintKey.None or TintKey.Faction or TintKey.Leader or TintKey.Gold) continue;
             var roll = Roll();
             if (race.Palettes.TryGetValue(t, out var palette))
             {

@@ -1,6 +1,7 @@
 using Settlement.Core.Defs;
 using Settlement.Core.Randomness;
 using Settlement.Simulation.Diplomacy;
+using Settlement.Simulation.Military;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.Threats;
 using Settlement.Simulation.World;
@@ -76,7 +77,7 @@ public sealed class EmbassySystem : ISimulationSystem
         var reach = w.Defs.Diplomacy.Embassy.GatherRadius;
         e.People.RemoveAll(id => w.GetSettler(new SettlerId(id)) is null && w.GetAway(new SettlerId(id)) is null); // died on the way
         var here = e.People.Select(id => w.GetSettler(new SettlerId(id))).OfType<Settler>().ToList();
-        if (Muster(w, e, here, now)) return true;
+        if (Muster(c, e, here, now)) return true;
         var late = e.Recalled || now >= e.End;
         var stayed = 0;
         foreach (var s in here.ToList())
@@ -120,11 +121,19 @@ public sealed class EmbassySystem : ISimulationSystem
     /// An army gathers by the barracks, its families say goodbye, and it marches off together (Д1). The last ones are not waited for longer
     /// than the rules allow. True when it has just marched.
     /// </summary>
-    private static bool Muster(GameWorld w, Embassy e, List<Settler> here, double now)
+    private static bool Muster(SimContext c, Embassy e, List<Settler> here, double now)
     {
+        var w = c.World;
         if (!CampaignRules.IsMustering(e) || here.Count == 0) return false;
         var rules = w.Defs.Diplomacy.Campaign;
         if (e.MusterEnds <= 0) e.MusterEnds = now + rules.MusterDays;
+        // Once the word is begun it is said to its end, and then they march, whoever has strayed meanwhile.
+        if (e.SpeechEnds > 0)
+        {
+            if (now < e.SpeechEnds) return false;
+            e.Heartened = CampaignRules.Leader(w, e) is { } said && here.Contains(said);
+            return SetOut(c, e, here);
+        }
         // Whoever fights is not waited for at the place, but keeps the army there.
         var ready = here.All(s => s.Health <= CampaignRules.FitFrom || s.CurrentStep is { Kind: StepKind.SeeOff, Activity: SettlerActivity.Mustering });
         e.ReadyAt = !ready ? 0 : e.ReadyAt > 0 ? e.ReadyAt : now;
@@ -138,8 +147,25 @@ public sealed class EmbassySystem : ISimulationSystem
             var seconds = CampaignRules.AwaitsFamily(w, e, now) ? rules.FarewellTime : family.Count > 0 ? rules.FarewellTime / 2 : 4;
             if ((now - e.ReadyAt) * w.Defs.Calendar.SecondsPerDay < seconds) return false;
         }
+        // The word before the march: only to ranks that are full, by a leader who stands before them.
+        var speech = w.Defs.Military.Leader.Speech;
+        var speaker = CampaignRules.Leader(w, e);
+        if (speech.Time > 0 && ready && here.Count > 1 && speaker is not null && here.Contains(speaker))
+        {
+            e.SpeechEnds = now + speech.Time / w.Defs.Calendar.SecondsPerDay;
+            w.AbortPlan(speaker);
+            c.Events.Publish(new LeaderSpoke(e.Id, speaker.Id));
+            return false;
+        }
+        return SetOut(c, e, here);
+    }
+
+    private static bool SetOut(SimContext c, Embassy e, List<Settler> here)
+    {
+        var w = c.World;
         e.Marched = true;
-        foreach (var s in here) if (s.CurrentStep?.Activity == SettlerActivity.Mustering) w.AbortPlan(s);
+        c.Events.Publish(new ArmyMarched(e.Id, e.Muster!.Value));
+        foreach (var s in here) if (s.CurrentStep?.Activity is SettlerActivity.Mustering or SettlerActivity.SpeakingToRanks) w.AbortPlan(s);
         w.Log(LogEntry.Diplomacy, $"Військо зібралося біля казарми й рушає на місто {e.Town}." + (CampaignRules.Leader(w, e) is { } leader ? $" Веде {ClanRules.KnownAs(w, leader)}." : ""), new EventPlace(e.Muster!.Value));
         return true;
     }

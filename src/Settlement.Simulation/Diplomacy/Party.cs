@@ -26,11 +26,13 @@ public sealed class PartyMember
 {
     public double Hp { get; set; }
     public double Cooldown { get; set; }
+    /// <summary>What kind of a fighter (Д2); null = the plain warrior.</summary>
+    public string? Kind { get; set; }
 }
 
 /// <summary>
 /// A group of a faction's people walking the map together (stage 8): one position and one path, several
-/// members. Its fighters are the faction's war enemy (diplomacy.json warEnemy) with the faction's race traits.
+/// members. Its fighters are of the faction's troops (diplomacy.json) with the faction's race traits.
 /// Plain data: saved as it is with the diplomacy state.
 /// </summary>
 public sealed class Party
@@ -51,6 +53,8 @@ public sealed class Party
     public double RepathTimer { get; set; }
     public List<PartyMember> Members { get; set; } = [];
     public int InitialCount { get; set; }
+    /// <summary>The first of them is a leader (Д2).</summary>
+    public bool Led { get; set; }
     /// <summary>Members lost so far.</summary>
     public int Lost { get; set; }
     /// <summary>The party it is fighting now (another faction's).</summary>

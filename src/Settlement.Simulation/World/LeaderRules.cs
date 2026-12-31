@@ -6,19 +6,26 @@ using Settlement.Simulation.Population;
 namespace Settlement.Simulation.World;
 
 /// <summary>
-/// The leader of a squad (Д1): chosen by the squad or by the player (<see cref="MoraleRules.Commander"/>), in armour of their own, which is made to
-/// order and goes on to the next one. Numbers: military.json, "leader" and "leader_armor" of the gear.
+/// The leader of a squad (Д1): chosen by the squad or by the player (<see cref="MoraleRules.Commander"/>), with armour and a weapon of their own, which
+/// are made to order and go on to the next one. Numbers: military.json, "leader" and the gear it names.
 /// </summary>
 public static class LeaderRules
 {
     public static LeaderSettings Settings(GameWorld w) => w.Defs.Military.Leader;
 
-    /// <summary>The leader's armour somebody wears.</summary>
-    public static GearPiece? PieceOf(GameWorld w, Settler s) => Settings(w).Enabled ? s.Soldier?.Gear.Find(g => g.Item == Settings(w).Gear) : null;
+    public static LeaderPiece? Def(GameWorld w, string gear) => Settings(w).Pieces.FirstOrDefault(p => p.Gear == gear);
 
-    /// <summary>Whoever of a squad wears it, on a campaign too.</summary>
-    public static Settler? Wearer(GameWorld w, Squad squad) =>
-        squad.Members.Select(id => w.GetSettler(id) ?? w.GetAway(id)).OfType<Settler>().FirstOrDefault(s => PieceOf(w, s) is not null);
+    /// <summary>The leader's armour somebody wears.</summary>
+    public static GearPiece? PieceOf(GameWorld w, Settler s) => PieceOf(s, Settings(w).Armour);
+    public static GearPiece? PieceOf(Settler s, LeaderPiece piece) => piece.Enabled ? s.Soldier?.Gear.Find(g => g.Item == piece.Gear) : null;
+
+    /// <summary>Whoever of a squad has it, on a campaign too.</summary>
+    public static Settler? Wearer(GameWorld w, Squad squad, LeaderPiece? piece = null) =>
+        squad.Members.Select(id => w.GetSettler(id) ?? w.GetAway(id)).OfType<Settler>().FirstOrDefault(s => PieceOf(s, piece ?? Settings(w).Armour) is not null);
+
+    /// <summary>A leader's weapon is of no use to who has none of their own to put aside for it.</summary>
+    public static bool Suits(GameWorld w, Settler s, LeaderPiece piece) =>
+        s.Soldier is { } q && (piece != Settings(w).Weapon || w.Defs.Unit(q.Unit).Equipment.Keys.Any(item => GearRules.Def(w, item) is { Strike: > 0 }));
 
     private static bool AtPeace(GameWorld w, Squad squad) =>
         !squad.Members.Select(w.GetSettler).OfType<Settler>().Any(s => MoraleRules.Foes(w, s.Position).Any());
@@ -26,57 +33,70 @@ public static class LeaderRules
     /// <summary>Nobody changes the leader in the middle of a fight; those called to arms have none for long.</summary>
     public static bool MayAppoint(GameWorld w, Squad squad) => !squad.Levy && squad.Members.Count > 1 && AtPeace(w, squad);
 
-    /// <summary>Why its armour cannot be ordered now; None = it can.</summary>
-    public static PlacementError Refuses(GameWorld w, Squad squad)
+    /// <summary>Why it cannot be ordered now; None = it can.</summary>
+    public static PlacementError Refuses(GameWorld w, Squad squad, LeaderPiece piece)
     {
-        var rules = Settings(w);
-        if (!rules.Enabled || squad.Levy || squad.ArmourOrdered || squad.Members.Count == 0 || Wearer(w, squad) is not null || !HasShop(w)) return PlacementError.NotAvailable;
-        return rules.Cost.All(kv => w.StockTotal(kv.Key) >= kv.Value) ? PlacementError.None : PlacementError.NotEnoughResources;
+        if (!piece.Enabled || squad.Levy || squad.Orders.Contains(piece.Gear) || squad.Members.Count == 0 || Wearer(w, squad, piece) is not null || !HasShop(w, piece)
+            || MoraleRules.Commander(w, squad) is { } leader && !Suits(w, leader, piece)) return PlacementError.NotAvailable;
+        return piece.Cost.All(kv => w.StockTotal(kv.Key) >= kv.Value) ? PlacementError.None : PlacementError.NotEnoughResources;
     }
 
-    public static bool HasShop(GameWorld w) => w.Buildings.Any(b => b.DefId == Settings(w).Building && w.IsComplete(b.Id));
+    public static bool HasShop(GameWorld w, LeaderPiece piece) => w.Buildings.Any(b => b.DefId == piece.Building && w.IsComplete(b.Id));
 
-    public static bool HasOrder(GameWorld w, string building) => Settings(w) is { Enabled: true } rules && rules.Building == building && w.Squads.Values.Any(q => q.ArmourOrdered);
+    public static bool HasOrder(GameWorld w, string building) => Settings(w).Pieces.Any(p => p.Building == building && w.Squads.Values.Any(q => q.Orders.Contains(p.Gear)));
 
     /// <summary>The first order nobody works at yet.</summary>
-    public static Squad? Next(GameWorld w, string building) => !HasOrder(w, building) ? null
-        : w.Squads.Values.FirstOrDefault(q => q.ArmourOrdered && !w.Settlers.Any(s => s.Plan.Any(p => p.Kind == StepKind.ForgeArmour && p.Amount == q.Id)));
+    public static (Squad Squad, LeaderPiece Piece)? Next(GameWorld w, string building)
+    {
+        foreach (var piece in Settings(w).Pieces.Where(p => p.Building == building))
+            foreach (var squad in w.Squads.Values)
+                if (squad.Orders.Contains(piece.Gear) && !w.Settlers.Any(s => s.Plan.Any(p => p.Kind == StepKind.ForgeArmour && p.Amount == squad.Id && p.Resource == piece.Gear))) return (squad, piece);
+        return null;
+    }
 
     /// <summary>It is ready: it waits in the chest until the leader is home.</summary>
-    internal static void Made(GameWorld w, Squad squad)
+    internal static void Made(GameWorld w, Squad squad, LeaderPiece piece)
     {
-        squad.ArmourOrdered = false;
-        w.WornGear.Add(new GearPiece { Item = Settings(w).Gear });
+        squad.Orders.Remove(piece.Gear);
+        w.WornGear.Add(new GearPiece { Item = piece.Gear });
         HandOver(w, squad);
     }
 
-    /// <summary>The armour goes to who leads now: from the one who led before, or from the chest. Only at home and in peace.</summary>
+    /// <summary>The leader's things go to who leads now: from the one who led before, or from the chest. Only at home and in peace.</summary>
     internal static void HandOver(GameWorld w, Squad squad)
     {
         if (squad.Leader is { } gone && !squad.Members.Contains(new SettlerId(gone))) squad.Leader = null;
-        if (!Settings(w).Enabled || squad.Levy || MoraleRules.Commander(w, squad) is not { } leader || PieceOf(w, leader) is not null || !GearRules.IsAtHome(leader)) return;
-        var before = Wearer(w, squad);
-        if (before is not null)
+        if (squad.Levy || MoraleRules.Commander(w, squad) is not { } leader || !GearRules.IsAtHome(leader)) return;
+        foreach (var piece in Settings(w).Pieces)
+            if (PieceOf(leader, piece) is null && Suits(w, leader, piece)) HandOver(w, squad, leader, piece);
+    }
+
+    private static void HandOver(GameWorld w, Squad squad, Settler leader, LeaderPiece piece)
+    {
+        if (Wearer(w, squad, piece) is { } before)
         {
-            // Away with the army, or still at a post: it keeps the armour, and there is no second one for the same squad.
+            // Away with the army, or still at a post: it keeps the thing, and there is no second one for the same squad.
             if (w.GetSettler(before.Id) is null || !GearRules.IsAtHome(before) || !AtPeace(w, squad)) return;
-            var piece = PieceOf(w, before)!;
-            before.Soldier!.Gear.Remove(piece);
-            leader.Soldier!.Gear.Add(piece);
+            var worn = PieceOf(before, piece)!;
+            before.Soldier!.Gear.Remove(worn);
+            leader.Soldier!.Gear.Add(worn);
         }
-        else if (w.WornGear.Where(g => g.Item == Settings(w).Gear).MaxBy(g => g.Condition) is { } spare && AtPeace(w, squad))
+        else if (w.WornGear.Where(g => g.Item == piece.Gear).MaxBy(g => g.Condition) is { } spare && AtPeace(w, squad))
         {
             w.WornGear.Remove(spare);
             leader.Soldier!.Gear.Add(spare);
         }
     }
 
-    /// <summary>The leader fell far away, but the others hold the field: they carry the armour home.</summary>
+    /// <summary>The leader fell far away, but the others hold the field: they carry the armour and the weapon home.</summary>
     internal static void BringHome(GameWorld w, Settler fallen)
     {
-        if (PieceOf(w, fallen) is not { } piece) return;
-        fallen.Soldier!.Gear.Remove(piece);
-        if (piece.Condition * GearRules.Settings(w).Fallen is var left && left >= GearRules.Settings(w).ScrapBelow) w.WornGear.Add(piece with { Condition = left });
+        foreach (var piece in Settings(w).Pieces)
+        {
+            if (PieceOf(fallen, piece) is not { } worn) continue;
+            fallen.Soldier!.Gear.Remove(worn);
+            if (worn.Condition * GearRules.Settings(w).Fallen is var left && left >= GearRules.Settings(w).ScrapBelow) w.WornGear.Add(worn with { Condition = left });
+        }
     }
 }
 

@@ -975,6 +975,7 @@ public sealed partial class DefDatabase
             if (!Attitude(x)) errors.Add($"diplomacy: attitude threshold {x} is outside -100..100");
         if (d.TradeAgreementFrom > d.AllianceFrom) errors.Add("diplomacy: tradeAgreementFrom must not exceed allianceFrom");
         if (s.Threats.Enemies.All(e => e.Id != d.WarEnemy)) errors.Add($"diplomacy: unknown warEnemy '{d.WarEnemy}'");
+        if (d.BandLeader.From < 1 || d.BandLeader.Hp < 1 || d.BandLeader.Attack < 1 || d.BandLeader.Armour < 0 || d.Campaign.Archers < 0) errors.Add("diplomacy: bandLeader or campaign.archers out of range");
         foreach (var (res, n) in d.AidGoods)
             if (!resourceIds.Contains(res) || n <= 0) errors.Add($"diplomacy: aid goods '{res}' must be a known resource with a positive amount");
 
@@ -1018,6 +1019,13 @@ public sealed partial class DefDatabase
             var owner = $"faction '{f.Id}'";
             if (f.Name.Length == 0 || f.Settlement.Length == 0) errors.Add($"{owner}: name and settlement are required");
             if (s.Races.All(r => r.Id != f.Race)) errors.Add($"{owner}: unknown race '{f.Race}'");
+            if (f.Troops is { } troops)
+            {
+                if (troops.Kinds.Count == 0 || troops.Kinds.Any(k => k.Share <= 0) || troops.Kinds.Select(k => k.Unit).Distinct().Count() < troops.Kinds.Count) errors.Add($"{owner}: troops need different kinds with positive shares");
+                foreach (var kind in troops.Kinds.Select(k => k.Unit).Concat(troops.Leader is { } l ? [l.Unit] : []))
+                    if (s.Threats.Enemies.All(x => x.Id != kind || x.Behavior != EnemyBehavior.Raider)) errors.Add($"{owner}: troops name '{kind}', which is no raider of threats.json");
+                if (troops.Leader is { Name.Length: 0 }) errors.Add($"{owner}: the leader of its bands needs a name");
+            }
             if (!colour.IsMatch(f.Color)) errors.Add($"{owner}: colour must be #RRGGBB");
             if (!Attitude(f.BaseAttitude)) errors.Add($"{owner}: baseAttitude outside -100..100");
             if (f.Aggression is < 0 or > 1 || f.MilitaryShare is <= 0 or > 1) errors.Add($"{owner}: aggression must be 0..1, militaryShare 0..1 and positive");
@@ -1125,6 +1133,7 @@ public sealed partial class DefDatabase
             CheckStats($"enemy '{e.Id}'", e);
             if (!colour.IsMatch(e.Color)) errors.Add($"enemy '{e.Id}': colour must be #RRGGBB");
             if (e.AggroRadius <= 0) errors.Add($"enemy '{e.Id}': aggroRadius must be positive");
+            if (e.Worth <= 0 || e.Torch < 0) errors.Add($"enemy '{e.Id}': worth must be positive, torch not negative");
             if (e.Loot < 0 || e.FleeBelow is < 0 or >= 1 || e.BuildingDamage < 0)
                 errors.Add($"enemy '{e.Id}': loot, fleeBelow (0..1) or buildingDamage out of range");
         }
@@ -1193,7 +1202,8 @@ public sealed partial class DefDatabase
         var gear = s.Military.Gear;
         foreach (var (item, g) in gear.Items)
         {
-            var ordered = item == s.Military.Leader.Gear;
+            var made = s.Military.Leader.Pieces.FirstOrDefault(p => p.Gear == item);
+            var ordered = made is not null;
             if (ordered ? resourceIds.Contains(item) || string.IsNullOrWhiteSpace(g.Name) || g.Like is null || !resourceIds.Contains(g.Like) : g.Name is not null || g.Like is not null)
                 errors.Add($"military: gear '{item}' needs a name and a resource it looks like if it is made to order, and only then");
             if (g.Armour < 0 || g.Power < 1) errors.Add($"military: gear '{item}' must not weaken its wearer");
@@ -1201,7 +1211,7 @@ public sealed partial class DefDatabase
             if (g.Attack is <= 0 or > 1 || g.Defense is <= 0 or > 1 || g.Strike < 0 || g.Struck < 0 || g.Pieces <= 0 || g.MendTime <= 0 || g.Mend.Count == 0 || g.Mend.Values.Any(n => n <= 0))
                 errors.Add($"military: gear '{item}' has a value out of range");
             // Mended where it is made, of what that workshop keeps.
-            if (!s.Recipes.Any(r => (ordered ? r.Building == s.Military.Leader.Building : r.Outputs.ContainsKey(item)) && g.Mend.Keys.All(r.Inputs.ContainsKey))) errors.Add($"military: no workshop that makes '{item}' has the material to mend it");
+            if (!s.Recipes.Any(r => (ordered ? r.Building == made!.Building : r.Outputs.ContainsKey(item)) && g.Mend.Keys.All(r.Inputs.ContainsKey))) errors.Add($"military: no workshop that makes '{item}' has the material to mend it");
         }
         if (gear.GoodFrom is <= 0 or > 1 || gear.MendBelow is <= 0 or > 1 || gear.AsNewFrom is <= 0 or > 1 || gear.MendBelow > gear.AsNewFrom || gear.FitFrom is < 0 or > 1 || gear.Fallen is < 0 or > 1 || gear.ScrapBelow < 0
             || gear.TrophyFrom < 0 || gear.TrophyTo < gear.TrophyFrom || gear.TrophyTo > 1 || gear.ChiefDrops < 1 || gear.FieldDays <= 0 || gear.WorkersAfterDays < 0 || gear.Reach < 0 || gear.PerTrip <= 0)
@@ -1209,8 +1219,10 @@ public sealed partial class DefDatabase
         foreach (var e in t5.Enemies)
             if (e.Drops.Any(d => !gear.Items.ContainsKey(d.Key) || d.Value is < 0 or > 1)) errors.Add($"enemy '{e.Id}': drops must name gear and a chance");
         var (leader, charm) = (s.Military.Leader, s.Military.Charm);
-        if (leader.Enabled && (!gear.Items.ContainsKey(leader.Gear) || s.Buildings.All(b => b.Id != leader.Building) || leader.WorkTime <= 0 || leader.Cost.Count == 0 || leader.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0)))
-            errors.Add("military: leader needs gear from gear.items, a workshop, a cost and a time");
+        foreach (var p in leader.Pieces)
+            if (!gear.Items.ContainsKey(p.Gear) || s.Buildings.All(b => b.Id != p.Building) || p.WorkTime <= 0 || p.Cost.Count == 0 || p.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0))
+                errors.Add("military: leader needs gear from gear.items, a workshop, a cost and a time");
+        if (leader.Pieces.Select(p => p.Gear).Distinct().Count() < leader.Pieces.Count() || leader.Speech.Time < 0 || leader.Speech.Heart is < 0 or > 1) errors.Add("military: leader has the same gear twice or a speech out of range");
         if (charm.Holds is <= 0 or > 1 || charm.Heart is < 0 or > 1 || charm.Grief is < 0 or > 1 || charm.Reach < 0) errors.Add("military: charm values out of range");
         var (banner, duel) = (s.Military.Banner, s.Military.Duel);
         if (banner.Cost.Any(kv => !resourceIds.Contains(kv.Key) || kv.Value <= 0) || banner.Holds is <= 0 or > 1 || banner.Strike < 1 || banner.Lost < 0) errors.Add("military: banner values out of range");
@@ -1248,6 +1260,7 @@ public sealed partial class DefDatabase
         foreach (var e in t5.Events)
         {
             var owner = $"event '{e.Id}'";
+            if (e.Along is { } along && (t5.Enemies.All(x => x.Id != along) || e.AlongFrom < 1)) errors.Add($"{owner}: unknown enemy '{along}' along, or alongFrom below 1");
             if (e.Weight <= 0) errors.Add($"{owner}: weight must be positive");
             if (e.NightChance is < 0 or > 1) errors.Add($"{owner}: nightChance must be within 0..1");
             if (e.MinDay < 0 || e.CooldownDays < 0 || e.MinPopulation < 0 || e.CountPerSettlers < 0) errors.Add($"{owner}: negative value");

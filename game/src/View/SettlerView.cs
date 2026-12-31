@@ -178,24 +178,7 @@ public partial class SettlerView : Node2D
     }
 
     private bool _torch;
-    private static readonly Color TorchStick = new(0.22f, 0.15f, 0.09f);
-    private static readonly Color TorchFlame = new(1f, 0.62f, 0.25f, 0.9f);
-    private static readonly Color TorchCore = new(1f, 0.9f, 0.6f);
 
-    /// <summary>The torch held up at the side: a short stick and its flame.</summary>
-    private void DrawTorch()
-    {
-        var h = FigureHeight;
-        var side = Units.ToPixels(PeopleSprites.Look.RadiusOf(_person)) * 1.05f;
-        var hand = new Vector2(side, -h * 0.55f);
-        var tip = hand + new Vector2(side * 0.25f, -h * 0.28f);
-        DrawLine(hand, tip, TorchStick, Mathf.Max(1f, h * 0.05f));
-        var size = Mathf.Max(1.2f, h * 0.065f);
-        var a = PeopleSprites.Ambient;
-        Color Shine(Color c) => new(c.R / Mathf.Max(a.R, 0.05f), c.G / Mathf.Max(a.G, 0.05f), c.B / Mathf.Max(a.B, 0.05f), c.A * _alpha);
-        DrawCircle(tip + new Vector2(0, -size * 0.6f), size, Shine(TorchFlame), true, -1, true);
-        DrawCircle(tip + new Vector2(0, -size * 0.5f), size * 0.5f, Shine(TorchCore), true, -1, true);
-    }
 
     /// <summary>Bears a weapon with a name (stage С7, К5).</summary>
     public bool Named;
@@ -289,7 +272,7 @@ public partial class SettlerView : Node2D
             if (_lying || _cough > 0) DrawSetTransform(Vector2.Zero, 0, Vector2.One);
             if (_cough > 0 && !_lying && _facing is not (Facing.NorthEast or Facing.NorthWest)) DrawPuff();
             if (_banner is { } cloth && !_lying) DrawBanner(cloth);
-            if (_torch) DrawTorch();
+            if (_torch) TorchArt.Draw(this, Units.ToPixels(PeopleSprites.Look.RadiusOf(_person)), FigureHeight, _alpha);
             if (_gleam > 0 && !_lying) DrawGleam();
         }
     }

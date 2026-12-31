@@ -8,7 +8,7 @@ namespace Settlement.Presentation.Sound;
 public static class SoundSynth
 {
     public const int Rate = 22050;
-    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell", "song", "creak", "bark", "splash", "cough", "sneeze"];
+    public static readonly IReadOnlyList<string> Names = ["wind", "rain", "bell", "chime", "rooster", "cowbell", "song", "creak", "bark", "splash", "cough", "sneeze", "horn"];
 
     /// <summary>Mono samples −1..1.</summary>
     public static float[] Make(string name) => name switch
@@ -17,6 +17,7 @@ public static class SoundSynth
         "rain" => Rain(),
         "bell" => Bell(),
         "chime" => Chime(),
+        "horn" => Horn(),
         "rooster" => Rooster(),
         "cowbell" => Cowbell(),
         "song" => Song(),
@@ -109,6 +110,28 @@ public static class SoundSynth
             }
         var dice = new Dice(5);
         for (var i = 0; i < Rate / 60; i++) x[i] += 1.2 * dice.Next() * Math.Exp(-i / (Rate * 0.004)); // the clapper
+        return Finish(x, 0.85);
+    }
+
+    /// <summary>A war horn of an ox: two notes, the second a fifth higher and long, brighter the harder it is blown.</summary>
+    private static float[] Horn()
+    {
+        var x = new double[(int)(Rate * 3.4)];
+        var dice = new Dice(53);
+        var (phase, breath) = (0.0, 0.0);
+        foreach (var (from, length, tone, loud) in new[] { (0.0, 0.75, 146.8, 0.8), (0.8, 2.3, 220.0, 1.0) })
+            for (var i = 0; i < (int)(length * Rate); i++)
+            {
+                var t = (double)i / Rate;
+                var blow = Math.Min(1, t / 0.09) * Math.Min(1, (length - t) / (length > 1 ? 0.7 : 0.12)); // the lips catch, the breath runs out
+                // The note is caught from below and trembles as it is held.
+                var hertz = tone * (1 - 0.06 * Math.Exp(-t / 0.05)) * (1 + 0.005 * Math.Min(1, t) * Math.Sin(Math.Tau * 5.1 * t));
+                phase += hertz / Rate;
+                var sum = 0.0;
+                for (var k = 1; k <= 9; k++) sum += Math.Sin(Math.Tau * k * phase) * Math.Pow(blow, 0.6 * k) / (k * (k > 3 ? 1.5 : 1));
+                breath += 0.25 * (dice.Next() - breath);
+                x[(int)(from * Rate) + i] += loud * (blow * sum * 0.7 + 0.12 * blow * breath);
+            }
         return Finish(x, 0.85);
     }
 

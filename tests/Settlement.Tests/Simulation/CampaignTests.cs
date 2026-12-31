@@ -349,7 +349,7 @@ public class CampaignTests
         Assert.InRange(band.Count, 1, w.Defs.Diplomacy.Campaign.RevengeMax);
         Assert.Contains(w.EventLog, e => e.Text.Contains("мститися"));
         f.RunUntil(() => w.Raids.Count > 0, Day(w) * 12);
-        Assert.Equal((Foe, band.Count), (w.Raids[0].Faction, w.Raids[0].Members.Count));
+        Assert.Equal((Foe, TroopRules.Muster(w, Foe, band.Count).Count), (w.Raids[0].Faction, w.Raids[0].Members.Count));
         Assert.Contains(w.EventLog, e => e.Text.Contains("Месники"));
         // Never again.
         f.Run(Day(w) * 20);

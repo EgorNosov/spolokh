@@ -94,14 +94,16 @@ public class PartyTests
         var a = PartyRules.Spawn(w, lypova, PartyKind.Army, 3, "chornogor");
         var b = PartyRules.Spawn(w, chornogor, PartyKind.Army, 6, "lypova");
         var battles = Collect<FactionBattle>(f);
+        var (theirs, ours) = (a.Members.Select(m => m.Kind).ToList(), b.Members.Select(m => m.Kind).ToList());
+        double Worth(IEnumerable<string?> kinds) => kinds.Sum(k => TroopRules.Worth(w, k));
 
         f.RunUntil(() => battles.Count > 0, 1200);
         var battle = battles.Single();
         Assert.Equal("chornogor", battle.Winner); // twice as many
-        Assert.Equal(3, battle.LoserLost);
-        Assert.Equal(sl - 3 * d.StrengthPerKill, lypova.Strength, 6);
-        Assert.Equal(sc - battle.WinnerLost * d.StrengthPerKill, chornogor.Strength, 6);
-        Assert.Equal(6 - battle.WinnerLost, b.Members.Count);
+        Assert.Equal(theirs.Count, battle.LoserLost);
+        Assert.Equal(Math.Max(0, sl - Worth(theirs) * d.StrengthPerKill), lypova.Strength, 6);
+        Assert.Equal(sc - Worth(ours.TakeLast(battle.WinnerLost)) * d.StrengthPerKill, chornogor.Strength, 6);
+        Assert.Equal(ours.Count - battle.WinnerLost, b.Members.Count);
         Assert.Contains(w.EventLog, e => e.EventId == "battle" && e.Text.Contains("розбив"));
         Assert.DoesNotContain(a, w.Diplomacy.Parties);
     }
@@ -253,7 +255,7 @@ public class PartyTests
         Assert.Equal(raid.Members[0], squad.Order.Enemy);
         Assert.Equal(OrderKind.Attack, squad.Order.Kind);
         var enemy = w.GetEnemy(raid.Members[0])!;
-        Assert.Equal(PartyRules.MaxHp(w, "lisovyky"), enemy.Hp, 6);
+        Assert.Equal(w.EnemyMaxHp(enemy), enemy.Hp, 6);
         Assert.Equal(w.Defs.Enemy(w.Defs.Diplomacy.WarEnemy).Hp * w.Defs.Race("forestfolk").HpMultiplier, w.EnemyMaxHp(enemy), 6);
     }
 
@@ -270,7 +272,7 @@ public class PartyTests
         f.Run(0.1);
         Assert.DoesNotContain(army, w.Diplomacy.Parties);
         Assert.Contains(envoy, w.Diplomacy.Parties); // envoys keep their truce
-        Assert.Equal(3, w.Raids.Single(r => r.Faction == "chornogor").Members.Count);
+        Assert.Equal(army.InitialCount, w.Raids.Single(r => r.Faction == "chornogor").Members.Count);
     }
 
     [Fact]
@@ -279,10 +281,9 @@ public class PartyTests
         var w = TestData.FlatWorld(60);
         var brama = F(w, "brama");
         var dwarf = w.Defs.Race("dwarf");
-        var unit = PartyRules.Unit(w);
         var party = PartyRules.Spawn(w, brama, PartyKind.Army, 2, "lypova");
-        Assert.All(party.Members, m => Assert.Equal(unit.Hp * dwarf.HpMultiplier, m.Hp, 9));
-        Assert.Equal(unit.Attack * dwarf.AttackMultiplier, PartyRules.Attack(w, "brama"), 9);
+        Assert.All(party.Members, m => Assert.Equal(TroopRules.Unit(w, m).Hp * dwarf.HpMultiplier, m.Hp, 9));
+        Assert.All(party.Members, m => Assert.Equal(TroopRules.Unit(w, m).Attack * dwarf.AttackMultiplier, TroopRules.Attack(w, party, m), 9));
         Assert.Equal(PartyRules.Speed(w, "lypova") * dwarf.SpeedMultiplier, PartyRules.Speed(w, "brama"), 9);
     }
 

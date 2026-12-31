@@ -315,6 +315,10 @@ public partial class WorldView : Node2D
         {
             if (_sim!.World.GetBuilding(e.Id) is { } hit) _weather.Strike(hit.Position);
         }));
+        _arrows = new ArrowsView { Name = "Arrows" };
+        _enemyLayer.AddChild(_arrows);
+        _subscriptions.Add(sim.Events.Subscribe<ArrowShot>(e => _arrows.Shoot(e.From, e.To, GameTime)));
+        _subscriptions.Add(sim.Events.Subscribe<ArmyMarched>(e => Sounds?.Frame.Cues.Add(new SoundCue("horn", e.At, e.Embassy))));
         _subscriptions.Add(sim.Events.Subscribe<ClanNamed>(_ => SetSelectedSettler(_selectedSettler)));
         _subscriptions.Add(sim.Events.Subscribe<BuildingPlaced>(e => { AddBuilding(e.Building); _roadsDirty = true; }));
         _subscriptions.Add(sim.Events.Subscribe<BuildingMoved>(e => { _buildings[e.Building.Id].Place(e.Building.Position, e.Building.Rotation); _roadsDirty = true; }));
@@ -797,7 +801,7 @@ public partial class WorldView : Node2D
             var gameTime = (_sim.Clock.CurrentTick + alpha) * _sim.Clock.TickDuration;
             view.SetPose(anim, PersonAnimator.Frame(animLook, moving, view.Walked, gameTime, 0),
                 PersonAnimator.FacingOf(p.Position - p.PreviousPosition, view.Facing));
-            var max = Settlement.Simulation.World.PartyRules.MaxHp(world, p.Faction) * Math.Max(1, p.Members.Count);
+            var max = Math.Max(1, TroopRules.MaxHp(world, p));
             if (view.Fighting)
                 for (var i = p.Members.Count; i < view.Count; i++) AddFallen(view.Fallen(i, GameTime));
             view.Show(Units.PartyCaption(world, p), p.Members.Count, (float)(p.Members.Sum(m => m.Hp) / max), p.Fighting is not null);
@@ -826,13 +830,16 @@ public partial class WorldView : Node2D
         var race = world.Defs.Race(def.Race);
         var colour = Settlement.Presentation.Colour.Rgb.Parse(def.Color);
         var envoy = p.Kind is Settlement.Simulation.Diplomacy.PartyKind.Envoy or Settlement.Simulation.Diplomacy.PartyKind.Guest;
-        var gear = envoy ? new SoldierGear(null, "envoy_cloak", null, null) : look.Soldier("default");
+        var gear = new SoldierGear(null, "envoy_cloak", null, null);
+        var kinds = p.Members.Select(m => m.Kind).ToList(); // as they came: whoever falls is taken from the end
+        var led = p.Led;
         var seed = world.Seed;
         var partyId = p.Id;
         return i =>
         {
             var key = PersonLooks.PartyMemberKey(partyId, i);
-            var person = PersonLooks.For(look, race.Id, AppearanceTypes.For(race, seed, (int)(key % int.MaxValue)), seed, key, gear, colour);
+            var face = AppearanceTypes.For(race, seed, (int)(key % int.MaxValue));
+            var person = envoy ? PersonLooks.For(look, race.Id, face, seed, key, gear, colour) : EnemyLooks.For(look, world, p, kinds.ElementAtOrDefault(i), led && i == 0, face, key, colour);
             if (i > 0) return person;
             return envoy ? person with { Weapon = look.Prop(look.EnvoyProp) } : person with { Weapon = look.Prop(look.BannerProp), Shield = null };
         };
@@ -993,8 +1000,12 @@ public partial class WorldView : Node2D
         if (Bonfire.Burning && TolokaRules.IsToday(world) && world.Settlers.Count(s => s.CurrentStep?.Kind == StepKind.SpendEvening && s.StepStarted) >= 3) Sounds?.Frame.Sources.Add(("song", Bonfire.Ground, 1));
     }
 
+    private ArrowsView _arrows = null!;
+    public ArrowsView Arrows => _arrows;
+
     private void SyncEnemies(GameWorld world, double alpha)
     {
+        _arrows.Advance((_sim.Clock.CurrentTick + alpha) * _sim.Clock.TickDuration);
         var eyes = Mathf.Snapped((float)_atmosphere.Light.Glow, 0.1f);
         foreach (var e in world.Enemies)
         {
@@ -1015,6 +1026,8 @@ public partial class WorldView : Node2D
             view.HpShare = (float)(e.Hp / _sim.World.EnemyMaxHp(e));
             view.EyeGlow = eyes;
             view.Banner = BandBanner(world, e);
+            view.Torch = EnemyLooks.HasTorch(world, e);
+            if (view.Torch && TorchesEnabled && _atmosphere.Light.Glow > TorchGlow) _torches.Add((ground, (ulong)e.Id + 5_000_011, LightKind.Watch));
         }
         if (_enemies.Count == world.EnemyCount) return;
         _gone.Clear();
@@ -1239,8 +1252,8 @@ public partial class WorldView : Node2D
         s.Soldier is not { } soldier || _sim.World.Squads.GetValueOrDefault(soldier.Squad) is not { Levy: false } squad ? 0
             : LeaderRules.PieceOf(_sim.World, s) is not null ? 2 : squad.Members.Count > 1 && MoraleRules.Commander(_sim.World, squad)?.Id == s.Id ? 1 : 0;
 
-    /// <summary>Whether a soldier bears a weapon with a name (stage С7, К4).</summary>
-    private static bool IsNamed(Settler s) => s.Soldier is not null && NamedArms.Of(s) is not null;
+    /// <summary>Whether a soldier bears a weapon with a name (stage С7, К4) or one made for a leader (Д2): both gleam.</summary>
+    private bool IsNamed(Settler s) => s.Soldier is not null && (NamedArms.Of(s) is not null || LeaderRules.PieceOf(s, LeaderRules.Settings(_sim.World).Weapon) is not null);
 
     private PersonLook BareLook(Settler s) =>
         PersonLooks.AtAge(PeopleSprites.Look, PersonLooks.For(PeopleSprites.Look, s.RaceId, s.Appearance, _sim.World.Seed, s.Id.Value,

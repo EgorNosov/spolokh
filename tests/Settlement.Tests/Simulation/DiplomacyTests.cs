@@ -218,11 +218,11 @@ public class DiplomacyTests
         var raid = w.Raids.Single();
         Assert.Equal("chornogor", raid.Faction);
         Assert.Equal(d.WarEnemy, raid.Enemy);
-        Assert.Equal(Math.Min(d.MaxWarBand, (int)(chornogor.Strength / d.StrengthPerWarrior)), raid.InitialCount);
+        Assert.Equal(TroopRules.Muster(w, "chornogor", Math.Min(d.MaxWarBand, (int)(chornogor.Strength / d.StrengthPerWarrior))), raid.Members.Select(id => w.GetEnemy(id)!.DefId));
 
         var strength = chornogor.Strength;
         EnemyDeaths.Kill(new SimContext(w, f.Sim.Events, 0, 0.1), w.GetEnemy(raid.Members[0])!);
-        Assert.Equal(strength - d.StrengthPerKill, chornogor.Strength, 6);
+        Assert.Equal(strength - d.StrengthPerKill * TroopRules.Worth(w, TroopRules.Of(w, "chornogor").Leader!.Unit), chornogor.Strength, 6);
     }
 
     [Fact]

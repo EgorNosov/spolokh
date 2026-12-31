@@ -127,7 +127,9 @@ public sealed class EventSystem : ISimulationSystem
         var count = e.Count + (e.CountPerSettlers > 0 ? w.SettlerCount / e.CountPerSettlers : 0);
         count = Math.Max(1, (int)Math.Round(count * w.Difficulty.RaidSize, MidpointRounding.AwayFromZero));
         var from = quiet && w.Night ? WatchRules.OutOfTheDark(w, entry, WatchRules.Settings(w).From) : entry;
-        var raid = w.StartRaid(e.Id, e.Enemy!, from, count, c.Tick * c.Dt, e.Brigands ? w.Diplomacy.Factions.FirstOrDefault(f => DiplomacyRules.Def(w, f).Brigands)?.Id : null, quiet);
+        var kinds = Enumerable.Repeat(e.Enemy!, count).ToList();
+        if (e.Along is { } other && count >= e.AlongFrom) kinds[^1] = other;
+        var raid = w.StartRaid(e.Id, e.Enemy!, from, kinds, c.Tick * c.Dt, e.Brigands ? w.Diplomacy.Factions.FirstOrDefault(f => DiplomacyRules.Def(w, f).Brigands)?.Id : null, quiet);
         raid.Exit = entry;
         place = new EventPlace(entry, Raid: raid.Id);
         foreach (var id in raid.Members) c.Events.Publish(new EnemySpawned(w.GetEnemy(id)!));

@@ -77,12 +77,12 @@ public sealed class PartySystem : ISimulationSystem
         {
             if (!(f.Alliance || f.Protects || f.TributeUntil >= w.Day) || w.Raids.Any(r => r.Faction == f.Id) || f.Stance != Stance.Peace || w.Day - f.LastReinforcementDay < d.ReinforcementCooldownDays) continue;
             if (w.Diplomacy.Parties.Any(p => p.Faction == f.Id && p.Kind == PartyKind.Reinforcement)) continue;
-            var count = Math.Min(d.MaxReinforcement, (int)(f.Strength * d.ReinforcementShare / d.StrengthPerWarrior));
-            if (count < 1) continue;
+            var men = Math.Min(d.MaxReinforcement, (int)(f.Strength * d.ReinforcementShare / d.StrengthPerWarrior));
+            if (men < 1) continue;
             f.LastReinforcementDay = w.Day;
-            var party = PartyRules.Spawn(w, f, PartyKind.Reinforcement, count);
+            var party = PartyRules.Spawn(w, f, PartyKind.Reinforcement, men);
             c.Events.Publish(new PartySpawned(party.Id));
-            w.Log(LogEntry.Diplomacy, $"{(f.Alliance ? "Союзник" : f.Protects ? "Захисник" : "Данину сплачено не дарма:")} «{DiplomacyRules.Name(w, f.Id)}» шле на допомогу {count} воїнів.", new EventPlace(party.Position));
+            w.Log(LogEntry.Diplomacy, $"{(f.Alliance ? "Союзник" : f.Protects ? "Захисник" : "Данину сплачено не дарма:")} «{DiplomacyRules.Name(w, f.Id)}» шле на допомогу: {TroopRules.Count(w, party.Members.Select(m => TroopRules.Unit(w, m).Id))}.", new EventPlace(party.Position));
         }
     }
 
@@ -100,23 +100,25 @@ public sealed class PartySystem : ISimulationSystem
         if (foe is null) return false;
 
         var unit = PartyRules.Unit(w);
-        // Close in to striking distance, then each member strikes when ready (the foe's first standing member).
-        if (foe.Position.DistanceTo(p.Position) > w.InSight(unit.Range) + 0.5)
+        // Close in to striking distance; each member strikes when ready and near enough: the foe's last one, the leader falls last.
+        var away = foe.Position.DistanceTo(p.Position);
+        foreach (var m in p.Members)
+        {
+            var kind = TroopRules.Unit(w, m);
+            if (m.Cooldown > 0 || foe.Members.Count == 0 || away > w.InSight(kind.Range) + 0.5) continue;
+            m.Cooldown = kind.Cooldown;
+            if (TroopRules.Shoots(w, kind)) c.Events.Publish(new ArrowShot(p.Position, foe.Position));
+            var target = foe.Members[^1];
+            target.Hp -= Combat.Damage(TroopRules.Attack(w, p, m), TroopRules.Defense(w, foe, target), 1, w.Defs.Military.MinDamage);
+            if (target.Hp > 0) continue;
+            foe.Members.RemoveAt(foe.Members.Count - 1);
+            foe.Lost++;
+            if (w.Diplomacy.Get(foe.Faction) is { } lost) lost.Strength = Math.Max(0, lost.Strength - d.StrengthPerKill * TroopRules.Worth(w, target.Kind));
+        }
+        if (foe.Members.Count > 0 && away > w.InSight(unit.Range) + 0.5)
         {
             MoveTo(c, p, foe.Position);
             return true;
-        }
-        var attack = PartyRules.Attack(w, p.Faction);
-        foreach (var m in p.Members)
-        {
-            if (m.Cooldown > 0 || foe.Members.Count == 0) continue;
-            m.Cooldown = unit.Cooldown;
-            var target = foe.Members[0];
-            target.Hp -= Combat.Damage(attack, unit.Defense, 1, w.Defs.Military.MinDamage);
-            if (target.Hp > 0) continue;
-            foe.Members.RemoveAt(0);
-            foe.Lost++;
-            if (w.Diplomacy.Get(foe.Faction) is { } lost) lost.Strength = Math.Max(0, lost.Strength - d.StrengthPerKill);
         }
         if (foe.Members.Count == 0)
         {
@@ -145,33 +147,30 @@ public sealed class PartySystem : ISimulationSystem
             return false;
         }
         var unit = PartyRules.Unit(w);
-        if (target.Position.DistanceTo(p.Position) > w.InSight(unit.Range) + 0.5)
-        {
-            MoveTo(c, p, target.Position);
-            return true;
-        }
-
-        var attack = PartyRules.Attack(w, p.Faction);
-        var enemyDefense = w.Defs.Enemy(target.DefId).Defense;
+        var away = target.Position.DistanceTo(p.Position);
         foreach (var m in p.Members)
         {
-            if (m.Cooldown > 0 || target.Hp <= 0) continue;
-            m.Cooldown = unit.Cooldown;
-            w.HurtEnemy(target, Combat.Damage(attack, enemyDefense, w.CoverAt(target.Position), w.Defs.Military.MinDamage));
+            var kind = TroopRules.Unit(w, m);
+            if (m.Cooldown > 0 || target.Hp <= 0 || away > w.InSight(kind.Range) + 0.5) continue;
+            m.Cooldown = kind.Cooldown;
+            if (TroopRules.Shoots(w, kind)) c.Events.Publish(new ArrowShot(p.Position, target.Position));
+            w.HurtEnemy(target, Combat.Damage(TroopRules.Attack(w, p, m), w.EnemyDefense(target), w.CoverAt(target.Position), w.Defs.Military.MinDamage));
         }
         if (target.Hp <= 0) EnemyDeaths.Kill(c, target);
+        else if (away > w.InSight(unit.Range) + 0.5) MoveTo(c, p, target.Position);
 
         // The attackers close by strike back at the reinforcements.
         foreach (var e in w.Enemies.Where(e => raiders.Contains(e.Id) && !DuelRules.IsTruce(w, e) && e.Cooldown <= 0 && e.Position.DistanceTo(p.Position) <= w.Defs.Enemy(e.DefId).Range + 0.5).ToList())
         {
             if (p.Members.Count == 0) break;
             e.Cooldown = w.Defs.Enemy(e.DefId).Cooldown;
-            var victim = p.Members[0];
-            victim.Hp -= Combat.Damage(w.EnemyAttack(e), unit.Defense, 1, w.Defs.Military.MinDamage);
+            if (TroopRules.Shoots(w, w.Defs.Enemy(e.DefId))) c.Events.Publish(new ArrowShot(e.Position, p.Position));
+            var victim = p.Members[^1];
+            victim.Hp -= Combat.Damage(w.EnemyAttack(e), TroopRules.Defense(w, p, victim), 1, w.Defs.Military.MinDamage);
             if (victim.Hp > 0) continue;
-            p.Members.RemoveAt(0);
+            p.Members.RemoveAt(p.Members.Count - 1);
             p.Lost++;
-            if (w.Diplomacy.Get(p.Faction) is { } f) f.Strength = Math.Max(0, f.Strength - w.Defs.Diplomacy.StrengthPerKill);
+            if (w.Diplomacy.Get(p.Faction) is { } f) f.Strength = Math.Max(0, f.Strength - w.Defs.Diplomacy.StrengthPerKill * TroopRules.Worth(w, victim.Kind));
         }
         if (p.Members.Count == 0)
         {

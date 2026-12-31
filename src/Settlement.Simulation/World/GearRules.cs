@@ -164,7 +164,7 @@ public static class GearRules
     public static IEnumerable<string> MadeIn(GameWorld w, string building)
     {
         var made = w.Defs.RecipesFor(building).SelectMany(r => r.Outputs.Keys);
-        return w.Defs.Military.Leader is { Enabled: true } leader && leader.Building == building ? made.Append(leader.Gear) : made;
+        return made.Concat(w.Defs.Military.Leader.Pieces.Where(p => p.Building == building).Select(p => p.Gear));
     }
 
     /// <summary>Something waits for a workshop, or is on its anvil: it needs its people.</summary>

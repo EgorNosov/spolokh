@@ -77,6 +77,9 @@ public sealed class Embassy
     public double MusterEnds { get; set; }
     public double ReadyAt { get; set; }
     public bool Marched { get; set; }
+    /// <summary>When its leader has said a word to the ranks (0 = not begun), and whether it was said to the end (Д2).</summary>
+    public double SpeechEnds { get; set; }
+    public bool Heartened { get; set; }
     public string? Town { get; set; }
     public int SiegeDays { get; set; }
     public CampaignAim Aim { get; set; }

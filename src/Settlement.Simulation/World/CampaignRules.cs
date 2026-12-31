@@ -39,7 +39,10 @@ public static class CampaignRules
     }
 
     /// <summary>The spirit one goes to a storm with: fright passes on the way, but debts, weariness of war, hunger and wounds go along.</summary>
-    public static double Heart(GameWorld w, Settler s) => s.IsSoldier && MoraleRules.Enabled(w) ? 1 - (1 - MoraleRules.Ceiling(w, s)) * (s.Charm is null ? 1 : 1 - CharmRules.Settings(w).Heart) : 1;
+    public static double Heart(GameWorld w, Settler s) => s.IsSoldier && MoraleRules.Enabled(w) ? 1 - (1 - MoraleRules.Ceiling(w, s)) * (s.Charm is null ? 1 : 1 - CharmRules.Settings(w).Heart) * (WasSpokenTo(w, s) ? 1 - w.Defs.Military.Leader.Speech.Heart : 1) : 1;
+
+    /// <summary>The leader said a word to the ranks before the march (Д2).</summary>
+    public static bool WasSpokenTo(GameWorld w, Settler s) => s.Embassy is { } id && w.Diplomacy.Embassies.FirstOrDefault(e => e.Id == id) is { Heartened: true };
 
     public static double Heart(GameWorld w, IReadOnlyCollection<Settler> people) => people.Count == 0 ? 1 : people.Average(s => Heart(w, s));
 
@@ -59,10 +62,10 @@ public static class CampaignRules
     public static bool KeepsWatch(GameWorld w, Town t) => t.WatchUntil >= w.Day;
 
     /// <summary>The garrison and the townsfolk under arms, behind the walls.</summary>
-    private static double Defence(GameWorld w, Town t, double garrison, double people, int siegeDays) =>
-        (garrison + people * Settings(w).TownMilitia) * Walls(w, t, siegeDays) * (KeepsWatch(w, t) ? 1 + Settings(w).TownWatch : 1);
+    private static double Defence(GameWorld w, string faction, Town t, double garrison, double people, int siegeDays) =>
+        (garrison + people * Settings(w).TownMilitia) * Walls(w, t, siegeDays) * (KeepsWatch(w, t) ? 1 + Settings(w).TownWatch : 1) * TroopRules.FromTheWalls(w, faction);
 
-    public static double Defence(GameWorld w, Faction f, Town t, int siegeDays) => Defence(w, t, f.Strength * Garrison(f, t), t.Population, siegeDays);
+    public static double Defence(GameWorld w, Faction f, Town t, int siegeDays) => Defence(w, f.Id, t, f.Strength * Garrison(f, t), t.Population, siegeDays);
 
     /// <summary>The defence as far as the player knows it.</summary>
     public static Estimate KnownDefence(GameWorld w, Faction f, Town t, int siegeDays)
@@ -70,7 +73,7 @@ public static class CampaignRules
         var known = FactionLore.Report(w, f);
         var people = known.Towns[f.Towns.IndexOf(t)];
         var garrison = Garrison(f, t);
-        return new(Math.Round(Defence(w, t, known.Strength.Low * garrison, people.Low, siegeDays)), Math.Round(Defence(w, t, known.Strength.High * garrison, people.High, siegeDays)));
+        return new(Math.Round(Defence(w, f.Id, t, known.Strength.Low * garrison, people.Low, siegeDays)), Math.Round(Defence(w, f.Id, t, known.Strength.High * garrison, people.High, siegeDays)));
     }
 
     // ----- Allies -----

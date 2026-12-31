@@ -519,6 +519,12 @@ public partial class Bench : Node
         if (world.EnemyCount == 0) { GD.PrintErr("BENCH no enemies came"); return; }
         var one = world.Enemies.OrderBy(e => e.Position.DistanceTo(start)).First();
         await Views("a great raid", one.Position);
+        // Three factions' bands at once (Д2): some 45 of them in gear, with leaders and archers.
+        sim.Enqueue(new ClearEnemiesCommand());
+        foreach (var (faction, x) in new[] { ("chornogor", -12.0), ("lisovyky", 0.0), ("brama", 12.0) }) sim.Enqueue(new SendBandCommand(faction, 18, start + new Vec2(x, 25)));
+        for (var t = 0; t < 5; t++) sim.StepOnce();
+        await Frames(5);
+        await Views("bands of three factions", start + new Vec2(0, 20));
     }
 
     private async Task<double> Measure(string name, int frames = 300)

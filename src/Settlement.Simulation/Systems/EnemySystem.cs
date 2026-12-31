@@ -50,7 +50,7 @@ public sealed class EnemySystem : ISimulationSystem
             if (raid.Phase == RaidPhase.Leaving) continue;
             var def = w.Defs.Enemy(raid.Enemy);
             if (def.Behavior == EnemyBehavior.Thief && raid.StartSeconds + (def.MaxStaySeconds > 0 ? def.MaxStaySeconds : w.Defs.Threats.MaxStaySeconds) >= now) continue; // each goes home by itself
-            var strength = alive.Sum(e => e.Hp) / (raid.InitialCount * w.EnemyMaxHp(alive[0]));
+            var strength = alive.Sum(e => e.Hp) / (raid.InitialHp > 0 ? raid.InitialHp : raid.InitialCount * w.EnemyMaxHp(alive[0]));
             var looted = def.Loot > 0 && alive.All(e => e.Laden);
             var maxStay = def.MaxStaySeconds > 0 ? def.MaxStaySeconds : w.Defs.Threats.MaxStaySeconds;
             // Those who can lose heart run one by one (С7); beasts and the like go all together.
@@ -145,7 +145,7 @@ public sealed class EnemySystem : ISimulationSystem
         {
             if (DuelRules.FoeOf(w, e) is not { } champion) return;
             e.TargetSettler = champion.Id;
-            if (champion.Position.DistanceTo(e.Position) <= def.Range) HitSettler(c, e, def, champion);
+            if (champion.Position.DistanceTo(e.Position) <= TroopRules.Reach(w, def)) HitSettler(c, e, def, champion);
             else MoveTo(c, e, def, champion.Position);
             return;
         }
@@ -154,10 +154,12 @@ public sealed class EnemySystem : ISimulationSystem
         var region = w.EnemyNav.RegionOf(e.Position);
         var sight = w.InSight(def.AggroRadius); // fog hides people from them too
         var hunts = def.Behavior == EnemyBehavior.Predator;
+        var shoots = TroopRules.Shoots(w, def); // over a wall as well
         // Predators hunt anyone they can reach, however far, but shun company. Raiders came for booty: they let those who run go (С7).
         var victim = def.Behavior == EnemyBehavior.Thief ? null : hunts
             ? AlarmRules.Prey(w, w.Settlers.Where(s => !EmbassyRules.LetsPass(w, e, s) && !s.Sheltered && w.EnemyNav.RegionOf(s.Position) == region), e.Position)
-            : w.Settlers.Where(s => !EmbassyRules.LetsPass(w, e, s) && !s.Sheltered && s.Position.DistanceTo(e.Position) <= (s.Soldier is { Broken: true } ? w.InSight(def.Range) : sight) && w.EnemyNav.RegionOf(s.Position) == region)
+            : w.Settlers.Where(s => !EmbassyRules.LetsPass(w, e, s) && !s.Sheltered && s.Position.DistanceTo(e.Position) <= (s.Soldier is { Broken: true } ? w.InSight(def.Range) : sight)
+                && (w.EnemyNav.RegionOf(s.Position) == region || shoots && s.Position.DistanceTo(e.Position) <= w.InSight(def.Range)))
             .OrderBy(s => FamilyRules.IsChild(w, s)) // children are never the first they go for (С3)
             .ThenBy(s => s.Position.DistanceTo(e.Position)).ThenBy(s => s.Id.Value)
             .FirstOrDefault();
@@ -184,6 +186,8 @@ public sealed class EnemySystem : ISimulationSystem
             else MoveTo(c, e, def, victim.Position);
             return;
         }
+        var reach = TroopRules.Reach(w, def);
+        if (def.Torch > 0 && !e.Torched && SetFire(c, e, def, reach)) return;
 
         // 2. Raiders loot, monsters smash.
         Building? goal = def.Behavior switch
@@ -203,7 +207,7 @@ public sealed class EnemySystem : ISimulationSystem
         if (def.Drives.Count > 0 && HerdThreats.Booty(w, e, def, raid) is { } beast && (goal is null || beast.Position.DistanceTo(e.Position) < w.Defs.Livestock.Driving.Nearer * goal.Position.DistanceTo(e.Position)))
         {
             e.TargetAnimal = beast.Id;
-            if (beast.Position.DistanceTo(e.Position) > def.Range + 0.5) { e.Stealing = 0; MoveTo(c, e, def, beast.Position); return; }
+            if (beast.Position.DistanceTo(e.Position) > reach + 0.5) { e.Stealing = 0; MoveTo(c, e, def, beast.Position); return; }
             e.Stealing += c.Dt;
             if (e.Stealing < (def.StealTime > 0 ? def.StealTime : w.Defs.Threats.StealTime)) return;
             (e.Driving, e.Leaving, beast.DrivenBy, beast.Path) = (beast.Id, true, e.Id, null);
@@ -235,7 +239,7 @@ public sealed class EnemySystem : ISimulationSystem
         }
         e.TargetBuilding = target.Id;
 
-        if (w.DistanceToBuilding(target, e.Position) > def.Range + 0.5)
+        if (w.DistanceToBuilding(target, e.Position) > reach + 0.5)
         {
             e.Stealing = 0;
             if (w.EnemyApproach(target.Id, e.Position) is { } approach)
@@ -254,6 +258,29 @@ public sealed class EnemySystem : ISimulationSystem
         else HitBuilding(c, e, def, target);
     }
 
+    /// <summary>One with a torch goes for the nearest house that burns and sets it on fire, once (Д2). False = nothing to burn: it robs like the rest.</summary>
+    private static bool SetFire(SimContext c, Enemy e, EnemyDef def, double reach)
+    {
+        var w = c.World;
+        if (w.Buildings.Where(b => w.Defs.Building(b.DefId) is { Flammable: true, Walkable: false, Wall: false, Gate: false } && !w.GetState(b.Id)!.Burning)
+            .OrderBy(b => b.Position.DistanceTo(e.Position)).ThenBy(b => b.Id.Value).FirstOrDefault(b => w.EnemyApproach(b.Id, e.Position) is not null) is not { } house) return false;
+        e.TargetBuilding = house.Id;
+        if (w.DistanceToBuilding(house, e.Position) > reach + 0.5)
+        {
+            e.Stealing = 0;
+            MoveTo(c, e, def, w.EnemyApproach(house.Id, e.Position)!.Value);
+            return true;
+        }
+        e.Stealing += c.Dt;
+        if (e.Stealing < def.Torch) return true;
+        (e.Stealing, e.Torched) = (0, true);
+        if (!w.Ignite(house.Id)) return true;
+        if (w.GetState(house.Id) is { FireUnseen: true }) return true;
+        w.Log(LogEntry.Battle, $"{def.Name} підпалив будівлю: {w.Defs.Building(house.DefId).Name}!", new EventPlace(house.Position, Building: house.Id), bad: true);
+        c.Events.Publish(new FireStarted(house.Id));
+        return true;
+    }
+
     private static void HitSettler(SimContext c, Enemy e, EnemyDef def, Settler victim)
     {
         if (e.Cooldown > 0) return;
@@ -261,6 +288,7 @@ public sealed class EnemySystem : ISimulationSystem
         e.Cooldown = def.Cooldown;
         Noise(w, e);
         GearRules.Struck(w, victim);
+        if (TroopRules.Shoots(w, def)) c.Events.Publish(new ArrowShot(e.Position, victim.Position));
         if (victim.IsSoldier) w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Fighters.Add(victim.Id.Value);
         var attack = w.EnemyAttack(e) * DuelRules.Attack(w, e);
         var defense = w.DefenseOf(victim);
@@ -275,9 +303,9 @@ public sealed class EnemySystem : ISimulationSystem
             return;
         }
         // A civilian strikes back with whatever is at hand (soldiers fight in the military system).
-        if (victim.Soldier is null && w.Defs.Military.CivilianAttack > 0)
+        if (victim.Soldier is null && w.Defs.Military.CivilianAttack > 0 && victim.Position.DistanceTo(e.Position) <= w.Defs.Military.MeleeRange)
         {
-            if (w.HurtEnemy(e, Combat.Damage(w.AttackOf(victim), def.Defense, w.CoverAt(e.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, e, victim);
+            if (w.HurtEnemy(e, Combat.Damage(w.AttackOf(victim), w.EnemyDefense(e), w.CoverAt(e.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, e, victim);
         }
     }
 

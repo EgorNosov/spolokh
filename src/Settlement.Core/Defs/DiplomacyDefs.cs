@@ -151,6 +151,8 @@ public sealed record DiplomacySettings
     public int WarFirstRaidDays { get; init; } = 2;
     /// <summary>Enemy (threats.json) the war bands are made of.</summary>
     public string WarEnemy { get; init; } = "";
+    /// <summary>How the leader of a faction's band differs from the rest (Д2).</summary>
+    public BandLeaderSettings BandLeader { get; init; } = new();
     /// <summary>One warrior in a band per this much of the faction's strength (at least one, at most maxWarBand).</summary>
     public double StrengthPerWarrior { get; init; } = 5;
     public int MaxWarBand { get; init; } = 12;
@@ -387,6 +389,8 @@ public sealed record CampaignSettings
     public double TownMilitia { get; init; } = 0.3;
     /// <summary>A plundered town keeps watch: its defence is so much greater (a share) for so many days.</summary>
     public double TownWatch { get; init; } = 1;
+    /// <summary>How much stronger a town would stand if all its warriors shot from the walls.</summary>
+    public double Archers { get; init; }
     public int WatchDays { get; init; } = 48;
     /// <summary>Luck: the attackers' strength is multiplied by 1 ± this.</summary>
     public double Luck { get; init; } = 0.15;
@@ -525,6 +529,35 @@ public sealed record WorldMapSettings
     public double PassDistance { get; init; } = 10;
 }
 
+/// <summary>The leader of a band: from so many people on, so many times tougher, and so much more armour.</summary>
+public sealed record BandLeaderSettings
+{
+    public int From { get; init; } = 3;
+    public double Hp { get; init; } = 1;
+    public double Attack { get; init; } = 1;
+    public double Armour { get; init; }
+}
+
+/// <summary>Who fights for a faction (Д2): kinds of threats.json with their shares of the strength, and who leads them.</summary>
+public sealed record TroopSettings
+{
+    public static readonly TroopSettings None = new();
+    public List<TroopShare> Kinds { get; init; } = [];
+    public BandLeaderDef? Leader { get; init; }
+}
+
+public sealed record TroopShare
+{
+    public string Unit { get; init; } = "";
+    public double Share { get; init; } = 1;
+}
+
+public sealed record BandLeaderDef
+{
+    public string Unit { get; init; } = "";
+    public string Name { get; init; } = "";
+}
+
 public sealed record FactionDef
 {
     public string Id { get; init; } = "";
@@ -565,6 +598,8 @@ public sealed record FactionDef
     /// <summary>Whether it sends caravans and signs treaties.</summary>
     public bool Trades { get; init; } = true;
     public SpecialistDef? Specialist { get; init; }
+    /// <summary>Its fighters; none = all of them the plain <see cref="DiplomacySettings.WarEnemy"/>.</summary>
+    public TroopSettings? Troops { get; init; }
 }
 
 public static class DealKinds

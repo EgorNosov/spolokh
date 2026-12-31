@@ -71,6 +71,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--captives")) await CheckCaptives();
             else if (OS.GetCmdlineUserArgs().Contains("--after")) await CheckAfterBattle();
             else if (OS.GetCmdlineUserArgs().Contains("--leaders")) await CheckLeaders();
+            else if (OS.GetCmdlineUserArgs().Contains("--troops")) await CheckTroops();
             else
             {
                 await CheckScrolling();
@@ -85,6 +86,7 @@ public partial class AutoTest : Node
                 await CheckCaptives();
                 await CheckAfterBattle();
                 await CheckLeaders();
+                await CheckTroops();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -1586,10 +1588,11 @@ public partial class AutoTest : Node
         await TapKey(Key.Escape);
         var band = await StepUntil(() => world.Raids.Any(r => r.Faction == foe.Id), (int)(world.Defs.Calendar.SecondsPerDay * 10 * (d.WarFirstRaidDays + 5)));
         await Frames(15);
-        var warrior = world.Defs.Enemy(d.WarEnemy).Name;
-        Check("the enemy's war band arrives", band && hud.AlertLabel.Text.Contains(warrior), hud.AlertLabel.Text);
+        var kinds = world.Enemies.Select(e => world.Defs.Enemy(e.DefId).Name).Distinct().ToList();
+        Check("the enemy's war band arrives, of its own kinds", band && kinds.All(hud.AlertLabel.Text.Contains) && world.Enemies.Where(e => world.Raids.Any(r => r.Id == e.Raid && r.Faction == foe.Id))
+            .All(e => TroopRules.Of(world, foe.Id).Kinds is { Count: 0 } || TroopRules.Of(world, foe.Id).Kinds.Any(k => k.Unit == e.DefId)), hud.AlertLabel.Text);
         var warParty = world.Enemies.Where(e => world.Raids.Any(r => r.Id == e.Raid && r.Faction == foe.Id)).Select(e => _main.WorldView.GetEnemyView(e.Id)?.Person).ToList();
-        Check("a war band is drawn as people of its faction's race and colour", warParty.Count > 0 && warParty.All(x => x is { Weapon: not null } && x.Race.Id == world.Defs.Factions.First(f => f.Id == foe.Id).Race
+        Check("a war band is drawn as people of its faction's race and colour", warParty.Count > 0 && warParty.All(x => x is not null && x.Race.Id == world.Defs.Factions.First(f => f.Id == foe.Id).Race
             && x.Tint(Settlement.Presentation.People.TintKey.Faction) == Settlement.Presentation.Colour.Rgb.Parse(world.Defs.Factions.First(f => f.Id == foe.Id).Color)), $"{warParty.Count} of {foe.Id}");
         await Shot("35_war_band");
 

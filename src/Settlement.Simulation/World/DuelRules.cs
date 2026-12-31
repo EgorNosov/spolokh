@@ -52,7 +52,7 @@ public static class DuelRules
         var left = chief.Hp - least * w.EnemyMaxHp(chief);
         if (left <= 0) return 10;
         var whole = Math.Floor(Blows((s.Health - wounds.From) * max, hit) * def.Cooldown / unit.Cooldown); // blows struck before that
-        var (strong, weak) = (Combat.Damage(sound, def.Defense, 1, min), Combat.Damage(hurt, def.Defense, 1, min));
+        var (strong, weak) = (Combat.Damage(sound, w.EnemyDefense(chief), 1, min), Combat.Damage(hurt, w.EnemyDefense(chief), 1, min));
         var theirs = (Blows(left, strong) is var few && few <= whole ? few : whole + Blows(left - whole * strong, weak)) * unit.Cooldown;
         return ours / Math.Max(theirs, unit.Cooldown);
     }

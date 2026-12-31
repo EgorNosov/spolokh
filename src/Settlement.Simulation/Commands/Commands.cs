@@ -483,15 +483,16 @@ public sealed record AppointLeaderCommand(int Squad, int? Settler) : IGameComman
     }
 }
 
-/// <summary>Orders armour for the leader of a squad from the workshop that makes it (Д1), or takes the order back.</summary>
-public sealed record OrderLeaderArmourCommand(int Squad, bool Wanted) : IGameCommand
+/// <summary>Orders armour or a weapon for the leader of a squad from the workshop that makes it (Д1), or takes the order back.</summary>
+public sealed record OrderLeaderGearCommand(int Squad, string Gear, bool Wanted) : IGameCommand
 {
     public void Execute(CommandContext c)
     {
         var w = c.World;
         if (w.Squads.GetValueOrDefault(Squad) is not { } squad) { c.Reject(this, PlacementError.NotFound); return; }
-        if (Wanted && LeaderRules.Refuses(w, squad) is not PlacementError.None and var why) { c.Reject(this, why); return; }
-        squad.ArmourOrdered = Wanted;
+        if (LeaderRules.Def(w, Gear) is not { } piece) { c.Reject(this, PlacementError.NotFound); return; }
+        if (Wanted && LeaderRules.Refuses(w, squad, piece) is not PlacementError.None and var why) { c.Reject(this, why); return; }
+        if (Wanted) squad.Orders.Add(Gear); else squad.Orders.Remove(Gear);
     }
 }
 

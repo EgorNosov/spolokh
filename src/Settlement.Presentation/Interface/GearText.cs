@@ -27,6 +27,7 @@ public static class GearText
         var (attack, defense) = (1 - GearRules.Attack(w, s), 1 - GearRules.Defense(w, s));
         var less = new List<string>();
         if (LeaderRules.PieceOf(w, s) is not null) lines.Add($"Обладунок командира: захист +{GearRules.Armour(w, s):0.#}, удар сильніший");
+        if (LeaderRules.PieceOf(s, LeaderRules.Settings(w).Weapon) is { } arm) lines.Add($"{GearRules.NameOf(w, arm.Item)}: удар сильніший");
         if (attack > 0.005) less.Add($"удар −{attack * 100:0}%");
         if (defense > 0.005 && w.Defs.Unit(soldier.Unit).Defense > 0) less.Add($"захист −{defense * 100:0}%");
         if (less.Count > 0) lines.Add($"Через знос: {string.Join(", ", less)}. Лагодять у майстерні, коли солдат удома й не на посту");
@@ -53,7 +54,7 @@ public static class GearText
                 var waiting = GearRules.ToMend(w, item).Count;
                 lines.Add($"Лагодить: {Name(w, item)}, {string.Join(", ", def.Mend.Select(kv => $"{kv.Value} {w.Defs.Resource(kv.Key).Name.ToLowerInvariant()}"))} на {def.Pieces} шт. " + (waiting > 0 ? $"Чекає ремонту: {waiting}" : "Зараз лагодити нічого"));
             }
-        if (LeaderRules.HasOrder(w, b.DefId)) lines.Add($"Замовлено обладунків командира: {w.Squads.Values.Count(q => q.ArmourOrdered)}");
+        if (LeaderRules.HasOrder(w, b.DefId)) lines.Add($"Замовлено для командирів: {w.Squads.Values.Sum(q => q.Orders.Count(o => LeaderRules.Def(w, o)?.Building == b.DefId))}");
         return string.Join("\n", lines);
     }
 

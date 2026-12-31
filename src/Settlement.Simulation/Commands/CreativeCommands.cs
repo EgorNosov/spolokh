@@ -132,6 +132,30 @@ public sealed record SetTimeOfDayCommand(Settlement.Core.Defs.DayPhase? Phase) :
     }
 }
 
+/// <summary>A band of a faction's fighters (as many as so many plain warriors are worth) appears here; <paramref name="Only"/> = all of one kind, without a leader.</summary>
+public sealed record SendBandCommand(string Faction, int Warriors, Settlement.Core.Geometry.Vec2 At, string? Only = null) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        var w = c.World;
+        if (w.Diplomacy.Get(Faction) is null || Warriors is < 1 or > 50 || Only is not null && w.Defs.Threats.Enemies.All(e => e.Id != Only)) { c.Reject(this, PlacementError.UnknownDefinition); return; }
+        IReadOnlyList<string> kinds = Only is null ? TroopRules.Muster(w, Faction, Warriors) : [.. Enumerable.Repeat(Only, Warriors)];
+        w.StartRaid(Threats.LogEntry.War + Faction, w.Defs.Diplomacy.WarEnemy, At, kinds, (w.Day + 1) * w.Defs.Calendar.SecondsPerDay, Faction, // it leaves by the clock: counted from the coming morning
+            led: Only is null && TroopRules.LedBy(w, Faction, kinds.Count) is not null);
+    }
+}
+
+/// <summary>All enemies vanish.</summary>
+public sealed record ClearEnemiesCommand : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        foreach (var e in c.World.Enemies.ToList()) c.World.RemoveEnemy(e.Id);
+    }
+}
+
 /// <summary>Random events and raids on or off.</summary>
 public sealed record SetThreatsCommand(bool On) : IGameCommand
 {

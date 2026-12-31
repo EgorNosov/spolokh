@@ -301,6 +301,14 @@ public static class FactionWords
         return string.Join("\n", lines);
     }
 
+    /// <summary>Who will stand on the walls, and what that means for the storm (Д2).</summary>
+    public static string Defenders(GameWorld w, Faction f)
+    {
+        var better = TroopRules.FromTheWalls(w, f.Id) - 1;
+        return $"Боронять місто: {TroopRules.Kinds(w, f.Id)}{(TroopRules.Of(w, f.Id).Leader is { } leader ? $"; веде {leader.Name.ToLowerInvariant()}" : "")}."
+            + (better > 0.005 ? $" Стріляють зі стін: захист +{better * 100:0}%." : "");
+    }
+
     /// <summary>Who is on the road, where to and for how long; how many warriors only as far as the player may know.</summary>
     public static string March(GameWorld w, Journey j, double days)
     {
@@ -311,10 +319,12 @@ public static class FactionWords
         if (j.Kind == PartyKind.Guest) return $"{w.Defs.Factions.FirstOrDefault(f => f.Id == j.Faction)?.Specialist?.Name ?? "Гість"} іде до вас на поміч · {who} · {left}";
         if (j.Kind == PartyKind.Caravan) return $"Торговий караван до вас · {who} · {left}";
         var known = w.Diplomacy.Get(j.Faction) is { } f && FactionLore.Report(w, f).Knowledge != Knowledge.Rumour;
-        var men = Number(known ? new Estimate(j.Count, j.Count) : FactionLore.Rough(j.Count));
-        return w.Diplomacy.Get(j.Faction) is null ? $"Месники · {who} · людей {j.Count} · {left}"
-            : j.Kind == PartyKind.Band ? $"Загін по відкуп, якого ви не дали · {who} · воїнів {men} · {left}"
-            : j.AgainstPlayer ? $"Військо проти вас · {who} · воїнів {men} · {left}"
-            : $"Військо · {who} іде на «{DiplomacyRules.Name(w, j.Target!)}» · воїнів {men} · {left}";
+        // As many as will really come: one knight goes for more than one plain warrior.
+        var count = j.Kind == PartyKind.Band ? j.Count : TroopRules.Muster(w, j.Faction, j.Count).Count;
+        var men = $"{Number(known ? new Estimate(count, count) : FactionLore.Rough(count))} ({TroopRules.Kinds(w, j.Faction)})";
+        return w.Diplomacy.Get(j.Faction) is null ? $"Месники · {who} · бійців {count} ({TroopRules.Kinds(w, j.Faction)}) · {left}"
+            : j.Kind == PartyKind.Band ? $"Загін по відкуп, якого ви не дали · {who} · бійців {men} · {left}"
+            : j.AgainstPlayer ? $"Військо проти вас · {who} · бійців {men} · {left}"
+            : $"Військо · {who} іде на «{DiplomacyRules.Name(w, j.Target!)}» · бійців {men} · {left}";
     }
 }

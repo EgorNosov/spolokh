@@ -1,3 +1,4 @@
+using Settlement.Core.Defs;
 using System.Text;
 using Godot;
 using Settlement.Game.Bridge;
@@ -42,13 +43,20 @@ public sealed partial class MilitaryPanel : SidePanel
         AddButton(leaderRow, "leader_prev", "<", () => Appoint(-1), "Командиром стане попередній у загоні");
         AddButton(leaderRow, "leader_next", "Інший командир >", () => Appoint(1), "Командиром стане наступний у загоні.\nПоруч із командиром інші бояться менше, а його смерть лякає весь загін");
         AddButton(leaderRow, "leader_auto", "Хай вирішують самі", () => { if (Selected is { } squad) Sim.Enqueue(new AppointLeaderCommand(squad.Id, null)); RequestRefresh(); }, "Загін вестиме найдосвідченіший");
-        AddButton(AddRow(column), "leader_armour", "", () => { if (Selected is { } squad) Sim.Enqueue(new OrderLeaderArmourCommand(squad.Id, !squad.ArmourOrdered)); RequestRefresh(); });
+        AddButton(AddRow(column), "leader_armour", "", () => Order(LeaderRules.Settings(World).Armour));
+        AddButton(AddRow(column), "leader_weapon", "", () => Order(LeaderRules.Settings(World).Weapon));
         AddButton(AddRow(column), "banner", "Зробити прапор", () => { if (Selected is { } squad) Sim.Enqueue(new RaiseBannerCommand(squad.Id)); RequestRefresh(); });
         AddButton(AddRow(column), "spoils", "", () => { Sim.Enqueue(new ShareSpoilsCommand(!World.SharesSpoils)); RequestRefresh(); });
         FillCaptives(column);
         var levyRow = AddRow(column);
         AddButton(levyRow, "levy_arm", "До зброї! (списи всім)", () => { Sim.Enqueue(new CallToArmsCommand(true)); RequestRefresh(); });
         AddButton(levyRow, "levy_disarm", "Відбій", () => { Sim.Enqueue(new CallToArmsCommand(false)); RequestRefresh(); });
+    }
+
+    private void Order(LeaderPiece piece)
+    {
+        if (Selected is { } squad) Sim.Enqueue(new OrderLeaderGearCommand(squad.Id, piece.Gear, !squad.Orders.Contains(piece.Gear)));
+        RequestRefresh();
     }
 
     private void Appoint(int step)
@@ -69,12 +77,15 @@ public sealed partial class MilitaryPanel : SidePanel
             Buttons["leader_prev"].Disabled = Buttons["leader_next"].Disabled = !may;
             Buttons["leader_auto"].Disabled = !may || squad!.Leader is null;
         }
-        var order = Buttons["leader_armour"];
-        order.Visible = LeaderRules.Settings(w).Enabled && squad is { Levy: false, Members.Count: > 0 } && LeaderRules.Wearer(w, squad) is null;
-        if (!order.Visible) return;
-        order.Text = squad!.ArmourOrdered ? "Скасувати обладунок командира" : "Замовити обладунок командира";
-        order.Disabled = !squad.ArmourOrdered && LeaderRules.Refuses(w, squad) != PlacementError.None;
-        order.TooltipText = LeaderText.Armour(w, squad);
+        foreach (var (key, piece) in new[] { ("leader_armour", LeaderRules.Settings(w).Armour), ("leader_weapon", LeaderRules.Settings(w).Weapon) })
+        {
+            var order = Buttons[key];
+            order.Visible = piece.Enabled && squad is { Levy: false, Members.Count: > 0 } && LeaderRules.Wearer(w, squad, piece) is null;
+            if (!order.Visible) continue;
+            order.Text = LeaderText.Order(w, squad!, piece);
+            order.Disabled = !squad!.Orders.Contains(piece.Gear) && LeaderRules.Refuses(w, squad, piece) != PlacementError.None;
+            order.TooltipText = LeaderText.Piece(w, squad, piece);
+        }
     }
 
     private Label _captiveText = null!;

@@ -186,7 +186,7 @@ public static class DealRules
             StartDay = w.Day, ArrivesDay = w.Day + WorldMapRules.DaysToPlayer(w, from),
         };
         w.Diplomacy.Journeys.Add(journey);
-        w.Log(Threats.LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, f.Id)} іде забрати своє силою: воїнів {count}, днів дороги: {journey.ArrivesDay - w.Day}.",
+        w.Log(Threats.LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, f.Id)} іде забрати своє силою: бійців {TroopRules.Muster(w, f.Id, count).Count}, днів дороги: {journey.ArrivesDay - w.Day}.",
             DiplomacyRules.RoadPlace(w, f.Id), bad: true, major: true);
     }
 

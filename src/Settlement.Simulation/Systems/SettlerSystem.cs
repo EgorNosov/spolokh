@@ -1121,7 +1121,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
         var region = w.Nav.RegionOf(s.Position);
         if (region < 0 || w.Nav.RegionOf(place) != region) return false;
         if (s.Position.DistanceTo(place) > 0.5) s.Plan.Add(Move(place, SettlerActivity.Mustering));
-        s.Plan.Add(new TaskStep(StepKind.SeeOff) { Point = place + CampaignRules.Front(w, e) * 5, Duration = 2, Activity = SettlerActivity.Mustering });
+        // Whoever speaks turns to the ranks.
+        var speaks = e.SpeechEnds > 0 && !e.Heartened && CampaignRules.Leader(w, e)?.Id == s.Id;
+        s.Plan.Add(new TaskStep(StepKind.SeeOff) { Point = place + CampaignRules.Front(w, e) * (speaks ? -5 : 5), Duration = 2, Activity = speaks ? SettlerActivity.SpeakingToRanks : SettlerActivity.Mustering });
         return true;
     }
 

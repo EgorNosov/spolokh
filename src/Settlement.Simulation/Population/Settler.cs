@@ -118,6 +118,7 @@ public enum SettlerActivity
     // Д1: by the barracks before a march, and the leader's armour in the workshop.
     Mustering,
     ForgingArmour,
+    SpeakingToRanks,
 }
 
 /// <summary>A charm for the road: who gave it (settler id and name).</summary>

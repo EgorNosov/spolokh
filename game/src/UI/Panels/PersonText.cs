@@ -75,11 +75,10 @@ public static class PersonText
         text.AppendLine($"Фракція: {fdef.Name} ({(w.Diplomacy.Get(party.Faction)?.Stance == Stance.War ? "війна" : "мир")})");
         text.AppendLine($"Раса: {defs.Race(fdef.Race).Name}");
         text.AppendLine($"Мета: {Units.PartyGoal(w, party)}");
-        var unit = defs.Enemy(defs.Diplomacy.WarEnemy);
         if (party.Kind == PartyKind.Guest) text.AppendLine("Їсть із ваших складів; голодний гість піде ображений.");
-        else text.AppendLine($"Склад: {party.Members.Count} × {unit.Name.ToLowerInvariant()} (втрачено {party.Lost})");
+        else text.AppendLine($"Склад: {TroopRules.Count(w, party.Members.Select(m => TroopRules.Unit(w, m).Id))}{(party.Led && TroopRules.Of(w, party.Faction).Leader is { } leads ? $"; веде {leads.Name.ToLowerInvariant()}" : "")} (втрачено {party.Lost})");
         return new PanelInfo(Units.PartyCaption(w, party), text.Tidy(),
-            [Strength(party.Members.Sum(m => m.Hp), PartyRules.MaxHp(w, party.Faction) * party.Members.Count)], []);
+            [Strength(party.Members.Sum(m => m.Hp), TroopRules.MaxHp(w, party))], []);
     }
 
     public static PanelInfo OfEnemy(GameWorld w, Enemy enemy)
@@ -91,7 +90,9 @@ public static class PersonText
             : enemy.TargetAnimal is { } ta && w.Livestock.Animals.GetValueOrDefault(ta) is { } beast ? $"Ціль: {LivestockText.Title(w, beast, w.Livestock.Day)}"
             : enemy.TargetBuilding is { } tb ? $"Ціль: {Names.Building(w, tb)}" : "Шукає здобич");
         if (DuelRules.IsTruce(w, enemy)) text.AppendLine(DuelRules.FoeOf(w, enemy) is { } rival ? $"Б'ється на поєдинку: {rival.Name}" : "Стоїть і чекає, чим скінчиться поєдинок");
-        text.AppendLine($"Атака {w.EnemyAttack(enemy):0}, захист {def.Defense:0}");
+        text.AppendLine($"Атака {w.EnemyAttack(enemy):0}, захист {w.EnemyDefense(enemy):0}{(TroopRules.Shoots(w, def) ? $", стріляє на {def.Range:0} м" : "")}");
+        if (Settlement.Presentation.People.EnemyLooks.HasTorch(w, enemy)) text.AppendLine("Зі смолоскипом: підпалить першу хату, до якої добереться");
+        if (w.Raids.FirstOrDefault(r => r.Id == enemy.Raid) is { Faction: not null, Members.Count: > 1 } band) text.AppendLine($"Загін: {TroopRules.Band(w, band)}");
         if (enemy.LootResource is { } loot && enemy.LootAmount > 0) text.AppendLine($"Несе: {defs.Resource(loot).Name} × {enemy.LootAmount}");
         if (enemy.Driving is { } led && w.Livestock.Animals.GetValueOrDefault(led) is { } herded) text.AppendLine($"Жене з собою: {LivestockText.Title(w, herded, w.Livestock.Day)}");
         return new PanelInfo(Settlement.Presentation.People.EnemyLooks.NameOf(View.PeopleSprites.Look, w, enemy), text.Tidy(), [Strength(enemy.Hp, w.EnemyMaxHp(enemy)), .. MoraleRules.Fears(w, enemy) ? new[] { InfoBar.Level("Дух", enemy.Spirit) } : []], []);

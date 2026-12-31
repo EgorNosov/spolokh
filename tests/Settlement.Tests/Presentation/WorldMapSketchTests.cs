@@ -79,9 +79,9 @@ public class WorldMapSketchTests
         var w = TestData.FlatWorld(40);
         var f = w.Diplomacy.Get("chornogor")!;
         var j = new Journey { Faction = f.Id, Kind = PartyKind.Army, Count = 6, StartDay = 0, ArrivesDay = 2 };
-        Assert.Equal("Військо проти вас · Баронство Чорногор · воїнів 5–10 · 2 дн.", FactionWords.March(w, j, 0));
+        Assert.Equal("Військо проти вас · Баронство Чорногор · бійців 5–10 (воїни, лицарі) · 2 дн.", FactionWords.March(w, j, 0));
         FactionLore.Learn(w, f);
-        Assert.Contains("воїнів 6 ·", FactionWords.March(w, j, 0));
+        Assert.Contains($"бійців {TroopRules.Muster(w, f.Id, 6).Count} (воїни, лицарі) ·", FactionWords.March(w, j, 0));
         j.Target = "lisovyky";
         Assert.Contains("іде на «Лісові общини»", FactionWords.March(w, j, 0));
         Assert.Equal("до 5", FactionWords.Number(FactionLore.Rough(3)));

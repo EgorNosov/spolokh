@@ -581,6 +581,7 @@ public sealed class EnemyData
     public double RepathTimer { get; set; }
     public bool Leaving { get; set; }
     public double Spirit { get; set; } = 1; // format 46
+    public bool Torched { get; set; } // format 52
     public double Stealing { get; set; }
     public string? LootResource { get; set; }
     public int LootAmount { get; set; }
@@ -611,6 +612,9 @@ public sealed class RaidData
     public List<int> Fighters { get; set; } = [];
     public Military.Duel? Duel { get; set; }
     public int Captured { get; set; } // format 48
+    // Format 52.
+    public double InitialHp { get; set; }
+    public bool Led { get; set; }
 }
 
 public sealed class SquadData
@@ -629,6 +633,8 @@ public sealed class SquadData
     // Format 51 (leaders).
     public int? Leader { get; set; }
     public bool ArmourOrdered { get; set; }
+    // Format 52 (in place of ArmourOrdered, which only older saves have).
+    public List<string> Orders { get; set; } = [];
 }
 
 public sealed class WildlifeData

@@ -186,6 +186,7 @@ public sealed partial class DiplomacyPanel
         var food = EmbassyRules.Provisions(w, people, CampaignRules.DaysAway(w, town, _siegeDays));
         _warPlan.Text = $"Ваші сили {ours:0} проти захисту {FactionWords.Number(theirs)}: {FactionWords.Odds(ours, theirs, s.Luck)}.\n"
             + (people.Count > 0 ? FactionWords.Readiness(w, people) + "\n" : "")
+            + FactionWords.Defenders(w, f) + "\n"
             + (CampaignRules.KeepsWatch(w, town) ? $"Місто насторожі після грабунку: захист +{s.TownWatch * 100:0}% до дня {town.WatchUntil + 1}.\n" : "")
             + (town.Capital ? "Тут боронитиметься все військо. " + (aim == CampaignAim.Spare ? "Пощадите столицю — фракція лишиться й укладе мир.\n" : "Якщо столиця впаде, фракція зникне.\n")
                 : FameRules.Surrenders(w, f, town, aim, ours, theirs.High) ? $"Вас бояться: місто радше здасться без бою. Данина: {CampaignRules.TownTribute(w, town)} монет щосезону, {s.TributeDays} дн.\n"

@@ -29,15 +29,21 @@
       "bows":    { "attack": 0.4, "strike": 0.012, "mend": { "wood": 1 }, "pieces": 2, "mendTime": 10 },
       "spears":  { "attack": 0.6, "strike": 0.02, "mend": { "wood": 1 }, "pieces": 4, "mendTime": 8 },
       // Made to order for the leader of a squad ("leader" below): no resource, it is never in the stores. armour: points added to the unit's, power: strikes so much harder.
-      "leader_armor": { "name": "Обладунок командира", "like": "armor", "armour": 3, "power": 1.1, "defense": 0.4, "struck": 0.01, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 24 }
+      "leader_armor": { "name": "Обладунок командира", "like": "armor", "armour": 3, "power": 1.1, "defense": 0.4, "struck": 0.01, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 24 },
+      "leader_weapon": { "name": "Зброя командира", "like": "weapons", "power": 1.15, "strike": 0.008, "mend": { "iron": 1 }, "pieces": 1, "mendTime": 16 }
     },
     "goodFrom": 0.6, "mendBelow": 0.75, "asNewFrom": 0.9, "fitFrom": 0.3, "fallen": 0.8, "scrapBelow": 0.15,
     "trophyFrom": 0.2, "trophyTo": 0.55, "chiefDrops": 2, "fieldDays": 4, "workersAfterDays": 0.5, "reach": 12, "perTrip": 3
   },
   // The banner of a squad. holds: share of a fright that gets through to those who see it; strike: how much harder they strike; lost: spirit everybody loses with it.
   "banner": { "cost": { "wood": 1, "clothes": 1 }, "holds": 0.8, "strike": 1.1, "lost": 0.3 },
-  // The leader's armour: gear.items entry, the workshop that makes it to order, of what and how long. It goes on to the next leader.
-  "leader": { "gear": "leader_armor", "building": "armorer", "cost": { "iron": 4, "clothes": 1 }, "workTime": 60 },
+  // The leader's own armour and weapon: gear.items entry, the workshop that makes it to order, of what and how long. They go on to the next leader.
+  // speech: before an army marches its leader speaks to the ranks for "time" seconds; "heart": share of the spirit missing at the storm that it makes up for.
+  "leader": {
+    "armour": { "gear": "leader_armor", "building": "armorer", "cost": { "iron": 4, "clothes": 1 }, "workTime": 60 },
+    "weapon": { "gear": "leader_weapon", "building": "weaponsmith", "cost": { "iron": 3, "wood": 1 }, "workTime": 50 },
+    "speech": { "time": 6, "heart": 0.15 }
+  },
   // A charm the family gives a soldier who marches, within "reach" metres. holds: share of a fright that gets through; heart: share of the spirit missing
   // at a storm that it makes up for; grief: share of the mourning left to the one it comes back to when its owner falls.
   "charm": { "holds": 0.9, "heart": 0.2, "grief": 0.7, "reach": 9 },

@@ -1513,8 +1513,25 @@ public sealed record GearDef
     public double Power { get; init; } = 1;
 }
 
-/// <summary>What a squad's leader wears (Д1; military.json, "leader"): made to order in one workshop, handed on with the command.</summary>
+/// <summary>What sets a squad's leader apart (Д1, Д2; military.json, "leader"): armour and a weapon of their own, and a word to the ranks before a march.</summary>
 public sealed record LeaderSettings
+{
+    public LeaderPiece Armour { get; init; } = new();
+    public LeaderPiece Weapon { get; init; } = new();
+    public SpeechSettings Speech { get; init; } = new();
+    public IEnumerable<LeaderPiece> Pieces => new[] { Armour, Weapon }.Where(p => p.Enabled);
+}
+
+public sealed record SpeechSettings
+{
+    /// <summary>Seconds it takes; 0 = nobody makes any.</summary>
+    public double Time { get; init; }
+    /// <summary>Share of the spirit missing at a storm that it makes up for.</summary>
+    public double Heart { get; init; }
+}
+
+/// <summary>A thing for a squad's leader: made to order in one workshop, handed on with the command.</summary>
+public sealed record LeaderPiece
 {
     /// <summary>Its entry in gear.items.</summary>
     public string Gear { get; init; } = "";
@@ -1773,6 +1790,12 @@ public sealed record EnemyDef : ICombatStats
 {
     public string Id { get; init; } = "";
     public string Name { get; init; } = "";
+    /// <summary>What several of them are called.</summary>
+    public string Names { get; init; } = "";
+    /// <summary>How many plain warriors one of a faction's fighters is worth: so many fewer of them come (Д2).</summary>
+    public double Worth { get; init; } = 1;
+    /// <summary>Seconds it takes to set a building on fire, which each does once; 0 = it does not.</summary>
+    public double Torch { get; init; }
     public string Color { get; init; } = "#aa0000";
     public string Label { get; init; } = "";
     public double Hp { get; init; }
@@ -2043,6 +2066,9 @@ public sealed record EventDef
     public bool Brigands { get; init; }
     /// <summary>Raid enemies / infected / migrants.</summary>
     public int Count { get; init; }
+    /// <summary>Raid: a band of so many or more brings one of another kind along (Д2).</summary>
+    public string? Along { get; init; }
+    public int AlongFrom { get; init; } = 5;
     /// <summary>One more enemy per this many settlers (0 = fixed size).</summary>
     public int CountPerSettlers { get; init; }
     /// <summary>Disease id.</summary>

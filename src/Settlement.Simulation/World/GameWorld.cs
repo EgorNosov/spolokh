@@ -1588,8 +1588,9 @@ public sealed class GameWorld
         Raids.FirstOrDefault(r => r.Id == raid)?.Faction is { } faction ? PartyRules.RaceOf(this, faction) : null;
 
     /// <summary>Hit points, attack and walking speed factor of an enemy: its definition's, times its faction's race.</summary>
-    public double EnemyMaxHp(Enemy e) => Defs.Enemy(e.DefId).Hp * (RaceOfRaid(e.Raid)?.HpMultiplier ?? 1);
-    public double EnemyAttack(Enemy e) => Defs.Enemy(e.DefId).Attack * (RaceOfRaid(e.Raid)?.AttackMultiplier ?? 1);
+    public double EnemyMaxHp(Enemy e) => Defs.Enemy(e.DefId).Hp * (RaceOfRaid(e.Raid)?.HpMultiplier ?? 1) * (TroopRules.Leads(this, e) ? Defs.Diplomacy.BandLeader.Hp : 1);
+    public double EnemyDefense(Enemy e) => Defs.Enemy(e.DefId).Defense + (TroopRules.Leads(this, e) ? Defs.Diplomacy.BandLeader.Armour : 0);
+    public double EnemyAttack(Enemy e) => Defs.Enemy(e.DefId).Attack * (RaceOfRaid(e.Raid)?.AttackMultiplier ?? 1) * (TroopRules.Leads(this, e) ? Defs.Diplomacy.BandLeader.Attack : 1);
     public double EnemySpeed(Enemy e) => Defs.Enemy(e.DefId).Speed * (RaceOfRaid(e.Raid)?.SpeedMultiplier ?? 1);
 
     /// <summary>Where raiders head and migrants arrive: the storehouse nearest to the start.</summary>
@@ -1601,9 +1602,15 @@ public sealed class GameWorld
     /// Puts a band of <paramref name="count"/> enemies in a small cluster at <paramref name="entry"/>.
     /// The caller publishes <c>EnemySpawned</c> for its members and <c>RaidArrived</c>.
     /// </summary>
-    internal Raid StartRaid(string eventId, string enemy, Vec2 entry, int count, double startSeconds, string? faction = null, bool quiet = false)
+    internal Raid StartRaid(string eventId, string enemy, Vec2 entry, int count, double startSeconds, string? faction = null, bool quiet = false) =>
+        StartRaid(eventId, enemy, entry, [.. Enumerable.Repeat(enemy, count)], startSeconds, faction, quiet);
+
+    /// <param name="enemy">The kind whose ways the band has: when it goes, how much it carries.</param>
+    /// <param name="kinds">Each of its members, the leader first.</param>
+    internal Raid StartRaid(string eventId, string enemy, Vec2 entry, IReadOnlyList<string> kinds, double startSeconds, string? faction = null, bool quiet = false, bool led = false)
     {
-        var raid = new Raid(NextRaidId++, eventId, enemy, entry, startSeconds) { Faction = faction, InitialCount = count, Unseen = quiet && Night };
+        var count = kinds.Count;
+        var raid = new Raid(NextRaidId++, eventId, enemy, entry, startSeconds) { Faction = faction, InitialCount = count, Unseen = quiet && Night, Led = led };
         Raids.Add(raid);
         for (var i = 0; i < count; i++)
         {
@@ -1611,8 +1618,9 @@ public sealed class GameWorld
             var angle = i * 2.4;
             var p = entry + new Vec2(Math.Cos(angle), Math.Sin(angle)) * (1 + i * 0.4);
             if (!Map.InWorldBounds(p) || !EnemyNav.IsGround(p)) p = entry;
-            raid.Members.Add(AddEnemy(enemy, raid.Id, p).Id);
+            raid.Members.Add(AddEnemy(kinds[i], raid.Id, p).Id);
         }
+        foreach (var e in raid.Members.Select(GetEnemy).OfType<Enemy>()) raid.InitialHp += e.Hp = EnemyMaxHp(e);
         return raid;
     }
 

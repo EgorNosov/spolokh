@@ -121,7 +121,7 @@ public class FactionLoreTests
         Assert.Contains(w.EventLog, e => e.Bad && e.Text.StartsWith("Чутки: загін"));
         f.RunUntil(() => w.Raids.Any(), day * 4);
         Assert.Equal(band.ArrivesDay, w.Day);
-        Assert.Equal(band.Count, w.Raids.Single().InitialCount);
+        Assert.Equal(TroopRules.Muster(w, band.Faction, band.Count).Count, w.Raids.Single().InitialCount);
 
         // The next one is called back by a peace.
         foreach (var id in w.Raids.Single().Members.ToList())

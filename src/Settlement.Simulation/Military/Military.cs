@@ -52,8 +52,8 @@ public sealed class Squad(int id, string name, BuildingId home)
     public Vec2 BannerAt { get; set; }
     /// <summary>Whom the player put in command (Д1), by settler id; null = the most seasoned leads.</summary>
     public int? Leader { get; set; }
-    /// <summary>Armour for its leader is ordered and not made yet.</summary>
-    public bool ArmourOrdered { get; set; }
+    /// <summary>Things for its leader that are ordered and not made yet, by their entry in the gear (Д1, Д2).</summary>
+    public SortedSet<string> Orders { get; } = new(StringComparer.Ordinal);
 }
 
 public enum RaidPhase { Attacking, Leaving }
@@ -73,6 +73,9 @@ public sealed class Raid(int id, string eventId, string enemy, Vec2 exit, double
     /// <summary>Those who yielded (С7, К3).</summary>
     public int Captured { get; set; }
     public int InitialCount { get; set; }
+    /// <summary>Hit points of all of them when they came (Д2; 0 = saved before that), and whether a faction's leader is at their head.</summary>
+    public double InitialHp { get; set; }
+    public bool Led { get; set; }
     /// <summary>Goods carried away by raiders who escaped.</summary>
     public SortedDictionary<string, int> Stolen { get; } = new(StringComparer.Ordinal);
     /// <summary>The faction that sent this war band (null for bandits, beasts and monsters).</summary>
@@ -105,6 +108,8 @@ public sealed class Enemy(int id, string defId, int raid, Vec2 position, double 
     public bool Leaving { get; set; }
     /// <summary>The will to fight, 0..1 (С7); only of those who can lose it.</summary>
     public double Spirit { get; set; } = 1;
+    /// <summary>It has thrown its torch (Д2).</summary>
+    public bool Torched { get; set; }
     /// <summary>Seconds spent at a storage filling the sack.</summary>
     public double Stealing { get; set; }
     public string? LootResource { get; set; }
@@ -140,7 +145,12 @@ public sealed record GearGathered(SettlerId Settler, int Pieces) : IDomainEvent;
 public sealed record GearMended(BuildingId Shop, string Item, int Pieces) : IDomainEvent;
 public sealed record BannerRaised(int Squad) : IDomainEvent;
 public sealed record LeaderAppointed(int Squad, SettlerId Leader) : IDomainEvent;
-public sealed record LeaderArmourMade(int Squad, BuildingId Shop) : IDomainEvent;
+public sealed record LeaderGearMade(int Squad, string Gear, BuildingId Shop) : IDomainEvent;
+/// <summary>The army has gathered and sets out (Д2: the horn sounds).</summary>
+public sealed record ArmyMarched(int Embassy, Vec2 At) : IDomainEvent;
+/// <summary>An arrow flies (Д2): for the picture only, whoever it hits is hurt already.</summary>
+public sealed record ArrowShot(Vec2 From, Vec2 To) : IDomainEvent;
+public sealed record LeaderSpoke(int Embassy, SettlerId Leader) : IDomainEvent;
 public sealed record CharmGiven(SettlerId From, SettlerId To) : IDomainEvent;
 public sealed record BannerPassed(int Squad, SettlerId Bearer) : IDomainEvent;
 public sealed record BannerLost(int Squad, Vec2 Position) : IDomainEvent;

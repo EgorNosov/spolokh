@@ -39,19 +39,20 @@ public sealed class CaptiveSystem : ISimulationSystem
     {
         var w = c.World;
         var raid = w.Raids.First(r => r.Id == e.Raid);
+        var most = w.EnemyMaxHp(e);
         if (!w.RemoveEnemy(e.Id)) return;
         raid.Captured++;
         if (e.LootResource is { } res && e.LootAmount > 0) w.AddToStorages(res, e.LootAmount, e.Position);
-        if (raid.Faction is { } id && w.Diplomacy.Get(id) is { } faction) faction.Strength = Math.Max(0, faction.Strength - w.Defs.Diplomacy.StrengthPerKill);
+        if (raid.Faction is { } id && w.Diplomacy.Get(id) is { } faction) faction.Strength = Math.Max(0, faction.Strength - w.Defs.Diplomacy.StrengthPerKill * TroopRules.Worth(w, e.DefId));
         var chief = MoraleRules.IsChief(raid, e);
         GearRules.DropOf(w, e, chief, now);
         CaptiveRules.TakeBanner(w, c.Events, raid, e);
         var def = w.Defs.Enemy(e.DefId);
-        var race = (def.Id == w.Defs.Diplomacy.WarEnemy && raid.Faction is { } home ? PartyRules.RaceOf(w, home) : null) ?? w.Defs.Races[0];
+        var race = (raid.Faction is { } home ? PartyRules.RaceOf(w, home) : null) ?? w.Defs.Races[0];
         var captive = new Captive
         {
             Id = e.Id, Kind = e.DefId, Race = race.Id, Sex = Sex.Male, Faction = raid.Faction, Chief = chief, Name = w.FreeName(race.NamesOf(Sex.Male), e.Id),
-            Position = e.Position, PreviousPosition = e.Position, Since = now, Health = Math.Clamp(e.Hp / (def.Hp * race.HpMultiplier), 0.05, 1), Food = 0.7, Exit = raid.Exit,
+            Position = e.Position, PreviousPosition = e.Position, Since = now, Health = Math.Clamp(e.Hp / most, 0.05, 1), Food = 0.7, Exit = raid.Exit,
         };
         w.Captives.Add(captive);
         c.Events.Publish(new EnemyRemoved(e.Id));
@@ -169,7 +170,7 @@ public sealed class CaptiveSystem : ISimulationSystem
             if (x.PathIndex < x.Path.Count) return false;
         }
         // Back among his own he takes up arms again.
-        if (CaptiveRules.Of(w, x) is { } f) f.Strength += w.Defs.Diplomacy.StrengthPerKill;
+        if (CaptiveRules.Of(w, x) is { } f) f.Strength += w.Defs.Diplomacy.StrengthPerKill * TroopRules.Worth(w, x.Kind);
         if (flees) c.Events.Publish(new CaptiveGone(x.Id, x.Name, CaptiveEnd.Escaped));
         return true;
     }

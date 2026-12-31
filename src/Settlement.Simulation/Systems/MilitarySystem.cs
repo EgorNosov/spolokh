@@ -253,8 +253,8 @@ public sealed class MilitarySystem : ISimulationSystem
         var w = c.World;
         if (target.Leaving && CaptiveRules.Yields(w, target)) return; // he throws down his weapon: nobody strikes him (С7, К3)
         soldier.Cooldown = unit.Cooldown;
-        var def = w.Defs.Enemy(target.DefId);
-        var damage = Combat.Damage(w.AttackOf(s), def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage);
+        if (unit.Range > w.Defs.Military.MeleeRange) c.Events.Publish(new ArrowShot(s.Position, target.Position));
+        var damage = Combat.Damage(w.AttackOf(s), w.EnemyDefense(target), w.CoverAt(target.Position), w.Defs.Military.MinDamage);
         GearRules.Strikes(w, s);
         w.Raids.FirstOrDefault(r => r.Id == target.Raid)?.Fighters.Add(s.Id.Value);
         if (DuelRules.FoeOf(w, s) == target) damage = DuelRules.Spare(damage, target.Hp);
@@ -278,8 +278,8 @@ public sealed class MilitarySystem : ISimulationSystem
                 .FirstOrDefault();
             if (target is null) continue;
             state.DefenseCooldown = defense.Cooldown;
-            var def = w.Defs.Enemy(target.DefId);
-            if (w.HurtEnemy(target, Combat.Damage(defense.Damage * state.Garrison.Count, def.Defense, w.CoverAt(target.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, target);
+            c.Events.Publish(new ArrowShot(b.Position, target.Position));
+            if (w.HurtEnemy(target, Combat.Damage(defense.Damage * state.Garrison.Count, w.EnemyDefense(target), w.CoverAt(target.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, target);
         }
     }
 

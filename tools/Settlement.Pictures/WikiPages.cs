@@ -421,7 +421,8 @@ public sealed partial class Wiki
             {string.Concat(_d.Threats.Enemies.Select(e => Entry("threats", e.Id, e.Name, Picture($"people/enemy_{e.Id}", "folk-pic"), $"<p>{Told(AboutEnemies, e.Id)}</p>" + Rows(
                 ("Коли", _d.Threats.Events.FirstOrDefault(x => x.Enemy == e.Id) is { } ev ? When(ev) : null),
                 ("Скільки", _d.Threats.Events.FirstOrDefault(x => x.Enemy == e.Id) is { } raid ? HowMany(raid) : null),
-                ("Здоров'я", N(e.Hp)), ("Удар", N(e.Attack)), ("Захист", N(e.Defense)),
+                ("Кому служить", _d.Diplomacy.Factions.Where(f => f.Troops?.Kinds.Any(k => k.Unit == e.Id) == true).Select(f => LinkFaction(f)).ToList() is { Count: > 0 } lords ? string.Join(", ", lords) : null),
+                ("Здоров'я", N(e.Hp)), ("Удар", N(e.Attack)), ("Захист", N(e.Defense)), ("Дальність", e.Range > m.MeleeRange ? $"{N(e.Range)} м" : null),
                 ("Швидкість", e.Speed == 1 ? "як у людини" : Change(e.Speed)), ("Забирає", e.Loot > 0 ? $"до {e.Loot} одиниць" : null)), "ворог")))}
 
             <h2 id="events">Інші біди й радощі</h2>
@@ -462,10 +463,11 @@ public sealed partial class Wiki
 
             <h2 id="leader">Командир загону</h2>
             <p>Загін веде найдосвідченіший, а в панелі «Військо» можна поставити іншого. Командира впізнати легко: на шоломі в нього червоний гребінь. Поруч із ним решта боїться менше, а його смерть лякає всіх. Посеред бою командира не змінюють.</p>
-            <p>Там же можна замовити {m.Gear.Items[m.Leader.Gear].Name!.ToLowerInvariant()}: робить {LinkBuilding(m.Leader.Building)} за {Amounts(m.Leader.Cost)}. Він додає {N(m.Gear.Items[m.Leader.Gear].Armour)} захисту, удар стає сильнішим на {P(m.Gear.Items[m.Leader.Gear].Power - 1)}. Зміниться командир — обладунок перейде до нового. Коли командир гине, обладунок лишається на полі, і його ще треба забрати.</p>
+            <p>Там же можна замовити {m.Gear.Items[m.Leader.Armour.Gear].Name!.ToLowerInvariant()}: робить {LinkBuilding(m.Leader.Armour.Building)} за {Amounts(m.Leader.Armour.Cost)}. Він додає {N(m.Gear.Items[m.Leader.Armour.Gear].Armour)} захисту, удар стає сильнішим на {P(m.Gear.Items[m.Leader.Armour.Gear].Power - 1)}. {m.Gear.Items[m.Leader.Weapon.Gear].Name} теж робиться на замовлення: {LinkBuilding(m.Leader.Weapon.Building)}, {Amounts(m.Leader.Weapon.Cost)}, удар сильніший на {P(m.Gear.Items[m.Leader.Weapon.Gear].Power - 1)}. Зміниться командир — речі перейдуть до нового. Коли командир гине, вони лишаються на полі, і їх ще треба забрати.</p>
 
             <h2 id="march">Збір перед походом</h2>
             <p>Військо збирається біля казарми, стає в ряди й виходить разом. Перед дорогою солдати їдять і висипляються, тому вночі військо не вирушає. На останніх чекають недовго, а якщо половина війська не змогла вийти, похід скасовується. Туди ж приходять рідні попрощатися, і дехто дає солдатові оберіг. З оберегом він боїться менше. Якщо солдат загине, оберіг повернеться рідним, і горювати їм буде трохи легше.</p>
+            <p>Коли всі в строю, командир каже слово, і військо йде на штурм сміливішим. Якщо на когось не дочекалися, слова не буде. Потім сурмить ріг, і всі рушають.</p>
 
             <h2 id="banner">Прапор загону</h2>
             <p>Прапор роблять у панелі «Військо» ({Amounts(m.Banner.Cost)}). Хто його бачить, б'є сильніше на {P(m.Banner.Strike - 1)} і менше боїться. Коли прапороносець гине, прапор підхоплює той, хто поруч. Якщо підхопити нікому, прапор втрачено, і весь загін занепадає духом.</p>
@@ -541,6 +543,7 @@ public sealed partial class Wiki
                 ("Дружить", string.Join(", ", relations[f.Id].Friends.Select(LinkFaction))),
                 ("Ворогує", string.Join(", ", relations[f.Id].Foes.Select(LinkFaction))),
                 ("Угоди", string.Join("; ", f.Deals.Select(Deal))),
+                ("Військо", (f.Troops is { } troops ? string.Join(", ", troops.Kinds.Select(k => T(_d.Enemy(k.Unit).Names.ToLowerInvariant()))) + (troops.Leader is { } leads ? $"; загін веде {T(leads.Name.ToLowerInvariant())}" : "") : T(_d.Enemy(p.WarEnemy).Names.ToLowerInvariant()))),
                 ("Майстер", f.Specialist is { } s ? $"{T(s.Name)}: {T(s.Does)}" : null)) + "\n</div>\n</article>\n").Select((html, i) => Listed(p.Factions[i], html)))}
 
             <h2 id="attitude">Як здобути прихильність</h2>

@@ -80,12 +80,11 @@ public sealed partial class SettlerSystem
         return true;
     }
 
-    /// <summary>Armour for the leader of a squad, made to order (Д1).</summary>
+    /// <summary>Armour or a weapon for the leader of a squad, made to order (Д1).</summary>
     private static bool PlanArmour(SimContext c, Settler s, Building shop, BuildingState state)
     {
         var w = c.World;
-        if (state.Input is not { } input || LeaderRules.Next(w, shop.DefId) is not { } squad || ReachableAccess(w, s, shop.Id) is not { } access) return false;
-        var rules = LeaderRules.Settings(w);
+        if (state.Input is not { } input || LeaderRules.Next(w, shop.DefId) is not var (squad, rules) || ReachableAccess(w, s, shop.Id) is not { } access) return false;
         if (rules.Cost.Any(kv => input.Available(kv.Key) < kv.Value))
             return PlanFetchInput(c, s, shop, state, new RecipeDef { Id = "leader", Inputs = rules.Cost }, access, single: true);
         foreach (var (res, n) in rules.Cost)
@@ -95,7 +94,7 @@ public sealed partial class SettlerSystem
         }
         state.Status = WorkStatus.Ok;
         s.Plan.Add(Move(access, SettlerActivity.GoingToWork));
-        s.Plan.Add(new TaskStep(StepKind.ForgeArmour) { Building = shop.Id, Amount = squad.Id, Duration = rules.WorkTime, Activity = SettlerActivity.ForgingArmour });
+        s.Plan.Add(new TaskStep(StepKind.ForgeArmour) { Building = shop.Id, Amount = squad.Id, Resource = rules.Gear, Duration = rules.WorkTime, Activity = SettlerActivity.ForgingArmour });
         return true;
     }
 
@@ -104,18 +103,19 @@ public sealed partial class SettlerSystem
         var w = c.World;
         var id = step.Building!.Value;
         // The order was taken back, or the squad is no more: the material stays.
-        if (w.GetState(id)?.Input is not { } input || w.Squads.GetValueOrDefault(step.Amount) is not { ArmourOrdered: true } squad) return Fail(c, s);
+        if (w.GetState(id)?.Input is not { } input || LeaderRules.Def(w, step.Resource ?? "") is not { } piece
+            || w.Squads.GetValueOrDefault(step.Amount) is not { } squad || !squad.Orders.Contains(piece.Gear)) return Fail(c, s);
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
         s.Timer -= WorkProgress(c, s, id);
         if (s.Timer > 1e-9) return false;
-        foreach (var (res, n) in LeaderRules.Settings(w).Cost)
+        foreach (var (res, n) in piece.Cost)
         {
             input.TakeReserved(res, n);
             Consume(w, s, ReservationKind.StorageOut, id, res, BufferKind.Input);
             w.Stats.Consumed(res, n);
         }
-        LeaderRules.Made(w, squad);
-        c.Events.Publish(new LeaderArmourMade(squad.Id, id));
+        LeaderRules.Made(w, squad, piece);
+        c.Events.Publish(new LeaderGearMade(squad.Id, piece.Gear, id));
         return Advance(s);
     }
 

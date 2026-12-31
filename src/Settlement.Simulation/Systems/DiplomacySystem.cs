@@ -254,7 +254,7 @@ public sealed class DiplomacySystem : ISimulationSystem
             StartDay = w.Day, ArrivesDay = w.Day + WorldMapRules.Days(w, from, to),
         });
         // Marches far away are no news; their outcome is.
-        if (passes) w.Log(LogEntry.Battle, $"{DiplomacyRules.Name(w, f.Id)} шле {count} воїнів на {DiplomacyRules.Name(w, enemy.Id)}.");
+        if (passes) w.Log(LogEntry.Battle, $"{DiplomacyRules.Name(w, f.Id)} шле військо на {DiplomacyRules.Name(w, enemy.Id)}: {TroopRules.Count(w, TroopRules.Muster(w, f.Id, count))}.");
     }
 
     /// <summary>The request goes out with an envoy: the player sees it when the envoy arrives.</summary>
@@ -350,7 +350,7 @@ public sealed class DiplomacySystem : ISimulationSystem
                 Faction = f.Id, Kind = PartyKind.Army, Count = count, From = from.Position, To = WorldMapRules.PlayerPlace(w.Defs), ToPlayer = true,
                 StartDay = w.Day, ArrivesDay = arrives,
             });
-            w.Log(LogEntry.Diplomacy, $"Чутки: загін «{DiplomacyRules.Name(w, f.Id)}» вирушив на поселення, днів дороги: {arrives - w.Day}.", DiplomacyRules.RoadPlace(w, f.Id), bad: true);
+            w.Log(LogEntry.Diplomacy, $"Чутки: загін «{DiplomacyRules.Name(w, f.Id)}» вирушив на поселення ({TroopRules.Kinds(w, f.Id)}), днів дороги: {arrives - w.Day}.", DiplomacyRules.RoadPlace(w, f.Id), bad: true);
             changed = true;
         }
         return changed;
@@ -395,10 +395,12 @@ public sealed class DiplomacySystem : ISimulationSystem
             return false;
         }
         var warrior = horde && !avengers ? w.Defs.Diplomacy.Deals.HordeEnemy : w.Defs.Diplomacy.WarEnemy;
-        var raid = w.StartRaid(LogEntry.War + f.Id, warrior, at, j.Count, c.Tick * c.Dt, f.Id);
+        // The horde that comes for its due sends plain riders; to war a faction sends what it has.
+        var kinds = horde && !avengers ? [.. Enumerable.Repeat(warrior, j.Count)] : TroopRules.Muster(w, f.Id, j.Count);
+        var raid = w.StartRaid(LogEntry.War + f.Id, warrior, at, kinds, c.Tick * c.Dt, f.Id, led: !(horde && !avengers) && TroopRules.LedBy(w, f.Id, kinds.Count) is not null);
         foreach (var id in raid.Members) c.Events.Publish(new EnemySpawned(w.GetEnemy(id)!));
-        c.Events.Publish(new RaidArrived(raid.Id, raid.EventId, warrior, j.Count));
-        w.Log(raid.EventId, avengers ? $"Месники йдуть на поселення ({DiplomacyRules.Name(w, f.Id)})!" : $"Загін «{DiplomacyRules.Name(w, f.Id)}» іде на поселення!", new EventPlace(at, Raid: raid.Id), bad: true);
+        c.Events.Publish(new RaidArrived(raid.Id, raid.EventId, warrior, kinds.Count));
+        w.Log(raid.EventId, avengers ? $"Месники йдуть на поселення ({DiplomacyRules.Name(w, f.Id)})! {TroopRules.Band(w, raid)}" : $"Загін «{DiplomacyRules.Name(w, f.Id)}» іде на поселення! {TroopRules.Band(w, raid)}", new EventPlace(at, Raid: raid.Id), bad: true);
         return true;
     }
 }

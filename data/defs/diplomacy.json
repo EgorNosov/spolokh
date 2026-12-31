@@ -84,7 +84,7 @@
     "maxSiegeDays": 4, "siegeWeakens": 0.12, "stormDays": 0.25, // each day before the walls breaks this share of the defence
     "townWalls": 1.2, "capitalWalls": 1.5, "luck": 0.15,
     "townMilitia": 0.3,                              // strength of the armed townsfolk per inhabitant, beside the garrison
-    "townWatch": 1.0, "watchDays": 48,               // a plundered town defends itself so much better (+100%) for a year
+    "townWatch": 1.0, "archers": 0.3, "watchDays": 48,               // a plundered town defends itself so much better (+100%) for a year
     "wonLoss": 0.5, "lostLoss": 0.8, "wound": 0.4, "captured": 0.5,   // attackers hit: half fall, half are wounded; fewer the better the odds
     "defendersLost": 0.7, "defendersHurt": 0.3,
     "plunderShare": 0.6, "plunderGoods": 0.5, "carry": 25, "townLoss": 0.3,
@@ -173,6 +173,9 @@
   "warRaidEveryDays": 6,
   "warFirstRaidDays": 2,
   "warEnemy": "warrior",
+  // Who fights for each faction: its "troops" (kinds of threats.json, shares of its strength); none = the plain warEnemy.
+  // The leader of a band (of "from" people or more): so many times tougher, stronger, and so much more armour.
+  "bandLeader": { "from": 3, "hp": 1.5, "attack": 1.15, "armour": 2 },
   "strengthPerWarrior": 5,
   "maxWarBand": 12,
   "strengthPerKill": 4,
@@ -198,6 +201,7 @@
       "goods": { "salt": 30, "tools": 14, "iron": 20, "clothes": 10, "grain": 40, "stone": 40 },
       "relations": { "chornogor": -40, "lisovyky": 10, "brama": 45 },
       "deals": [ "fair", "loan", "marriage" ],
+      "troops": { "kinds": [ { "unit": "guard", "share": 0.7 }, { "unit": "bowman", "share": 0.3 } ], "leader": { "unit": "guard", "name": "Капітан варти" } },
       "specialist": { "name": "Будівничий", "does": "будови йдуть на 40% швидше", "work": { "construction": 1.4 }, "gift": { "tools": 3 } } },
     { "id": "chornogor", "name": "Баронство Чорногор", "settlement": "Чорногор", "race": "human", "color": "#8a2f2f",
       "description": "Гордий барон з дружиною. Шанує силу, швидко ображається.",
@@ -206,6 +210,7 @@
       "goods": { "iron": 25, "weapons": 6, "horses": 4, "stone": 50 },
       "relations": { "lypova": -40, "lisovyky": -60, "brama": -20 },
       "deals": [ "protection", "marriage" ], "demandsTribute": true,
+      "troops": { "kinds": [ { "unit": "warrior", "share": 0.55 }, { "unit": "knight", "share": 0.45 } ], "leader": { "unit": "knight", "name": "Сотник" } },
       "specialist": { "name": "Військовий наставник", "does": "солдати б'ють на 25% сильніше", "soldierAttack": 1.25, "gift": { "weapons": 2 } } },
     { "id": "lisovyky", "name": "Лісові общини", "settlement": "Зелений Яр", "race": "forestfolk", "color": "#4f8a3a",
       "description": "Лісовики з пущі: мисливці й травники. Мирні, але пам'ятають кривди.",
@@ -214,6 +219,7 @@
       "goods": { "wood": 60, "berries": 40, "flax": 30, "bows": 6 },
       "relations": { "lypova": 10, "chornogor": -60, "brama": -30 },
       "deals": [ "learn", "marriage" ], "lovesForest": true,
+      "troops": { "kinds": [ { "unit": "bowman", "share": 0.55 }, { "unit": "warrior", "share": 0.45 } ], "leader": { "unit": "warrior", "name": "Ловчий" } },
       "specialist": { "name": "Травниця", "does": "хвороби минають удвічі швидше й забирають удвічі менше сил", "herbalist": true, "gift": { "berries": 20 } } },
     { "id": "brama", "name": "Клан Залізної Брами", "settlement": "Залізна Брама", "race": "dwarf", "color": "#7a7f8c",
       "description": "Гноми-рудокопи з гір. Чесні в торгівлі, вперті в суперечках.",
@@ -222,6 +228,7 @@
       "goods": { "iron": 30, "tools": 16, "weapons": 6, "armor": 4, "stone": 40 },
       "relations": { "lypova": 45, "chornogor": -20, "lisovyky": -30 },
       "deals": [ "order", "marriage" ], "crafts": [ "tools", "weapons", "spears", "armor" ],
+      "troops": { "kinds": [ { "unit": "ironclad", "share": 0.6 }, { "unit": "warrior", "share": 0.4 } ], "leader": { "unit": "ironclad", "name": "Старшина" } },
       "specialist": { "name": "Майстер-коваль", "does": "кузні й плавильні працюють на 30% швидше, дослідження — на 20%",
         "work": { "smithy": 1.3, "smelter": 1.3, "weaponsmith": 1.3, "spearmaker": 1.3, "armorer": 1.3, "school": 1.2 }, "gift": { "tools": 4 } } },
     { "id": "monastyr", "name": "Монастир Святого Джерела", "settlement": "Святе Джерело", "race": "human", "color": "#e6e0cc",
@@ -231,6 +238,7 @@
       "goods": { "bread": 30, "flour": 20, "clothes": 8, "firewood": 40 },
       "relations": { "lypova": 30, "chornogor": 0, "lisovyky": 25, "brama": 15, "orda": -30, "kaptur": -40 },
       "merciful": true, "deals": [ "atone" ],
+      "troops": { "kinds": [ { "unit": "guard", "share": 1 } ], "leader": { "unit": "guard", "name": "Староста варти" } },
       "specialist": { "name": "Монах-лікар", "does": "щодня виліковує двох хворих, а решті хвороба минає вдвічі швидше", "herbalist": true, "treats": 2,
         "gift": { "bread": 15 } } },
     { "id": "orda", "name": "Степова орда", "settlement": "Золотий Стан", "race": "human", "color": "#c77a2e",
@@ -247,6 +255,7 @@
       "wants": [ "bread", "clothes", "weapons" ], "towns": [ "Глуха Балка" ],
       "relations": { "lypova": -45, "chornogor": -30, "lisovyky": -15, "brama": -35, "monastyr": -40, "orda": 10 },
       "deals": [ "truce" ], "brigands": true, "trades": false,
+      "troops": { "kinds": [ { "unit": "bandit", "share": 0.75 }, { "unit": "torcher", "share": 0.25 } ], "leader": { "unit": "bandit", "name": "Отаман" } },
       "specialist": { "name": "Вивідник", "does": "приносить новини про всіх сусідів; поки він у вас, злодії не приходять", "scout": true,
         "gift": { "coins": 12 } } }
   ]

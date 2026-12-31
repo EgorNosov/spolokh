@@ -16,9 +16,21 @@
   //   a monster's way to the houses is not counted.
   "enemies": [
     { "id": "bandit", "name": "Бандит", "color": "#7a2a2a", "label": "Б", "hp": 70, "attack": 9, "defense": 2, "range": 1.5,
-      "cooldown": 1.3, "speed": 1.0, "behavior": "raider", "aggroRadius": 12, "drives": [ "cow", "sheep" ], "loot": 15, "fleeBelow": 0.4, "fear": 1.5, "drops": { "weapons": 0.25 }, "buildingDamage": 0.6 },
+      "cooldown": 1.3, "speed": 1.0, "behavior": "raider", "aggroRadius": 12, "drives": [ "cow", "sheep" ], "loot": 15, "fleeBelow": 0.4, "fear": 1.5, "drops": { "weapons": 0.25 }, "buildingDamage": 0.6, "names": "Бандити", "worth": 0.8 },
     { "id": "warrior", "name": "Воїн", "color": "#5a1f3a", "label": "Д", "hp": 90, "attack": 11, "defense": 3, "range": 1.5,
-      "cooldown": 1.2, "speed": 1.0, "behavior": "raider", "aggroRadius": 14, "drives": [ "cow", "sheep" ], "loot": 20, "fleeBelow": 0.3, "fear": 1, "drops": { "weapons": 0.5 }, "buildingDamage": 0.8 },
+      "cooldown": 1.2, "speed": 1.0, "behavior": "raider", "aggroRadius": 14, "drives": [ "cow", "sheep" ], "loot": 20, "fleeBelow": 0.3, "fear": 1, "drops": { "weapons": 0.5 }, "buildingDamage": 0.8, "names": "Воїни" },
+    // Fighters of the factions (diplomacy.json, "troops"). worth: how many plain warriors one is worth, so many fewer come;
+    // range above military.json "meleeRange": it shoots, over walls too; torch: seconds to set one building on fire, once.
+    { "id": "knight", "name": "Лицар", "names": "Лицарі", "color": "#6e2a2a", "label": "Л", "hp": 120, "attack": 14, "defense": 6, "range": 1.5, "worth": 1.6,
+      "cooldown": 1.3, "speed": 0.9, "behavior": "raider", "aggroRadius": 14, "drives": [ "cow" ], "loot": 15, "fleeBelow": 0.2, "fear": 0.6, "drops": { "weapons": 0.5, "armor": 0.35 }, "buildingDamage": 0.8 },
+    { "id": "ironclad", "name": "Панцирник", "names": "Панцирники", "color": "#5a6070", "label": "П", "hp": 100, "attack": 11, "defense": 8, "range": 1.5, "worth": 1.5,
+      "cooldown": 1.3, "speed": 0.8, "behavior": "raider", "aggroRadius": 12, "loot": 25, "fleeBelow": 0.2, "fear": 0.5, "drops": { "weapons": 0.4, "armor": 0.45 }, "buildingDamage": 1.2 },
+    { "id": "bowman", "name": "Стрілець", "names": "Стрільці", "color": "#3f6a34", "label": "С", "hp": 55, "attack": 10, "defense": 1, "range": 14, "worth": 0.9,
+      "cooldown": 1.9, "speed": 1.05, "behavior": "raider", "aggroRadius": 18, "drives": [ "sheep" ], "loot": 12, "fleeBelow": 0.3, "fear": 1.3, "drops": { "bows": 0.4 }, "buildingDamage": 0.4 },
+    { "id": "guard", "name": "Вартовий", "names": "Міська варта", "color": "#7a6a2a", "label": "М", "hp": 95, "attack": 10, "defense": 5, "range": 1.8, "worth": 1.1,
+      "cooldown": 1.3, "speed": 0.95, "behavior": "raider", "aggroRadius": 12, "loot": 15, "fleeBelow": 0.35, "fear": 1, "drops": { "spears": 0.4 }, "buildingDamage": 0.7 },
+    { "id": "torcher", "name": "Палій", "names": "Палії", "color": "#a04a1a", "label": "Ж", "hp": 60, "attack": 8, "defense": 1, "range": 1.5, "worth": 0.7,
+      "cooldown": 1.3, "speed": 1.1, "behavior": "raider", "aggroRadius": 9, "loot": 10, "fleeBelow": 0.4, "fear": 1.5, "torch": 4, "buildingDamage": 0.5 },
     { "id": "wolf", "name": "Вовк", "color": "#5d5d66", "label": "В", "hp": 40, "attack": 7, "defense": 0, "range": 1.2,
       "cooldown": 1.0, "speed": 1.4, "behavior": "predator", "aggroRadius": 45, "loot": 0, "fleeBelow": 0.5, "buildingDamage": 0.2,
       "leavesAfterKill": true, "preys": [ "sheep", "cow", "pig", "hen" ] },
@@ -118,7 +130,7 @@
     { "id": "wolves", "name": "Вовча зграя", "kind": "raid", "enemy": "wolf", "count": 3, "countPerSettlers": 15,
       "weight": 3, "minDay": 10, "cooldownDays": 8, "nightChance": 0.6, "seasons": [ "autumn", "winter" ],
       "message": "З лісу вийшла вовча зграя!" },
-    { "id": "bandits", "name": "Набіг бандитів", "kind": "raid", "enemy": "bandit", "brigands": true, "count": 3, "countPerSettlers": 8,
+    { "id": "bandits", "name": "Набіг бандитів", "kind": "raid", "enemy": "bandit", "brigands": true, "count": 3, "countPerSettlers": 8, "along": "torcher", "alongFrom": 6,
       "weight": 3, "minDay": 14, "cooldownDays": 10, "nightChance": 0.4, "minPopulation": 10, "seasons": [ "spring", "summer", "autumn" ],
       "message": "Бандити йдуть грабувати склади!" },
     { "id": "troll", "name": "Троль", "kind": "raid", "enemy": "troll", "count": 1, "weight": 1, "minDay": 30, "nightChance": 0.3,

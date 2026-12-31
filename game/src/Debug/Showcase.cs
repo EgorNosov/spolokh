@@ -1089,9 +1089,24 @@ public partial class Showcase : Node
             gallery.Add(new(PeopleSprites.Person(look.Races[i / 3].Id, appearances[i % 3], seed, 4100 + i, warriors.Gear[i % 2], factionColours[i / 3]), i % 3 == 2 ? "fight" : "idle", 1,
                 Facing.SouthEast, At(i, 2)));
         var chief = bandits.Chief!;
-        gallery.Add(new(PeopleSprites.Person("human", bandits.Appearances[0], seed, 4050, chief.Gear, PeopleSprites.ToColor(chief.Colour)) with { HeightScale = chief.Size, WidthScale = chief.Size },
+        gallery.Add(new(PeopleSprites.Person("human", bandits.Appearances[0], seed, 4050, chief.Gear, PeopleSprites.ToColor(chief.Colour!.Value)) with { HeightScale = chief.Size, WidthScale = chief.Size },
             "idle", 0, Facing.SouthEast, At(8, 0)));
         await Shot("people_enemies", At(4, 1), 4f, magnify: 2);
+
+        // The factions' fighters (Д2): each kind of every faction, its leader first.
+        gallery.Clear();
+        var rank = 0;
+        foreach (var f in world.Defs.Factions.Where(f => f.Troops is not null))
+        {
+            var troops = f.Troops!;
+            var party = new Settlement.Simulation.Diplomacy.Party { Faction = f.Id };
+            var colour = Settlement.Presentation.Colour.Rgb.Parse(f.Color);
+            var line = new[] { (troops.Leader!.Unit, true) }.Concat(troops.Kinds.SelectMany(k => new[] { (k.Unit, false), (k.Unit, false) })).ToList();
+            for (var i = 0; i < line.Count; i++)
+                gallery.Add(new(EnemyLooks.For(look, world, party, line[i].Item1, line[i].Item2, Appearance.Masculine, 4200 + rank * 10 + i, colour), i % 2 == 0 ? "idle" : "fight", i % 2, Facing.SouthEast, At(i + rank / 3 * 6, rank % 3)));
+            rank++;
+        }
+        await Shot("people_troops", At(5, 1), 4f, magnify: 2);
 
         // Wolves (stage В2): eight ways standing, then a run and a bite frame by frame, each in another coat.
         gallery.Clear();

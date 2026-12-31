@@ -104,7 +104,7 @@ public sealed class PeopleAtlas
     {
         var set = new HashSet<string>(StringComparer.Ordinal) { "idle", "walk", "carry", "hold", "eat", "handle" };
         foreach (var w in look.Work)
-            if (w.Activity is SettlerActivity.Fighting or SettlerActivity.Marching) set.Add(w.Anim);
+            if (w.Activity is SettlerActivity.Fighting or SettlerActivity.Marching or SettlerActivity.SpeakingToRanks) set.Add(w.Anim);
         set.IntersectWith(look.AnimationNames);
         return set;
     }

@@ -104,6 +104,14 @@ public partial class EnemyView : Node2D
 
     private Color? _banner;
 
+    private bool _torch;
+    /// <summary>One who came to burn holds a torch until it is thrown (Д2).</summary>
+    public bool Torch
+    {
+        get => _torch;
+        set { if (_torch == value) return; _torch = value; QueueRedraw(); }
+    }
+
     private bool _far;
     /// <summary>Seen from afar: no health bar (the marks on the map tell who is there); the selected one keeps it.</summary>
     public bool Far
@@ -144,6 +152,7 @@ public partial class EnemyView : Node2D
             PeopleSprites.Shadow(this, Vector2.Zero, PeopleSprites.Look.RadiusOf(person), 1);
             DrawRing();
             PeopleSprites.Draw(this, Vector2.Zero, person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), 1);
+            if (_torch) TorchArt.Draw(this, Units.ToPixels(PeopleSprites.Look.RadiusOf(person)), FigureHeight);
             if (_banner is { } cloth) BannerArt.Carried(this, -_radius * 0.8f, FigureHeight, cloth, 1, _frame);
         }
         else if (_beast is { } beast)

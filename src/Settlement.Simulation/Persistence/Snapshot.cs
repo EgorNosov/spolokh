@@ -155,20 +155,20 @@ public static partial class Snapshot
             {
                 Id = e.Id, Def = e.DefId, Raid = e.Raid, Position = e.Position, PreviousPosition = e.PreviousPosition, Hp = e.Hp,
                 Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex, PathGoal = e.PathGoal,
-                RepathTimer = e.RepathTimer, Leaving = e.Leaving, Spirit = e.Spirit, Stealing = e.Stealing, LootResource = e.LootResource,
+                RepathTimer = e.RepathTimer, Leaving = e.Leaving, Torched = e.Torched, Spirit = e.Spirit, Stealing = e.Stealing, LootResource = e.LootResource,
                 LootAmount = e.LootAmount, Driving = e.Driving, TargetAnimal = e.TargetAnimal, TargetSettler = e.TargetSettler?.Value, TargetBuilding = e.TargetBuilding?.Value,
             }).ToList(),
             Raids = w.Raids.Select(r => new RaidData
             {
                 Id = r.Id, EventId = r.EventId, Enemy = r.Enemy, Exit = r.Exit, StartSeconds = r.StartSeconds,
-                Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount,
+                Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led,
                 Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction, Unseen = r.Unseen,
                 Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed, Captured = r.Captured, DuelAsked = r.DuelAsked, Fighters = [.. r.Fighters], Duel = r.Duel is null ? null : r.Duel with { },
             }).ToList(),
             Squads = w.Squads.Values.Select(q => new SquadData
             {
                 Id = q.Id, Name = q.Name, Home = q.Home.Value, Members = q.Members.Select(m => m.Value).ToList(), Order = q.Order, Levy = q.Levy, Routed = q.Routed,
-                Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt, Leader = q.Leader, ArmourOrdered = q.ArmourOrdered,
+                Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt, Leader = q.Leader, Orders = [.. q.Orders],
             }).ToList(),
             EventLog = w.EventLog.ToList(),
             EventLastDay = new(w.EventLastDay, StringComparer.Ordinal),
@@ -717,7 +717,7 @@ public static partial class Snapshot
             w.RestoreEnemy(new Enemy(e.Id, e.Def, e.Raid, e.Position, e.Hp)
             {
                 PreviousPosition = e.PreviousPosition, Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex,
-                PathGoal = e.PathGoal, RepathTimer = e.RepathTimer, Leaving = e.Leaving, Spirit = e.Spirit, Stealing = e.Stealing,
+                PathGoal = e.PathGoal, RepathTimer = e.RepathTimer, Leaving = e.Leaving, Torched = e.Torched, Spirit = e.Spirit, Stealing = e.Stealing,
                 LootResource = e.LootResource, LootAmount = e.LootAmount, Driving = e.Driving, TargetAnimal = e.TargetAnimal,
                 TargetSettler = e.TargetSettler is { } ts ? new SettlerId(ts) : null,
                 TargetBuilding = e.TargetBuilding is { } tb ? new BuildingId(tb) : null,
@@ -725,7 +725,7 @@ public static partial class Snapshot
         }
         foreach (var r in d.Raids)
         {
-            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, Captured = r.Captured, InitialCount = r.InitialCount, Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
+            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, Captured = r.Captured, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led, Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
             raid.Fighters.UnionWith(r.Fighters);
             raid.Members.AddRange(r.Members);
             foreach (var (k, v) in r.Stolen) raid.Stolen[k] = v;
@@ -734,7 +734,8 @@ public static partial class Snapshot
         }
         foreach (var q in d.Squads)
         {
-            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy, Routed = q.Routed, Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt, Leader = q.Leader, ArmourOrdered = q.ArmourOrdered };
+            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy, Routed = q.Routed, Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt, Leader = q.Leader };
+            squad.Orders.UnionWith(q.Orders);
             squad.Members.AddRange(q.Members.Select(m => new SettlerId(m)));
             w.Squads.Add(q.Id, squad);
         }

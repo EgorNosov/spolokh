@@ -17,7 +17,11 @@ public sealed record EnemyLook(string? Race, IReadOnlyList<Appearance> Appearanc
 }
 
 /// <summary>The leader of a band (it fights like the rest, but holds up their spirit): own name, gear and colour, a bigger build.</summary>
-public sealed record ChiefLook(string Name, SoldierGear Gear, Rgb Colour, double Size);
+public sealed record ChiefLook(string Name, SoldierGear Gear, Rgb? Colour, double Size)
+{
+    /// <summary>It wears the crest of a leader.</summary>
+    public bool Leads { get; init; }
+}
 
 /// <summary>
 /// Enemies drawn as people: the look from the seed and the enemy's id, the pose from what the
@@ -37,12 +41,23 @@ public static class EnemyLooks
         var colour = kind.Race is null && sent is not null ? Rgb.Parse(sent.Color) : kind.Colours[e.Id % kind.Colours.Count];
         if (kind.Chief is { } chief && IsChief(w, e))
         {
-            var p = PersonLooks.For(look, race, kind.Appearances[0], w.Seed, Key(e.Id), chief.Gear, chief.Colour);
-            return p with { HeightScale = chief.Size, WidthScale = chief.Size };
+            return Leader(look, chief, PersonLooks.For(look, race, kind.Appearances[0], w.Seed, Key(e.Id), chief.Gear, chief.Colour ?? colour));
         }
         // One after another, so even a small band shows different weapons.
         var gear = kind.Gear[e.Id % kind.Gear.Count];
         return PersonLooks.For(look, race, kind.Appearances[e.Id / kind.Gear.Count % kind.Appearances.Count], w.Seed, Key(e.Id), gear, colour);
+    }
+
+    private static PersonLook Leader(PeopleLook look, ChiefLook chief, PersonLook p) =>
+        (chief.Leads ? PersonLooks.AsLeader(look, p, armoured: false) : p) with { HeightScale = chief.Size, WidthScale = chief.Size };
+
+    /// <summary>One of a faction's party on the map (Д2): of its kind, or its leader.</summary>
+    public static PersonLook For(PeopleLook look, GameWorld w, Simulation.Diplomacy.Party p, string? member, bool leads, Appearance face, long key, Rgb colour)
+    {
+        var race = w.Defs.Factions.First(f => f.Id == p.Faction).Race;
+        if (look.Enemy(member ?? w.Defs.Diplomacy.WarEnemy) is not { } kind) return PersonLooks.For(look, race, face, w.Seed, key, look.Soldier("default"), colour);
+        return leads && kind.Chief is { } chief ? Leader(look, chief, PersonLooks.For(look, kind.Race ?? race, face, w.Seed, key, chief.Gear, colour))
+            : PersonLooks.For(look, kind.Race ?? race, face, w.Seed, key, kind.Gear[(int)(key % kind.Gear.Count)], colour);
     }
 
     /// <summary>One who yielded (stage С7, К3): the same man without weapon, shield and helmet.</summary>
@@ -73,7 +88,8 @@ public static class EnemyLooks
 
     /// <summary>What the player calls it: the kind's name, or the leader's own.</summary>
     public static string NameOf(PeopleLook look, GameWorld w, Enemy e) =>
-        look.Enemy(e.DefId)?.Chief is { } chief && IsChief(w, e) ? chief.Name : w.Defs.Enemy(e.DefId).Name;
+        TroopRules.Leads(w, e) && TroopRules.Of(w, w.Raids.First(r => r.Id == e.Raid).Faction).Leader is { } leader ? leader.Name
+            : look.Enemy(e.DefId)?.Chief is { } chief && IsChief(w, e) ? chief.Name : w.Defs.Enemy(e.DefId).Name;
 
     /// <summary>What the enemy is seen doing: carrying its loot off, fighting, filling a sack, walking or standing.</summary>
     public static PersonAction Action(PeopleLook look, Enemy e)
@@ -83,6 +99,9 @@ public static class EnemyLooks
             return new(look.AnimationIndex(moving ? "carry" : "hold"), null, look.Prop(look.CargoProp(loot)), false);
         return new(look.AnimationIndex(moving ? "walk" : e.Stealing > 0 ? "handle" : IsFighting(e) ? "fight" : "idle"), null, null, false);
     }
+
+    /// <summary>It still has its torch to throw (Д2).</summary>
+    public static bool HasTorch(GameWorld w, Enemy e) => w.Defs.Enemy(e.DefId).Torch > 0 && !e.Torched;
 
     public static bool IsMoving(Enemy e) => e.Position.DistanceTo(e.PreviousPosition) > 1e-6;
     public static bool IsFighting(Enemy e) => !IsMoving(e) && e.Stealing <= 0 && (e.TargetSettler is not null || e.TargetBuilding is not null || e.TargetAnimal is not null);

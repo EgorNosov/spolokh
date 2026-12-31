@@ -13,7 +13,7 @@ public enum Facing { SouthEast, SouthWest, NorthWest, NorthEast }
 public enum PersonSlot { Legs, Feet, Body, Over, Beard, Hair, Headwear, Ornament }
 
 /// <summary>Which colour of a person a layer is multiplied by when drawn (<see cref="PersonLook"/>).</summary>
-public enum TintKey { None, Skin, Hair, Cloth, Cloth2, Leather, Metal, Faction, Leader }
+public enum TintKey { None, Skin, Hair, Cloth, Cloth2, Leather, Metal, Faction, Leader, Gold }
 
 /// <summary>Joints of the biped rig a pose sets (degrees, forward positive; missing = 0 = standing straight).</summary>
 public enum Joint
@@ -127,6 +127,8 @@ public sealed record LeaderLook
     public IReadOnlyList<string> Armoured { get; init; } = [];
     /// <summary>Colour of the cloak: the shared one is dyed, so it needs no pictures of its own.</summary>
     public string Cloak { get; init; } = "#8a1f1a";
+    /// <summary>The gilding of their own armour, over steel.</summary>
+    public string Gold { get; init; } = "#d8a94a";
     public double Size { get; init; } = 1;
 }
 
@@ -333,7 +335,7 @@ public sealed class PeopleLook
             var palettes = new Dictionary<TintKey, IReadOnlyList<Rgb>>();
             foreach (var (key, list) in r.Palettes ?? [])
             {
-                if (key is TintKey.None or TintKey.Faction or TintKey.Leader) { errors.Add($"{where}: palette '{key}' cannot be set"); continue; }
+                if (key is TintKey.None or TintKey.Faction or TintKey.Leader or TintKey.Gold) { errors.Add($"{where}: palette '{key}' cannot be set"); continue; }
                 palettes[key] = [.. list.Select(h => Colour(h, where))];
                 if (list.Count == 0) errors.Add($"{where}: palette '{key}' is empty");
             }
@@ -452,7 +454,7 @@ public sealed class PeopleLook
             enemies[id] = new EnemyLook(e.Race, e.Appearances is { Count: > 0 } ? e.Appearances : AppearanceTypes.All,
                 [.. (e.Colors ?? ["#5a4a3a"]).Select(c => Colour(c, where))], [.. (e.Gear ?? []).Select(g => new SoldierGear(g.Helmet, g.Over, g.Weapon, g.Shield))])
             {
-                Chief = e.Chief is { } c ? new ChiefLook(c.Name ?? "", new SoldierGear(c.Helmet, c.Over, c.Weapon, c.Shield), Colour(c.Color, where), c.Size) : null,
+                Chief = e.Chief is { } c ? new ChiefLook(c.Name ?? "", new SoldierGear(c.Helmet, c.Over, c.Weapon, c.Shield), c.Color is null ? null : Colour(c.Color, where), c.Size) { Leads = c.Leads } : null,
             };
             if (e.Colors is { Count: 0 }) errors.Add($"{where}: colors must not be empty");
         }
@@ -672,6 +674,7 @@ public sealed class PeopleLook
         public string? Name { get; set; }
         public string? Color { get; set; }
         public double Size { get; set; } = 1.15;
+        public bool Leads { get; set; }
     }
 
     private class GearData

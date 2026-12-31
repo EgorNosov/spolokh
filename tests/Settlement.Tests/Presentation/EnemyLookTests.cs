@@ -1,3 +1,4 @@
+using Settlement.Simulation.World;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Settlement.Core.Defs;
@@ -31,16 +32,17 @@ public class EnemyLookTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void ABandOfBanditsShowsEveryWeaponAndNoBows()
+    public void ABandOfBanditsShowsEveryWeaponAndOnlyThoseWhoShootHaveBows()
     {
         var w = Raid("bandits").World;
-        var people = w.Enemies.Select(e => EnemyLooks.For(Look, w, e)!).ToList();
+        var people = w.Enemies.Where(e => e.DefId == "bandit").Select(e => EnemyLooks.For(Look, w, e)!).ToList();
         Assert.True(people.Count >= 5);
         Assert.Equal(4, people.Select(p => p.Weapon!.Id).Distinct().Count());
         Assert.All(people, p => Assert.Equal("human", p.Race.Id));
         Assert.True(people.Select(p => p.Tint(TintKey.Cloth)).Distinct().Count() > 1);
-        // They all fight at arm's length: a bow would tell a lie.
-        Assert.All(Look.Enemies.SelectMany(e => e.Gear), g => Assert.NotEqual("bow", g.Weapon));
+        // A bow on one who fights at arm's length would tell a lie, and so would a sword on one who shoots.
+        foreach (var def in D.Threats.Enemies)
+            if (Look.Enemy(def.Id) is { } kind) Assert.All(kind.Gear, g => Assert.Equal(TroopRules.Shoots(w, def), g.Weapon == "bow"));
     }
 
     [Fact]
@@ -53,7 +55,7 @@ public class EnemyLookTests(ITestOutputHelper output)
         var tallest = w.Enemies.MaxBy(e => EnemyLooks.For(Look, w, e)!.HeightScale)!;
         Assert.Equal(chief.Id, tallest.Id);
         // Same strength: the look promises nothing the fight does not have.
-        Assert.All(w.Enemies, e => Assert.Equal(w.EnemyAttack(chief), w.EnemyAttack(e)));
+        Assert.All(w.Enemies.Where(e => e.DefId == "bandit"), e => Assert.Equal(w.EnemyAttack(chief), w.EnemyAttack(e)));
         // The others do not take over when he falls.
         w.RemoveEnemy(chief.Id);
         var back = SaveFile.Load(D, SaveFile.Write(sim)).World;
@@ -134,7 +136,7 @@ public class EnemyLookTests(ITestOutputHelper output)
         foreach (var anim in new[] { "idle", "walk", "fight" })
         {
             var b = PeopleAtlas.BuildIndex(race, a);
-            var weapon = Look.Prop(g.Weapon)!;
+            if (Look.Prop(g.Weapon) is not { } weapon) continue; // his torch is drawn, not painted
             // From some sides the body hides a weapon; never from all.
             Assert.Contains(Enum.GetValues<Facing>(), f => !atlas.Prop(b, weapon, false, Look.AnimationIndex(anim), 0, f).IsEmpty);
         }

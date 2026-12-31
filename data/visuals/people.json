@@ -31,7 +31,7 @@
 
   "furHat": "fur_hat",
   // The leader of a squad: shared gear over the unit's own, more of it in the armour made for a leader; "size": how much bigger that one stands.
-  "leader": { "always": [ "helmet", "crest" ], "armoured": [ "helmet", "crest", "gilt_cuirass", "envoy_cloak" ], "cloak": "#8a1f1a", "size": 1.07 },
+  "leader": { "always": [ "helmet", "crest" ], "armoured": [ "helmet", "crest", "cuirass", "envoy_cloak" ], "cloak": "#8a1f1a", "gold": "#d8a94a", "size": 1.07 },
   // The sick cough and sneeze (С6): about once in "every" game seconds, for "lasts"; "bow": pixels the figure bends. of: disease → sounds of sound.json.
   "coughs": { "every": 8, "lasts": 0.7, "bow": 1.8, "of": { "chill": [ "sneeze", "cough" ], "fever": [ "cough" ] } },
 
@@ -193,7 +193,7 @@
     "mail": { "slot": "over", "kind": "vest", "tint": "metal" },
     // The leader of a squad: a red crest, and with their own armour a gilded cuirass under a long cloak.
     "crest": { "slot": "headwear", "kind": "plume", "tint": "none", "color": "#b8281e" },
-    "gilt_cuirass": { "slot": "over", "kind": "cuirass", "tint": "none", "color": "#c79a3e" },
+    "cuirass": { "slot": "over", "kind": "cuirass", "tint": "metal" }, // steel; a leader's own is gilded: "leader" above
     "envoy_cloak": { "slot": "over", "kind": "cloak", "tint": "faction", "params": { "length": 0.8 } },
     "winter_cloak": { "slot": "over", "kind": "cloak", "tint": "cloth2", "params": { "length": 0.85, "hood": 1 } },
     // Of the fox a trap caught (С6); worn when the cold comes.
@@ -262,7 +262,7 @@
   // Enemies that are people, by enemy id of threats.json (beasts and monsters have no entry here).
   // race: left out = the race and colours of the faction that sent them; colors: of the clothes, one
   // per person; gear: sets that the members of a band take in turn (helmet and over may be any
-  // clothes of the race). All of them fight hand to hand, so there are no bows.
+  // clothes of the race). Those with a bow in threats.json (a long range) have one here too.
   // chief: how the first of every band looks (looks only: the same strength as the rest).
   "enemies": {
     "bandit": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#4a3a30", "#3f4238", "#5a322a", "#3c3a44", "#5a4a34"], "gear": [
@@ -274,7 +274,18 @@
     "thief": { "race": "human", "appearances": ["masculine", "feminine"], "colors": ["#3c3a44", "#3a3530"], "gear": [ { "helmet": "hood", "weapon": "club" } ] },
     "warrior": { "colors": ["#5a1f3a"], "gear": [
       { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" },
-      { "helmet": "helmet", "over": "mail", "weapon": "sword", "shield": "shield" } ] }
+      { "helmet": "helmet", "over": "mail", "weapon": "sword", "shield": "shield" } ],
+      "chief": { "name": "Старший", "helmet": "helmet", "over": "envoy_cloak", "weapon": "sword", "shield": "shield", "size": 1.12, "leads": true } },
+    // Fighters of the factions. The leader is called as the faction calls him (diplomacy.json, "troops").
+    "knight": { "colors": ["#6e2a2a"], "gear": [ { "helmet": "helmet", "over": "cuirass", "weapon": "sword", "shield": "shield" } ],
+      "chief": { "name": "Старший", "helmet": "helmet", "over": "cuirass", "weapon": "sword", "shield": "shield", "size": 1.14, "leads": true } },
+    "ironclad": { "colors": ["#5a6070"], "gear": [ { "helmet": "helmet", "over": "cuirass", "weapon": "axe", "shield": "shield" } ],
+      "chief": { "name": "Старший", "helmet": "helmet", "over": "cuirass", "weapon": "axe", "shield": "shield", "size": 1.14, "leads": true } },
+    "bowman": { "colors": ["#3f6a34"], "gear": [ { "helmet": "hood", "over": "tabard", "weapon": "bow" }, { "over": "tabard", "weapon": "bow" } ],
+      "chief": { "name": "Старший", "helmet": "hood", "over": "envoy_cloak", "weapon": "bow", "size": 1.1, "leads": true } },
+    "guard": { "colors": ["#7a6a2a"], "gear": [ { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ],
+      "chief": { "name": "Старший", "helmet": "helmet", "over": "envoy_cloak", "weapon": "sword", "shield": "shield", "size": 1.12, "leads": true } },
+    "torcher": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#5a322a", "#3a3530"], "gear": [ { "helmet": "hood", "over": "vest" } ] }
   },
   "settlementColor": "#3a5a9a",
   "envoy": "staff",
@@ -307,6 +318,7 @@
     { "activity": "byTheFire", "moving": false, "anim": "sit_eat" },
     { "activity": "havingSoup", "step": "useCargo", "moving": false, "anim": "eat", "inside": true, "room": "sit", "seated": "sit_eat" },
     { "step": "mend", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
+    { "activity": "speakingToRanks", "moving": false, "anim": "speak" },
     { "step": "forgeArmour", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
     { "step": "gatherHerbs", "moving": false, "anim": "gather", "tool": "sickle" },
     { "step": "treatBeasts", "moving": false, "anim": "tend", "tool": "ladle" },
@@ -416,6 +428,8 @@
         "play": { "fps": 2.5, "frames": [
           { "armL": 10, "elbowL": 40, "outL": -10, "armR": 10, "elbowR": 40, "outR": 10, "legL": 30, "kneeL": 50, "legR": 30, "kneeR": 50, "lean": 14, "drop": 0.12, "grip": -90 },
           { "armL": 165, "elbowL": 10, "outL": -30, "armR": 165, "elbowR": 10, "outR": 30, "legL": 16, "kneeL": 34, "legR": -12, "kneeR": 34, "bob": 0.14, "grip": -90 } ] },
+        // A word to the ranks: the weapon held up high.
+        "speak": { "fps": 0, "frames": [ { "armR": 150, "elbowR": 20, "outR": 12, "armL": 30, "elbowL": 40, "outL": -14, "lean": -4, "headTilt": -6, "legL": 8, "legR": -6, "grip": -10 } ] },
         // At a wedding: hopping from foot to foot, the arms up in turn.
         "dance": { "fps": 3, "mirror": true, "frames": [
           { "armL": 150, "elbowL": 40, "outL": -24, "armR": 40, "elbowR": 80, "outR": 24, "legL": 26, "kneeL": 40, "legR": -4, "kneeR": 4, "twist": 10, "bob": 0.03, "grip": -90 },

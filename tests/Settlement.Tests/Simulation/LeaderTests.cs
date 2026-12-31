@@ -59,7 +59,7 @@ public class LeaderTests
     }
 
     private static void Wed(Settler a, Settler b) => (a.Spouse, b.Spouse) = (b.Id.Value, a.Id.Value);
-    private static GearPiece Armour(GameWorld w, double condition = 1) => new() { Item = LeaderRules.Settings(w).Gear, Condition = condition };
+    private static GearPiece Armour(GameWorld w, double condition = 1) => new() { Item = LeaderRules.Settings(w).Armour.Gear, Condition = condition };
 
     // ----- Who leads -----
 
@@ -109,21 +109,21 @@ public class LeaderTests
         var f = Village(armorer: true);
         var w = f.World;
         var squad = First(w);
-        Assert.Equal(PlacementError.NotEnoughResources, LeaderRules.Refuses(w, squad));
-        Assert.Contains("Бракує матеріалу", LeaderText.Armour(w, squad));
-        var cost = LeaderRules.Settings(w).Cost;
+        Assert.Equal(PlacementError.NotEnoughResources, LeaderRules.Refuses(w, squad, LeaderRules.Settings(w).Armour));
+        Assert.Contains("Бракує матеріалу", LeaderText.Piece(w, squad, LeaderRules.Settings(w).Armour));
+        var cost = LeaderRules.Settings(w).Armour.Cost;
         foreach (var (res, n) in cost) w.AddToStorages(res, n - w.StockTotal(res), EconomyFixture.StorePos);
         w.GetState(w.Buildings.First(b => b.DefId == "armorer").Id)!.StockLimit = 0; // enough of everything else: still they come for this
-        f.Sim.Enqueue(new OrderLeaderArmourCommand(squad.Id, true));
+        f.Sim.Enqueue(new OrderLeaderGearCommand(squad.Id, LeaderRules.Settings(w).Armour.Gear, true));
         f.Sim.StepOnce();
-        Assert.True(squad.ArmourOrdered);
-        f.RunUntil(() => !squad.ArmourOrdered, Day(w) * 4);
+        Assert.NotEmpty(squad.Orders);
+        f.RunUntil(() => squad.Orders.Count == 0, Day(w) * 4);
         f.Run(2);
         var leader = LeaderRules.Wearer(w, squad);
         Assert.Equal(MoraleRules.Commander(w, squad), leader);
         Assert.Empty(w.WornGear);
         Assert.All(cost.Keys, r => Assert.Equal(0, w.StockTotal(r)));
-        Assert.Equal(PlacementError.NotAvailable, LeaderRules.Refuses(w, squad)); // one is enough
+        Assert.Equal(PlacementError.NotAvailable, LeaderRules.Refuses(w, squad, LeaderRules.Settings(w).Armour)); // one is enough
     }
 
     [Fact]
@@ -131,11 +131,11 @@ public class LeaderTests
     {
         var f = Village();
         var w = f.World;
-        foreach (var (res, n) in LeaderRules.Settings(w).Cost) w.AddToStorages(res, n, EconomyFixture.StorePos);
-        f.Sim.Enqueue(new OrderLeaderArmourCommand(First(w).Id, true));
+        foreach (var (res, n) in LeaderRules.Settings(w).Armour.Cost) w.AddToStorages(res, n, EconomyFixture.StorePos);
+        f.Sim.Enqueue(new OrderLeaderGearCommand(First(w).Id, LeaderRules.Settings(w).Armour.Gear, true));
         f.Sim.StepOnce();
-        Assert.False(First(w).ArmourOrdered);
-        Assert.Contains("Спершу поставте", LeaderText.Armour(w, First(w)));
+        Assert.Empty(First(w).Orders);
+        Assert.Contains("Спершу поставте", LeaderText.Piece(w, First(w), LeaderRules.Settings(w).Armour));
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public class LeaderTests
     {
         var w = Village().World;
         var s = Soldiers(w)[0];
-        var def = GearRules.Def(w, LeaderRules.Settings(w).Gear)!;
+        var def = GearRules.Def(w, LeaderRules.Settings(w).Armour.Gear)!;
         var (attack, defense) = (w.AttackOf(s), w.DefenseOf(s));
         var piece = Armour(w);
         s.Soldier!.Gear.Add(piece);
@@ -184,7 +184,7 @@ public class LeaderTests
         men[0].Soldier!.Gear.Add(Armour(w));
         squad.Leader = men[0].Id.Value;
         w.Die(men[0], "bandit", 0);
-        Assert.Contains(w.FieldGear, g => g.Piece.Item == LeaderRules.Settings(w).Gear);
+        Assert.Contains(w.FieldGear, g => g.Piece.Item == LeaderRules.Settings(w).Armour.Gear);
         f.RunUntil(() => LeaderRules.Wearer(w, squad) is not null, Day(w) * 3);
         Assert.Equal(MoraleRules.Commander(w, squad), LeaderRules.Wearer(w, squad));
     }
@@ -198,7 +198,7 @@ public class LeaderTests
         man.Soldier!.Gear.Add(Armour(w));
         f.Sim.Enqueue(new DisbandSoldierCommand(man.Id));
         f.Run(3);
-        Assert.Equal(LeaderRules.Settings(w).Gear, Assert.Single(w.WornGear).Item);
+        Assert.Equal(LeaderRules.Settings(w).Armour.Gear, Assert.Single(w.WornGear).Item);
         Assert.Equal("", GearText.Chest(w)); // nothing to mend
     }
 
@@ -262,6 +262,70 @@ public class LeaderTests
         f.Run(Day(w) * 0.05);
         Assert.Contains(men, s => w.GetSettler(s.Id) is not null);
         Assert.All(men.Zip(before), p => Assert.True(p.First.Needs[food] >= p.Second.Item1 - 1e-9 && p.First.Rest >= p.Second.Item2 - 1e-9)); // they live on what they carry, as beyond the map
+    }
+
+    [Fact]
+    public void TheLeaderSpeaksToTheRanksAndTheHornSounds()
+    {
+        var f = Village();
+        var w = f.World;
+        var men = Soldiers(w);
+        var (spoke, marched) = (0, 0);
+        f.Sim.Events.Subscribe<LeaderSpoke>(_ => spoke++);
+        f.Sim.Events.Subscribe<ArmyMarched>(_ => marched++);
+        var e = March(f);
+        var seen = false;
+        f.RunUntil(() => { seen |= men.Count(s => s.Activity == SettlerActivity.SpeakingToRanks) == 1; return e.Marched; }, Day(w));
+        Assert.True(seen);
+        Assert.Equal((1, 1, true), (spoke, marched, e.Heartened));
+        w.Weariness = 1;
+        var bold = CampaignRules.Heart(w, men[0]);
+        e.Heartened = false;
+        Assert.True(bold > CampaignRules.Heart(w, men[0]));
+    }
+
+    [Fact]
+    public void OnceTheWordIsSaidTheArmyMarchesWhoeverStrays()
+    {
+        // Bug (found by the end-to-end test): a man out of the ranks at the end of the speech kept the army standing there for hours.
+        var f = Village();
+        var w = f.World;
+        var men = Soldiers(w);
+        var e = March(f);
+        f.RunUntil(() => e.SpeechEnds > 0, Day(w));
+        var stray = men.First(s => s.Id != CampaignRules.Leader(w, e)!.Id);
+        w.AbortPlan(stray); // he sets out for his place again, and never gets there
+        var took = f.RunUntil(() =>
+        {
+            stray.Position = stray.PreviousPosition = e.Muster!.Value + new Vec2(25, 0);
+            return e.Marched;
+        }, 60);
+        Assert.InRange(took, 0, w.Defs.Military.Leader.Speech.Time + 1);
+        Assert.True(e.Heartened);
+    }
+
+    [Fact]
+    public void AWeaponIsMadeForTheLeaderToo()
+    {
+        var f = Village();
+        var w = f.World;
+        w.AddBuilding("weaponsmith", new(30, 40), 0, complete: true);
+        w.AddToStorages("iron", 10, EconomyFixture.StorePos);
+        w.AddToStorages("wood", 10, EconomyFixture.StorePos);
+        var (squad, weapon) = (First(w), LeaderRules.Settings(w).Weapon);
+        var leader = MoraleRules.Commander(w, squad)!;
+        var before = w.AttackOf(leader);
+        f.Sim.Enqueue(new OrderLeaderGearCommand(squad.Id, weapon.Gear, true));
+        f.Sim.StepOnce();
+        Assert.Contains(weapon.Gear, squad.Orders);
+        f.RunUntil(() => LeaderRules.PieceOf(leader, weapon) is not null, Day(w) * 4);
+        Assert.Empty(squad.Orders);
+        Assert.Equal(before * GearRules.Def(w, weapon.Gear)!.Power, w.AttackOf(leader), 0.5);
+        Assert.Contains("зі своєю зброєю", LeaderText.Of(w, squad));
+        // A militiaman fights with whatever is at hand: such a weapon is not for him.
+        leader.Soldier = new SoldierInfo("militia", squad.Id);
+        Assert.False(LeaderRules.Suits(w, leader, weapon));
+        Assert.True(LeaderRules.Suits(w, leader, LeaderRules.Settings(w).Armour));
     }
 
     [Fact]
@@ -361,19 +425,21 @@ public class LeaderTests
         var home = w.Buildings.First().Id;
         foreach (var s in w.Settlers.Take(4).ToList()) w.Enlist(s, "infantry", w.SquadFor(home));
         var (squad, men) = (First(w), Soldiers(w));
-        (squad.Leader, squad.ArmourOrdered) = (men[2].Id.Value, true);
+        squad.Leader = men[2].Id.Value;
+        squad.Orders.Add("leader_weapon");
         men[1].Charm = new Charm(5, "Марта");
         men[3].Keepsake = "Гнат";
         men[2].Soldier!.Gear.Add(Armour(w, 0.7));
-        var e = new Embassy { Id = 3, Faction = Foe, Purpose = EmbassyPurpose.Assault, Muster = new Vec2(4, 5), MusterEnds = 1.5, ReadyAt = 1.2, Marched = true };
+        var e = new Embassy { Id = 3, Faction = Foe, Purpose = EmbassyPurpose.Assault, Muster = new Vec2(4, 5), MusterEnds = 1.5, ReadyAt = 1.2, Marched = true, SpeechEnds = 1.3, Heartened = true };
         w.Diplomacy.Embassies.Add(e);
         var again = SaveFile.Load(w.Defs, SaveFile.Write(sim)).World;
         var q = First(again);
-        Assert.Equal((men[2].Id.Value, true), (q.Leader, q.ArmourOrdered));
+        Assert.Equal(men[2].Id.Value, q.Leader);
+        Assert.Equal(["leader_weapon"], q.Orders);
         Assert.Equal(new Charm(5, "Марта"), again.GetSettler(men[1].Id)!.Charm);
         Assert.Equal("Гнат", again.GetSettler(men[3].Id)!.Keepsake);
         Assert.Equal(men[2].Id, LeaderRules.Wearer(again, q)!.Id);
         var army = Assert.Single(again.Diplomacy.Embassies);
-        Assert.Equal((e.Muster, e.MusterEnds, e.ReadyAt, e.Marched), (army.Muster, army.MusterEnds, army.ReadyAt, army.Marched));
+        Assert.Equal((e.Muster, e.MusterEnds, e.ReadyAt, e.Marched, e.SpeechEnds, e.Heartened), (army.Muster, army.MusterEnds, army.ReadyAt, army.Marched, army.SpeechEnds, army.Heartened));
     }
 }

@@ -58,7 +58,8 @@ godot --path game -- --autotest --morale                      # лише бой�
 godot --path game -- --autotest --gear                        # лише спорядження: знос, ремонт, збір на полі, прапор, поєдинок (~1–2 хв)
 godot --path game -- --autotest --captives                    # лише полонені: здача, острог, кнопки, прапори, крадена худоба (~1–2 хв)
 godot --path game -- --autotest --after                       # лише після бою: плата, здобич, втома, ветеран, камінь пам'яті, іменна зброя, повернутий прапор, вікно походу, проводи війська (~1–2 хв)
-godot --path game -- --autotest --leaders                     # лише командир загону: вибір, обладунок, збір перед походом, оберіг (~1–2 хв)
+godot --path game -- --autotest --leaders                     # лише командир загону: вибір, обладунок, зброя, збір, слово й ріг, оберіг (~1–2 хв)
+godot --path game -- --autotest --troops                      # лише війська фракцій: хто прийшов, лідер, стріли, палій (~1–2 хв)
 godot --path game -- --showcase --seed=777 --shots=<папка>  # знімки біомів, переходів, доріг, будівель, людей
                                                             # (--only=buildings, people або interiors — лише їх)
 godot --path game --write-movie film.avi --fixed-fps 30 -- --film --scenes=title,build   # сцени відео (STATUS, «Як зняти відео»)
