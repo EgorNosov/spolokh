@@ -40,7 +40,7 @@ public class TroopTests
             }
         // Knights are worth more, so fewer men come.
         Assert.True(TroopRules.Muster(w, "chornogor", 10).Count < 10);
-        Assert.Equal(["warrior", "warrior"], TroopRules.Muster(w, "orda", 2));
+        Assert.Equal(["wolfrider", "ravager"], TroopRules.Muster(w, "orda", 3));
         // Whoever shoots goes last.
         var forest = TroopRules.Muster(w, "lisovyky", 8);
         Assert.Equal(forest.OrderBy(k => k == "bowman"), forest);

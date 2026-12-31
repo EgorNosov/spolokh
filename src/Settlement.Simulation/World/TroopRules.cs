@@ -12,7 +12,7 @@ namespace Settlement.Simulation.World;
 /// </summary>
 public static class TroopRules
 {
-    public static TroopSettings Of(GameWorld w, string? faction) => w.Defs.Factions.FirstOrDefault(f => f.Id == faction)?.Troops ?? TroopSettings.None;
+    public static TroopSettings Of(GameWorld w, string? faction) => w.FactionOf(faction)?.Troops ?? TroopSettings.None;
 
     public static BandLeaderSettings Leaders(GameWorld w) => w.Defs.Diplomacy.BandLeader;
 

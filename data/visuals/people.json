@@ -185,6 +185,47 @@
         "headwear": { "any": 0.25 },
         "ornament": { "any": 0.75 }
       }
+    },
+
+    // The horde (Д6): broad, long-armed, a heavy brow and tusks. saddle: the great wolf of beasts.json under a
+    // rider (height of its back, half its thickness, its body before and behind the rider, the head over the back).
+    "orc": {
+      "animations": "orc",
+      "saddle": { "back": 1.2, "girth": 0.3, "fore": 0.5, "aft": 0.5, "neck": 0.12 },
+      "builds": {
+        "masculine": { "height": 1.86, "head": 0.142, "headWidth": 1.06, "legs": 0.44, "arms": 0.485, "shoulders": 0.58, "hips": 0.37, "limbs": 1.34, "hands": 1.4, "feet": 1.2, "chest": 1.18, "belly": 0.05 },
+        "feminine": { "height": 1.77, "head": 0.142, "headWidth": 1.02, "legs": 0.455, "arms": 0.475, "shoulders": 0.49, "hips": 0.38, "limbs": 1.18, "hands": 1.25, "feet": 1.1, "chest": 1.12 },
+        "neutral": { "height": 1.81, "head": 0.142, "headWidth": 1.04, "legs": 0.448, "arms": 0.48, "shoulders": 0.53, "hips": 0.375, "limbs": 1.26, "hands": 1.32, "feet": 1.15, "chest": 1.15 }
+      },
+      "heightJitter": 0.05, "widthJitter": 0.06,
+      "ears": "pointed", "nose": 1.15, "brow": 1.25, "tusks": 1,
+      "palettes": {
+        "skin": ["#7f9a5c", "#6d8a52", "#8c9c6a", "#5f7a50", "#94a578", "#7a8a68"],
+        "hair": ["#2a1a12", "#3a2216", "#1f1409", "#4a2e1c", "#6a4a30"],
+        "cloth": ["#6a4e38", "#5a4636", "#74583c", "#4e443a", "#6a5a44", "#7a4a34"],
+        "cloth2": ["#8a7458", "#6a5846", "#7a6a52", "#54483a"],
+        "leather": ["#5a3c26", "#4a3220", "#6a4a30", "#3e2c1e"]
+      },
+      "parts": {
+        "trousers": { "slot": "legs", "kind": "trousers", "tint": "cloth2", "params": { "loose": 1.1 } },
+        "boots": { "slot": "feet", "kind": "boots", "tint": "leather", "params": { "heavy": 1.3, "height": 0.6 } },
+        "tunic": { "slot": "body", "kind": "tunic", "tint": "cloth", "params": { "length": 0.4, "belt": 1 } },
+        "vest": { "slot": "over", "kind": "vest", "tint": "leather", "weight": 2 },
+        "furs": { "slot": "over", "kind": "mantle", "tint": "none", "color": "#7a6a58", "weight": 2, "params": { "length": 0.14 } },
+        "apron": { "slot": "over", "kind": "apron", "tint": "leather", "appearances": ["feminine"] },
+        "short_beard": { "slot": "beard", "kind": "short", "tint": "hair" },
+        "braided_beard": { "slot": "beard", "kind": "braided", "tint": "hair" },
+        "bald": { "slot": "hair", "kind": "bald", "tint": "hair", "appearances": ["masculine", "neutral"], "weight": 2 },
+        "tail": { "slot": "hair", "kind": "ponytail", "tint": "hair", "weight": 3, "params": { "length": 1.1 } },
+        "mane": { "slot": "hair", "kind": "mane", "tint": "hair", "weight": 2 },
+        "braids": { "slot": "hair", "kind": "braids", "tint": "hair", "appearances": ["feminine", "neutral"], "weight": 2 },
+        "hood": { "slot": "headwear", "kind": "hood", "tint": "leather" }
+      },
+      "chances": {
+        "over": { "any": 0.75 },
+        "beard": { "masculine": 0.3 },
+        "headwear": { "any": 0.12 }
+      }
     }
   },
 
@@ -216,6 +257,7 @@
     "spear": { "kind": "spear", "params": { "length": 1.5 } },
     "sword": { "kind": "sword", "params": { "length": 0.75 } },
     "bow": { "kind": "bow", "params": { "length": 0.9 } },
+    "war_axe": { "kind": "axe", "params": { "length": 1.0 } },
     "shield": { "kind": "shield", "tint": "faction", "params": { "radius": 0.28 } },
     "pike": { "kind": "spear", "params": { "length": 2.0 } },
     "great_shield": { "kind": "shield", "tint": "faction", "params": { "radius": 0.42 } },
@@ -297,7 +339,15 @@
       "chief": { "name": "Старший", "helmet": "hood", "over": "envoy_cloak", "weapon": "bow", "size": 1.1, "leads": true } },
     "guard": { "colors": ["#7a6a2a"], "gear": [ { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ],
       "chief": { "name": "Старший", "helmet": "helmet", "over": "envoy_cloak", "weapon": "sword", "shield": "shield", "size": 1.12, "leads": true } },
-    "torcher": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#5a322a", "#3a3530"], "gear": [ { "helmet": "hood", "over": "vest" } ] }
+    "torcher": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#5a322a", "#3a3530"], "gear": [ { "helmet": "hood", "over": "vest" } ] },
+    // The horde. mount: the beast of beasts.json it rides (its race needs a "saddle").
+    "wolfrider": { "race": "orc", "mount": "worg", "colors": ["#c77a2e"], "gear": [
+      { "over": "tabard", "weapon": "spear" },
+      { "over": "furs", "weapon": "sword", "shield": "shield" },
+      { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ],
+      "chief": { "name": "Ватажок", "helmet": "helmet", "over": "envoy_cloak", "weapon": "war_axe", "size": 1.12, "leads": true } },
+    "ravager": { "race": "orc", "colors": ["#c77a2e"], "gear": [ { "over": "furs", "weapon": "war_axe" }, { "over": "vest", "weapon": "war_axe" } ],
+      "chief": { "name": "Ватажок", "helmet": "helmet", "over": "envoy_cloak", "weapon": "war_axe", "size": 1.12, "leads": true } }
   },
   "settlementColor": "#3a5a9a",
   "envoy": "staff",
@@ -511,7 +561,25 @@
         "fight": { "fps": 4, "frames": [
           { "armR": 40, "elbowR": 60, "armL": 50, "elbowL": 50, "lean": 4, "legL": 22, "kneeL": 16, "legR": -18, "kneeR": 12, "drop": 0.05, "grip": -70 },
           { "armR": 85, "elbowR": 5, "armL": 50, "elbowL": 45, "lean": 16, "legL": 26, "kneeL": 20, "legR": -20, "kneeR": 10, "drop": 0.06, "grip": -85 },
-          { "armR": 60, "elbowR": 30, "armL": 50, "elbowL": 50, "lean": 10, "legL": 24, "kneeL": 18, "legR": -18, "kneeR": 12, "drop": 0.05, "grip": -78 } ] }
+          { "armR": 60, "elbowR": 30, "armL": 50, "elbowL": 50, "lean": 10, "legL": 24, "kneeL": 18, "legR": -18, "kneeR": 12, "drop": 0.05, "grip": -78 } ] },
+        // In the saddle (mounted: painted only for races that have one).
+        "ride": { "fps": 0, "mounted": true, "frames": [
+          { "legL": 62, "legR": 62, "kneeL": 78, "kneeR": 78, "splay": 34, "lean": 9, "armL": 40, "elbowL": 45, "outL": -8, "armR": 20, "elbowR": 70, "outR": 10, "grip": -62 } ] },
+        "ride_fight": { "fps": 4, "mounted": true, "frames": [
+          { "legL": 62, "legR": 62, "kneeL": 78, "kneeR": 78, "splay": 34, "lean": 2, "armL": 46, "elbowL": 50, "outL": -8, "armR": 115, "elbowR": 45, "outR": 18, "grip": 0 },
+          { "legL": 62, "legR": 62, "kneeL": 78, "kneeR": 78, "splay": 34, "lean": 24, "armL": 40, "elbowL": 40, "outL": -8, "armR": 58, "elbowR": 6, "outR": 20, "grip": 25 },
+          { "legL": 62, "legR": 62, "kneeL": 78, "kneeR": 78, "splay": 34, "lean": 14, "armL": 42, "elbowL": 45, "outL": -8, "armR": 45, "elbowR": 45, "outR": 14, "grip": -10 } ] }
+      }
+    },
+    // Orcs: a stooping, rolling walk with hanging arms.
+    "orc": {
+      "base": "common",
+      "animations": {
+        "idle": { "fps": 0, "stride": 0, "frames": [ { "lean": 7, "headTilt": -5, "armL": 6, "armR": 6, "elbowL": 18, "elbowR": 18, "outL": 6, "outR": 6, "legL": 6, "kneeL": 8, "legR": -4, "kneeR": 6, "grip": -90 } ] },
+        "walk": { "stride": 1.5, "mirror": true, "frames": [
+          { "legL": 26, "kneeL": 10, "legR": -20, "kneeR": 26, "armL": -20, "armR": 24, "elbowL": 24, "elbowR": 28, "outL": 6, "outR": 6, "twist": 10, "lean": 10, "headTilt": -6, "grip": -90 },
+          { "legL": 9, "kneeL": 8, "legR": -4, "kneeR": 52, "armL": -7, "armR": 9, "elbowL": 22, "elbowR": 24, "outL": 6, "outR": 6, "twist": 4, "lean": 10, "headTilt": -6, "bob": 0.014, "grip": -90 },
+          { "legL": -9, "kneeL": 10, "legR": 15, "kneeR": 32, "armL": 7, "armR": -7, "elbowL": 22, "elbowR": 22, "outL": 6, "outR": 6, "twist": -3, "lean": 10, "headTilt": -6, "bob": 0.007, "grip": -90 } ] }
       }
     },
     // Dwarves: short, heavy steps with more sway of the shoulders.

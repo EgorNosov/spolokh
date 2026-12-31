@@ -38,6 +38,7 @@ public sealed class Portraits(DefDatabase defs, string visuals)
         foreach (var enemy in defs.Threats.Enemies)
             yield return ($"enemy_{enemy.Id}", Row(_beasts.Beast(enemy.Id) is { } beast
                 ? [Beast(beasts, beast, 0, 0, BeastLooks.Figure(beast, Seed, EnemyLooks.Key(1)).Coat)]
+                : _people.Enemy(enemy.Id) is { Mount: { } mount } rider ? [Rider(beasts, Foe(rider), _beasts.Beast(mount)!)]
                 : [Person(people, "fight", Foe(_people.Enemy(enemy.Id)!))]));
         // The female and the male side by side.
         foreach (var kind in defs.Livestock.Kinds)
@@ -49,6 +50,15 @@ public sealed class Portraits(DefDatabase defs, string visuals)
 
     private PersonLook Foe(EnemyLook e) =>
         PersonLooks.For(_people, e.Race ?? defs.Start.Race, e.Appearances[0], Seed, EnemyLooks.Key(1), e.Gear[0], e.Colours[0]);
+
+    /// <summary>In the saddle: the beast, then the rider over it.</summary>
+    private Layered Rider(NearFigures painter, PersonLook look, BeastLook mount)
+    {
+        var picture = Beast(painter, mount, 0, 0, BeastLooks.Figure(mount, Seed, EnemyLooks.Key(1)).Coat);
+        var sheet = painter.Person(look, _people.AnimationIndex("ride"), null, null, Facing.SouthEast);
+        picture.Add(sheet.Rgba, sheet.Width, sheet.Frames[0], default, Rgb.White);
+        return picture;
+    }
 
     private Layered Person(NearFigures painter, string anim, PersonLook look, Facing facing = Facing.SouthEast) =>
         One(painter.Person(look, _people.AnimationIndex(anim), null, null, facing), Rgb.White);

@@ -237,7 +237,7 @@ public static class DealRules
 
     public static double CraftAttack(GameWorld w, Settler s) => s.Craft is not null && CraftOf(w, s) is { } craft ? 1 + (craft.SoldierAttack - 1) * Settings(w).CraftShare : 1;
 
-    public static SpecialistDef? CraftOf(GameWorld w, Settler s) => w.Defs.Factions.FirstOrDefault(f => f.Id == s.Craft)?.Specialist;
+    public static SpecialistDef? CraftOf(GameWorld w, Settler s) => w.FactionOf(s.Craft)?.Specialist;
 
     /// <summary>
     /// A guest fed every day says thank you: teaches one of the people its craft, those who can use it first,
@@ -276,7 +276,7 @@ public static class DealRules
     /// <summary>What the specialists staying in the settlement now are good at.</summary>
     public static IEnumerable<SpecialistDef> Guests(GameWorld w) =>
         w.Diplomacy.Parties.Where(p => p is { Kind: PartyKind.Guest, Phase: PartyPhase.Staying })
-            .Select(p => w.Defs.Factions.FirstOrDefault(f => f.Id == p.Faction)?.Specialist).OfType<SpecialistDef>();
+            .Select(p => w.FactionOf(p.Faction)?.Specialist).OfType<SpecialistDef>();
 
     /// <summary>How much faster people work at the building thanks to guests.</summary>
     public static double WorkFactor(GameWorld w, BuildingId? at)
@@ -296,7 +296,7 @@ public static class DealRules
     /// <summary>Where a guest is to be found today: at one of the places of its trade, another each day; null = nowhere special.</summary>
     internal static Vec2? PlaceOf(GameWorld w, Party p)
     {
-        if (w.Defs.Factions.FirstOrDefault(f => f.Id == p.Faction)?.Specialist is not { } guest) return null;
+        if (w.FactionOf(p.Faction)?.Specialist is not { } guest) return null;
         var region = w.Nav.RegionOf(p.Position);
         bool Trade(Building b)
         {

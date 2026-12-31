@@ -154,7 +154,7 @@ public partial class Main : Node2D
         Hud.Map.Minimap.Bookmarks = () => _bookmarks.Of(Sim.World.Seed);
         Hud.ImportantNews += () => Sound.Say("news");
         Hud.AlarmRaised += at => { if (!_show.On) Camera.GlideTo(Units.ToScreen(at)); };
-        Menus.Bind(Saves.List, Settings, DayText, _defs.Races, _defs.Start.Race, _defs.Difficulties, _defs.DefaultDifficulty.Id, _defs.Factions);
+        Menus.Bind(Saves.List, Settings, DayText, [.. _defs.Races.Where(r => r.Playable)], _defs.Start.Race, _defs.Difficulties, _defs.DefaultDifficulty.Id, _defs.Factions);
         ApplySettings(Settings);
 
         if (seed is { } fixedSeed) Menus.SeedField.Text = fixedSeed.ToString();

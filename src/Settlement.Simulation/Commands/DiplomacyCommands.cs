@@ -181,7 +181,7 @@ public sealed record AnswerRequestCommand(int Request, bool Accept, string? Pay 
         }
         else if (r.Kind == RequestKind.Refugees)
         {
-            var human = w.Defs.Factions.First(x => x.Id == f.Id).Race;
+            var human = w.FactionOf(f.Id)!.Race;
             for (var i = 0; i < r.Amount; i++)
             {
                 var s = w.AddSettler(human, f.Home);

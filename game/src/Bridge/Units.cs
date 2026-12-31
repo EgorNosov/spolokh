@@ -234,10 +234,10 @@ public static class Units
     /// <summary>Caption of a faction's party on the map: what it is and whose.</summary>
     public static string PartyCaption(Settlement.Simulation.World.GameWorld w, Settlement.Simulation.Diplomacy.Party p)
     {
-        var who = w.Defs.Factions.FirstOrDefault(f => f.Id == p.Faction)?.Settlement ?? p.Faction;
+        var who = w.FactionOf(p.Faction)?.Settlement ?? p.Faction;
         return p.Kind switch
         {
-            Settlement.Simulation.Diplomacy.PartyKind.Guest => $"{w.Defs.Factions.FirstOrDefault(f => f.Id == p.Faction)?.Specialist?.Name ?? "Гість"} · {who}",
+            Settlement.Simulation.Diplomacy.PartyKind.Guest => $"{w.FactionOf(p.Faction)?.Specialist?.Name ?? "Гість"} · {who}",
             Settlement.Simulation.Diplomacy.PartyKind.Envoy when p.Request?.Kind == Settlement.Simulation.Diplomacy.RequestKind.Song => $"Кобзар · {who}",
             Settlement.Simulation.Diplomacy.PartyKind.Envoy => $"Посланець · {who}",
             Settlement.Simulation.Diplomacy.PartyKind.Reinforcement => $"Підмога · {who}",
@@ -251,14 +251,14 @@ public static class Units
         if (p.Fighting is not null) return "б'ється з ворожим загоном";
         if (p.Phase == Settlement.Simulation.Diplomacy.PartyPhase.Returning) return "повертається додому";
         if (p.Phase == Settlement.Simulation.Diplomacy.PartyPhase.Staying)
-            return $"гостює до дня {p.Until + 1}: {w.Defs.Factions.FirstOrDefault(f => f.Id == p.Faction)?.Specialist?.Does}";
+            return $"гостює до дня {p.Until + 1}: {w.FactionOf(p.Faction)?.Specialist?.Does}";
         return p.Kind switch
         {
             Settlement.Simulation.Diplomacy.PartyKind.Guest => "іде до вас на поміч",
             Settlement.Simulation.Diplomacy.PartyKind.Envoy => p.Request?.Kind == Settlement.Simulation.Diplomacy.RequestKind.Song ? "іде до вас співати" : p.Request is not null ? "несе прохання до поселення"
                 : p.Offer is not null ? "несе пропозицію до поселення" : "іде до поселення",
             Settlement.Simulation.Diplomacy.PartyKind.Reinforcement => "іде на допомогу поселенню",
-            _ => $"іде війною на {w.Defs.Factions.FirstOrDefault(f => f.Id == p.Target)?.Settlement ?? p.Target}",
+            _ => $"іде війною на {w.FactionOf(p.Target)?.Settlement ?? p.Target}",
         };
     }
 }

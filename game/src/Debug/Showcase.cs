@@ -1040,20 +1040,20 @@ public partial class Showcase : Node
 
         // Soldiers and envoys: the race is the base, the faction gives the colours.
         gallery.Clear();
-        var factionColours = new[] { new Color(0.62f, 0.16f, 0.14f), new Color(0.2f, 0.42f, 0.2f), new Color(0.75f, 0.62f, 0.2f) };
+        var factionColours = new[] { new Color(0.62f, 0.16f, 0.14f), new Color(0.2f, 0.42f, 0.2f), new Color(0.75f, 0.62f, 0.2f), new Color(0.78f, 0.48f, 0.18f) };
         for (var r = 0; r < look.Races.Count; r++)
         {
             var race = look.Races[r];
             var units = look.SoldierUnits.ToList();
             for (var u = 0; u < units.Count; u++)
-                gallery.Add(new(PeopleSprites.Person(race.Id, appearances[u % 2], seed, 3000 + u + r * 50, look.Soldier(units[u]), factionColours[r]),
+                gallery.Add(new(PeopleSprites.Person(race.Id, appearances[u % 2], seed, 3000 + u + r * 50, look.Soldier(units[u]), factionColours[r % 4]),
                     "idle", 0, Facing.SouthEast, At(u, r)));
             var gear = look.Soldier("default");
-            gallery.Add(new(PeopleSprites.Person(race.Id, appearances[0], seed, 3100 + r, gear, factionColours[r]), "fight", 1, Facing.SouthWest, At(units.Count, r)));
-            gallery.Add(new(PeopleSprites.Person(race.Id, appearances[0], seed, 3200 + r, gear with { Shield = null }, factionColours[r]),
+            gallery.Add(new(PeopleSprites.Person(race.Id, appearances[0], seed, 3100 + r, gear, factionColours[r % 4]), "fight", 1, Facing.SouthWest, At(units.Count, r)));
+            gallery.Add(new(PeopleSprites.Person(race.Id, appearances[0], seed, 3200 + r, gear with { Shield = null }, factionColours[r % 4]),
                 "walk", 1, Facing.SouthEast, At(units.Count + 1, r), look.Prop(look.BannerProp)));
             var envoy = new Settlement.Presentation.People.SoldierGear(null, "envoy_cloak", null, null);
-            gallery.Add(new(PeopleSprites.Person(race.Id, appearances[1], seed, 3300 + r, envoy, factionColours[r]),
+            gallery.Add(new(PeopleSprites.Person(race.Id, appearances[1], seed, 3300 + r, envoy, factionColours[r % 4]),
                 "idle", 0, Facing.SouthEast, At(units.Count + 2, r), look.Prop(look.EnvoyProp)));
         }
         await Shot("people_factions", At(4, 1), 4f, magnify: 2);
@@ -1086,7 +1086,7 @@ public partial class Showcase : Node
             gallery.Add(new(full, "fight", 1, Facing.SouthEast, At(3, r)));
             gallery.Add(new(full, "idle", 0, Facing.NorthWest, At(4, r)));
             var lord = new Settlement.Simulation.Diplomacy.Party { Faction = new[] { "chornogor", "lisovyky", "brama" }[r % 3], Warlord = "bold" };
-            var of = world.Defs.Factions.First(f => f.Id == lord.Faction);
+            var of = world.FactionOf(lord.Faction)!;
             gallery.Add(new(EnemyLooks.For(look, world, lord, of.Troops!.Leader!.Unit, true, Appearance.Masculine, 3700 + r, Settlement.Presentation.Colour.Rgb.Parse(of.Color)), "idle", 0, Facing.SouthEast, At(5, r)));
         }
         await Shot("people_warlords", At(2, 1), 4f, magnify: 2);
@@ -1119,12 +1119,32 @@ public partial class Showcase : Node
             var troops = f.Troops!;
             var party = new Settlement.Simulation.Diplomacy.Party { Faction = f.Id };
             var colour = Settlement.Presentation.Colour.Rgb.Parse(f.Color);
-            var line = new[] { (troops.Leader!.Unit, true) }.Concat(troops.Kinds.SelectMany(k => new[] { (k.Unit, false), (k.Unit, false) })).ToList();
+            var line = new[] { (troops.Leader!.Unit, true) }.Concat(troops.Kinds.SelectMany(k => new[] { (k.Unit, false), (k.Unit, false) })).Where(x => look.Enemy(x.Item1)?.Mount is null).ToList(); // the riders have their own picture
             for (var i = 0; i < line.Count; i++)
                 gallery.Add(new(EnemyLooks.For(look, world, party, line[i].Item1, line[i].Item2, Appearance.Masculine, 4200 + rank * 10 + i, colour), i % 2 == 0 ? "idle" : "fight", i % 2, Facing.SouthEast, At(i + rank / 3 * 6, rank % 3)));
             rank++;
         }
         await Shot("people_troops", At(5, 1), 4f, magnify: 2);
+
+        // Riders of the horde (Д6): every way, running and striking, and their leader.
+        gallery.Clear();
+        var horde = new Settlement.Simulation.Diplomacy.Party { Faction = "orda" };
+        void Rider(bool leads, string beast, int frame, int col, int row)
+        {
+            var key = 4400 + row * 20 + col;
+            var facing = (Facing)(col % 4);
+            var person = EnemyLooks.For(look, world, horde, "wolfrider", leads, col % 3 == 1 ? Appearance.Feminine : Appearance.Masculine, key, Settlement.Presentation.Colour.Rgb.Parse(world.FactionOf("orda")!.Color));
+            var mount = BeastSprites.Looks.MountOf(person, seed, key)!;
+            var one = EnemyView.Create(person, "", mount);
+            one.Position = Units.ToScreen(At(col, row, 2.8, 4));
+            one.SetMountPose(new MountPose(mount.Look.AnimationIndex(beast), frame, MountSprites.FacingOf(facing)));
+            one.SetPose(EnemyLooks.Riding(look, beast == "strike"), beast == "strike" ? frame : 0, facing, false);
+            gallery.AddChild(one);
+        }
+        for (var i = 0; i < 6; i++) Rider(i == 0, "idle", 0, i, 0);
+        for (var i = 0; i < 6; i++) Rider(false, "run", i, i, 1);
+        for (var i = 0; i < 6; i++) Rider(false, "strike", i % 3, i, 2);
+        await Shot("people_horde", At(3, 1, 2.8, 4), 4f, magnify: 2);
 
         // Wolves (stage В2): eight ways standing, then a run and a bite frame by frame, each in another coat.
         gallery.Clear();

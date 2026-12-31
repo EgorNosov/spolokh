@@ -128,12 +128,12 @@ public class EnemyLookTests(ITestOutputHelper output)
     {
         var atlas = PeopleAtlas.Paint(Look, new IsoProjection(4));
         output.WriteLine($"{atlas.Width}x{atlas.Height}, used {atlas.UsedHeight}, {atlas.SpriteCount} sprites, {atlas.PaintMilliseconds:0} ms");
-        Assert.True(atlas.Width * atlas.Height <= 3072 * 3072, $"{atlas.Width}x{atlas.Height}");
+        Assert.True(atlas.Width * atlas.Height <= 3072 * 4096, $"{atlas.Width}x{atlas.Height}");
         foreach (var race in Look.Races)
         foreach (var kind in Look.Enemies.Where(k => k.Race is null || k.Race == race.Id))
         foreach (var a in kind.Appearances)
         foreach (var g in kind.Gear)
-        foreach (var anim in new[] { "idle", "walk", "fight" })
+        foreach (var anim in kind.Mount is null ? new[] { "idle", "walk", "fight" } : ["idle", "ride", "ride_fight"])
         {
             var b = PeopleAtlas.BuildIndex(race, a);
             if (Look.Prop(g.Weapon) is not { } weapon) continue; // his torch is drawn, not painted

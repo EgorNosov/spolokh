@@ -9,7 +9,7 @@
   "salvageShare": 0.5,       // goods saved to other storages when enemies wreck a storehouse (fire burns all)
   "logSize": 1000,           // lines of the settlement's history kept (and saved)
   // What an enemy is ("kind" below): soldiers strike some kinds harder and others weaker (military.json, "against").
-  // name: as the panel of an enemy calls it; whom: after "against". Riders come with the horde of the orcs (stage Д6): none yet.
+  // name: as the panel of an enemy calls it; whom: after "against". Riders come with the horde of the orcs (Д6).
   "kinds": [
     { "id": "man", "name": "людина", "whom": "людей" },
     { "id": "rider", "name": "вершник", "whom": "вершників" },
@@ -39,6 +39,12 @@
       "cooldown": 1.3, "speed": 0.95, "behavior": "raider", "aggroRadius": 12, "loot": 15, "fleeBelow": 0.35, "fear": 1, "drops": { "spears": 0.4 }, "buildingDamage": 0.7 },
     { "id": "torcher", "kind": "man", "name": "Палій", "names": "Палії", "color": "#a04a1a", "label": "Ж", "hp": 60, "attack": 8, "defense": 1, "range": 1.5, "worth": 0.7,
       "cooldown": 1.3, "speed": 1.1, "behavior": "raider", "aggroRadius": 9, "loot": 10, "fleeBelow": 0.4, "fear": 1.5, "torch": 4, "buildingDamage": 0.5 },
+    // The horde (Д6). A rider is as fast as his great wolf: nobody on foot outruns him, but spears are twice as good against him.
+    // They come for grain and cattle: with a wide aggroRadius such fast ones would cut down half a village that nobody defends.
+    { "id": "wolfrider", "kind": "rider", "name": "Вовчий вершник", "names": "Вовчі вершники", "color": "#8a4a1e", "label": "О", "hp": 100, "attack": 13, "defense": 3, "range": 1.8, "worth": 1.6,
+      "cooldown": 1.2, "speed": 1.7, "behavior": "raider", "aggroRadius": 8, "drives": [ "cow", "sheep" ], "loot": 15, "fleeBelow": 0.3, "fear": 0.9, "drops": { "weapons": 0.35 }, "buildingDamage": 0.5 },
+    { "id": "ravager", "kind": "man", "name": "Рубака", "names": "Рубаки", "color": "#6a5a2a", "label": "Р", "hp": 95, "attack": 14, "defense": 1, "range": 1.6, "worth": 1.2,
+      "cooldown": 1.3, "speed": 1.1, "behavior": "raider", "aggroRadius": 9, "drives": [ "sheep" ], "loot": 15, "fleeBelow": 0.15, "fear": 0.4, "drops": { "weapons": 0.4 }, "buildingDamage": 1.3 },
     { "id": "wolf", "kind": "beast", "name": "Вовк", "color": "#5d5d66", "label": "В", "hp": 40, "attack": 7, "defense": 0, "range": 1.2,
       "cooldown": 1.0, "speed": 1.4, "behavior": "predator", "aggroRadius": 45, "loot": 0, "fleeBelow": 0.5, "buildingDamage": 0.2,
       "leavesAfterKill": true, "preys": [ "sheep", "cow", "pig", "hen" ] },

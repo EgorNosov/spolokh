@@ -101,6 +101,7 @@ internal static class FigureShapes
         if (race.Brow > 0)
             r.Ellipsoid(h + g.Forward * (g.HeadRadiusFront * 0.78) + g.Up * (g.HeadRadiusUp * 0.18),
                 g.Right * (g.HeadRadiusSide * 0.75), g.Forward * (g.HeadRadiusFront * 0.22 * race.Brow), g.Up * (g.HeadRadiusUp * 0.12), skin * 0.85);
+        Tusks(r, g, race);
         // Eyes.
         var eye = new Rgb(0.16, 0.13, 0.12);
         foreach (var side in new[] { -1.0, 1.0 })
@@ -125,6 +126,32 @@ internal static class FigureShapes
                     break;
             }
         }
+    }
+
+    /// <summary>Two lower fangs that stand out over the lip (orcs).</summary>
+    internal static void Tusks(FigureRaster r, FigureRig g, RaceLook race)
+    {
+        if (race.Tusks <= 0) return;
+        var (h, side, front, up) = (g.HeadCentre, g.Right * g.HeadRadiusSide, g.Forward * g.HeadRadiusFront, g.Up * g.HeadRadiusUp);
+        // A heavy lower jaw under them.
+        foreach (var s in new[] { -1.0, 1.0 })
+        {
+            var root = h + side * (s * 0.32) + front * 0.84 - up * 0.52;
+            r.Capsule(root, root + side * (s * 0.08) + front * 0.1 + up * (0.36 * race.Tusks), g.HeadRadiusSide * 0.1, g.HeadRadiusSide * 0.035, new Rgb(0.96, 0.92, 0.8));
+        }
+    }
+
+    /// <summary>What a rider sits on, as deep as the beast is: whatever of the rider is behind it is not painted.</summary>
+    internal static void Mount(FigureRaster r, FigureRig g, SaddleLook s)
+    {
+        var grey = new Rgb(0.5, 0.5, 0.5);
+        var middle = g.Up * (s.Back - s.Girth);
+        r.Capsule(middle - g.Forward * s.Aft, middle + g.Forward * s.Fore, s.Girth, s.Girth, grey);
+        // Under the belly as well: the hem of a tunic or a cloak must not hang between the beast's legs.
+        foreach (var down in new[] { 0.45, 0.9 })
+            r.Capsule(middle * (1 - down) - g.Forward * s.Aft, middle * (1 - down) + g.Forward * s.Fore, s.Girth * 0.85, s.Girth * 0.85, grey);
+        var head = middle + g.Forward * (s.Fore + s.Girth * 1.3) + g.Up * (s.Girth * 0.4 + s.Neck);
+        r.Capsule(middle + g.Forward * s.Fore, head, s.Girth * 0.9, s.Girth * 0.7, grey);
     }
 
     // =====================================================================

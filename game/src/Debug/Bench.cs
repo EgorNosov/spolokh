@@ -525,6 +525,12 @@ public partial class Bench : Node
         for (var t = 0; t < 5; t++) sim.StepOnce();
         await Frames(5);
         await Views("bands of three factions", start + new Vec2(0, 20));
+        // The horde (Д6): as many again, most of them two figures in one.
+        sim.Enqueue(new ClearEnemiesCommand());
+        foreach (var x in new[] { -12.0, 0.0, 12.0 }) sim.Enqueue(new SendBandCommand("orda", 20, start + new Vec2(x, 25)));
+        for (var t = 0; t < 5; t++) sim.StepOnce();
+        await Frames(5);
+        await Views("three bands of the horde", start + new Vec2(0, 20));
     }
 
     private async Task<double> Measure(string name, int frames = 300)

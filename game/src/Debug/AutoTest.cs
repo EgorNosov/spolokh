@@ -75,6 +75,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--fighters")) await CheckFighters();
             else if (OS.GetCmdlineUserArgs().Contains("--warlord")) await CheckWarlord();
             else if (OS.GetCmdlineUserArgs().Contains("--monsters")) await CheckMonsters();
+            else if (OS.GetCmdlineUserArgs().Contains("--horde")) await CheckHorde();
             else
             {
                 await CheckScrolling();
@@ -93,6 +94,7 @@ public partial class AutoTest : Node
                 await CheckFighters();
                 await CheckWarlord();
                 await CheckMonsters();
+                await CheckHorde();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -171,13 +173,13 @@ public partial class AutoTest : Node
         await Shot("00d_menu_help");
         backdrop.ShowMonth(today);
         var raceTexts = new HashSet<string>();
-        for (var i = 0; i < _main.Defs.Races.Count; i++)
+        for (var i = 0; i < _main.Defs.Races.Count(r => r.Playable); i++)
         {
             await ClickButton("menu:race");
             raceTexts.Add(_main.Menus.RaceInfo.Text);
         }
         Check("race button cycles through every race and back", _main.Menus.ChosenRace == _main.Defs.Start.Race
-            && raceTexts.Count == _main.Defs.Races.Count, $"{_main.Menus.ChosenRace}, {raceTexts.Count} descriptions");
+            && raceTexts.Count == _main.Defs.Races.Count(r => r.Playable), $"{_main.Menus.ChosenRace}, {raceTexts.Count} descriptions");
         var levelTexts = new HashSet<string>();
         Check("difficulty defaults to the data's", _main.Menus.ChosenDifficulty == _main.Defs.DefaultDifficulty.Id
             && _main.Menus.Buttons["menu:difficulty"].Text.Contains(_main.Defs.DefaultDifficulty.Name), _main.Menus.Buttons["menu:difficulty"].Text);
@@ -1433,7 +1435,7 @@ public partial class AutoTest : Node
         var world = _main.Sim.World;
         var factions = world.Diplomacy.Factions;
         var d = world.Defs.Diplomacy;
-        string Name(Faction f) => world.Defs.Factions.First(x => x.Id == f.Id).Name;
+        string Name(Faction f) => world.FactionOf(f.Id)!.Name;
 
         // Factions stage Ф1: they live in towns of the wider world, not on the local map.
         Check("every faction has a capital and towns on the world map", factions.Count == world.Defs.Factions.Count && factions.Count > 1
@@ -1598,8 +1600,8 @@ public partial class AutoTest : Node
         Check("the enemy's war band arrives, of its own kinds", band && kinds.All(hud.AlertLabel.Text.Contains) && world.Enemies.Where(e => world.Raids.Any(r => r.Id == e.Raid && r.Faction == foe.Id))
             .All(e => TroopRules.Of(world, foe.Id).Kinds is { Count: 0 } || TroopRules.Of(world, foe.Id).Kinds.Any(k => k.Unit == e.DefId)), hud.AlertLabel.Text);
         var warParty = world.Enemies.Where(e => world.Raids.Any(r => r.Id == e.Raid && r.Faction == foe.Id)).Select(e => _main.WorldView.GetEnemyView(e.Id)?.Person).ToList();
-        Check("a war band is drawn as people of its faction's race and colour", warParty.Count > 0 && warParty.All(x => x is not null && x.Race.Id == world.Defs.Factions.First(f => f.Id == foe.Id).Race
-            && x.Tint(Settlement.Presentation.People.TintKey.Faction) == Settlement.Presentation.Colour.Rgb.Parse(world.Defs.Factions.First(f => f.Id == foe.Id).Color)), $"{warParty.Count} of {foe.Id}");
+        Check("a war band is drawn as people of its faction's race and colour", warParty.Count > 0 && warParty.All(x => x is not null && x.Race.Id == world.FactionOf(foe.Id)!.Race
+            && x.Tint(Settlement.Presentation.People.TintKey.Faction) == Settlement.Presentation.Colour.Rgb.Parse(world.FactionOf(foe.Id)!.Color)), $"{warParty.Count} of {foe.Id}");
         await Shot("35_war_band");
 
         foe.Strength = DiplomacyRules.PeacetimeStrength(world, foe);
@@ -1668,7 +1670,7 @@ public partial class AutoTest : Node
             await Frames(3);
             Check("the envoy is drawn on the map", _main.WorldView.GetPartyView(envoy.Id)?.Caption.StartsWith("Посланець") == true);
             var envoyView = _main.WorldView.GetPartyView(envoy.Id);
-            var envoyRace = world.Defs.Factions.First(f => f.Id == envoy.Faction).Race;
+            var envoyRace = world.FactionOf(envoy.Faction)!.Race;
             Check("the envoy is a figure of its faction's race", envoyView is { People.Count: > 0 } && envoyView.People.All(x => x.Race.Id == envoyRace),
                 $"{envoyView?.People.Count} people, race {envoyRace}");
             await ClickButton("tool:select");

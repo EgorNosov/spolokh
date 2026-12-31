@@ -14,9 +14,11 @@ internal static class FineFigure
     private static readonly Rgb Brass = Rgb.Parse("#c9a24a");
     private static readonly Rgb EyeWhite = Rgb.Parse("#dcd4c8");
 
-    public static void Paint(FineRaster r, FigureRig g, PersonLook person, PropLook? tool, PropLook? cargo)
+    /// <param name="mount">Depth of the beast it sits on: what is behind that is not painted.</param>
+    public static void Paint(FineRaster r, FigureRig g, PersonLook person, PropLook? tool, PropLook? cargo, float[]? mount = null)
     {
         r.Clear();
+        if (mount is not null) r.ClipBy(mount, 0);
         r.Materials = null;
         Body(r, g, person);
         foreach (var p in person.Parts)
@@ -160,6 +162,14 @@ internal static class FineFigure
             }
         r.Surface = Surface.Skin;
         r.Ellipsoid(At(0, 0.84, -0.54), g.Right * (hs * 0.22), g.Forward * (hf * 0.1), g.Up * (hu * 0.06), new Rgb(0.92, 0.68, 0.64));
+
+        if (race.Tusks > 0)
+        {
+            var own = r.Tint;
+            r.Tint = Rgb.White;
+            FigureShapes.Tusks(r, g, race);
+            r.Tint = own;
+        }
 
         foreach (var side in new[] { -1.0, 1.0 })
         {

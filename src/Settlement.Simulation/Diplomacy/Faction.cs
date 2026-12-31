@@ -194,6 +194,8 @@ public sealed class DiplomacyState
     public int NextEmbassyId { get; set; } = 1;
     /// <summary>Factions of the game data left out when this game was started.</summary>
     public List<string> Absent { get; set; } = [];
+    /// <summary>Factions that are in this game what they were before the game data changed them (<c>FactionDef.Former</c>).</summary>
+    public List<string> Former { get; set; } = [];
     /// <summary>Last day the daily diplomacy step ran.</summary>
     public long LastDay { get; set; } = -1;
     /// <summary>Last day the daily step of special deals ran (Ф4).</summary>

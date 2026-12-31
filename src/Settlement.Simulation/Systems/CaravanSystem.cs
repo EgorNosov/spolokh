@@ -91,7 +91,7 @@ public sealed class CaravanSystem : ISimulationSystem
         if (path is null) return;
 
         var caravan = new Caravan(w.NextCaravanId++, entry, entry, post.Id) { Path = path, Faction = faction };
-        var factionGoods = faction is null ? null : w.Defs.Factions.First(f => f.Id == faction).Goods;
+        var factionGoods = faction is null ? null : w.FactionOf(faction)!.Goods;
         if (factionGoods is { Count: > 0 })
             foreach (var (res, n) in factionGoods.OrderBy(kv => kv.Key, StringComparer.Ordinal)) // fuller from a rich faction
                 caravan.Goods[res] = Math.Max(1, (int)Math.Round(n * DiplomacyRules.WealthFactor(w, w.Diplomacy.Get(faction!)!)));

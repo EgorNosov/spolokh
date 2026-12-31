@@ -65,7 +65,7 @@ public partial class WorldView
     private static Color? BandBanner(GameWorld world, Enemy e) =>
         world.Raids.FirstOrDefault(r => r.Id == e.Raid) is { } raid && MoraleRules.IsChief(raid, e) && CaptiveRules.HasBanner(world, raid) ? FactionColour(world, raid.Faction!) : null;
 
-    private static Color FactionColour(GameWorld world, string faction) => new(world.Defs.Factions.FirstOrDefault(f => f.Id == faction)?.Color ?? "#8a1f1a");
+    private static Color FactionColour(GameWorld world, string faction) => new(world.FactionOf(faction)?.Color ?? "#8a1f1a");
 
     private void SyncTrophies(GameWorld world)
     {

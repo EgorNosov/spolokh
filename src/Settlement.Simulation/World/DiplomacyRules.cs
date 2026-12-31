@@ -12,8 +12,8 @@ public static class DiplomacyRules
 {
     public const double MinAttitude = -100, MaxAttitude = 100;
 
-    public static FactionDef Def(GameWorld w, Faction f) => w.Defs.Factions.First(d => d.Id == f.Id);
-    public static string Name(GameWorld w, string faction) => w.Defs.Factions.FirstOrDefault(d => d.Id == faction)?.Name ?? faction;
+    public static FactionDef Def(GameWorld w, Faction f) => w.FactionOf(f.Id)!;
+    public static string Name(GameWorld w, string faction) => w.FactionOf(faction)?.Name ?? faction;
 
     /// <summary>The attitude the faction drifts back to: its own temper, warmer while its kin lives in the settlement.</summary>
     public static double Temper(GameWorld w, Faction f) => Def(w, f).BaseAttitude + (f.Kin is null ? 0 : w.Defs.Diplomacy.Deals.KinAttitude);
@@ -187,7 +187,7 @@ public static class DiplomacyRules
     /// <summary>Whether an envoy of the faction is on its way with a message.</summary>
     /// <summary>Whom a closed settlement does not let in (С6, Б4): envoys and guests, but a healer is welcome.</summary>
     public static bool TurnedAway(GameWorld w, Party p) =>
-        p.Kind == PartyKind.Envoy || p.Kind == PartyKind.Guest && w.Defs.Factions.FirstOrDefault(f => f.Id == p.Faction)?.Specialist is not ({ Treats: > 0 } or { Herbalist: true });
+        p.Kind == PartyKind.Envoy || p.Kind == PartyKind.Guest && w.FactionOf(p.Faction)?.Specialist is not ({ Treats: > 0 } or { Herbalist: true });
 
     public static bool EnvoyUnderway(GameWorld w, string faction) =>
         w.Diplomacy.Parties.Any(p => p.Faction == faction && p.Kind == PartyKind.Envoy && (p.Request is not null || p.Offer is not null))

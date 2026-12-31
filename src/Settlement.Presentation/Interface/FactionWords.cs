@@ -316,7 +316,7 @@ public static class FactionWords
         var who = DiplomacyRules.Name(w, j.Faction);
         if (j.Request?.Kind == RequestKind.Song) return $"Кобзар іде до вас · {who} · {left}";
         if (j.Kind == PartyKind.Envoy) return $"Посланець до вас · {who} · {left}";
-        if (j.Kind == PartyKind.Guest) return $"{w.Defs.Factions.FirstOrDefault(f => f.Id == j.Faction)?.Specialist?.Name ?? "Гість"} іде до вас на поміч · {who} · {left}";
+        if (j.Kind == PartyKind.Guest) return $"{w.FactionOf(j.Faction)?.Specialist?.Name ?? "Гість"} іде до вас на поміч · {who} · {left}";
         if (j.Kind == PartyKind.Caravan) return $"Торговий караван до вас · {who} · {left}";
         var known = w.Diplomacy.Get(j.Faction) is { } f && FactionLore.Report(w, f).Knowledge != Knowledge.Rumour;
         // As many as will really come: one knight goes for more than one plain warrior.

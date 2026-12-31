@@ -1018,7 +1018,9 @@ public sealed partial class DefDatabase
             || new[] { fame.LoanRepaid, fame.RefugeesTaken, fame.TownSpared, fame.CapitalSpared, fame.SparedAttitude }.Any(x => x is < 0 or > 100)) errors.Add("diplomacy: fame settings out of range");
         CheckUniqueIds(d.Factions.Select(f => f.Id), "faction", errors);
         var factionIds = d.Factions.Select(f => f.Id).ToHashSet();
-        foreach (var f in d.Factions)
+        foreach (var f in d.Factions.Where(f => f.Former is not null && (f.Former.Id != f.Id || f.Former.Former is not null || f.Former.Settlement != f.Settlement || !f.Former.Towns.SequenceEqual(f.Towns))))
+            errors.Add($"faction '{f.Id}': what it was before has the same id and towns, and nothing before that");
+        foreach (var f in d.Factions.Concat(d.Factions.Select(f => f.Former).OfType<FactionDef>()))
         {
             var owner = $"faction '{f.Id}'";
             if (f.Name.Length == 0 || f.Settlement.Length == 0) errors.Add($"{owner}: name and settlement are required");

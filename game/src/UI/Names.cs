@@ -13,7 +13,7 @@ public static class Names
 
     public static string Event(GameWorld w, string id) => w.Defs.Threats.Events.FirstOrDefault(e => e.Id == id)?.Name ?? id;
 
-    public static string Faction(GameWorld w, string id) => w.Defs.Factions.FirstOrDefault(f => f.Id == id)?.Name ?? id;
+    public static string Faction(GameWorld w, string id) => w.FactionOf(id)?.Name ?? id;
 
     public static string? Building(GameWorld w, BuildingId? id) =>
         id is { } v && w.GetBuilding(v) is { } b ? WaterText.Title(w, v) ?? w.Defs.Building(b.DefId).Name : null;

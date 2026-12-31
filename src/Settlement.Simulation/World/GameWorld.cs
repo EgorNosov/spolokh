@@ -111,6 +111,14 @@ public sealed class GameWorld
         }
     }
 
+    /// <summary>What a faction is in this game: as the game data has it now, or as it was when an old game was started. Rules ask here, not the data.</summary>
+    public FactionDef? FactionOf(string? id)
+    {
+        foreach (var f in Defs.Factions)
+            if (f.Id == id) return f.Former is { } former && Diplomacy.Former.Contains(f.Id) ? former : f;
+        return null;
+    }
+
     /// <summary>
     /// Where the road from a place of the world map comes onto the local map: of the walkable edge cells
     /// from which the start is reachable, the one nearest to the point where that direction meets the edge.

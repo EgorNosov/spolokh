@@ -525,7 +525,7 @@ public partial class WorldView : Node2D
         foreach (var enemy in _enemies.Values) enemy.Far = Far;
         // From afar: which way each faction's road leads, at the map's edge, and how many days it takes.
         _farMarks.ShowNames(Far ? [.. world.Diplomacy.Factions.Select(f => (Units.Iso.Project(f.Home),
-            $"{f.Capital.Name} · {WorldMapRules.DaysToPlayer(world, f.Capital)} дн.", Units.ParseColour(world.Defs.Factions.First(d => d.Id == f.Id).Color).Lightened(0.35f)))] : [], zoomNow);
+            $"{f.Capital.Name} · {WorldMapRules.DaysToPlayer(world, f.Capital)} дн.", Units.ParseColour(world.FactionOf(f.Id)!.Color).Lightened(0.35f)))] : [], zoomNow);
 
         // A ruin being cleared shows how far the builders have got (stage R9e).
         foreach (var r in world.Ruins)
@@ -786,7 +786,7 @@ public partial class WorldView : Node2D
         {
             if (!_parties.TryGetValue(p.Id, out var view))
             {
-                var def = world.Defs.Factions.First(x => x.Id == p.Faction);
+                var def = world.FactionOf(p.Faction)!;
                 view = PartyView.Create(Units.ParseColour(def.Color), PartyMemberLook(world, p, def));
                 view.Name = "Party" + p.Id;
                 view.Selected = _selectedParty == p.Id;
@@ -801,7 +801,7 @@ public partial class WorldView : Node2D
             var look = PeopleSprites.Look;
             var animName = p.Fighting is not null && !moving ? "fight" : moving ? "walk" : "idle";
             var anim = look.AnimationIndex(animName);
-            var animLook = look.Animation(look.Race(world.Defs.Factions.First(x => x.Id == p.Faction).Race), animName);
+            var animLook = look.Animation(look.Race(world.FactionOf(p.Faction)!.Race), animName);
             var gameTime = (_sim.Clock.CurrentTick + alpha) * _sim.Clock.TickDuration;
             view.SetPose(anim, PersonAnimator.Frame(animLook, moving, view.Walked, gameTime, 0),
                 PersonAnimator.FacingOf(p.Position - p.PreviousPosition, view.Facing));
@@ -1017,7 +1017,7 @@ public partial class WorldView : Node2D
             if (!_enemies.TryGetValue(e.Id, out var view))
             {
                 view = EnemyLooks.For(PeopleSprites.Look, world, e) is { } person
-                    ? EnemyView.Create(person, EnemyLooks.NameOf(PeopleSprites.Look, world, e))
+                    ? EnemyView.Create(person, EnemyLooks.NameOf(PeopleSprites.Look, world, e), BeastSprites.Looks.MountOf(person, world.Seed, EnemyLooks.Key(e.Id)))
                     : EnemyView.Create(BeastSprites.Looks.For(world, e)!, def.Name); // every enemy has a look: checked at start
                 view.Name = "Enemy" + e.Id;
                 _enemyLayer.AddChild(view);
@@ -1033,6 +1033,8 @@ public partial class WorldView : Node2D
             if (Sounds is { } heard)
             {
                 VoiceWhen? does = LurkerRules.Lies(world, e) ? VoiceWhen.Lying : def.Behavior == EnemyBehavior.Haunter && !EnemyLooks.IsMoving(e) && !e.Leaving ? VoiceWhen.AtDoor : null;
+                // The riders of the horde are heard before they are seen: the first of them, while they come.
+                does ??= IsComing(world, e) ? VoiceWhen.Coming : null;
                 if (does is { } now && heard.Look.Voice(e.DefId, now) is { } voice) heard.Frame.Cues.Add(new SoundCue(voice, ground, 3_000_000 + e.Id));
             }
             view.Banner = BandBanner(world, e);
@@ -1047,12 +1049,20 @@ public partial class WorldView : Node2D
         foreach (var id in _gone)
         {
             _enemies.Remove(id, out var view);
-            if (_killed.Contains(id) && !_bodies.ContainsKey(view!.Risen)) AddFallen(view!.Fallen(GameTime));
+            if (_killed.Contains(id) && !_bodies.ContainsKey(view!.Risen))
+            {
+                AddFallen(view!.FallenMount(GameTime));
+                AddFallen(view!.Fallen(GameTime));
+            }
             view!.QueueFree();
             if (_selectedEnemy == id) _selectedEnemy = null;
         }
         _killed.Clear();
     }
+
+    /// <summary>The first of a band on its way to what it came for.</summary>
+    private static bool IsComing(GameWorld world, Settlement.Simulation.Military.Enemy e) =>
+        !e.Leaving && EnemyLooks.IsMoving(e) && world.Raids.FirstOrDefault(r => r.Id == e.Raid) is { } raid && raid.Members.Count > 0 && raid.Members[0] == e.Id;
 
     /// <summary>The figure of an enemy in the pose of what it does, facing the way it goes or what it fights.</summary>
     private void PoseEnemy(GameWorld world, Settlement.Simulation.Military.Enemy e, EnemyDef def, EnemyView view, Vec2 ground, double alpha)
@@ -1082,7 +1092,10 @@ public partial class WorldView : Node2D
         var frame = fighting
             ? EnemyLooks.StrikeFrame(anim.FrameCount, e.Cooldown, def.Cooldown)
             : PersonAnimator.Frame(anim, moving, view.Walked, gameTime, person.Phase);
-        view.SetPose(action, frame, PersonAnimator.FacingOf(towards, view.Facing), (GetViewport()?.GetCamera2D()?.Zoom.X ?? 1f) < SimplifiedZoom);
+        var facing = PersonAnimator.FacingOf(towards, view.Facing);
+        if (view.Mount is { } mount)
+            view.SetMountPose(MountSprites.Pose(mount, Settlement.Presentation.Beasts.BeastLooks.Action(mount.Look, e), moving, view.Walked, gameTime, fighting ? EnemyLooks.StrikeFrame(3, e.Cooldown, def.Cooldown) : 0, facing));
+        view.SetPose(action, frame, facing, (GetViewport()?.GetCamera2D()?.Zoom.X ?? 1f) < SimplifiedZoom);
     }
 
     /// <summary>The enemy whose drawn figure (or disc) covers a canvas point: the one nearest the viewer, then the lower id.</summary>
@@ -1235,7 +1248,7 @@ public partial class WorldView : Node2D
 
     private void AddCaravan(Caravan c)
     {
-        var owner = c.Faction is { } f ? _sim!.World.Defs.Factions.FirstOrDefault(x => x.Id == f)?.Settlement ?? "" : "";
+        var owner = c.Faction is { } f ? _sim!.World.FactionOf(f)?.Settlement ?? "" : "";
         var view = new CaravanView { Name = "Caravan" + c.Id, Position = Units.ToScreen(c.Position), Merchant = owner };
         _caravanLayer.AddChild(view);
         _caravans[c.Id] = view;

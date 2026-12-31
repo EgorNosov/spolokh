@@ -185,7 +185,7 @@ public sealed partial class DiplomacyPanel : SidePanel
     {
         var w = World;
         if (Selected is not { } f) return [];
-        var wants = w.Defs.Factions.First(d => d.Id == f.Id).Wants;
+        var wants = w.FactionOf(f.Id)!.Wants;
         return [w.Defs.Trade.Currency, .. wants, .. w.Defs.Resources.Where(r => r.Price > 0 && !wants.Contains(r.Id)).Select(r => r.Id)];
     }
 

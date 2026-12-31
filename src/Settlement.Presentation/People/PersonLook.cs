@@ -14,6 +14,9 @@ public sealed record PersonLook(
     IReadOnlyList<Rgb> Tints, double HeightScale, double WidthScale, double Phase,
     PropLook? Weapon = null, PropLook? Shield = null, Face Face = Face.Calm)
 {
+    /// <summary>The beast it sits on (beasts.json); null = on foot.</summary>
+    public string? Mount { get; init; }
+
     public Rgb Tint(TintKey key) => Tints[(int)key];
 
     public PartLook? Worn(PersonSlot slot) => Parts.FirstOrDefault(p => p.Slot == slot);

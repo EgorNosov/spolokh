@@ -27,6 +27,8 @@ public partial class EnemyView : Node2D
     private Marks? _marks;
     private PersonLook? _person;
     private BeastFigure? _beast;
+    private BeastFigure? _mount;
+    private MountPose _mountPose;
     private int _beastAnim = -1;
     private readonly PersonLayer[] _layers = new PersonLayer[PersonDrawList.MaxLayers];
     private int _layerCount;
@@ -43,6 +45,9 @@ public partial class EnemyView : Node2D
     public PersonLook? Person => _person;
     /// <summary>The beast drawn; null for people.</summary>
     public BeastFigure? Beast => _beast;
+    /// <summary>The beast under a rider; null = on foot.</summary>
+    public BeastFigure? Mount => _mount;
+    public MountPose MountPose => _mountPose;
     public string? BeastAction => _beast is { } b && _beastAnim >= 0 ? b.Look.Animations[_beastAnim].Name : null;
     /// <summary>The beast's way in eighths of a circle.</summary>
     public int BeastFacing { get; private set; } = 2;
@@ -50,7 +55,7 @@ public partial class EnemyView : Node2D
     public Facing Facing => _facing;
     public int Frame => _frame;
     /// <summary>Screen height of what is drawn (pixels at zoom 1).</summary>
-    public float FigureHeight => _person is { } p ? Units.ToPixels(PeopleSprites.Look.HeightOf(p) * Units.Iso.HeightScale)
+    public float FigureHeight => _person is { } p ? Units.ToPixels(PeopleSprites.Look.HeightOf(p) * Units.Iso.HeightScale) * (_mount is null ? 1 : MountSprites.Taller)
         : _beast is { } b ? Units.ToPixels(b.Look.Height * 1.3 * BeastSprites.ScaleOf(b) * Units.Iso.HeightScale) : _radius;
     /// <summary>Half the width of what is drawn.</summary>
     public float HalfWidth => _radius;
@@ -58,8 +63,13 @@ public partial class EnemyView : Node2D
     /// <summary>Gives a figure made without one its person.</summary>
     public void Wear(PersonLook person, string name) => (_person, _name, _radius) = (person, name, Units.ToPixels(PeopleSprites.Look.RadiusOf(person)) * 1.3f);
 
-    public static EnemyView Create(PersonLook person, string name) =>
-        new() { _person = person, _name = name, _radius = Units.ToPixels(PeopleSprites.Look.RadiusOf(person)) * 1.3f };
+    /// <param name="mount">The beast it rides; null = on foot.</param>
+    public static EnemyView Create(PersonLook person, string name, BeastFigure? mount = null) =>
+        new()
+        {
+            _person = person, _name = name, _mount = mount,
+            _radius = mount is null ? Units.ToPixels(PeopleSprites.Look.RadiusOf(person)) * 1.3f : Units.ToPixels(mount.Look.Radius * BeastSprites.ScaleOf(mount)),
+        };
 
     public static EnemyView Create(BeastFigure beast, string name) =>
         new() { _beast = beast, _name = name, _radius = Units.ToPixels(beast.Look.Radius * BeastSprites.ScaleOf(beast)) };
@@ -81,6 +91,14 @@ public partial class EnemyView : Node2D
         QueueRedraw();
     }
 
+    /// <summary>Sets the pose of the beast under a rider; redraws only when something visible changed.</summary>
+    public void SetMountPose(MountPose pose)
+    {
+        if (pose == _mountPose) return;
+        _mountPose = pose;
+        QueueRedraw();
+    }
+
     /// <summary>Share of hit points left, 0..1.</summary>
     public float HpShare
     {
@@ -92,7 +110,7 @@ public partial class EnemyView : Node2D
     public float EyeGlow
     {
         get => _eyes;
-        set { if (_beast is not { Look.EyesGlow: true } || Mathf.IsEqualApprox(_eyes, value, 0.01f)) return; _eyes = value; QueueRedraw(); }
+        set { if ((_beast ?? _mount) is not { Look.EyesGlow: true } || Mathf.IsEqualApprox(_eyes, value, 0.01f)) return; _eyes = value; QueueRedraw(); }
     }
 
     /// <summary>One who yielded: a white ring instead of the red one, no health bar (stage С7, К3).</summary>
@@ -126,20 +144,34 @@ public partial class EnemyView : Node2D
     /// <summary>The bare shape for the silhouette of a hidden enemy.</summary>
     public void DrawShape(CanvasItem item, Vector2 foot)
     {
-        if (_person is { } person) { if (_layerCount > 0) PeopleSprites.Draw(item, foot, person, _layers.AsSpan(0, 1), 1); }
+        if (_person is { } person)
+        {
+            if (_mount is { } mount) BeastSprites.Draw(item, foot, mount, _mountPose.Anim, _mountPose.Frame, _mountPose.Facing, near: false);
+            if (_layerCount > 0) PeopleSprites.Draw(item, RiderAt(foot), person, _layers.AsSpan(0, 1), 1);
+        }
         else if (_beast is { } beast && _beastAnim >= 0) BeastSprites.Draw(item, foot, beast, _beastAnim, _frame, BeastFacing, near: false);
     }
 
     /// <summary>The whole figure, for a mark on the map.</summary>
     public void DrawFigure(CanvasItem item, Vector2 foot)
     {
-        if (_person is { } person) PeopleSprites.Draw(item, foot, person, _layers.AsSpan(0, _layerCount), 1);
+        if (_person is { } person)
+        {
+            if (_mount is { } mount) BeastSprites.Draw(item, foot, mount, _mountPose.Anim, _mountPose.Frame, _mountPose.Facing, near: false);
+            PeopleSprites.Draw(item, RiderAt(foot), person, _layers.AsSpan(0, _layerCount), 1);
+        }
         else DrawShape(item, foot);
     }
 
+    private Vector2 RiderAt(Vector2 foot) => _mount is { } mount ? MountSprites.RiderAt(foot, mount, _mountPose, _facing) : foot;
+
+    /// <summary>The great wolf that falls with its rider; null = on foot.</summary>
+    public FallenView? FallenMount(double now) => _mount is { } mount && _layerCount > 0
+        ? FallenView.Create(Position + new Vector2(0, -0.1f), now, _facing is Facing.SouthEast or Facing.NorthEast, mount, _mountPose.Anim, _mountPose.Frame, _mountPose.Facing) : null;
+
     /// <summary>The body it leaves when killed; null = it was never drawn.</summary>
     public FallenView? Fallen(double now) =>
-        _person is { } person ? _layerCount == 0 ? null : FallenView.Create(Position, now, _facing is Facing.SouthEast or Facing.NorthEast, person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount))
+        _person is { } person ? _layerCount == 0 ? null : _mount is not null ? FallenView.Thrown(Position + new Vector2(_radius * 0.7f, _radius * 0.35f), now, person, _facing) : FallenView.Create(Position, now, _facing is Facing.SouthEast or Facing.NorthEast, person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount))
         : _beast is { } beast && _beastAnim >= 0 ? FallenView.Create(Position, now, BeastFacing is 0 or 1 or 7, beast, _beastAnim, _frame, BeastFacing) : null;
 
     public bool Selected
@@ -152,9 +184,14 @@ public partial class EnemyView : Node2D
     {
         if (_person is { } person)
         {
-            PeopleSprites.Shadow(this, Vector2.Zero, PeopleSprites.Look.RadiusOf(person), 1);
+            PeopleSprites.Shadow(this, Vector2.Zero, _mount is { } under ? under.Look.Radius * BeastSprites.ScaleOf(under) : PeopleSprites.Look.RadiusOf(person), 1);
             DrawRing();
-            PeopleSprites.Draw(this, Vector2.Zero, person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), 1);
+            if (_mount is { } mount)
+            {
+                BeastSprites.Draw(this, Vector2.Zero, mount, _mountPose.Anim, _mountPose.Frame, _mountPose.Facing);
+                if (_eyes > 0) BeastSprites.DrawEyes(this, mount, _mountPose.Anim, _mountPose.Frame, _mountPose.Facing, _eyes);
+            }
+            PeopleSprites.Draw(this, RiderAt(Vector2.Zero), person, new PersonPose(_action, _frame, _facing), _layers.AsSpan(0, _layerCount), 1);
             if (_torch) TorchArt.Draw(this, Units.ToPixels(PeopleSprites.Look.RadiusOf(person)), FigureHeight);
             if (_banner is { } cloth) BannerArt.Carried(this, -_radius * 0.8f, FigureHeight, cloth, 1, _frame);
         }

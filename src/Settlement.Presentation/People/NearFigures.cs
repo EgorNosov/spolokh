@@ -60,9 +60,21 @@ public sealed class NearFigures(PeopleLook people, BeastLooks beasts, IsoProject
     public FigureSheet Person(PersonLook person, int anim, PropLook? tool, PropLook? cargo, Facing facing)
     {
         var build = person.Race.Build(person.Appearance);
-        var poses = people.Animation(person.Race, people.AnimationNames[anim]).Frames;
+        var look = people.Animation(person.Race, people.AnimationNames[anim]);
+        var poses = look.Frames;
+        var saddle = look.Mounted ? person.Race.Saddle : null;
+        float[]? behind = null;
         return With(PeopleAtlas.CanvasFor(build, iso, scale), poses.Count, (r, i) =>
-            FineFigure.Paint(r, new FigureRig(build, Borne(poses[i], person.Face), facing), person, tool, cargo));
+        {
+            var rig = new FigureRig(build, Borne(poses[i], person.Face), facing, saddle?.Seat ?? 0);
+            if (saddle is not null && behind is null)
+            {
+                r.Clear();
+                FigureShapes.Mount(r, rig, saddle);
+                r.CopyDepthTo(behind = new float[r.Depth.Length]);
+            }
+            FineFigure.Paint(r, rig, person, tool, cargo, behind);
+        });
     }
 
     /// <summary>A beast's animation from one side, in the greys its coat colours.</summary>

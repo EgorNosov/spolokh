@@ -14,7 +14,7 @@ public static class PartyRules
 {
     /// <summary>The faction's race, if the race is in the game data.</summary>
     public static RaceDef? RaceOf(GameWorld w, string faction) =>
-        w.Defs.Factions.FirstOrDefault(f => f.Id == faction) is { } def && w.Defs.Races.FirstOrDefault(r => r.Id == def.Race) is { } race ? race : null;
+        w.FactionOf(faction) is { } def && w.Defs.Races.FirstOrDefault(r => r.Id == def.Race) is { } race ? race : null;
 
     public static EnemyDef Unit(GameWorld w) => w.Defs.Enemy(w.Defs.Diplomacy.WarEnemy);
     public static double Speed(GameWorld w, string faction) =>

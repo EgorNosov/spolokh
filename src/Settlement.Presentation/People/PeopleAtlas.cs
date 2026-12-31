@@ -85,16 +85,18 @@ public sealed class PeopleAtlas
             var race0 = look.Races[0];
             if (look.Animation(race0, anim).HoldsCargo) foreach (var l in loads) Add(anim, l);
         }
-        foreach (var anim in gearAnims)
+        foreach (var anim in gearAnims.Where(a => !look.Animation(race, a).Mounted)) // no soldier rides yet
             foreach (var g in gear) Add(anim, g);
         // Weapons of enemies that are people: for their race only, and only in the poses that show them.
         foreach (var e in look.Enemies.Where(e => e.Race is null || e.Race == race.Id))
             foreach (var g in e.Chief is { } chief ? e.Gear.Append(chief.Gear) : e.Gear)
-                foreach (var anim in EnemyWeaponAnimations) { Add(anim, g.Weapon); Add(anim, g.Shield); }
+                foreach (var anim in e.Mount is null ? EnemyWeaponAnimations : RiderWeaponAnimations) { Add(anim, g.Weapon); Add(anim, g.Shield); }
         return map;
     }
 
     private static readonly string[] EnemyWeaponAnimations = ["idle", "walk", "handle", "fight"];
+    /// <summary>A rider is seen on his feet only when he falls.</summary>
+    private static readonly string[] RiderWeaponAnimations = ["idle", "ride", "ride_fight"];
 
     /// <summary>
     /// Poses soldiers and envoys are seen in (standing, walking, carrying, eating, fighting): their
@@ -102,7 +104,7 @@ public sealed class PeopleAtlas
     /// </summary>
     internal static IReadOnlySet<string> GearAnimations(PeopleLook look)
     {
-        var set = new HashSet<string>(StringComparer.Ordinal) { "idle", "walk", "carry", "hold", "eat", "handle" };
+        var set = new HashSet<string>(StringComparer.Ordinal) { "idle", "walk", "carry", "hold", "eat", "handle", "ride", "ride_fight" };
         foreach (var w in look.Work)
             if (w.Activity is SettlerActivity.Fighting or SettlerActivity.Marching or SettlerActivity.SpeakingToRanks) set.Add(w.Anim);
         set.IntersectWith(look.AnimationNames);
@@ -167,6 +169,7 @@ public sealed class PeopleAtlas
         var (w, h, anchor) = CanvasFor(build, iso, look.SpriteScale);
         var r = new FigureRaster(w, h, anchor, iso, sun, look.SpriteScale, look.Supersample);
         var bodyDepth = new float[r.Depth.Length];
+        var mountDepth = race.Saddle is null ? null : new float[r.Depth.Length];
         var headDepth = new float[r.Depth.Length];
         var sprites = new List<((int, int, int, int, int), PaintedSprite)>();
         var shifts = new List<((int, int, int, int), Vec2)>();
@@ -195,19 +198,33 @@ public sealed class PeopleAtlas
         {
             if (only is not null && look.AnimationNames[a] != only) continue;
             var anim = look.Animation(race, look.AnimationNames[a]);
+            if (anim.Mounted && race.Saddle is null) continue;
+            var saddle = anim.Mounted ? race.Saddle : null;
+            // A new layer; in the saddle without what the beast hides.
+            void Begin()
+            {
+                r.Clear();
+                if (saddle is not null) r.ClipAlsoBy(mountDepth!, 0);
+            }
             var props = propsByAnim.GetValueOrDefault(a);
             var gear = gearAnims.Contains(look.AnimationNames[a]);
             for (var fr = 0; fr < anim.FrameCount; fr++)
             {
-                var rig = new FigureRig(build, anim.Frames[fr], facing);
-                r.Clear();
+                var rig = new FigureRig(build, anim.Frames[fr], facing, saddle?.Seat ?? 0);
+                if (saddle is not null && fr == 0)
+                {
+                    r.Clear();
+                    FigureShapes.Mount(r, rig, saddle);
+                    r.CopyDepthTo(mountDepth!);
+                }
+                Begin();
                 FigureShapes.Body(r, rig, race);
                 sprites.Add(((b, BodyLayer, a, fr, f), r.Resolve()));
                 r.CopyDepthTo(bodyDepth);
                 shifts.Add(((b, a, fr, f), r.Offset(rig.HeadCentre) - headRest));
                 foreach (var p in parts.Where(p => !p.OnHead && (gear || p.Weight > 0)))
                 {
-                    r.Clear();
+                    Begin();
                     r.ClipBy(bodyDepth, -0.003);
                     FigureShapes.Part(r, rig, p);
                     sprites.Add(((b, 1 + p.Index, a, fr, f), r.Resolve()));
@@ -218,7 +235,7 @@ public sealed class PeopleAtlas
                     var prop = look.Props[pi];
                     foreach (var tinted in prop.Tint == TintKey.None ? new[] { false } : new[] { false, true })
                     {
-                        r.Clear();
+                        Begin();
                         r.ClipBy(bodyDepth, -0.01);
                         FigureShapes.Prop(r, rig, prop, tinted);
                         sprites.Add(((b, PropLayerBase + pi * 2 + (tinted ? 1 : 0), a, fr, f), r.Resolve()));

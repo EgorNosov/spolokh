@@ -145,5 +145,5 @@ public sealed partial class Minimap : Control
 
     private static Vector2 Metres(Vec2 p) => new((float)p.X, (float)p.Y);
 
-    private Color FactionColour(string id) => Units.ParseColour(_shell.Sim.World.Defs.Factions.First(x => x.Id == id).Color);
+    private Color FactionColour(string id) => Units.ParseColour(_shell.Sim.World.FactionOf(id)!.Color);
 }

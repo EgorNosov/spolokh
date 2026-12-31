@@ -26,7 +26,8 @@ internal sealed class FigureRig
     public readonly double ThighRadius, ShinRadius, UpperArmRadius, ForearmRadius, HandRadius, FootLength;
     public readonly double ChestSide, ChestFront, ChestUp, HipSide, HipFront, HipUp;
 
-    public FigureRig(BuildShape b, double[] pose, Facing facing)
+    /// <param name="seat">Height of the hips in the saddle; 0 = stands on its feet.</param>
+    public FigureRig(BuildShape b, double[] pose, Facing facing, double seat = 0)
     {
         Build = b;
         double J(Joint j) => pose[(int)j];
@@ -65,7 +66,7 @@ internal sealed class FigureRig
 
         var lean = Rad(Joint.Lean);
         TorsoUp = (Up * Math.Cos(lean) + Forward * Math.Sin(lean)).Normalized();
-        Pelvis = Up * (LegLength * (1 - J(Joint.Drop)) + J(Joint.Bob) * h);
+        Pelvis = Up * (seat > 0 ? seat + J(Joint.Bob) * h : LegLength * (1 - J(Joint.Drop)) + J(Joint.Bob) * h);
         Waist = Pelvis + TorsoUp * (TorsoLength * 0.2);
         Chest = Pelvis + TorsoUp * (TorsoLength * 0.64);
         NeckBase = Pelvis + TorsoUp * TorsoLength;
@@ -78,8 +79,10 @@ internal sealed class FigureRig
         HipR = Pelvis + Right * (b.Hips * 0.32);
         var thigh = LegLength * 0.5;
         var shin = LegLength * 0.47;
-        KneeL = HipL + Sagittal(Rad(Joint.LegL)) * thigh;
-        KneeR = HipR + Sagittal(Rad(Joint.LegR)) * thigh;
+        var splay = Rad(Joint.Splay);
+        Vec3 Thigh(double a, double side) => splay == 0 ? Sagittal(a) : (Sagittal(a) * Math.Cos(splay) + Right * (side * Math.Sin(splay))).Normalized();
+        KneeL = HipL + Thigh(Rad(Joint.LegL), -1) * thigh;
+        KneeR = HipR + Thigh(Rad(Joint.LegR), 1) * thigh;
         AnkleL = KneeL + Sagittal(Rad(Joint.LegL) - Rad(Joint.KneeL)) * shin;
         AnkleR = KneeR + Sagittal(Rad(Joint.LegR) - Rad(Joint.KneeR)) * shin;
 

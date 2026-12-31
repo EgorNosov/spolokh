@@ -382,7 +382,8 @@ public class PeopleTests
                 var anim = look.Animation(race, look.AnimationNames[a]);
                 for (var f = 0; f < anim.FrameCount; f++)
                     foreach (var facing in Enum.GetValues<Facing>())
-                        Assert.False(atlas.Body(b, a, f, facing).IsEmpty, $"{race.Id} {t} {anim.Name}#{f} {facing}");
+                        // In the saddle only those who ride.
+                        Assert.True(atlas.Body(b, a, f, facing).IsEmpty == (anim.Mounted && race.Saddle is null), $"{race.Id} {t} {anim.Name}#{f} {facing}");
             }
             foreach (var p in race.Parts.Where(p => p.Weight > 0 && p.Appearances.Contains(t) && p.Kind != "bald"))
                 Assert.False(atlas.Part(b, p, 0, 0, Facing.SouthEast).IsEmpty && atlas.Part(b, p, 0, 0, Facing.NorthWest).IsEmpty, $"{p.Id} {t}");

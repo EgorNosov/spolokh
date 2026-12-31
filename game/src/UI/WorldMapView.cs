@@ -235,7 +235,7 @@ public sealed partial class WorldMapView : Control
         foreach (var at in new[] { new Vector2(-5, 1), new Vector2(5, 2), new Vector2(0, -3) }) House(p + at * k, 5 * k, accent, ink);
     }
 
-    private Color FactionColour(string id) => Units.ParseColour(World.Defs.Factions.First(x => x.Id == id).Color);
+    private Color FactionColour(string id) => Units.ParseColour(World.FactionOf(id)!.Color);
 
     /// <summary>The people on the roads, over the map: they move all the time, the map does not.</summary>
     private sealed partial class Travellers : Control

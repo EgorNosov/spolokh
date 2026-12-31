@@ -43,6 +43,15 @@ public partial class FallenView : Node2D
     public static FallenView Create(Vector2 at, double now, bool toLeft, BeastFigure beast, int anim, int frame, int facing) =>
         new() { Position = at, _start = now, _side = toLeft ? -1 : 1, _beast = beast, _pose = (anim, frame, facing) };
 
+    /// <summary>A rider thrown from the saddle: falls beside the beast, as one who stood.</summary>
+    public static FallenView Thrown(Vector2 at, double now, PersonLook person, Facing facing)
+    {
+        var pose = PeopleSprites.StandingPose with { Facing = facing };
+        var layers = new PersonLayer[PersonDrawList.MaxLayers];
+        var n = PersonDrawList.Build(PeopleSprites.Atlas, PeopleSprites.Look, person, pose.Action, pose.Frame, facing, layers);
+        return Create(at, now, facing is Facing.SouthEast or Facing.NorthEast, person, pose, layers.AsSpan(0, n));
+    }
+
     /// <summary>Shows the body at a game time; false = it is gone.</summary>
     public bool Advance(double now)
     {

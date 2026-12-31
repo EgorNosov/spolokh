@@ -30,6 +30,9 @@ public sealed record BeastLook(string Id, int Index, BeastShape Shape, double He
 
     internal static bool Tame(BeastShape shape) => shape is not (BeastShape.Quadruped or BeastShape.Giant or BeastShape.Ghoul or BeastShape.Lurker);
 
+    /// <summary>Ridden by enemies (people.json "mount"), no enemy by itself.</summary>
+    public bool IsMount { get; init; }
+
     /// <summary>Different bodies painted: one per weapon.</summary>
     public int Variants => IsLivestock ? 2 : Math.Max(1, Weapons.Count);
 
@@ -84,6 +87,13 @@ public sealed class BeastLooks
         return new(kind, kind.Coats[Math.Min(kind.Coats.Count - 1, (int)(Roll(0) * kind.Coats.Count))], 1 + (Roll(1) * 2 - 1) * kind.SizeJitter, Roll(2),
             Math.Min(kind.Variants - 1, (int)(Roll(3) * kind.Variants)));
     }
+
+    /// <summary>The beast a person sits on, as big as its rider; null = on foot.</summary>
+    public BeastFigure? MountOf(PersonLook person, ulong seed, long key) =>
+        person.Mount is { } id && Beast(id) is { } kind ? Figure(kind, seed, key) with { Size = person.HeightScale } : null;
+
+    /// <summary>Where the back of a beast in a pose is against its rest (metres at true scale, before its size): forward and up. A rider goes with it.</summary>
+    public static (double Forward, double Up) Saddle(BeastLook look, BeastPose pose) => (pose.Reach * look.Height, pose.Bob * look.Height);
 
     /// <summary>What the beast is seen doing: striking, running down its prey, walking or standing.</summary>
     public static string Action(BeastLook look, Enemy e) => EnemyLooks.IsMoving(e)
@@ -144,7 +154,7 @@ public sealed class BeastLooks
                 catch (Exception e) when (e is FormatException or ArgumentException) { errors.Add($"{where}: bad colour '{hex}'"); return Rgb.White; }
             }
             var livestock = BeastLook.Tame(b.Shape);
-            if (id != Fox && (livestock ? defs.Livestock.Kinds.All(k => k.Id != id) : defs.Threats.Enemies.All(e => e.Id != id))) errors.Add($"{where} is not in {(livestock ? "livestock" : "threats")}.json");
+            if (id != Fox && !b.Mount && (livestock ? defs.Livestock.Kinds.All(k => k.Id != id) : defs.Threats.Enemies.All(e => e.Id != id))) errors.Add($"{where} is not in {(livestock ? "livestock" : "threats")}.json");
             if (b.Height is < 0.2 or > 4 || b.Length is < 0.2 or > 6 || b.Girth <= 0 || b.Girth > b.Height || b.Radius <= 0) errors.Add($"{where}: impossible size");
             if (b.SizeJitter is < 0 or > 0.3) errors.Add($"{where}: sizeJitter must be 0..0.3");
             if (b.Coats is not { Count: > 0 }) errors.Add($"{where}: needs at least one coat");
@@ -161,7 +171,7 @@ public sealed class BeastLooks
             foreach (var name in livestock ? RequiredOfLivestock : id == Fox ? RequiredOfWild : Required)
                 if (animations.All(a => a.Name != name)) errors.Add($"{where}: animation '{name}' is required");
             beasts.Add(new(id, beasts.Count, b.Shape, b.Height, b.Length, b.Girth, b.Radius, b.SizeJitter, Colour(b.Fur), Colour(b.Back), Colour(b.Belly),
-                Colour(b.Nose), Colour(b.Eyes), Colour(b.Mouth), [.. (b.Coats ?? []).Select(Colour)], b.Weapons ?? [], b.EyesGlow, animations));
+                Colour(b.Nose), Colour(b.Eyes), Colour(b.Mouth), [.. (b.Coats ?? []).Select(Colour)], b.Weapons ?? [], b.EyesGlow, animations) { IsMount = b.Mount });
         }
         foreach (var kind in defs.Livestock.Kinds.Where(k => beasts.All(b => b.Id != k.Id))) errors.Add($"{FileName}: no look for the animal '{kind.Id}'");
         if (errors.Count > 0) throw new InvalidDataException(string.Join(Environment.NewLine, errors));
@@ -198,6 +208,7 @@ public sealed class BeastLooks
         public string? Mouth { get; set; }
         public List<string>? Coats { get; set; }
         public BeastShape Shape { get; set; }
+        public bool Mount { get; set; }
         public List<string>? Weapons { get; set; }
         public bool EyesGlow { get; set; }
         public Dictionary<string, AnimData>? Animations { get; set; }

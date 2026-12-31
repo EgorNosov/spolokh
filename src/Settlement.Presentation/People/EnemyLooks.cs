@@ -12,6 +12,8 @@ namespace Settlement.Presentation.People;
 /// </summary>
 public sealed record EnemyLook(string? Race, IReadOnlyList<Appearance> Appearances, IReadOnlyList<Rgb> Colours, IReadOnlyList<SoldierGear> Gear)
 {
+    /// <summary>The beast it rides (beasts.json); null = on foot.</summary>
+    public string? Mount { get; init; }
     /// <summary>The leader each band has; null = the band has none.</summary>
     public ChiefLook? Chief { get; init; }
 }
@@ -36,7 +38,12 @@ public static class EnemyLooks
     public static PersonLook? For(PeopleLook look, GameWorld w, Enemy e)
     {
         if (look.Enemy(e.DefId) is not { } kind) return null;
-        var sent = w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Faction is { } id ? w.Defs.Factions.FirstOrDefault(f => f.Id == id) : null;
+        return Of(look, w, e, kind) with { Mount = kind.Mount };
+    }
+
+    private static PersonLook Of(PeopleLook look, GameWorld w, Enemy e, EnemyLook kind)
+    {
+        var sent = w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Faction is { } id ? w.FactionOf(id) : null;
         var race = kind.Race ?? sent?.Race ?? look.Races[0].Id;
         var colour = kind.Race is null && sent is not null ? Rgb.Parse(sent.Color) : kind.Colours[e.Id % kind.Colours.Count];
         if (kind.Chief is { } chief && IsChief(w, e))
@@ -56,17 +63,17 @@ public static class EnemyLooks
     /// <summary>One of a faction's party on the map (Д2): of its kind, or its leader.</summary>
     public static PersonLook For(PeopleLook look, GameWorld w, Simulation.Diplomacy.Party p, string? member, bool leads, Appearance face, long key, Rgb colour)
     {
-        var race = w.Defs.Factions.First(f => f.Id == p.Faction).Race;
+        var race = w.FactionOf(p.Faction)!.Race;
         if (look.Enemy(member ?? w.Defs.Diplomacy.WarEnemy) is not { } kind) return PersonLooks.For(look, race, face, w.Seed, key, look.Soldier("default"), colour);
-        return leads && kind.Chief is { } chief ? Leader(look, chief, PersonLooks.For(look, kind.Race ?? race, face, w.Seed, key, chief.Gear, colour), p.Warlord is null ? null : colour)
-            : PersonLooks.For(look, kind.Race ?? race, face, w.Seed, key, kind.Gear[(int)(key % kind.Gear.Count)], colour);
+        return (leads && kind.Chief is { } chief ? Leader(look, chief, PersonLooks.For(look, kind.Race ?? race, face, w.Seed, key, chief.Gear, colour), p.Warlord is null ? null : colour)
+            : PersonLooks.For(look, kind.Race ?? race, face, w.Seed, key, kind.Gear[(int)(key % kind.Gear.Count)], colour)) with { Mount = kind.Mount };
     }
 
     /// <summary>One who yielded (stage С7, К3): the same man without weapon, shield and helmet.</summary>
     public static PersonLook For(PeopleLook look, GameWorld w, Captive x)
     {
         var kind = look.Enemy(x.Kind);
-        var sent = x.Faction is { } id ? w.Defs.Factions.FirstOrDefault(f => f.Id == id) : null;
+        var sent = x.Faction is { } id ? w.FactionOf(id) : null;
         var colour = kind is null || kind.Race is null && sent is not null ? Rgb.Parse(sent?.Color ?? "#5a4a34") : kind.Colours[x.Id % kind.Colours.Count];
         var gear = kind is null ? null : x.Chief && kind.Chief is { } chief ? chief.Gear : kind.Gear[x.Id % kind.Gear.Count];
         var face = kind is null ? Appearance.Masculine : kind.Appearances[x.Chief ? 0 : x.Id / kind.Gear.Count % kind.Appearances.Count];
@@ -83,7 +90,7 @@ public static class EnemyLooks
 
     /// <summary>Enemies of threats.json that neither people.json nor beasts.json draws (there must be none).</summary>
     public static IReadOnlyList<string> Undrawn(DefDatabase defs, PeopleLook people, Beasts.BeastLooks beasts) =>
-        [.. defs.Threats.Enemies.Select(e => e.Id).Where(id => people.Enemy(id) is null && beasts.Beast(id) is null)];
+        [.. defs.Threats.Enemies.Select(e => e.Id).Where(id => people.Enemy(id) is { } kind ? kind.Mount is { } mount && beasts.Beast(mount) is not { IsMount: true } : beasts.Beast(id) is null)];
 
     /// <summary>The first of the band leads it (the band keeps the list of all who came, so it is the same after a death or loading).</summary>
     public static bool IsChief(GameWorld w, Enemy e) => w.Raids.FirstOrDefault(r => r.Id == e.Raid) is { } raid && MoraleRules.IsChief(raid, e);
@@ -97,10 +104,14 @@ public static class EnemyLooks
     public static PersonAction Action(PeopleLook look, Enemy e)
     {
         var moving = IsMoving(e);
+        if (look.Enemy(e.DefId)?.Mount is not null) return Riding(look, IsFighting(e));
         if (e.LootResource is { } loot && e.LootAmount > 0)
             return new(look.AnimationIndex(moving ? "carry" : "hold"), null, look.Prop(look.CargoProp(loot)), false);
         return new(look.AnimationIndex(moving ? "walk" : e.Stealing > 0 ? "handle" : IsFighting(e) ? "fight" : "idle"), null, null, false);
     }
+
+    /// <summary>In the saddle: the beast walks and runs, the rider sits or strikes. What it robbed hangs unseen at the saddle.</summary>
+    public static PersonAction Riding(PeopleLook look, bool fights) => new(look.AnimationIndex(fights ? "ride_fight" : "ride"), null, null, false);
 
     /// <summary>It still has its torch to throw (Д2).</summary>
     public static bool HasTorch(GameWorld w, Enemy e) => w.Defs.Enemy(e.DefId).Torch > 0 && !e.Torched;

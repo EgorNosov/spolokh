@@ -19,6 +19,8 @@ public enum TintKey { None, Skin, Hair, Cloth, Cloth2, Leather, Metal, Faction, 
 public enum Joint
 {
     LegL, LegR, KneeL, KneeR, ArmL, ArmR, ElbowL, ElbowR, OutL, OutR, Lean, Twist, Bob, Drop, Grip, HeadTilt,
+    /// <summary>Both knees out to the sides (a rider's).</summary>
+    Splay,
 }
 
 /// <summary>Proportions of one body type of a race (metres or shares of the height).</summary>
@@ -50,7 +52,21 @@ public sealed record PropLook(string Id, int Index, string Kind, TintKey Tint, R
 /// <summary>One animation: frames of joint angles, looped at <see cref="Fps"/> or, when walking, per <see cref="Stride"/> metres.</summary>
 public sealed record AnimationLook(string Name, double Fps, double Stride, bool HoldsCargo, IReadOnlyList<double[]> Frames)
 {
+    /// <summary>In the saddle: only for races that ride (<see cref="RaceLook.Saddle"/>), painted without what the mount hides.</summary>
+    public bool Mounted { get; init; }
+
     public int FrameCount => Frames.Count;
+}
+
+/// <summary>
+/// What a race's riders sit on, for hiding what of a rider is behind it (metres at true scale): the height of the
+/// back, half the thickness, the body's reach before and behind the rider, how much higher the head is held.
+/// The beast itself is drawn from beasts.json.
+/// </summary>
+public sealed record SaddleLook(double Back, double Girth, double Fore, double Aft, double Neck)
+{
+    /// <summary>How high a rider's hips are.</summary>
+    public double Seat => Back + 0.09;
 }
 
 /// <summary>How one race looks: proportions per appearance type, features, palettes, wardrobe and animations.</summary>
@@ -62,6 +78,11 @@ public sealed record RaceLook(
     IReadOnlyList<PartLook> Parts,
     IReadOnlyDictionary<PersonSlot, IReadOnlyDictionary<Appearance, double>> Chances)
 {
+    /// <summary>Its tusks: 0 = none.</summary>
+    public double Tusks { get; init; }
+    /// <summary>What its riders sit on; null = nobody of it rides.</summary>
+    public SaddleLook? Saddle { get; init; }
+
     public BuildShape Build(Appearance a) => Builds[(int)a];
 
     public double Chance(PersonSlot slot, Appearance a) =>
@@ -384,7 +405,8 @@ public sealed class PeopleLook
                     if (!parts.Any(p => p.Slot == slot && p.Appearances.Contains(a) && p.Weight > 0))
                         errors.Add($"{where}: nothing for slot {slot} fits appearance '{AppearanceTypes.Key(a)}'");
 
-            races.Add(new RaceLook(id, races.Count, rig, set, builds, r.HeightJitter, r.WidthJitter, r.Ears ?? "round", r.Nose, r.Brow, palettes, parts, chances));
+            races.Add(new RaceLook(id, races.Count, rig, set, builds, r.HeightJitter, r.WidthJitter, r.Ears ?? "round", r.Nose, r.Brow, palettes, parts, chances) { Tusks = r.Tusks, Saddle = r.Saddle });
+            if (r.Saddle is { } sit && (sit.Back is < 0.5 or > 3 || sit.Girth <= 0 || sit.Girth >= sit.Back)) errors.Add($"{where}: impossible saddle");
         }
         foreach (var d in defs.Races)
             if (races.All(r => r.Id != d.Id)) errors.Add($"{FileName}: race '{d.Id}' of races.json has no look");
@@ -456,8 +478,10 @@ public sealed class PeopleLook
             enemies[id] = new EnemyLook(e.Race, e.Appearances is { Count: > 0 } ? e.Appearances : AppearanceTypes.All,
                 [.. (e.Colors ?? ["#5a4a3a"]).Select(c => Colour(c, where))], [.. (e.Gear ?? []).Select(g => new SoldierGear(g.Helmet, g.Over, g.Weapon, g.Shield))])
             {
+                Mount = e.Mount,
                 Chief = e.Chief is { } c ? new ChiefLook(c.Name ?? "", new SoldierGear(c.Helmet, c.Over, c.Weapon, c.Shield), c.Color is null ? null : Colour(c.Color, where), c.Size) { Leads = c.Leads } : null,
             };
+            if (e.Mount is not null && !(names.Contains("ride") && names.Contains("ride_fight"))) errors.Add($"{where}: a rider needs the animations 'ride' and 'ride_fight'");
             if (e.Colors is { Count: 0 }) errors.Add($"{where}: colors must not be empty");
         }
         if (!KnownProp(file.Envoy)) errors.Add($"{FileName}: envoy names unknown prop '{file.Envoy}'");
@@ -539,7 +563,7 @@ public sealed class PeopleLook
         }
         if (frames.Count == 0) { errors.Add($"{where} has no frames"); frames.Add(new double[Enum.GetValues<Joint>().Length]); }
         if (frames.Count > 1 && a.Fps <= 0 && a.Stride <= 0) errors.Add($"{where}: several frames need fps or stride");
-        return new AnimationLook(name, a.Fps, a.Stride, a.Cargo, frames);
+        return new AnimationLook(name, a.Fps, a.Stride, a.Cargo, frames) { Mounted = a.Mounted };
     }
 
     // ----- File model -----
@@ -594,6 +618,8 @@ public sealed class PeopleLook
         public string? Ears { get; set; }
         public double Nose { get; set; } = 1;
         public double Brow { get; set; }
+        public double Tusks { get; set; }
+        public SaddleLook? Saddle { get; set; }
         public Dictionary<TintKey, List<string>>? Palettes { get; set; }
         public Dictionary<string, PartData>? Parts { get; set; }
         public Dictionary<PersonSlot, Dictionary<string, double>>? Chances { get; set; }
@@ -646,6 +672,7 @@ public sealed class PeopleLook
         public double Stride { get; set; }
         public bool Mirror { get; set; }
         public bool Cargo { get; set; }
+        public bool Mounted { get; set; }
         public List<Dictionary<string, double>>? Frames { get; set; }
     }
 
@@ -672,6 +699,7 @@ public sealed class PeopleLook
         public List<string>? Colors { get; set; }
         public List<GearData>? Gear { get; set; }
         public ChiefData? Chief { get; set; }
+        public string? Mount { get; set; }
     }
 
     private sealed class ChiefData : GearData

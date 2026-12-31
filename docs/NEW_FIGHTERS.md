@@ -35,6 +35,7 @@ dotnet run --project tools/Settlement.Pictures -- check
    `torch` (секунд, щоб підпалити хату; 0 = не палить), решта чисел як у бійця.
 2. Хто його приводить: подія в `threats.json`, `events`, або військо фракції в `diplomacy.json`, `troops` → `kinds` (частка `share`).
 3. `data/visuals/people.json`, `enemies` — вигляд. Якщо він веде загін, потрібен `chief` (з `leads: true` він носить гребінь командира).
+   Вершникові допишіть `mount` — звіра з `beasts.json` із `"mount": true`; його раса мусить мати `saddle` (висота й товщина спини того звіра).
 4. `WikiTexts.cs`, `AboutEnemies`, і оновити вікі.
 
 ## Звір або чудовисько

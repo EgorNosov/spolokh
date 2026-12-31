@@ -344,6 +344,7 @@ public sealed record DealSettings
     public int HordeMinPeople { get; init; } = 12;
     public int HordeBase { get; init; } = 10;
     public double HordePerSettler { get; init; } = 2;
+    /// <summary>Who comes for the tribute when the horde has no <see cref="FactionDef.Troops"/> of its own.</summary>
     public string HordeEnemy { get; init; } = "";
     /// <summary>What the horde takes instead of the grain, and how much more it must be worth.</summary>
     public List<string> HordeAccepts { get; init; } = [];
@@ -600,6 +601,8 @@ public sealed record FactionDef
     /// <summary>Whether it sends caravans and signs treaties.</summary>
     public bool Trades { get; init; } = true;
     public SpecialistDef? Specialist { get; init; }
+    /// <summary>What this faction was before it was changed for good: games started then go on with it (<c>GameWorld.FactionOf</c>). Same id and towns.</summary>
+    public FactionDef? Former { get; init; }
     /// <summary>Its fighters; none = all of them the plain <see cref="DiplomacySettings.WarEnemy"/>.</summary>
     public TroopSettings? Troops { get; init; }
 }

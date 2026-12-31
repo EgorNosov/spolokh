@@ -279,6 +279,8 @@ public sealed record RaceDef
     public string Name { get; init; } = "";
     public string Description { get; init; } = "";
     public string Color { get; init; } = "#e8c39e";
+    /// <summary>Whether the player may start with it; its people may still live among the factions, and with the player.</summary>
+    public bool Playable { get; init; } = true;
     public double SpeedMultiplier { get; init; } = 1;
     /// <summary>
     /// Work speed multipliers. Keys: a building id (most specific), a building category, or

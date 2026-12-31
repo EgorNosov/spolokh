@@ -238,7 +238,7 @@ public sealed class PartySystem : ISimulationSystem
         }
         switch (p.Kind)
         {
-            case PartyKind.Guest when f is not null && w.Defs.Factions.First(x => x.Id == p.Faction).Specialist is { } guest:
+            case PartyKind.Guest when f is not null && w.FactionOf(p.Faction)!.Specialist is { } guest:
                 p.Phase = PartyPhase.Staying;
                 p.Until = w.Day + d.Deals.GuestStayDays;
                 p.FedDay = w.Day;
@@ -263,7 +263,7 @@ public sealed class PartySystem : ISimulationSystem
         if (w.Day >= p.Until)
         {
             // Whoever went hungry has left already: this one was fed every day.
-            var guest = w.Defs.Factions.First(f => f.Id == p.Faction).Specialist;
+            var guest = w.FactionOf(p.Faction)!.Specialist;
             var thanks = guest is null ? "" : DealRules.Thanks(w, p, guest);
             w.Log(LogEntry.Diplomacy, $"{guest?.Name} дякує за гостину" + (thanks.Length == 0 ? "" : $", {thanks}") + " і вирушає додому.", new EventPlace(p.Position), major: thanks.Length > 0);
             Leave(w, p);

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Godot;
 using Settlement.Core.Defs;
 using Settlement.Game.Bridge;
+using Settlement.Presentation.Beasts;
 using Settlement.Presentation.People;
 
 namespace Settlement.Game.View;
@@ -24,6 +25,7 @@ public partial class PartyView : Node2D
     private bool _fighting;
     private readonly List<PersonLook> _people = new();
     private Func<int, PersonLook> _makePerson = null!;
+    private readonly List<BeastFigure?> _mounts = new();
     private int _anim = -1;
     private int _frame;
     private Facing _facing = Facing.SouthWest;
@@ -38,6 +40,8 @@ public partial class PartyView : Node2D
     public Facing Facing => _facing;
     public int Anim => _anim;
     public IReadOnlyList<PersonLook> People => _people;
+    /// <summary>The beast under each of them; null = on foot.</summary>
+    public IReadOnlyList<BeastFigure?> Mounts => _mounts;
 
     /// <param name="makePerson">Look of member number i (stable for the party).</param>
     public static PartyView Create(Color colour, Func<int, PersonLook> makePerson, bool strength = true) => new() { _colour = colour, _makePerson = makePerson, ShowsStrength = strength };
@@ -47,7 +51,11 @@ public partial class PartyView : Node2D
     {
         if (caption == _caption && count == _count && Mathf.IsEqualApprox(hpShare, _hp, 0.01f) && fighting == _fighting) return;
         (_caption, _count, _hp, _fighting) = (caption, count, hpShare, fighting);
-        while (_people.Count < count) _people.Add(_makePerson(_people.Count));
+        while (_people.Count < count)
+        {
+            _people.Add(_makePerson(_people.Count));
+            _mounts.Add(BeastSprites.Looks.MountOf(_people[^1], 0, _people.Count));
+        }
         QueueRedraw();
     }
 
@@ -82,6 +90,7 @@ public partial class PartyView : Node2D
     public FallenView? Fallen(int i, double now)
     {
         if (_anim < 0 || i >= _people.Count || i >= _count) return null;
+        if (_mounts[i] is not null) return FallenView.Thrown(Position + Slot(i), now, _people[i], _facing);
         var n = PersonDrawList.Build(PeopleSprites.Atlas, PeopleSprites.Look, _people[i], new PersonAction(_anim, null, null, false), 0, _facing, _layers);
         return FallenView.Create(Position + Slot(i), now, _facing is Facing.SouthEast or Facing.NorthEast, _people[i], new PersonPose(new PersonAction(_anim, null, null, false), 0, _facing), _layers.AsSpan(0, n));
     }
@@ -104,12 +113,20 @@ public partial class PartyView : Node2D
             for (var i = 0; i < _count && i < _people.Count; i++)
             {
                 var person = _people[i];
-                var action = new PersonAction(_anim, null, null, false);
-                var anim = look.Animation(person.Race, look.AnimationNames[_anim]);
+                var name = look.AnimationNames[_anim];
+                var action = _mounts[i] is null ? new PersonAction(_anim, null, null, false) : EnemyLooks.Riding(look, name == "fight");
+                var anim = look.Animation(person.Race, look.AnimationNames[action.Anim]);
                 var frame = _frame % anim.FrameCount;
                 var n = PersonDrawList.Build(PeopleSprites.Atlas, look, person, action, frame, _facing, _layers);
-                PeopleSprites.Shadow(this, Slot(i), PeopleSprites.Look.RadiusOf(person), 1);
-                PeopleSprites.Draw(this, Slot(i), person, new PersonPose(action, frame, _facing), _layers.AsSpan(0, n), 1);
+                var at = Slot(i);
+                PeopleSprites.Shadow(this, at, _mounts[i] is { } under ? under.Look.Radius * BeastSprites.ScaleOf(under) : PeopleSprites.Look.RadiusOf(person), 1);
+                if (_mounts[i] is { } mount)
+                {
+                    var pose = MountSprites.Pose(mount, name == "fight" ? "strike" : name == "walk" ? "walk" : "idle", name == "walk", Walked, 0, frame, _facing);
+                    BeastSprites.Draw(this, at, mount, pose.Anim, pose.Frame, pose.Facing);
+                    at = MountSprites.RiderAt(at, mount, pose, _facing);
+                }
+                PeopleSprites.Draw(this, at, person, new PersonPose(action, frame, _facing), _layers.AsSpan(0, n), 1);
             }
         }
         if (_marks is null)
