@@ -1013,7 +1013,7 @@ public sealed class GameWorld
             LayDown(new Body { Id = s.Id, Name = s.Name, RaceId = s.RaceId, Appearance = s.Appearance, Age = AgeOf(s), Position = s.Position, DiedAt = now, Cause = cause, Home = s.Home, Warlord = WarlordRules.Is(this, s) });
     }
 
-    private void Remember(Settler s, string cause) =>
+    internal void Remember(Settler s, string cause) =>
         Ancestors[s.Id.Value] = new Ancestor(s.Id.Value, s.Name, ClanRules.KnownAs(this, s), s.Sex, AgeOf(s), Day, cause, s.Mother, s.Father, s.Spouse, SkillRules.Best(this, s)?.Id);
 
     /// <summary>Those whose bodies were never brought home and who have no grave yet, in the order they were lost.</summary>

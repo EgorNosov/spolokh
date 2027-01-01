@@ -7,15 +7,15 @@ namespace Settlement.Presentation.Interface;
 /// <summary>The family tree and the story of the family's name in a person's panel (С3, П5). The dead are marked with †.</summary>
 public static class KinText
 {
-    private sealed record Kin(int Id, string Name, Sex Sex, int Age, bool Dead, int? Mother, int? Father, int? Spouse)
+    private sealed record Kin(int Id, string Name, Sex Sex, int Age, string Mark, int? Mother, int? Father, int? Spouse)
     {
-        public override string ToString() => $"{(Dead ? "†" : "")}{Name} ({Age})";
+        public override string ToString() => $"{(Mark == "†" ? Mark : "")}{Name} ({Age}{(Mark == "†" ? "" : Mark)})";
     }
 
-    private static Kin Of(GameWorld w, Settler s) => new(s.Id.Value, s.Name, s.Sex, w.AgeOf(s), false, s.Mother, s.Father, s.Spouse);
+    private static Kin Of(GameWorld w, Settler s) => new(s.Id.Value, s.Name, s.Sex, w.AgeOf(s), "", s.Mother, s.Father, s.Spouse);
 
     private static List<Kin> Everybody(GameWorld w) =>
-        [.. w.Settlers.Concat(w.Away).Select(s => Of(w, s)).Concat(w.Ancestors.Values.Select(a => new Kin(a.Id, a.Name, a.Sex, a.Age, true, a.Mother, a.Father, a.Spouse))).OrderBy(k => k.Id)];
+        [.. w.Settlers.Concat(w.Away).Select(s => Of(w, s)).Concat(w.Ancestors.Values.Select(a => new Kin(a.Id, a.Name, a.Sex, a.Age, a.Cause == Ancestor.Exiled ? a.Sex == Sex.Female ? ", вигнана" : ", вигнаний" : "†", a.Mother, a.Father, a.Spouse))).OrderBy(k => k.Id)];
 
     /// <summary>One line for each degree of kinship, then the names the family has borne; empty for one without either.</summary>
     public static string Of(GameWorld w, Settler s, bool story = true)

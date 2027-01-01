@@ -36,7 +36,7 @@ public static class LawRules
 
     /// <summary>Grown up, on their feet, with a house to hide food in, and free this night.</summary>
     private static bool Could(GameWorld w, Settler s) =>
-        s is { IsSoldier: false, Disease: null, Wound: null, Embassy: null, Carrier: null, HasCargo: false, Home: { } home } && w.IsComplete(home)
+        s is { IsSoldier: false, Disease: null, Wound: null, Embassy: null, Carrier: null, HasCargo: false, DueAt: null, Home: { } home } && w.IsComplete(home)
         && FamilyRules.CanWork(w, s) && !SleepRules.SleepsByDay(w, s);
 
     /// <summary>Those whom hunger has brought so far that they may steal, the most desperate first.</summary>
@@ -89,7 +89,7 @@ public static class LawRules
     }
 
     /// <summary>The thief is known to the settlement.</summary>
-    public static bool IsKnown(TheftCase x) => x is { Witness: not null, Told: true };
+    public static bool IsKnown(TheftCase x) => x.Told && (x.Witness is not null || x.Confessed);
 
     public static IEnumerable<TheftCase> KnownOf(GameWorld w, Settler s) => w.Law.Cases.Where(x => IsKnown(x) && x.Thief == s.Id.Value);
 

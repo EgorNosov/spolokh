@@ -19,7 +19,7 @@ public static class FamilyRules
     public static bool LiesIn(GameWorld w, Settler s) => s.LyingInUntil > w.Day;
 
     /// <summary>Does a grown-up's work: no child and not in bed after a birth or in its last days.</summary>
-    public static bool CanWork(GameWorld w, Settler s) => !IsChild(w, s) && !LiesIn(w, s) && !AgeRules.IsFading(s);
+    public static bool CanWork(GameWorld w, Settler s) => !IsChild(w, s) && !LiesIn(w, s) && !AgeRules.IsFading(s) && !CourtRules.IsHeld(w, s);
 
     /// <summary>May be sent to fight or to travel: works, expects no child and has no baby to nurse.</summary>
     public static bool CanLeave(GameWorld w, Settler s) =>

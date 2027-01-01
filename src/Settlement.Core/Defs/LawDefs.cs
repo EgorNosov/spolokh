@@ -8,6 +8,24 @@ public sealed record LawSettings
     public double WantEases { get; init; }
     public TheftDef Theft { get; init; } = new();
     public LarderDef Larder { get; init; } = new();
+    public CourtDef Court { get; init; } = new();
+}
+
+public sealed record CourtDef
+{
+    public double Earlier { get; init; }
+    public double Length { get; init; }
+    public double Reach { get; init; }
+    public int Quorum { get; init; }
+    public int Evenings { get; init; } = 1;
+    public int Remembers { get; init; }
+    public int SuspectAfter { get; init; }
+    public double SuspectRight { get; init; }
+    public int[] TruthAfter { get; init; } = [0, 0];
+    public double WorkDays { get; init; }
+    public double JailDays { get; init; }
+    public double SpouseFollows { get; init; }
+    public double PartingGrief { get; init; }
 }
 
 public sealed record TheftDef

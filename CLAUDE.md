@@ -66,7 +66,7 @@ godot --path game -- --autotest --warlord                     # лише пол�
 godot --path game -- --autotest --monsters                    # лише чудовиська: трофеї й вироби, болотяник, упир, порада й могила полководця (~1–2 хв)
 godot --path game -- --autotest --horde                       # лише орда орків: вершники на лютововках, виття, бій, загиблі, збитий вершник, здобич біля сідла, сліди, загін (~1 хв)
 godot --path game -- --autotest --orcs                        # лише поселення орків: псарня, вовки, вершники, нічна сторожа, цуценя, сусіди (~1 хв)
-godot --path game -- --autotest --law                         # лише лад у громаді: нічна крадіжка, свідок, схована їжа, комора для бідних (~1 хв)
+godot --path game -- --autotest --law                         # лише лад у громаді: нічна крадіжка, свідок, схована їжа, комора для бідних, суд, острог, вигнання (~1–2 хв)
 godot --path game -- --showcase --seed=777 --shots=<папка>  # знімки біомів, переходів, доріг, будівель, людей
                                                             # (--only=buildings, people або interiors — лише їх)
 godot --path game --write-movie film.avi --fixed-fps 30 -- --film --scenes=title,build   # сцени відео (STATUS, «Як зняти відео»)

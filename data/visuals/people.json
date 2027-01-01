@@ -372,6 +372,7 @@
     { "activity": "sleepingRough", "moving": false, "anim": "idle" },
     { "activity": "keepingWatch", "moving": false, "anim": "idle" },
     { "activity": "patrolling", "moving": false, "anim": "idle" },
+    { "activity": "imprisoned", "moving": false, "anim": "idle", "inside": true, "room": "stand" },
     { "activity": "recovering", "moving": false, "anim": "idle", "inside": true, "room": "lie" },
     { "activity": "fading", "moving": false, "anim": "idle", "inside": true, "room": "lie" },
     { "activity": "lyingIn", "moving": false, "anim": "idle", "inside": true, "room": "lie" },

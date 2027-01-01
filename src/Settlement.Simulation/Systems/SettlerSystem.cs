@@ -87,7 +87,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             s.StepStarted = true;
             return;
         }
-        if (PlanTheft(c.World, s)) return;
+        if (PlanTheft(c.World, s) || PlanDeparture(c, s)) return;
         if (s.HasCargo)
         {
             if (PlanUnload(c, s)) return;
@@ -118,11 +118,13 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (PlanSoup(c, s)) return;
         if (PlanUrgentNeed(c, s)) return;
         if (WoundRules.IsBedridden(c.World, s)) { PlanIdle(c, s, SettlerActivity.Recovering); return; }
+        if (PlanJail(c, s)) return;
         if (AgeRules.IsFading(s)) { PlanIdle(c, s, SettlerActivity.Fading); return; }
         if (FamilyRules.LiesIn(c.World, s)) { PlanIdle(c, s, SettlerActivity.LyingIn); return; }
         if (works && !s.IsSoldier && !AsleepNow(c, s) && PlanCare(c, s)) return;
         if (PlanSleep(c, s)) return;
         if (PlanFarewell(c, s)) return;
+        if (PlanCourt(c, s)) return;
         if (PlanWedding(c, s)) return;
         if (PlanMemorial(c, s)) return;
         if (PlanSeeOff(c, s)) return;
@@ -136,7 +138,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         if (PlanEscort(c, s)) return;
         if (PlanGatherGear(c, s)) return;
         if (!s.IsSoldier && s.Workplace is null && PlanFeedCaptives(c, s, null)) return;
-        if (PlanEvening(c, s)) return;
+        if (!CourtRules.WorksOff(c.World, s) && PlanEvening(c, s)) return;
         if (PlanToloka(c, s)) return;
         var silt = c.World.Defs.Threats.Sickness.Silt;
         if (!s.IsSoldier && PlanWellCleaning(c, s, silt.Urgent)) return;
@@ -201,7 +203,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
         // Those who sleep by day have no evening: they amuse themselves before their work.
         var ownTime = NightWorkRules.Keeps(c.World, s) && !NightWorkRules.IsShift(c.World, seconds);
         // The sick wait for what others bring, but not till they faint.
-        var tended = QuarantineRules.KeepsBed(c.World, s) ? QuarantineRules.Settings(c.World) : null;
+        var tended = QuarantineRules.KeepsBed(c.World, s) || CourtRules.JailOf(c.World, s) is not null ? QuarantineRules.Settings(c.World) : null;
         double Threshold(NeedDef need) => tended is not null && tended.Needs.Contains(need.Id) ? Math.Min(need.SeekBelow, tended.RisesBelow) : !evening.Enabled || ownTime ? need.SeekBelow
             : need.Kind == NeedKind.Consume && !need.Vital && WantsWarmer(c.World, s, need) ? WarmerBelow
             : need.Kind == NeedKind.Visit && !need.Vital ? free ? 0 : Math.Min(need.SeekBelow, evening.DayPleasure)
@@ -1355,6 +1357,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.LockUp => AtBuilding(c, s, step) && ExecuteLockUp(c, s, step),
             StepKind.FeedCaptives => AtBuilding(c, s, step) && ExecuteFeedCaptives(c, s, step),
             StepKind.Bury => ExecuteBury(c, s, step),
+            StepKind.Court => ExecuteCourt(c, s),
             StepKind.Gather => ExecuteGather(c, s, step),
             StepKind.LiftWounded => ExecuteLiftWounded(c, s, step),
             StepKind.LayWounded => ExecuteLayWounded(c, s, step),

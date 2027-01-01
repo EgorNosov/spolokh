@@ -129,6 +129,11 @@ public enum SettlerActivity
     WorkingTrophy,
     // Order in the community (С8).
     Sneaking,
+    AtCourt,
+    StandingTrial,
+    LedToJail,
+    Imprisoned,
+    Banished,
 }
 
 /// <summary>A charm for the road: who gave it (settler id and name).</summary>
@@ -137,7 +142,7 @@ public sealed record Charm(int From, string Name);
 /// <summary>How somebody spent an evening in company.</summary>
 public enum EveningKind { Supper, Tavern, Fire, Tale }
 
-public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell, GatherHerbs, TreatBeasts, Serve, LiftGear, LayGear, Mend, TakeCaptive, LockUp, FeedCaptives, SeeOff, ForgeArmour, PullArrows, FillBucket, PullOut, WorkTrophy, Steal, HideFood, EatHidden }
+public enum StepKind { MoveTo, Harvest, PickUp, Store, Deliver, Build, Wait, Produce, Consume, UseCargo, Visit, Equip, Sow, Reap, Research, Hide, FetchWater, Extinguish, Tend, Treat, Plant, LiftBody, Bury, Gather, LiftWounded, LayWounded, Remember, Celebrate, Play, BringWater, Learn, SayGoodbye, Sleep, SpendEvening, Kindle, LightUp, Hunt, Herd, Mow, MindHerd, Milk, Shear, Slaughter, Fish, GatherHay, TrainOx, Yoke, Harness, TakeDung, SpreadDung, Pave, MuckOut, HeatBath, Wash, CleanWell, GatherHerbs, TreatBeasts, Serve, LiftGear, LayGear, Mend, TakeCaptive, LockUp, FeedCaptives, SeeOff, ForgeArmour, PullArrows, FillBucket, PullOut, WorkTrophy, Steal, HideFood, EatHidden, Court }
 
 /// <summary>Which stock of a building a step or reservation refers to.</summary>
 public enum BufferKind { Storage, Input, Output }
@@ -356,7 +361,7 @@ public sealed class Settler(SettlerId id, string name, string raceId, Vec2 posit
     /// <summary>The last game day it had its ale at the tavern.</summary>
     public long? TavernDay { get; set; }
     /// <summary>Enemies cannot reach the settler (hiding, in the cradle or inside a tower, asleep behind its own door).</summary>
-    public bool Sheltered => Hiding || Nursed || this is { Activity: SettlerActivity.Sleeping, CurrentStep.Kind: StepKind.Sleep, StepStarted: true } || Soldier?.GarrisonedIn is not null;
+    public bool Sheltered => Hiding || Nursed || this is { Activity: SettlerActivity.Sleeping, CurrentStep.Kind: StepKind.Sleep, StepStarted: true } || this is { Activity: SettlerActivity.Imprisoned, CurrentStep.Kind: StepKind.Wait, StepStarted: true } || Soldier?.GarrisonedIn is not null;
 }
 
 /// <param name="Age">Years it lived, if known.</param>

@@ -45,10 +45,11 @@ public static class CaptiveRules
 
     /// <summary>Room left, not counting those on their way there.</summary>
     public static int Room(GameWorld w, BuildingId prison) =>
-        w.IsComplete(prison) ? Cells(w, prison) - w.Captives.Count(c => c.Prison == prison && c.State is not (CaptiveState.Leaving or CaptiveState.Fleeing)) : 0;
+        w.IsComplete(prison) ? Cells(w, prison) - w.Captives.Count(c => c.Prison == prison && c.State is not (CaptiveState.Leaving or CaptiveState.Fleeing)) - w.Law.Jailed.Values.Count(x => x.Prison == prison.Value) : 0;
 
     /// <summary>The stockade is of use now: somebody sits there or waits to be led there.</summary>
     public static bool IsNeeded(GameWorld w, BuildingId prison) =>
+        w.Law.Jailed.Values.Any(x => x.Prison == prison.Value) ||
         w.Captives.Any(c => c.State == CaptiveState.Held && c.Prison == prison || c.State is CaptiveState.Yielded or CaptiveState.Led);
 
     public static bool HasWarder(GameWorld w, BuildingId prison) => w.GetState(prison)?.Workers.Count > 0;

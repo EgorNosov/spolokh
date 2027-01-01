@@ -35,6 +35,7 @@ public partial class Hud : CanvasLayer
     private BuildBar _build = null!;
     private ConfirmPanel _confirm = null!;
     private DuelPanel _duel = null!;
+    private CourtPanel _court = null!;
     private SelectionPanel _selection = null!;
     private PinnedPanel _pinned = null!;
     private FeedPanel _feed = null!;
@@ -151,6 +152,7 @@ public partial class Hud : CanvasLayer
     public IReadOnlyList<(int Id, bool IsOffer)> Appeals => _diplomacy.Appeals;
     public PanelContainer ConfirmPanel => _confirm;
     public DuelPanel DuelPanel => _duel;
+    public CourtPanel CourtPanel => _court;
     public Label ConfirmText => _confirm.Text;
     public PanelContainer DebugPanel => _debug;
 
@@ -212,6 +214,8 @@ public partial class Hud : CanvasLayer
         _diplomacy.CloseRequested += () => OpenSide(null);
         _help = AddSide("help", new HelpPanel());
         _debug = Add(new DebugPanel());
+        _court = Add(new CourtPanel());
+        _top.CourtRequested += _court.Toggle;
         _duel = Add(new DuelPanel()); // it waits but a minute: over everything else
         _top.Resized += Arrange;
         _build.Resized += Arrange;
@@ -314,6 +318,7 @@ public partial class Hud : CanvasLayer
             _selection.Refresh();
             _pinned.Refresh();
             _duel.Refresh();
+            _court.Refresh();
             RefreshSide();
             _build.Refresh();
             _map.Refresh();
@@ -392,6 +397,7 @@ public partial class Hud : CanvasLayer
         _guide.Visible = _guide.HasWords && _open is null
             && 10 + GuidePanel.PanelWidth + gap <= width - 10 - (shown.Selection ? selection + 10 : 0) - (shown.Pinned ? Wide(_pinned) + 10 : 0);
         (_guide.OffsetTop, _guide.OffsetBottom) = (top, top);
+        (_court.OffsetTop, _court.OffsetBottom) = (top, top);
         _feed.OffsetTop = _feed.OffsetBottom = -(_build.Size.Y + gap);
         var overFeed = bottom - (_feed.Visible ? _feed.GetCombinedMinimumSize().Y + gap : 0);
         if (_open is not null && !whole) Place(_open, overFeed);

@@ -1379,7 +1379,7 @@ public partial class WorldView : Node2D
             // Facing: where it walks; standing, towards the building it works at.
             var dir = moving ? s.Position - s.PreviousPosition
                 : building is not null && building.Position.DistanceTo(p) > 0.3 ? building.Position - p
-                : step is { Kind: StepKind.SpendEvening or StepKind.Kindle or StepKind.SeeOff, Building: null } ? step.Point - p : default;
+                : step is { Kind: StepKind.SpendEvening or StepKind.Kindle or StepKind.SeeOff or StepKind.Court, Building: null } ? step.Point - p : default;
             if (!moving && step?.Kind == StepKind.Fish) dir = step.Point - p; // towards the water
             var facing = PersonAnimator.FacingOf(dir, view.Facing);
 

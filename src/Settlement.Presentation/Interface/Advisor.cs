@@ -148,6 +148,7 @@ public static class Advisor
         if (w.Diplomacy.Factions.FirstOrDefault(f => f.Stance == Settlement.Simulation.Diplomacy.Stance.War) is { } enemy && w.Settlers.Where(s => s.IsSoldier).ToList() is { Count: >= 3 } ours
             && CampaignRules.BestAt(w, enemy.Id).Take(2).ToList() is { Count: 2 } best && ours.All(s => best.All(u => u.Id != s.Soldier!.Unit)))
             yield return new("match", $"Ви воюєте: {DiplomacyRules.Name(w, enemy.Id)}. Найкращі проти них: {string.Join(" і ", best.Select(u => u.Name.ToLowerInvariant()))}.", $"Їхні міста боронять {TroopRules.Kinds(w, enemy.Id)}. У війську таких бійців ще немає.");
+        if (w.Law.Court is { Said: null } trial) yield return new("court", $"Громада чекає вашого слова: {trial.Name}. Відкрийте вікно «Суд» угорі.", "Якщо мовчати кілька вечорів, справу закриють без покарання.");
         if (Hungry(w) is { } hungry) yield return hungry;
         if (w.IsWeary && Count("memorial_stone") == 0)
             yield return new("weary", "Село втомилося від війни. Поставте камінь пам'яті.", "Настрій падає, коли гине багато людей. Час і мир лікують, а біля каменя це минає швидше.", "memorial_stone");

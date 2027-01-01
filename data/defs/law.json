@@ -15,5 +15,16 @@
   },
   // The larder for the poor: so much of the common food is left for those who cannot wait.
   // step, most: what the player may set aside, in the units of the food line; below: from here on a grown-up takes of it; weakBelow: children, the sick and the wounded.
-  "larder": { "step": 10, "most": 200, "below": 0.05, "weakBelow": 0.35 }
+  "larder": { "step": 10, "most": 200, "below": 0.05, "weakBelow": 0.35 },
+  // The community judges its own in the evening, by the fire; the player says the word.
+  "court": {
+    // earlier, length: it begins so much of a day before work ends and lasts at most so long; reach: people come from so many metres; quorum: so many must
+    // be there to hear the word; evenings: after so many without a word they give it up; remembers: an older theft is not judged any more, days.
+    "earlier": 0.04, "length": 0.14, "reach": 90, "quorum": 4, "evenings": 3, "remembers": 12,
+    // Nobody saw it: after so many days somebody is suspected, rightly with this chance; if punished, the truth comes out in so many days.
+    "suspectAfter": 2, "suspectRight": 0.6, "truthAfter": [5, 9],
+    // workDays, jailDays: how long the punishments last; spouseFollows: chance that the wife or husband goes with one driven out;
+    // partingGrief: how long those left behind mourn them, as a share of mourning for the dead.
+    "workDays": 4, "jailDays": 4, "spouseFollows": 0.6, "partingGrief": 0.5
+  }
 }

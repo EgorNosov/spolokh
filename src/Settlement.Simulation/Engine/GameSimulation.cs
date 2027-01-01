@@ -51,7 +51,7 @@ public sealed class GameSimulation
         [
             new CalendarSystem(), new ClimateSystem(), new GroundCoverSystem(), new TrailSystem(), new WatchSystem(), new EventSystem(), new DiplomacySystem(), new DealSystem(), new EmbassySystem(), new ForestSystem(), new WildlifeSystem(), new FarmingSystem(), new WaterSystem(), new DiseaseSystem(), new WoundSystem(), new MonsterSystem(), new BurialSystem(),
             new NightWorkSystem(), new FireSystem(), new ConditionSystem(), new ComboSystem(), new SpoilageSystem(), new SleepSystem(), new EveningSystem(), new NeedsSystem(), new LaborSystem(), new FamilySystem(), new SkillSystem(), new AgeSystem(), new HousingSystem(), new ImmigrationSystem(),
-            new LawSystem(), new SettlerSystem(), new LivestockSystem(), new DuelSystem(), new MilitarySystem(), new WorgSystem(), new EnemySystem(), new MoraleSystem(), new CaptiveSystem(), new GearSystem(), new WarlordSystem(), new WarSystem(), new PartySystem(), new CaravanSystem(), new CreativeSystem(), new TutorialSystem(),
+            new LawSystem(), new CourtSystem(), new SettlerSystem(), new LivestockSystem(), new DuelSystem(), new MilitarySystem(), new WorgSystem(), new EnemySystem(), new MoraleSystem(), new CaptiveSystem(), new GearSystem(), new WarlordSystem(), new WarSystem(), new PartySystem(), new CaravanSystem(), new CreativeSystem(), new TutorialSystem(),
         ]);
         if (applyStart) ApplyStart();
         _ = new Chronicle(World, Events); // after the start: the founding camp is no news

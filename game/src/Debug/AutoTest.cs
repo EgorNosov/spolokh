@@ -4180,13 +4180,19 @@ public partial class AutoTest : Node
         // A click among people picks the one nearest to it, so nobody may stand close by.
         bool Alone(Settler s) => world.Settlers.All(o => o.Id == s.Id || o.Position.DistanceTo(s.Position) > 2)
             && world.Diplomacy.Parties.All(p => p.Position.DistanceTo(s.Position) > 8);
-        var outside = await StepUntil(() => small.Visible && small.Presence > 0.99 && !child.Sheltered && child.Activity != SettlerActivity.Resting && Alone(child), ticksPerDay * 3, 5);
-        cam.CenterOn(Units.ToScreen(child.Position));
-        await Frames(5);
-        cam.Zoom = new Vector2(3.5f, 3.5f);
-        await Frames(3);
-        if (outside) await ClickScreen(small.GetGlobalTransformWithCanvas().Origin);
-        await WaitFor(() => hud.InfoText.Contains(FamilyText.Who(world, child)), 3);
+        // Somebody drawn in front of the child takes the click by right: then it is tried again a little later.
+        for (var go = 0; go < 4 && !hud.InfoText.Contains(FamilyText.Who(world, child)); go++)
+        {
+            if (go > 0) await Step(150);
+            var outside = await StepUntil(() => small.Visible && small.Presence > 0.99 && !child.Sheltered && child.Activity != SettlerActivity.Resting && Alone(child), ticksPerDay * 3, 5);
+            cam.CenterOn(Units.ToScreen(child.Position));
+            await Frames(5);
+            cam.Zoom = new Vector2(3.5f, 3.5f);
+            await Frames(3);
+            if (!outside) continue;
+            await ClickScreen(small.GetGlobalTransformWithCanvas().Origin);
+            await WaitFor(() => hud.InfoText.Contains(FamilyText.Who(world, child)), 3);
+        }
         Check("a click on the child tells who it is", hud.InfoText.Contains(FamilyText.Who(world, child)) && world.AgeOf(child) is (5 or 6) && hud.InfoText.Contains("Батьки: "), hud.InfoText);
         await Shot("33i_child");
         // Play is for fair days in health and peace; the sky is not in the test's hands, so it waits long enough.

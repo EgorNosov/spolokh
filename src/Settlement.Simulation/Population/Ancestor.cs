@@ -6,7 +6,11 @@ namespace Settlement.Simulation.Population;
 /// <summary>What is remembered of a dead one, for the family tree (realism stage С3). Plain data.</summary>
 /// <param name="FullName">With the family's name of that time and the nickname.</param>
 /// <param name="Skill">The trade it knew best.</param>
-public sealed record Ancestor(int Id, string Name, string FullName, Sex Sex, int Age, long DiedOn, string Cause, int? Mother, int? Father, int? Spouse, string? Skill);
+public sealed record Ancestor(int Id, string Name, string FullName, Sex Sex, int Age, long DiedOn, string Cause, int? Mother, int? Father, int? Spouse, string? Skill)
+{
+    /// <summary>The cause of those who did not die but were driven out, or went with them (С8).</summary>
+    public const string Exiled = "exile";
+}
 
 /// <summary>What somebody was left by a dead one of the family.</summary>
 public sealed record Heirloom(string Resource, string From);

@@ -22,6 +22,8 @@ public sealed record LogEntry(long Day, string EventId, string Text)
     public const string Theft = "theft";
     /// <summary>Food taken from the stores by one of our own (С8).</summary>
     public const string FoodTheft = "foodTheft";
+    /// <summary>The court of the community (С8, Л2).</summary>
+    public const string Court = "court";
     /// <summary>A fire noticed by night.</summary>
     public const string NightFire = "nightFire";
     /// <summary>A workshop set alight by its night shift.</summary>

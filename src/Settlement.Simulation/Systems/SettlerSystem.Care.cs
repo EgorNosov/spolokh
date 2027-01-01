@@ -19,7 +19,7 @@ public sealed partial class SettlerSystem
         (Settler Sick, BuildingId Bed, int Need, double Level)? worst = null;
         foreach (var sick in w.Settlers)
         {
-            if (sick.Id == s.Id || !QuarantineRules.KeepsBed(w, sick) || QuarantineRules.LiesAt(w, sick) is not { } bed) continue;
+            if (sick.Id == s.Id || QuarantineRules.TendedAt(w, sick) is not { } bed) continue;
             var close = QuarantineRules.IsClose(s, sick);
             if (!close && w.GetBuilding(bed)!.Position.DistanceTo(s.Position) > rules.Reach) continue;
             foreach (var id in rules.Needs)
@@ -46,13 +46,13 @@ public sealed partial class SettlerSystem
         else
         {
             var soup = w.Defs.Threats.Sickness.Soup;
-            var hungry = w.Settlers.Count(o => QuarantineRules.KeepsBed(w, o) && QuarantineRules.LiesAt(w, o) == go.Bed && o.Needs[go.Need] < rules.KinBelow);
+            var hungry = w.Settlers.Count(o => QuarantineRules.TendedAt(w, o) == go.Bed && o.Needs[go.Need] < rules.KinBelow);
             var found = false;
             foreach (var (b, storage) in w.StoragesByDistance(w.GetBuilding(go.Bed)!.Position))
             {
                 // Something for a hot soup to those it helps; else what goes bad first, then the most filling.
                 var dish = w.Defs.Resources.Where(r => r.Needs.ContainsKey(def.Id) && storage.Available(r.Id) > 0)
-                    .OrderByDescending(r => go.Sick.SoupLeft <= 0 && soup.Diseases.Contains(go.Sick.Disease!) && soup.Resources.Contains(r.Id))
+                    .OrderByDescending(r => go.Sick.SoupLeft <= 0 && go.Sick.Disease is { } ill && soup.Diseases.Contains(ill) && soup.Resources.Contains(r.Id))
                     .ThenByDescending(r => SpoilRules.Haste(w, r.Id)).ThenByDescending(r => r.Needs[def.Id]).FirstOrDefault();
                 if (dish is null || ReachableAccess(w, s, b.Id) is not { } access) continue;
                 var amount = Math.Clamp(hungry, 1, Math.Min(storage.Available(dish.Id), w.Defs.Population.CarryCapacity));
@@ -82,7 +82,7 @@ public sealed partial class SettlerSystem
         var need = w.Defs.NeedIndex(step.Need!);
         var soup = w.Defs.Threats.Sickness.Soup;
         var well = s.Plan.Take(s.StepIndex).LastOrDefault(p => p.Kind == StepKind.FetchWater)?.Building;
-        foreach (var sick in w.Settlers.Where(o => o.Id != s.Id && QuarantineRules.KeepsBed(w, o) && QuarantineRules.LiesAt(w, o) == bed && o.Needs[need] < 1 - step.Value / 2)
+        foreach (var sick in w.Settlers.Where(o => o.Id != s.Id && QuarantineRules.TendedAt(w, o) == bed && o.Needs[need] < 1 - step.Value / 2)
                      .OrderBy(o => o.Needs[need]).ThenBy(o => o.Id.Value).ToList())
         {
             if (step.Resource is { } dish)
@@ -90,7 +90,7 @@ public sealed partial class SettlerSystem
                 if (!s.HasCargo) break;
                 w.Stats.Consumed(dish, 1);
                 DropCargo(s, 1);
-                if (soup.Resources.Contains(dish) && soup.Diseases.Contains(sick.Disease!)) sick.SoupLeft = soup.Days;
+                if (soup.Resources.Contains(dish) && sick.Disease is { } ill && soup.Diseases.Contains(ill)) sick.SoupLeft = soup.Days;
             }
             else Drinks(c, sick, well);
             Satisfy(w, sick, step.Need!, step.Value);

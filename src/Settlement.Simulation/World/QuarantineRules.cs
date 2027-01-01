@@ -29,6 +29,9 @@ public static class QuarantineRules
     public static BuildingId? LiesAt(GameWorld w, Settler s) =>
         s is { Activity: SettlerActivity.Recovering, StepStarted: true, CurrentStep.Kind: StepKind.Wait } && !(s.Ward is { } ward && !w.IsComplete(ward)) ? BedOf(w, s) : null;
 
+    /// <summary>Where others bring this one food and water: a sickbed, or a stockade (С8).</summary>
+    public static BuildingId? TendedAt(GameWorld w, Settler s) => CourtRules.SitsIn(w, s) ?? (KeepsBed(w, s) ? LiesAt(w, s) : null);
+
     // ----- The house for the sick -----
 
     public static IEnumerable<Building> Wards(GameWorld w) => w.Buildings.Where(b => w.Defs.Building(b.DefId).SickBeds > 0 && w.IsComplete(b.Id));

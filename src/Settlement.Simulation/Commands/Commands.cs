@@ -246,6 +246,16 @@ public sealed record SetWolfHuntCommand(BuildingId Id, bool On) : IGameCommand
     }
 }
 
+/// <summary>The player's word over the accused (С8, Л2); it is said aloud when the community has gathered.</summary>
+public sealed record JudgeCommand(Law.Verdict Verdict) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!Enum.IsDefined(Verdict) || c.World.Law.Court is not { } trial || !CourtRules.May(c.World, trial, Verdict)) { c.Reject(this, PlacementError.NotAvailable); return; }
+        trial.Said = Verdict;
+    }
+}
+
 /// <summary>So much of the common food is left for those who cannot wait (С8); 0 = there is no larder for the poor.</summary>
 public sealed record SetLarderCommand(int Amount) : IGameCommand
 {

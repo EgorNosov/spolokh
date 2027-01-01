@@ -95,5 +95,60 @@ public partial class AutoTest
         Check("and made smaller", world.Law.Larder == step, $"{world.Law.Larder}");
         Check("then the adviser is silent", Advisor.All(world).All(a => a.Id is not ("theft" or "want")));
         await CancelTool();
+
+        // ---- The court (Л2) ----
+        world.Law.Court = null;
+        var theft = world.Law.Cases.Last();
+        theft.Verdict = null;
+        Feed();
+        foreach (var id in new[] { "stockade" }) await PlaceNear(id, world.Map.StartPosition);
+        Send(new FinishAllConstructionCommand());
+        Send(new SetTimeOfDayCommand(null));
+        await Step(3);
+        var called = await StepTill(() => world.Law.Court is not null, ticksPerDay);
+        await Frames(20);
+        Check("the community calls a court", called && hud.Buttons["court"].IsVisibleInTree() && hud.Buttons["court"].Text.Contains("ваше слово") && !hud.CourtPanel.Visible, hud.Buttons["court"].Text);
+        var gathered = await StepTill(() => world.Law.Court is { Sits: true } && CourtRules.Stands(thief) && world.Settlers.Count(CourtRules.Stands) >= 3, ticksPerDay * 2);
+        cam.CenterOn(Units.ToScreen(world.Law.Court?.Place ?? thief.Position));
+        await Frames(60);
+        Check("people stand around the accused", gathered && view.GetSettlerView(thief.Id) is { Visible: true }, $"{world.Settlers.Count(CourtRules.Stands)} stand, {thief.Activity}");
+        Check("the window of the court opens by itself and tells of the matter", hud.CourtPanel.Visible && hud.CourtPanel.Said.Contains("Звинувачення в крадіжці") && hud.CourtPanel.Said.Contains("Свідок"), hud.CourtPanel.Said.ReplaceLineEndings(" / "));
+        Check("without doubt nobody is let go, and a stockade is there", !hud.Buttons["court:LetGo"].Visible && !hud.Buttons["court:Jail"].Disabled, hud.Buttons["court:Jail"].TooltipText);
+        await Shot("111_court");
+        await ClickButton("court:Jail");
+        await Step(20);
+        await Frames(20);
+        Check("the word is carried out", world.Law.Court is null && !hud.CourtPanel.Visible && CourtRules.JailOf(world, thief) is not null && world.EventLog.Any(e => e.Text.Contains("Вирок: острог")), world.EventLog.LastOrDefault()?.Text ?? "");
+        var sits = await StepTill(() => CourtRules.SitsIn(world, thief) is not null, ticksPerDay);
+        await Frames(40);
+        await SelectBuilding(world, world.Buildings.First(b => b.DefId == "stockade"));
+        await Frames(10);
+        Check("the stockade tells of its own people", sits && hud.InfoText.Contains(thief.Name), hud.InfoText.ReplaceLineEndings(" / "));
+        await Shot("111_jail");
+        await CancelTool();
+
+        // ---- Driven out ----
+        world.Law.Jailed.Clear();
+        theft.Verdict = null;
+        await StepTill(() => world.Law.Court is not null, ticksPerDay);
+        await Frames(20);
+        await ClickButton("court");
+        await Frames(5);
+        await ClickButton("court:Exile");
+        await Step(2);
+        await Frames(20);
+        Check("the word may be given beforehand", world.Law.Court is { Said: Settlement.Simulation.Law.Verdict.Exile } && hud.CourtPanel.Said.Contains("можна передумати"), hud.CourtPanel.Said.ReplaceLineEndings(" / "));
+        await ClickButton("court:close");
+        _main.Tools.SelectSettler(thief.Id);
+        var leaves = await StepTill(() => thief.Activity == SettlerActivity.Banished, ticksPerDay * 2);
+        await StepTill(() => false, 40);
+        Look(thief);
+        await Frames(40);
+        Check("the exile leaves the village", leaves && hud.InfoText.Contains("назавжди"), hud.InfoText.ReplaceLineEndings(" / "));
+        await Shot("111_exile");
+        var gone = await StepTill(() => world.GetSettler(thief.Id) is null, ticksPerDay * 2);
+        await Frames(5);
+        Check("and is gone for ever", gone && world.Law.Exiles.Any(x => x.Id == thief.Id.Value) && view.GetSettlerView(thief.Id) is null, $"{world.Law.Exiles.Count}");
+        await CancelTool();
     }
 }

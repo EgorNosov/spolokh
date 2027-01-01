@@ -202,7 +202,7 @@
       "cost": { "wood": 30, "stone": 5 }, "buildWork": 25, "workers": 1 },
     // cells: so many captives are kept here (stage С7); the worker is their warder.
     { "id": "stockade", "name": "Острог",
-      "about": "Сюди ведуть ворогів, які здалися. Вартовий носить їм їжу й пильнує, щоб не втекли. Без острогу полонених можна лише відпустити.",
+      "about": "Сюди ведуть ворогів, які здалися. Вартовий носить їм їжу й пильнує, щоб не втекли. Без острогу полонених можна лише відпустити. Сюди ж громада може замкнути свого злодія.",
       "category": "military", "width": 7, "depth": 6, "color": "#5f5347", "label": "Ос",
       "cost": { "wood": 30, "stone": 10 }, "buildWork": 25, "hp": 220, "workers": 1, "cells": 5 },
     { "id": "weaponsmith", "nightShift": true, "name": "Зброярня",

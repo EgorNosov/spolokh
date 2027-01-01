@@ -30,7 +30,7 @@ public sealed partial class SettlerSystem
     /// <summary>On the way to work with empty hands when the evening comes: what is not begun waits for the morning.</summary>
     private static bool TurnsBack(SimContext c, Settler s) =>
         s is { HasCargo: false, CurrentStep: { Kind: StepKind.MoveTo, Activity: SettlerActivity.GoingToWork } } && s.Plan.All(p => p.Kind != StepKind.Reap)
-        && EveningRules.IsEvening(c.World, s, c.Tick * c.Dt) && !ReapsLate(c.World, s);
+        && EveningRules.IsEvening(c.World, s, c.Tick * c.Dt) && !ReapsLate(c.World, s) && !CourtRules.WorksOff(c.World, s);
 
     /// <summary>Nobody goes home from a ripe field, nor a healer from the sick.</summary>
     private static bool ReapsLate(GameWorld w, Settler s)
@@ -118,7 +118,7 @@ public sealed partial class SettlerSystem
             w.EveningFire = new EveningFire(place, seconds / w.Defs.Calendar.SecondsPerDay + SleepRules.Hours(w, seconds).Bed + SleepRules.Settings(w).Spread - w.DayPosition(seconds), false);
         }
         else s.Plan.Add(Move(seat, SettlerActivity.GoingOut));
-        s.Plan.Add(Sit(w, activity, null, place));
+        if (activity != SettlerActivity.AtCourt) s.Plan.Add(Sit(w, activity, null, place)); // at a court everybody has a place of their own
         return true;
     }
 

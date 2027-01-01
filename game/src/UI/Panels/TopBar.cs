@@ -28,6 +28,8 @@ public sealed partial class TopBar : HudPanel
     /// <summary>A side panel to open or close: the key of its button.</summary>
     public event Action<string>? PanelRequested;
     public event Action? NewMapRequested;
+    /// <summary>The player wants to see the case before the community.</summary>
+    public event Action? CourtRequested;
     /// <summary>A click on a resource.</summary>
     public event Action<string>? ResourceRequested;
     public event Action? MenuRequested;
@@ -81,6 +83,7 @@ public sealed partial class TopBar : HudPanel
             AddButton(alertRow, key, text, () => PanelRequested?.Invoke(key));
         AddButton(alertRow, "newmap", "Нова карта", () => NewMapRequested?.Invoke());
         AddButton(alertRow, "closed", "Нікого не впускати", () => { Sim.Enqueue(new SetClosedCommand(!QuarantineRules.IsClosed(World))); RequestRefresh(); }).ToggleMode = true;
+        AddButton(alertRow, "court", "", () => CourtRequested?.Invoke(), "Справа, яку розглядає громада");
         AddButton(alertRow, "idle:people", "", () => ShowIdle(ref _lastPerson, IdleWatch.People(World), Tools.ShowSettler), "Люди без роботи: клік показує наступного");
         AddButton(alertRow, "idle:buildings", "", () => ShowIdle(ref _lastBuilding, IdleWatch.Buildings(World), Tools.ShowBuilding), "Майстерні, що стоять: клік показує наступну");
         _alert = AddLabel(alertRow, "");
@@ -136,6 +139,8 @@ public sealed partial class TopBar : HudPanel
         RefreshEconomy();
         RefreshAlert();
         RefreshIdle();
+        Buttons["court"].Visible = World.Law.Court is not null;
+        Buttons["court"].Text = World.Law.Court is { Said: null } ? "Суд: потрібне ваше слово" : "Суд";
         Buttons["closed"].Visible = CareText.OffersClosing(World);
         Buttons["closed"].SetPressedNoSignal(QuarantineRules.IsClosed(World));
         Buttons["closed"].TooltipText = CareText.Closing(World);
