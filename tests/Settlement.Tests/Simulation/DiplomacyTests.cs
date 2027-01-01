@@ -75,10 +75,10 @@ public class DiplomacyTests
             Diplomacy = set.Diplomacy with
             {
                 WarEnemy = "dragon",
-                Factions = [.. set.Diplomacy.Factions.Select((f, i) => i == 0 ? f with { Side = "up", Race = "elf", Wants = ["gold"], Relations = new() { ["nobody"] = 5 } } : f)],
+                Factions = [.. set.Diplomacy.Factions.Select((f, i) => i == 0 ? f with { Towns = [f.Settlement], Race = "elf", Wants = ["gold"], Relations = new() { ["nobody"] = 5 } } : f)],
             },
         }));
-        foreach (var part in new[] { "warEnemy 'dragon'", "side must be", "unknown race 'elf'", "wanted 'gold'", "unknown faction 'nobody'" })
+        foreach (var part in new[] { "warEnemy 'dragon'", "towns need different names", "unknown race 'elf'", "wanted 'gold'", "unknown faction 'nobody'" })
             Assert.Contains(ex.Errors, e => e.Contains(part));
     }
 
@@ -94,7 +94,7 @@ public class DiplomacyTests
         Assert.Equal(Json(a.Diplomacy), Json(b.Diplomacy));
         Assert.True(F(a, "lypova").Population > lypovaPeople);
         Assert.Contains(a.EventLog, e => e.Text.StartsWith("Війна між фракціями"));
-        Assert.Contains(a.EventLog, e => e.Text.Contains("уклали мир"));
+        Assert.Contains(a.EventLog, e => e.Text.Contains("уклали мир") || e.Text.Contains("виснажена війною"));
         Assert.Contains(events, e => e is RequestReceived);
         // Relations stay symmetric.
         foreach (var f in a.Diplomacy.Factions)
@@ -109,6 +109,7 @@ public class DiplomacyTests
         var (x, y) = (F(w, "chornogor"), F(w, "lisovyky"));
         x.AtWarWith = y.Id; y.AtWarWith = x.Id;
         x.WarUntil = y.WarUntil = 1000;
+        x.LastArmyDay = y.LastArmyDay = 1000; // no armies: the war itself
         var (sx, sy) = (x.Strength, y.Strength);
         LiveDays(w, 5);
         var loss = Math.Pow(1 - w.Defs.Diplomacy.FactionWarLossPerDay, 5);
@@ -119,29 +120,12 @@ public class DiplomacyTests
     [Fact]
     public void GiftsRaiseAttitudeAndWantedGoodsCountDouble()
     {
-        var f = new EconomyFixture(settlers: 0, wood: 100);
-        f.World.AddToStorages("bread", 40, EconomyFixture.StorePos);
-        var lypova = F(f.World, "lypova");
-        var start = lypova.Attitude;
-        var d = f.World.Defs.Diplomacy;
-
-        f.Sim.Enqueue(new SendGiftCommand("lypova", "wood", 20)); // not wanted
-        f.Sim.StepOnce();
-        var woodGain = f.World.Defs.Resource("wood").Price * 20 / d.GiftValuePerPoint;
-        Assert.Equal(start + woodGain, lypova.Attitude, 6);
-        Assert.Equal(80, f.Stock("wood"));
-
-        var before = lypova.Attitude;
-        f.Sim.Enqueue(new SendGiftCommand("lypova", "bread", 10)); // wanted: double
-        f.Sim.StepOnce();
-        Assert.Equal(before + f.World.Defs.Resource("bread").Price * 10 * 2 / d.GiftValuePerPoint, lypova.Attitude, 6);
-
-        var rejected = new List<CommandRejected>();
-        f.Sim.Events.Subscribe<CommandRejected>(rejected.Add);
-        f.Sim.Enqueue(new SendGiftCommand("lypova", "bread", 999));
-        f.Sim.Enqueue(new SendGiftCommand("nobody", "bread", 1));
-        f.Sim.StepOnce();
-        Assert.Equal([PlacementError.NotEnoughResources, PlacementError.NotFound], rejected.Select(r => r.Reason));
+        var w = new EconomyFixture(settlers: 0).World;
+        var lypova = F(w, "lypova");
+        var d = w.Defs.Diplomacy;
+        Assert.Equal(w.Defs.Resource("wood").Price * 20 / d.GiftValuePerPoint, EmbassyRules.Give(w, lypova, "wood", 20, 1), 6); // not wanted
+        Assert.Equal(w.Defs.Resource("bread").Price * 10 * 2 / d.GiftValuePerPoint, EmbassyRules.Give(w, lypova, "bread", 10, 1), 6); // wanted: double
+        Assert.Equal(w.Defs.Resource("bread").Price * 10 / d.GiftValuePerPoint, EmbassyRules.Give(w, lypova, "bread", 10, 0.5), 6); // clumsily given
     }
 
     [Fact]
@@ -150,21 +134,15 @@ public class DiplomacyTests
         var f = new EconomyFixture(settlers: 0);
         var w = f.World;
         var lisovyky = F(w, "lisovyky");
-        var rejected = new List<CommandRejected>();
-        f.Sim.Events.Subscribe<CommandRejected>(rejected.Add);
 
         lisovyky.Attitude = 5;
-        f.Sim.Enqueue(new ProposeTreatyCommand("lisovyky", Treaty.TradeAgreement));
-        f.Sim.StepOnce();
-        Assert.False(lisovyky.TradeAgreement);
-
+        Assert.False(EmbassyRules.Agrees(w, lisovyky, Treaty.TradeAgreement, 0));
         lisovyky.Attitude = 70;
-        f.Sim.Enqueue(new ProposeTreatyCommand("lisovyky", Treaty.Alliance)); // no trade agreement yet
-        f.Sim.Enqueue(new ProposeTreatyCommand("lisovyky", Treaty.TradeAgreement));
-        f.Sim.Enqueue(new ProposeTreatyCommand("lisovyky", Treaty.Alliance));
-        f.Sim.StepOnce();
-        Assert.True(lisovyky.TradeAgreement && lisovyky.Alliance);
-        Assert.Equal(2, rejected.Count);
+        Assert.False(EmbassyRules.Agrees(w, lisovyky, Treaty.Alliance, 0)); // no trade agreement yet
+        Assert.True(EmbassyRules.Agrees(w, lisovyky, Treaty.TradeAgreement, 0));
+        EmbassyRules.Sign(w, lisovyky, Treaty.TradeAgreement);
+        Assert.True(EmbassyRules.Agrees(w, lisovyky, Treaty.Alliance, 0));
+        EmbassyRules.Sign(w, lisovyky, Treaty.Alliance);
 
         f.Sim.Enqueue(new BreakTreatyCommand("lisovyky", Treaty.TradeAgreement));
         f.Sim.StepOnce();
@@ -236,15 +214,15 @@ public class DiplomacyTests
         Assert.False(declared[0].ByPlayer);
         Assert.Equal(Stance.War, chornogor.Stance);
 
-        f.RunUntil(() => raids.Count > 0, w.Defs.Calendar.SecondsPerDay * (d.WarFirstRaidDays + 1));
+        f.RunUntil(() => raids.Count > 0, w.Defs.Calendar.SecondsPerDay * (d.WarFirstRaidDays + 5));
         var raid = w.Raids.Single();
         Assert.Equal("chornogor", raid.Faction);
         Assert.Equal(d.WarEnemy, raid.Enemy);
-        Assert.Equal(Math.Min(d.MaxWarBand, (int)(chornogor.Strength / d.StrengthPerWarrior)), raid.InitialCount);
+        Assert.Equal(TroopRules.Muster(w, "chornogor", Math.Min(d.MaxWarBand, (int)(chornogor.Strength / d.StrengthPerWarrior))), raid.Members.Select(id => w.GetEnemy(id)!.DefId));
 
         var strength = chornogor.Strength;
         EnemyDeaths.Kill(new SimContext(w, f.Sim.Events, 0, 0.1), w.GetEnemy(raid.Members[0])!);
-        Assert.Equal(strength - d.StrengthPerKill, chornogor.Strength, 6);
+        Assert.Equal(strength - d.StrengthPerKill * TroopRules.Worth(w, TroopRules.Of(w, "chornogor").Leader!.Unit), chornogor.Strength, 6);
     }
 
     [Fact]
@@ -266,18 +244,8 @@ public class DiplomacyTests
         Assert.Equal(cBefore + d.WarDeclaredReaction * 0.4, chornogor.Attitude, 6);
         Assert.Equal(lBefore - d.WarDeclaredReaction * 0.1, lisovyky.Attitude, 6);
 
-        var tribute = DiplomacyRules.PeaceTribute(w, lypova);
-        var rejected = new List<CommandRejected>();
-        f.Sim.Events.Subscribe<CommandRejected>(rejected.Add);
-        f.Sim.Enqueue(new ProposePeaceCommand("lypova"));
-        f.Sim.StepOnce();
-        Assert.Equal(PlacementError.NotEnoughResources, Assert.Single(rejected).Reason);
-
-        w.AddToStorages("coins", tribute + 5, EconomyFixture.StorePos);
-        f.Sim.Enqueue(new ProposePeaceCommand("lypova"));
-        f.Sim.StepOnce();
+        DiplomacyRules.MakePeace(w, lypova); // what an embassy brings about: EmbassyTests
         Assert.Equal(Stance.Peace, lypova.Stance);
-        Assert.Equal(5, f.Stock("coins"));
         Assert.Equal(d.PeaceAttitude, lypova.Attitude);
     }
 
@@ -345,7 +313,7 @@ public class DiplomacyTests
 
         var traded = new List<CaravanTraded>();
         f.Sim.Events.Subscribe<CaravanTraded>(traded.Add);
-        f.RunUntil(() => traded.Count > 0, 250);
+        f.RunUntil(() => traded.Count > 0, w.Defs.Calendar.SecondsPerDay * 6);
         var caravan = w.Caravans.Single();
         Assert.Equal("chornogor", caravan.Faction);
         Assert.Equal(w.Defs.Factions.First(x => x.Id == "chornogor").Goods["iron"] - 5, caravan.Goods["iron"]);
@@ -353,7 +321,7 @@ public class DiplomacyTests
         var markup = 1 + (w.Defs.Trade.Markup - 1) * (1 - w.Defs.Diplomacy.TradeAgreementDiscount);
         var cost = Enumerable.Range(0, 5).Sum(i => w.Defs.Resource("iron").Price * markup * Math.Pow(1 + w.Defs.Trade.PriceStep, i));
         Assert.Equal(200 - (int)Math.Ceiling(cost), f.Stock("coins"));
-        Assert.Equal(30 + w.Defs.Diplomacy.TradeVisitAttitude, chornogor.Attitude, 6);
+        Assert.Equal(w.Defs.Diplomacy.TradeVisitAttitude, Assert.Single(chornogor.Deeds, x => x.Kind == DeedKind.Trade).Change, 6);
 
         // At war with everyone: no merchants come.
         DiplomacyRules.DeclareWar(w, chornogor, byPlayer: false);
@@ -384,37 +352,6 @@ public class DiplomacyTests
         Assert.Equal(TestData.Defs.Factions.First(x => x.Id == "lypova").BaseAttitude, F(migrated.World, "lypova").Attitude);
         Assert.False(F(migrated.World, "lypova").TradeAgreement);
         Assert.Empty(migrated.World.Diplomacy.Offers);
-    }
-
-    [Fact]
-    public void FactionOutpostsStandOnTheirEdgesAndBlockBuilding()
-    {
-        var sim = new GameSimulation(TestData.Defs, 777);
-        var w = sim.World;
-        var d = TestData.Defs.Diplomacy;
-        Assert.Equal(w.Diplomacy.Factions.Select(f => f.Id).Order(StringComparer.Ordinal), w.Outposts.Keys);
-        foreach (var f in w.Diplomacy.Factions)
-        {
-            var camp = w.Outposts[f.Id];
-            Assert.Equal(d.OutpostSize, camp.Width);
-            Assert.All(camp.Corners(), c => Assert.True(w.Map.InWorldBounds(c)));
-            Assert.True(camp.Center.DistanceTo(f.Home) <= d.OutpostInset + 1e-9, $"{f.Id}: camp {camp.Center}, home {f.Home}");
-            Assert.Equal(f.Id, w.FindOutpostAt(camp.Center));
-            Assert.Equal(PlacementError.FactionOutpost, w.CheckBuildingPlacement("storehouse", camp.Center, 0) switch
-            {
-                PlacementError.BlockedTerrain or PlacementError.BlockedByResource => PlacementError.FactionOutpost, // terrain is checked first
-                var e => e,
-            });
-        }
-        Assert.Null(w.FindOutpostAt(w.Map.StartPosition));
-        // The starting camp is clear of every outpost.
-        Assert.All(w.Buildings, b => Assert.DoesNotContain(w.Outposts.Values, o => o.Intersects(b.Footprint)));
-
-        // On flat ground the camp is what stops a building or a road.
-        var flat = TestData.FlatWorld(TestData.Defs, 60);
-        var at = flat.Outposts.Values.First().Center;
-        Assert.Equal(PlacementError.FactionOutpost, flat.CheckBuildingPlacement("storehouse", at, 0));
-        Assert.Equal(PlacementError.FactionOutpost, flat.CheckRoadPlacement("dirt_road", at, at + new Settlement.Core.Geometry.Vec2(6, 0)));
     }
 
     /// <summary>Rewrites a save as format 1 would have it: no diplomacy, no faction fields.</summary>

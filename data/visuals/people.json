@@ -1,0 +1,615 @@
+{
+  // How people are drawn. Visual only: the simulation never reads this file.
+  // A new race = a block in "races" (its proportions, features, palettes and wardrobe); it may
+  // use the shared animations ("common") or its own set based on them. Only the "biped" rig is
+  // painted now; another skeleton needs a painter in Settlement.Presentation/People.
+  //
+  // builds: proportions per appearance type (masculine / feminine / neutral; a missing one takes
+  //   the first). height in metres; head, legs, arms: shares of the height; shoulders, hips:
+  //   metres; limbs, hands, feet, chest: multipliers; belly: 0..1.
+  // ears: round | pointed | large. nose, brow: multipliers of the features (brow 0 = none).
+  // palettes: colours a person picks one of per tint (skin, hair, cloth, cloth2, leather, metal).
+  // parts: wardrobe. slot: legs | feet | body | over | beard | hair | headwear | ornament (drawn
+  //   in this order, one per slot). kind: what is painted (see FigureShapes.PartKinds). tint:
+  //   which colour of the person it takes; "none" = its own colour. appearances: who may wear it
+  //   (default everyone); weight: how often among the slot's choices; params: shape numbers.
+  // chances: per slot and appearance ("any" for all) how likely the slot is filled
+  //   (default: legs, feet, body, hair always; the rest never).
+  // spriteScale: atlas pixels per screen pixel at zoom 1; supersample: anti-aliasing when painting.
+  // figureScale: people are drawn this much bigger than true scale next to buildings, so they
+  //   read at a glance (every race alike, proportions kept; the atlas resolution is unchanged).
+  "spriteScale": 3,
+  "supersample": 2,
+  "figureScale": 1.3,
+  "fall": { "fall": 0.6, "lie": 12, "fade": 4 },   // the killed (beasts too): seconds of game time falling, lying, fading
+
+  // Winter clothes (stage R7, looks only): this share of civilians put on the "over" gear (a
+  // hooded cloak, in place of what they wear over their clothes and on the head) once the cold
+  // of the season (data/visuals/seasons.json "cold", or the snow if deeper) passes each person's
+  // own threshold between the two "cold" numbers: the village dresses up gradually.
+  "winter": { "over": "winter_cloak", "chance": 0.8, "cold": [0.3, 0.75] },
+
+  "furHat": "fur_hat",
+  // The leader of a squad: shared gear over the unit's own, more of it in the armour made for a leader; "size": how much bigger that one stands.
+  "leader": { "always": [ "helmet", "crest" ], "armoured": [ "helmet", "crest", "cuirass", "envoy_cloak" ], "cloak": "#8a1f1a", "gold": "#d8a94a", "size": 1.07 },
+  // The warlord, one over the whole army: a white crest, a blue cloak (an enemy's is of his faction's colour) and a fur over the armour.
+  "warlord": { "always": [ "helmet", "white_crest", "envoy_cloak" ], "armoured": [ "helmet", "white_crest", "cuirass", "envoy_cloak", "fur_mantle" ], "cloak": "#28407e", "gold": "#e6c060", "size": 1.12 },
+  // The sick cough and sneeze (С6): about once in "every" game seconds, for "lasts"; "bow": pixels the figure bends. of: disease → sounds of sound.json.
+  "coughs": { "every": 8, "lasts": 0.7, "bow": 1.8, "of": { "chill": [ "sneeze", "cough" ], "fever": [ "cough" ] } },
+
+  // Age (stage С3): everybody's hair and beard start to go grey at an age of their own between
+  // the two "from" numbers and are of this colour "years" later.
+  "grey": { "from": [36, 54], "years": 14, "color": "#d6d2c9" },
+  // Children are drawn smaller: this share of their grown size at birth, all of it at "grown" years.
+  "growth": { "newborn": 0.38, "grown": 16 },
+
+  "races": {
+    "human": {
+      "animations": "common",
+      "builds": {
+        "masculine": { "height": 1.74, "head": 0.135, "legs": 0.47, "arms": 0.44, "shoulders": 0.44, "hips": 0.32, "limbs": 1.0, "hands": 1.0, "feet": 1.0, "chest": 1.0 },
+        "feminine": { "height": 1.64, "head": 0.14, "legs": 0.48, "arms": 0.43, "shoulders": 0.37, "hips": 0.35, "limbs": 0.88, "hands": 0.9, "feet": 0.9, "chest": 1.05 },
+        "neutral": { "height": 1.69, "head": 0.137, "legs": 0.475, "arms": 0.435, "shoulders": 0.4, "hips": 0.33, "limbs": 0.94, "hands": 0.95, "feet": 0.95, "chest": 1.0 }
+      },
+      "heightJitter": 0.045, "widthJitter": 0.06,
+      "ears": "round", "nose": 1.0,
+      "palettes": {
+        "skin": ["#f3d6bd", "#e8c39e", "#d9a982", "#c48d63", "#a8714c", "#8a5a3c"],
+        "hair": ["#2b1d14", "#4a3020", "#6b4428", "#8c5a2e", "#b07a3c", "#d2a35e", "#a34a28", "#7a5a3c"],
+        "cloth": ["#7a8a5a", "#8a5a3a", "#5a6a8a", "#a8925a", "#7a3a32", "#5f7a6a", "#9a8a72", "#6a4a6a", "#b5a58a"],
+        "cloth2": ["#d8ccb0", "#b8a888", "#8a7a62", "#c8b890", "#7a6a5a"],
+        "leather": ["#7b5537", "#5e4027", "#8f6844"]
+      },
+      "parts": {
+        "trousers": { "slot": "legs", "kind": "trousers", "tint": "cloth2", "appearances": ["masculine", "neutral"] },
+        "hose": { "slot": "legs", "kind": "hose", "tint": "cloth2", "appearances": ["feminine", "neutral"] },
+        "shoes": { "slot": "feet", "kind": "shoes", "tint": "leather", "weight": 2 },
+        "boots": { "slot": "feet", "kind": "boots", "tint": "leather", "appearances": ["masculine", "neutral"], "params": { "height": 0.45 } },
+        "tunic": { "slot": "body", "kind": "tunic", "tint": "cloth", "appearances": ["masculine", "neutral"], "weight": 3, "params": { "belt": 1 } },
+        "long_tunic": { "slot": "body", "kind": "tunic", "tint": "cloth", "appearances": ["masculine", "neutral"], "params": { "length": 0.62, "sleeves": 2, "belt": 1 } },
+        "dress": { "slot": "body", "kind": "dress", "tint": "cloth", "appearances": ["feminine"], "weight": 3, "params": { "belt": 1 } },
+        "robe": { "slot": "body", "kind": "robe", "tint": "cloth", "appearances": ["feminine", "neutral"] },
+        "apron": { "slot": "over", "kind": "apron", "tint": "cloth2", "weight": 2 },
+        "vest": { "slot": "over", "kind": "vest", "tint": "leather", "appearances": ["masculine", "neutral"] },
+        "shawl": { "slot": "over", "kind": "shawl", "tint": "cloth2", "appearances": ["feminine"] },
+        "cloak": { "slot": "over", "kind": "cloak", "tint": "cloth", "weight": 0.6, "params": { "length": 0.7 } },
+        "short_beard": { "slot": "beard", "kind": "short", "tint": "hair", "weight": 2 },
+        "long_beard": { "slot": "beard", "kind": "long", "tint": "hair", "params": { "length": 0.8 } },
+        "moustache": { "slot": "beard", "kind": "moustache", "tint": "hair" },
+        "short_hair": { "slot": "hair", "kind": "short", "tint": "hair", "appearances": ["masculine", "neutral"], "weight": 3 },
+        "cropped": { "slot": "hair", "kind": "crop", "tint": "hair", "appearances": ["masculine", "neutral"], "weight": 2 },
+        "bald": { "slot": "hair", "kind": "bald", "tint": "hair", "appearances": ["masculine"] },
+        "tail": { "slot": "hair", "kind": "ponytail", "tint": "hair", "appearances": ["masculine", "neutral", "feminine"], "weight": 0.7 },
+        "long_hair": { "slot": "hair", "kind": "long", "tint": "hair", "appearances": ["feminine", "neutral"], "weight": 2 },
+        "bun": { "slot": "hair", "kind": "bun", "tint": "hair", "appearances": ["feminine"], "weight": 2 },
+        "braids": { "slot": "hair", "kind": "braids", "tint": "hair", "appearances": ["feminine"], "weight": 2 },
+        "cap": { "slot": "headwear", "kind": "cap", "tint": "cloth2", "appearances": ["masculine", "neutral"], "weight": 2 },
+        "kerchief": { "slot": "headwear", "kind": "kerchief", "tint": "cloth2", "appearances": ["feminine"], "weight": 3 },
+        "straw_hat": { "slot": "headwear", "kind": "hat", "tint": "none", "color": "#c9b06a" },
+        "hood": { "slot": "headwear", "kind": "hood", "tint": "cloth", "weight": 0.6 }
+      },
+      "chances": {
+        "over": { "masculine": 0.35, "feminine": 0.45, "neutral": 0.35 },
+        "beard": { "masculine": 0.65, "neutral": 0.1 },
+        "headwear": { "masculine": 0.3, "feminine": 0.5, "neutral": 0.3 }
+      }
+    },
+
+    "dwarf": {
+      "animations": "dwarf",
+      "builds": {
+        "masculine": { "height": 1.3, "head": 0.2, "headWidth": 1.08, "legs": 0.36, "arms": 0.42, "shoulders": 0.52, "hips": 0.4, "limbs": 1.35, "hands": 1.6, "feet": 1.35, "chest": 1.25, "belly": 0.35 },
+        "feminine": { "height": 1.24, "head": 0.2, "headWidth": 1.05, "legs": 0.37, "arms": 0.41, "shoulders": 0.46, "hips": 0.42, "limbs": 1.25, "hands": 1.45, "feet": 1.25, "chest": 1.2, "belly": 0.15 },
+        "neutral": { "height": 1.27, "head": 0.2, "headWidth": 1.06, "legs": 0.365, "arms": 0.415, "shoulders": 0.49, "hips": 0.41, "limbs": 1.3, "hands": 1.5, "feet": 1.3, "chest": 1.22, "belly": 0.25 }
+      },
+      "heightJitter": 0.04, "widthJitter": 0.07,
+      "ears": "large", "nose": 1.65, "brow": 1.0,
+      "palettes": {
+        "skin": ["#f0cdb0", "#e3b694", "#d29f7c", "#bb8462", "#9c6a4c"],
+        "hair": ["#3a2216", "#6a3a1e", "#9a4a22", "#c0662e", "#d89a4a", "#7a4a2a", "#b5803a", "#2a1a12"],
+        "cloth": ["#6a5a4a", "#7a4a32", "#4a5a5a", "#8a6a3a", "#5a4a3a", "#6a3a2a", "#4a4a5a", "#7a6a3a"],
+        "cloth2": ["#9a8a6a", "#7a6a52", "#b0a080", "#6a5a48"],
+        "leather": ["#5e4027", "#6a4a2e", "#4a3220", "#7b5537"]
+      },
+      "parts": {
+        "trousers": { "slot": "legs", "kind": "trousers", "tint": "cloth2", "params": { "loose": 1.1 } },
+        "boots": { "slot": "feet", "kind": "boots", "tint": "leather", "params": { "heavy": 1.35, "height": 0.6 } },
+        "tunic": { "slot": "body", "kind": "tunic", "tint": "cloth", "weight": 3, "params": { "length": 0.35, "belt": 1 } },
+        "dress": { "slot": "body", "kind": "dress", "tint": "cloth", "appearances": ["feminine"], "params": { "length": 0.85, "flare": 1.3, "belt": 1 } },
+        "leather_apron": { "slot": "over", "kind": "apron", "tint": "leather", "weight": 3, "params": { "length": 0.62 } },
+        "vest": { "slot": "over", "kind": "vest", "tint": "leather" },
+        "mantle": { "slot": "over", "kind": "mantle", "tint": "cloth" },
+        "long_beard": { "slot": "beard", "kind": "long", "tint": "hair", "weight": 2, "params": { "length": 1.2 } },
+        "braided_beard": { "slot": "beard", "kind": "braided", "tint": "hair", "weight": 3, "params": { "length": 1.3 } },
+        "forked_beard": { "slot": "beard", "kind": "forked", "tint": "hair", "params": { "length": 1.1 } },
+        "short_beard": { "slot": "beard", "kind": "short", "tint": "hair", "weight": 0.5 },
+        "cropped": { "slot": "hair", "kind": "crop", "tint": "hair", "appearances": ["masculine", "neutral"], "weight": 2 },
+        "bald": { "slot": "hair", "kind": "bald", "tint": "hair", "appearances": ["masculine"], "weight": 2 },
+        "short_hair": { "slot": "hair", "kind": "short", "tint": "hair", "appearances": ["masculine", "neutral"], "weight": 2 },
+        "tail": { "slot": "hair", "kind": "ponytail", "tint": "hair", "appearances": ["masculine"] },
+        "braids": { "slot": "hair", "kind": "braids", "tint": "hair", "appearances": ["feminine", "neutral"], "weight": 4, "params": { "length": 1.1 } },
+        "bun": { "slot": "hair", "kind": "bun", "tint": "hair", "appearances": ["feminine"] },
+        "hood": { "slot": "headwear", "kind": "hood", "tint": "cloth2", "weight": 2, "params": { "point": 0.6 } },
+        "pointed_cap": { "slot": "headwear", "kind": "cap", "tint": "leather", "params": { "point": 1 } },
+        "kerchief": { "slot": "headwear", "kind": "kerchief", "tint": "cloth2", "appearances": ["feminine"] }
+      },
+      "chances": {
+        "over": { "masculine": 0.75, "feminine": 0.6, "neutral": 0.6 },
+        "beard": { "masculine": 0.95, "neutral": 0.35 },
+        "headwear": { "any": 0.45 }
+      }
+    },
+
+    "forestfolk": {
+      "animations": "forest",
+      "builds": {
+        "masculine": { "height": 1.95, "head": 0.12, "headWidth": 0.9, "legs": 0.52, "arms": 0.47, "shoulders": 0.4, "hips": 0.28, "limbs": 0.78, "hands": 0.9, "feet": 0.95, "chest": 0.85 },
+        "feminine": { "height": 1.86, "head": 0.123, "headWidth": 0.88, "legs": 0.53, "arms": 0.465, "shoulders": 0.35, "hips": 0.31, "limbs": 0.72, "hands": 0.85, "feet": 0.88, "chest": 0.9 },
+        "neutral": { "height": 1.9, "head": 0.121, "headWidth": 0.89, "legs": 0.525, "arms": 0.468, "shoulders": 0.375, "hips": 0.295, "limbs": 0.75, "hands": 0.87, "feet": 0.9, "chest": 0.87 }
+      },
+      "heightJitter": 0.04, "widthJitter": 0.04,
+      "ears": "pointed", "nose": 0.8,
+      "palettes": {
+        // Natural skin tones; the greenish one is just one of them (the race's disc colour in
+        // races.json is a marker colour, not a skin colour).
+        "skin": ["#f2dcc2", "#e2c2a0", "#cfa883", "#b48a66", "#8f6a4e", "#c4c49a"],
+        "hair": ["#3a2a1a", "#5a4a2a", "#7a5a32", "#a8884a", "#d0c08a", "#4a5a32", "#b89a5a", "#8a3a2a"],
+        "cloth": ["#5a6a3a", "#6a7a4a", "#7a6a4a", "#4a5a4a", "#8a7a5a", "#3f5a44", "#6a5a3a", "#7a8a6a"],
+        "cloth2": ["#a8b07a", "#c0b890", "#8a9a6a", "#9a8a6a"],
+        "leather": ["#7b5537", "#8f6844", "#6a5a3a"]
+      },
+      "parts": {
+        "hose": { "slot": "legs", "kind": "hose", "tint": "cloth2" },
+        "soft_shoes": { "slot": "feet", "kind": "shoes", "tint": "leather", "weight": 2, "params": { "heavy": 0.9 } },
+        "light_boots": { "slot": "feet", "kind": "boots", "tint": "leather", "params": { "heavy": 0.85, "height": 0.45 } },
+        "tunic": { "slot": "body", "kind": "tunic", "tint": "cloth", "weight": 2, "params": { "length": 0.5, "sleeves": 2, "flare": 1.1 } },
+        "robe": { "slot": "body", "kind": "robe", "tint": "cloth", "appearances": ["feminine", "neutral"], "weight": 2, "params": { "length": 0.9, "flare": 1.25 } },
+        "dress": { "slot": "body", "kind": "dress", "tint": "cloth", "appearances": ["feminine"], "params": { "flare": 1.3 } },
+        "cloak": { "slot": "over", "kind": "cloak", "tint": "cloth", "weight": 2, "params": { "length": 0.8 } },
+        "hooded_cloak": { "slot": "over", "kind": "cloak", "tint": "cloth", "params": { "length": 0.85, "hood": 1 } },
+        "mantle": { "slot": "over", "kind": "mantle", "tint": "cloth2" },
+        "shawl": { "slot": "over", "kind": "shawl", "tint": "cloth2", "appearances": ["feminine"] },
+        "short_beard": { "slot": "beard", "kind": "short", "tint": "hair" },
+        "long_hair": { "slot": "hair", "kind": "long", "tint": "hair", "weight": 3, "params": { "length": 1.5, "volume": 1.05 } },
+        "mane": { "slot": "hair", "kind": "mane", "tint": "hair", "weight": 2, "params": { "length": 1.3 } },
+        "braids": { "slot": "hair", "kind": "braids", "tint": "hair", "appearances": ["feminine", "neutral"], "params": { "length": 1.3 } },
+        "tail": { "slot": "hair", "kind": "ponytail", "tint": "hair", "appearances": ["masculine", "neutral"], "params": { "length": 1.3 } },
+        "wreath": { "slot": "headwear", "kind": "wreath", "tint": "none", "color": "#5a7a3a", "weight": 2 },
+        "hood": { "slot": "headwear", "kind": "hood", "tint": "cloth" },
+        "leaves": { "slot": "ornament", "kind": "leaves", "tint": "none", "color": "#6b8f3e", "weight": 3 },
+        "twigs": { "slot": "ornament", "kind": "twigs", "tint": "none", "color": "#6a4a2a" }
+      },
+      "chances": {
+        "over": { "any": 0.7 },
+        "beard": { "masculine": 0.15 },
+        "headwear": { "any": 0.25 },
+        "ornament": { "any": 0.75 }
+      }
+    },
+
+    // The horde (Д6): broad, long-armed, a heavy brow and tusks. saddle: the great wolf of beasts.json under a
+    // rider (height of its back, half its thickness, its body before and behind the rider, the head over the back).
+    "orc": {
+      "animations": "orc",
+      "saddle": { "back": 1.2, "girth": 0.3, "fore": 0.5, "aft": 0.5, "neck": 0.12 },
+      "builds": {
+        "masculine": { "height": 1.86, "head": 0.142, "headWidth": 1.06, "legs": 0.44, "arms": 0.485, "shoulders": 0.58, "hips": 0.37, "limbs": 1.34, "hands": 1.4, "feet": 1.2, "chest": 1.18, "belly": 0.05 },
+        "feminine": { "height": 1.77, "head": 0.142, "headWidth": 1.02, "legs": 0.455, "arms": 0.475, "shoulders": 0.49, "hips": 0.38, "limbs": 1.18, "hands": 1.25, "feet": 1.1, "chest": 1.12 },
+        "neutral": { "height": 1.81, "head": 0.142, "headWidth": 1.04, "legs": 0.448, "arms": 0.48, "shoulders": 0.53, "hips": 0.375, "limbs": 1.26, "hands": 1.32, "feet": 1.15, "chest": 1.15 }
+      },
+      "heightJitter": 0.05, "widthJitter": 0.06,
+      "ears": "pointed", "nose": 1.15, "brow": 1.25, "tusks": 1,
+      "palettes": {
+        "skin": ["#7f9a5c", "#6d8a52", "#8c9c6a", "#5f7a50", "#94a578", "#7a8a68"],
+        "hair": ["#2a1a12", "#3a2216", "#1f1409", "#4a2e1c", "#6a4a30"],
+        "cloth": ["#6a4e38", "#5a4636", "#74583c", "#4e443a", "#6a5a44", "#7a4a34"],
+        "cloth2": ["#8a7458", "#6a5846", "#7a6a52", "#54483a"],
+        "leather": ["#5a3c26", "#4a3220", "#6a4a30", "#3e2c1e"]
+      },
+      "parts": {
+        "trousers": { "slot": "legs", "kind": "trousers", "tint": "cloth2", "params": { "loose": 1.1 } },
+        "boots": { "slot": "feet", "kind": "boots", "tint": "leather", "params": { "heavy": 1.3, "height": 0.6 } },
+        "tunic": { "slot": "body", "kind": "tunic", "tint": "cloth", "params": { "length": 0.4, "belt": 1 } },
+        "vest": { "slot": "over", "kind": "vest", "tint": "leather", "weight": 2 },
+        "furs": { "slot": "over", "kind": "mantle", "tint": "none", "color": "#7a6a58", "weight": 2, "params": { "length": 0.14 } },
+        "apron": { "slot": "over", "kind": "apron", "tint": "leather", "appearances": ["feminine"] },
+        "short_beard": { "slot": "beard", "kind": "short", "tint": "hair" },
+        "braided_beard": { "slot": "beard", "kind": "braided", "tint": "hair" },
+        "bald": { "slot": "hair", "kind": "bald", "tint": "hair", "appearances": ["masculine", "neutral"], "weight": 2 },
+        "tail": { "slot": "hair", "kind": "ponytail", "tint": "hair", "weight": 3, "params": { "length": 1.1 } },
+        "mane": { "slot": "hair", "kind": "mane", "tint": "hair", "weight": 2 },
+        "braids": { "slot": "hair", "kind": "braids", "tint": "hair", "appearances": ["feminine", "neutral"], "weight": 2 },
+        "hood": { "slot": "headwear", "kind": "hood", "tint": "leather" }
+      },
+      "chances": {
+        "over": { "any": 0.75 },
+        "beard": { "masculine": 0.3 },
+        "headwear": { "any": 0.12 }
+      }
+    }
+  },
+
+  // Gear fitted to every race and never picked at random: soldiers' and envoys' clothes.
+  "gear": {
+    "helmet": { "slot": "headwear", "kind": "helmet", "tint": "metal" },
+    "tabard": { "slot": "over", "kind": "tabard", "tint": "faction" },
+    "mail": { "slot": "over", "kind": "vest", "tint": "metal" },
+    // The leader of a squad: a red crest, and with their own armour a gilded cuirass under a long cloak.
+    "crest": { "slot": "headwear", "kind": "plume", "tint": "none", "color": "#b8281e" },
+    "white_crest": { "slot": "headwear", "kind": "plume", "tint": "none", "color": "#efe8d6" },
+    "fur_mantle": { "slot": "over", "kind": "mantle", "tint": "none", "color": "#8a7a68", "params": { "length": 0.14 } },
+    "cuirass": { "slot": "over", "kind": "cuirass", "tint": "metal" }, // steel; a leader's own is gilded: "leader" above
+    "envoy_cloak": { "slot": "over", "kind": "cloak", "tint": "faction", "params": { "length": 0.8 } },
+    "winter_cloak": { "slot": "over", "kind": "cloak", "tint": "cloth2", "params": { "length": 0.85, "hood": 1 } },
+    // Of the fox a trap caught (С6); worn when the cold comes.
+    "fur_hat": { "slot": "headwear", "kind": "fur", "tint": "none", "color": "#a9602f" }
+  },
+
+  // Tools, weapons and loads (the same painter for every race). tint "faction" = the colour of
+  // the person's faction or settlement; "none" = their own colour.
+  "props": {
+    "axe": { "kind": "axe", "params": { "length": 0.65 } },
+    "pickaxe": { "kind": "pickaxe", "params": { "length": 0.7 } },
+    "hammer": { "kind": "hammer", "params": { "length": 0.35 } },
+    "sickle": { "kind": "sickle" },
+    "scythe": { "kind": "scythe", "params": { "length": 1.25 } },
+    "knife": { "kind": "knife" },
+    "spear": { "kind": "spear", "params": { "length": 1.5 } },
+    "sword": { "kind": "sword", "params": { "length": 0.75 } },
+    "bow": { "kind": "bow", "params": { "length": 0.9 } },
+    "war_axe": { "kind": "axe", "params": { "length": 1.0 } },
+    "shield": { "kind": "shield", "tint": "faction", "params": { "radius": 0.28 } },
+    "pike": { "kind": "spear", "params": { "length": 2.0 } },
+    "great_shield": { "kind": "shield", "tint": "faction", "params": { "radius": 0.42 } },
+    "great_axe": { "kind": "axe", "params": { "length": 1.0 } },
+    "banner": { "kind": "banner", "tint": "faction", "params": { "length": 1.9 } },
+    "staff": { "kind": "staff", "params": { "length": 1.0 } },
+    "club": { "kind": "club", "params": { "length": 0.62 } },
+    "book": { "kind": "book", "color": "#6a3a2a" },
+    "bucket": { "kind": "bucket" },
+    "basket": { "kind": "basket" },
+    "seedbag": { "kind": "seedbag", "color": "#b59a6a" },
+    "ladle": { "kind": "ladle" },
+    "sack": { "kind": "sack", "color": "#b59a6a" },
+    "flour_sack": { "kind": "sack", "color": "#e6e0d2" },
+    "log": { "kind": "log", "color": "#6e4c2e" },
+    "firewood": { "kind": "firewood", "color": "#7a5634" },
+    "stone": { "kind": "stone", "color": "#9a958c" },
+    "ore": { "kind": "ore", "color": "#7a4a3a" },
+    "iron": { "kind": "crate", "color": "#7a7f86" },
+    "flax": { "kind": "bundle", "color": "#c9b06a" },
+    "herbs": { "kind": "bundle", "color": "#7f9c4a" },
+    "hay": { "kind": "bundle", "color": "#b9a24a" },
+    "cloth_bundle": { "kind": "bundle", "color": "#8a6a8a" },
+    "crate": { "kind": "crate", "color": "#8a6a44" },
+    "bread": { "kind": "bread", "color": "#c8904a" },
+    "rod": { "kind": "rod", "params": { "length": 1.5 } },
+    "milk_pail": { "kind": "bucket" },
+    "wool": { "kind": "sack", "color": "#e8e2d4" },
+    "hides": { "kind": "bundle", "color": "#8a6243" },
+    "cheese": { "kind": "crate", "color": "#d8b04a" },
+    "coins": { "kind": "coins", "color": "#c9a23a" }
+  },
+
+  // What a person carries for each resource.
+  "cargo": {
+    "default": "sack",
+    "wood": "log", "stone": "stone", "berries": "basket", "meat": "sack", "dried_berries": "sack", "grain": "sack", "flour": "flour_sack", "bread": "bread",
+    "firewood": "firewood", "flax": "flax", "hay": "hay", "clothes": "cloth_bundle", "iron_ore": "ore", "iron": "iron",
+    "fish": "basket", "smoked": "sack", "milk": "milk_pail", "cheese": "cheese", "wool": "wool", "hides": "hides", "salt": "flour_sack", "eggs": "basket", "tallow": "milk_pail", "candles": "crate", "herbs": "herbs", "warm_clothes": "cloth_bundle",
+    "curio": "crate", "tools": "crate", "weapons": "crate", "bows": "crate", "armor": "crate", "spears": "crate", "coins": "coins"
+  },
+
+  // Gear of soldiers by unit ("default" for units not listed); the envoy's staff and the army's banner.
+  "soldiers": {
+    "default": { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" },
+    "militia": { "over": "tabard", "weapon": "spear" },
+    "levy": { "weapon": "spear" },
+    "archer": { "helmet": "helmet", "over": "tabard", "weapon": "bow" },
+    "heavy_infantry": { "helmet": "helmet", "over": "mail", "weapon": "sword", "shield": "shield" },
+    "spearman": { "helmet": "helmet", "over": "tabard", "weapon": "pike" },
+    "shieldbearer": { "helmet": "helmet", "over": "tabard", "weapon": "sword", "shield": "great_shield" },
+    "infantry": { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" },
+    "worgrider": { "helmet": "fur_hat", "over": "tabard", "weapon": "spear", "shield": "shield" },
+    "cavalry": { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" }, // the horse is not drawn yet
+    "slayer": { "helmet": "fur_hat", "over": "cuirass", "weapon": "great_axe" }
+  },
+  // Enemies that are people, by enemy id of threats.json (beasts and monsters have no entry here).
+  // race: left out = the race and colours of the faction that sent them; colors: of the clothes, one
+  // per person; gear: sets that the members of a band take in turn (helmet and over may be any
+  // clothes of the race). Those with a bow in threats.json (a long range) have one here too.
+  // chief: how the first of every band looks (looks only: the same strength as the rest).
+  "enemies": {
+    "bandit": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#4a3a30", "#3f4238", "#5a322a", "#3c3a44", "#5a4a34"], "gear": [
+      { "helmet": "hood", "over": "vest", "weapon": "sword" },
+      { "over": "vest", "weapon": "axe" },
+      { "helmet": "hood", "weapon": "spear" },
+      { "helmet": "hood", "over": "vest", "weapon": "club", "shield": "shield" } ],
+      "chief": { "name": "Отаман", "helmet": "helmet", "over": "envoy_cloak", "weapon": "sword", "shield": "shield", "color": "#8a1f1a", "size": 1.18 } },
+    "thief": { "race": "human", "appearances": ["masculine", "feminine"], "colors": ["#3c3a44", "#3a3530"], "gear": [ { "helmet": "hood", "weapon": "club" } ] },
+    "warrior": { "colors": ["#5a1f3a"], "gear": [
+      { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" },
+      { "helmet": "helmet", "over": "mail", "weapon": "sword", "shield": "shield" } ],
+      "chief": { "name": "Старший", "helmet": "helmet", "over": "envoy_cloak", "weapon": "sword", "shield": "shield", "size": 1.12, "leads": true } },
+    // Fighters of the factions. The leader is called as the faction calls him (diplomacy.json, "troops").
+    "knight": { "colors": ["#6e2a2a"], "gear": [ { "helmet": "helmet", "over": "cuirass", "weapon": "sword", "shield": "shield" } ],
+      "chief": { "name": "Старший", "helmet": "helmet", "over": "cuirass", "weapon": "sword", "shield": "shield", "size": 1.14, "leads": true } },
+    "ironclad": { "colors": ["#5a6070"], "gear": [ { "helmet": "helmet", "over": "cuirass", "weapon": "axe", "shield": "shield" } ],
+      "chief": { "name": "Старший", "helmet": "helmet", "over": "cuirass", "weapon": "axe", "shield": "shield", "size": 1.14, "leads": true } },
+    "bowman": { "colors": ["#3f6a34"], "gear": [ { "helmet": "hood", "over": "tabard", "weapon": "bow" }, { "over": "tabard", "weapon": "bow" } ],
+      "chief": { "name": "Старший", "helmet": "hood", "over": "envoy_cloak", "weapon": "bow", "size": 1.1, "leads": true } },
+    "guard": { "colors": ["#7a6a2a"], "gear": [ { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ],
+      "chief": { "name": "Старший", "helmet": "helmet", "over": "envoy_cloak", "weapon": "sword", "shield": "shield", "size": 1.12, "leads": true } },
+    "torcher": { "race": "human", "appearances": ["masculine", "neutral"], "colors": ["#5a322a", "#3a3530"], "gear": [ { "helmet": "hood", "over": "vest" } ] },
+    // The horde. mount: the beast of beasts.json it rides (its race needs a "saddle").
+    "wolfrider": { "race": "orc", "mount": "worg", "colors": ["#c77a2e"], "gear": [
+      { "over": "tabard", "weapon": "spear" },
+      { "over": "furs", "weapon": "sword", "shield": "shield" },
+      { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ],
+      "chief": { "name": "Ватажок", "helmet": "helmet", "over": "envoy_cloak", "weapon": "war_axe", "size": 1.12, "leads": true } },
+    "unhorsed": { "race": "orc", "colors": ["#c77a2e"], "gear": [
+      { "over": "tabard", "weapon": "spear" },
+      { "over": "furs", "weapon": "sword", "shield": "shield" },
+      { "helmet": "helmet", "over": "tabard", "weapon": "spear", "shield": "shield" } ] },
+    "ravager": { "race": "orc", "colors": ["#c77a2e"], "gear": [ { "over": "furs", "weapon": "war_axe" }, { "over": "vest", "weapon": "war_axe" } ],
+      "chief": { "name": "Ватажок", "helmet": "helmet", "over": "envoy_cloak", "weapon": "war_axe", "size": 1.12, "leads": true } }
+  },
+  "settlementColor": "#3a5a9a",
+  "envoy": "staff",
+  "banner": "banner",
+
+  // Pose and tool for what a person is doing; the first rule that matches wins. Fields that are
+  // left out match anything. step: the simulation's task step; activity: its activity; moving:
+  // walking or not; building / category: the step's building; resource: the step's resource.
+  // inside: done under a roof (stage R11a): the person goes in at the door and is not drawn
+  // outdoors; the windows are lit. Work without it is done in the yard (woodshed) or the open.
+  // room: what the person does in the opened room (stage R11d): stand | rest (asleep by night) | work | sit | lie;
+  // seated: the animation when their place there is a seat ("sit" if left out).
+  "work": [
+    { "step": "hide", "anim": "idle", "inside": true },
+    { "activity": "resting", "moving": false, "anim": "idle", "inside": true, "room": "rest" },
+    { "activity": "sleeping", "moving": false, "anim": "idle", "inside": true, "room": "rest" },
+    { "activity": "sleepingRough", "moving": false, "anim": "idle" },
+    { "activity": "keepingWatch", "moving": false, "anim": "idle" },
+    { "activity": "patrolling", "moving": false, "anim": "idle" },
+    { "activity": "recovering", "moving": false, "anim": "idle", "inside": true, "room": "lie" },
+    { "activity": "fading", "moving": false, "anim": "idle", "inside": true, "room": "lie" },
+    { "activity": "lyingIn", "moving": false, "anim": "idle", "inside": true, "room": "lie" },
+    { "activity": "havingSupper", "moving": false, "anim": "eat", "inside": true, "room": "sit", "seated": "sit_eat" },
+    { "activity": "atTheTavern", "moving": false, "anim": "eat", "inside": true, "room": "sit", "seated": "sit_eat" },
+    // Tales are told and heard under a roof or, where the step has no building, on logs around the bonfire.
+    { "activity": "tellingTales", "category": "residential", "moving": false, "anim": "idle", "inside": true, "room": "sit", "seated": "sit_read" },
+    { "activity": "listeningToTales", "category": "residential", "moving": false, "anim": "idle", "inside": true, "room": "sit" },
+    { "activity": "tellingTales", "moving": false, "anim": "sit_read" },
+    { "activity": "listeningToTales", "moving": false, "anim": "sit" },
+    { "activity": "byTheFire", "moving": false, "anim": "sit_eat" },
+    { "activity": "havingSoup", "step": "useCargo", "moving": false, "anim": "eat", "inside": true, "room": "sit", "seated": "sit_eat" },
+    { "step": "mend", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
+    { "activity": "speakingToRanks", "moving": false, "anim": "speak" },
+    { "activity": "beingDragged", "anim": "sit" },
+    { "step": "workTrophy", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
+    { "step": "forgeArmour", "moving": false, "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
+    { "step": "gatherHerbs", "moving": false, "anim": "gather", "tool": "sickle" },
+    { "step": "treatBeasts", "moving": false, "anim": "tend", "tool": "ladle" },
+    { "step": "kindle", "moving": false, "anim": "handle" },
+    { "step": "heatBath", "moving": false, "anim": "tend", "inside": true, "room": "work" },
+    { "step": "wash", "moving": false, "anim": "idle", "inside": true, "room": "sit", "seated": "sit" },
+    { "step": "fillBucket", "moving": false, "anim": "gather", "tool": "bucket" },
+    { "step": "pullArrows", "moving": false, "anim": "handle" },
+    { "step": "cleanWell", "moving": false, "anim": "gather", "tool": "bucket" },
+    { "step": "celebrate", "moving": false, "anim": "dance" },
+    { "step": "play", "moving": false, "anim": "play" },
+    { "step": "sayGoodbye", "moving": false, "anim": "idle", "inside": true, "room": "stand" },
+    { "step": "learn", "moving": false, "anim": "idle", "inside": true, "room": "stand" },
+    { "activity": "foraging", "moving": true, "anim": "walk", "tool": "basket" },
+    { "activity": "carryingBody", "moving": true, "anim": "carry" },
+    { "activity": "carryingWounded", "moving": true, "anim": "carry" },
+    { "step": "liftWounded", "moving": false, "anim": "handle" },
+    { "activity": "beingCarried", "anim": "idle" },
+    { "activity": "awaitingHelp", "anim": "idle" },
+    { "step": "liftBody", "moving": false, "anim": "handle" },
+    { "step": "liftGear", "moving": false, "anim": "handle" },
+    { "activity": "carryingGear", "moving": true, "anim": "carry" },
+    { "activity": "guardingCaptives", "moving": false, "anim": "idle", "tool": "staff" },
+    { "activity": "feedingCaptives", "step": "feedCaptives", "moving": false, "anim": "handle", "inside": true, "room": "stand" },
+    { "step": "bury", "moving": false, "anim": "mine", "tool": "pickaxe" },
+    { "step": "harvest", "moving": false, "resource": "wood", "anim": "chop", "tool": "axe" },
+    { "step": "harvest", "moving": false, "resource": "stone", "anim": "mine", "tool": "pickaxe" },
+    { "step": "harvest", "moving": false, "resource": "iron_ore", "anim": "mine", "tool": "pickaxe" },
+    { "step": "harvest", "moving": false, "resource": "berries", "anim": "gather", "tool": "basket" },
+    { "step": "harvest", "moving": false, "anim": "gather" },
+    { "step": "herd", "moving": false, "anim": "idle", "tool": "staff" },
+    { "step": "herd", "moving": true, "anim": "walk", "tool": "staff" },
+    { "step": "mow", "moving": false, "anim": "mow", "tool": "scythe" },
+    { "step": "gatherHay", "moving": false, "anim": "handle" },
+    { "step": "fish", "moving": false, "anim": "fish", "tool": "rod" },
+    { "step": "milk", "moving": false, "anim": "tend", "tool": "bucket" },
+    { "step": "shear", "moving": false, "anim": "tend", "tool": "knife" },
+    { "step": "slaughter", "moving": false, "anim": "tend", "tool": "knife" },
+    { "activity": "ploughing", "anim": "walk" },
+    { "activity": "driving", "moving": true, "anim": "walk", "tool": "staff" },
+    { "activity": "carryingDung", "moving": true, "anim": "walk", "tool": "basket" },
+    { "step": "trainOx", "moving": false, "anim": "handle", "tool": "staff" },
+    { "step": "yoke", "moving": false, "anim": "handle" },
+    { "step": "harness", "moving": false, "anim": "handle" },
+    { "step": "takeDung", "moving": false, "anim": "gather" },
+    { "step": "spreadDung", "moving": false, "anim": "sow" },
+    { "step": "mindHerd", "moving": false, "anim": "idle" },
+    { "step": "hunt", "moving": false, "anim": "gather", "tool": "knife" },
+    { "step": "build", "moving": false, "anim": "hammer", "tool": "hammer" },
+    { "step": "produce", "building": "woodshed", "anim": "chop", "tool": "axe" },
+    { "step": "produce", "moving": false, "building": "smithy", "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
+    { "step": "produce", "moving": false, "building": "weaponsmith", "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
+    { "step": "produce", "moving": false, "building": "armorer", "anim": "hammer", "tool": "hammer", "inside": true, "room": "work" },
+    { "step": "produce", "moving": false, "building": "spearmaker", "anim": "craft", "tool": "knife", "inside": true, "room": "work" },
+    { "step": "produce", "moving": false, "building": "bowyer", "anim": "craft", "tool": "knife", "inside": true, "room": "work" },
+    { "step": "produce", "moving": false, "building": "bakery", "anim": "knead", "inside": true, "room": "work" },
+    { "step": "produce", "moving": false, "building": "smelter", "anim": "tend", "inside": true, "room": "work" },
+    { "step": "produce", "moving": false, "building": "tavern", "anim": "craft", "tool": "ladle", "inside": true, "room": "work" },
+    { "step": "produce", "moving": false, "anim": "craft", "inside": true, "room": "work" },
+    { "step": "sow", "moving": false, "anim": "sow", "tool": "seedbag" },
+    { "step": "reap", "moving": false, "anim": "reap", "tool": "sickle" },
+    { "step": "tend", "moving": false, "anim": "tend", "inside": true, "room": "work" },
+    { "step": "serve", "moving": false, "anim": "tend", "inside": true, "room": "stand" },
+    { "step": "research", "moving": false, "anim": "read", "tool": "book", "inside": true, "room": "work", "seated": "sit_read" },
+    { "step": "treat", "moving": false, "anim": "tend", "inside": true, "room": "lie" },
+    { "step": "extinguish", "anim": "throw", "tool": "bucket" },
+    { "activity": "fetchingWater", "moving": true, "anim": "walk", "tool": "bucket" },
+    { "activity": "carryingWater", "moving": true, "anim": "walk", "tool": "bucket" },
+    { "step": "visit", "building": "tavern", "moving": false, "anim": "eat", "inside": true, "room": "sit", "seated": "sit_eat" },
+    { "step": "consume", "anim": "eat" },
+    { "step": "pickUp", "moving": false, "anim": "handle" },
+    { "step": "store", "moving": false, "anim": "handle" },
+    { "step": "deliver", "moving": false, "anim": "handle" },
+    { "activity": "fleeing", "moving": true, "anim": "walk" },
+    { "activity": "fighting", "moving": false, "anim": "fight" }
+  ],
+
+  // Animations. Joints in degrees (forward positive): legL/R thigh swing, kneeL/R bend, armL/R
+  // pitch from hanging (90 = forward, 180 = overhead), elbowL/R bend, outL/R sideways, lean of
+  // the torso, twist of the shoulders, headTilt; bob (share of height) and drop (share of the leg,
+  // crouching); grip turns the tool in the right hand against the forearm (-90 = held across).
+  // stride: metres per walking cycle (frames follow the distance); fps: frames per game second.
+  // mirror: the frames are half a gait, the other half is the same with left and right swapped.
+  // cargo: the pose carries the person's load between the hands.
+  "animationSets": {
+    "common": {
+      "animations": {
+        "idle": { "fps": 0, "stride": 0, "frames": [ { "armL": 3, "armR": 3, "elbowL": 10, "elbowR": 10, "grip": -90 } ] },
+        "walk": { "stride": 1.45, "mirror": true, "frames": [
+          { "legL": 24, "kneeL": 6, "legR": -20, "kneeR": 22, "armL": -18, "armR": 20, "elbowL": 12, "elbowR": 22, "twist": 5, "grip": -90 },
+          { "legL": 8, "kneeL": 2, "legR": -4, "kneeR": 48, "armL": -6, "armR": 8, "elbowL": 12, "elbowR": 16, "twist": 2, "bob": 0.012, "grip": -90 },
+          { "legL": -8, "kneeL": 6, "legR": 14, "kneeR": 28, "armL": 6, "armR": -6, "elbowL": 14, "elbowR": 12, "twist": -2, "bob": 0.006, "grip": -90 } ] },
+        "carry": { "stride": 1.3, "mirror": true, "cargo": true, "frames": [
+          { "legL": 20, "kneeL": 6, "legR": -17, "kneeR": 22, "armL": 38, "armR": 38, "elbowL": 62, "elbowR": 62, "outL": -14, "outR": -14, "lean": -3 },
+          { "legL": 7, "kneeL": 2, "legR": -3, "kneeR": 44, "armL": 38, "armR": 38, "elbowL": 62, "elbowR": 62, "outL": -14, "outR": -14, "lean": -3, "bob": 0.01 },
+          { "legL": -7, "kneeL": 6, "legR": 12, "kneeR": 26, "armL": 38, "armR": 38, "elbowL": 62, "elbowR": 62, "outL": -14, "outR": -14, "lean": -3, "bob": 0.005 } ] },
+        "hold": { "fps": 0, "cargo": true, "frames": [ { "armL": 38, "armR": 38, "elbowL": 62, "elbowR": 62, "outL": -14, "outR": -14, "lean": -3 } ] },
+        "chop": { "fps": 6, "frames": [
+          { "armL": 140, "armR": 150, "elbowL": 25, "elbowR": 20, "outL": -18, "outR": -12, "lean": -5, "legL": 14, "legR": -10, "kneeR": 8, "grip": -80 },
+          { "armL": 160, "armR": 170, "elbowL": 40, "elbowR": 35, "outL": -18, "outR": -12, "lean": -8, "legL": 14, "legR": -10, "kneeR": 8, "grip": -90 },
+          { "armL": 70, "armR": 75, "elbowL": 10, "elbowR": 10, "outL": -22, "outR": -14, "lean": 20, "legL": 18, "kneeL": 14, "legR": -12, "kneeR": 14, "drop": 0.05, "grip": -30 },
+          { "armL": 45, "armR": 48, "elbowL": 10, "elbowR": 10, "outL": -22, "outR": -14, "lean": 26, "legL": 18, "kneeL": 16, "legR": -12, "kneeR": 16, "drop": 0.06, "grip": -20 } ] },
+        "mine": { "fps": 5, "frames": [
+          { "armL": 150, "armR": 160, "elbowL": 30, "elbowR": 25, "outL": -18, "outR": -12, "lean": -4, "legL": 12, "legR": -10, "grip": -90 },
+          { "armL": 168, "armR": 175, "elbowL": 45, "elbowR": 40, "outL": -18, "outR": -12, "lean": -6, "legL": 12, "legR": -10, "grip": -100 },
+          { "armL": 60, "armR": 65, "elbowL": 5, "elbowR": 5, "outL": -22, "outR": -14, "lean": 30, "legL": 20, "kneeL": 20, "legR": -12, "kneeR": 18, "drop": 0.08, "grip": -60 },
+          { "armL": 50, "armR": 52, "elbowL": 8, "elbowR": 8, "outL": -22, "outR": -14, "lean": 32, "legL": 20, "kneeL": 20, "legR": -12, "kneeR": 18, "drop": 0.08, "grip": -55 } ] },
+        // Children at play: crouch and leap with the arms thrown up.
+        "play": { "fps": 2.5, "frames": [
+          { "armL": 10, "elbowL": 40, "outL": -10, "armR": 10, "elbowR": 40, "outR": 10, "legL": 30, "kneeL": 50, "legR": 30, "kneeR": 50, "lean": 14, "drop": 0.12, "grip": -90 },
+          { "armL": 165, "elbowL": 10, "outL": -30, "armR": 165, "elbowR": 10, "outR": 30, "legL": 16, "kneeL": 34, "legR": -12, "kneeR": 34, "bob": 0.14, "grip": -90 } ] },
+        // A word to the ranks: the weapon held up high.
+        "speak": { "fps": 0, "frames": [ { "armR": 150, "elbowR": 20, "outR": 12, "armL": 30, "elbowL": 40, "outL": -14, "lean": -4, "headTilt": -6, "legL": 8, "legR": -6, "grip": -10 } ] },
+        // At a wedding: hopping from foot to foot, the arms up in turn.
+        "dance": { "fps": 3, "mirror": true, "frames": [
+          { "armL": 150, "elbowL": 40, "outL": -24, "armR": 40, "elbowR": 80, "outR": 24, "legL": 26, "kneeL": 40, "legR": -4, "kneeR": 4, "twist": 10, "bob": 0.03, "grip": -90 },
+          { "armL": 110, "elbowL": 60, "outL": -20, "armR": 90, "elbowR": 70, "outR": 20, "legL": 8, "kneeL": 12, "legR": -6, "kneeR": 12, "twist": 2, "drop": 0.03, "grip": -90 } ] },
+        "hammer": { "fps": 4, "frames": [
+          { "armL": 50, "elbowL": 40, "armR": 120, "elbowR": 50, "lean": 12, "legL": 10, "legR": -8, "grip": -70 },
+          { "armL": 50, "elbowL": 40, "armR": 60, "elbowR": 20, "lean": 18, "legL": 10, "legR": -8, "grip": -40 },
+          { "armL": 50, "elbowL": 40, "armR": 85, "elbowR": 35, "lean": 15, "legL": 10, "legR": -8, "grip": -55 } ] },
+        "gather": { "fps": 2.5, "frames": [
+          { "lean": 35, "armR": 60, "elbowR": 10, "armL": 25, "elbowL": 40, "legL": 20, "kneeL": 30, "legR": -5, "kneeR": 25, "drop": 0.1 },
+          { "lean": 40, "armR": 75, "elbowR": 25, "armL": 25, "elbowL": 40, "legL": 22, "kneeL": 34, "legR": -5, "kneeR": 28, "drop": 0.12 },
+          { "lean": 30, "armR": 40, "elbowR": 60, "armL": 25, "elbowL": 40, "legL": 18, "kneeL": 26, "legR": -5, "kneeR": 22, "drop": 0.08 } ] },
+        // Broadcast sowing: the left hand holds the bag open at the left hip, the right hand dips
+        // in across the body and flings the seed out in a wide arc to the right, shoulders turning
+        // with the throw; feet in a slow walking stance.
+        "sow": { "fps": 2.5, "frames": [
+          { "armR": 22, "elbowR": 70, "outR": -30, "twist": -14, "armL": 18, "elbowL": 78, "outL": -4, "lean": 12, "headTilt": 12, "legL": 14, "kneeL": 8, "legR": -8, "kneeR": 6 },
+          { "armR": 30, "elbowR": 40, "outR": -4, "twist": -4, "armL": 18, "elbowL": 78, "outL": -4, "lean": 9, "headTilt": 8, "legL": 14, "kneeL": 8, "legR": -8, "kneeR": 6 },
+          { "armR": 32, "elbowR": 18, "outR": 30, "twist": 12, "armL": 18, "elbowL": 78, "outL": -4, "lean": 6, "headTilt": 4, "legL": 12, "kneeL": 6, "legR": -8, "kneeR": 8, "bob": 0.006 },
+          { "armR": 22, "elbowR": 16, "outR": 42, "twist": 16, "armL": 18, "elbowL": 78, "outL": -4, "lean": 6, "headTilt": 6, "legL": 10, "kneeL": 6, "legR": -7, "kneeR": 8 } ] },
+        "reap": { "fps": 4, "frames": [
+          { "lean": 30, "armR": 40, "elbowR": 30, "outR": 30, "armL": 35, "elbowL": 40, "legL": 25, "kneeL": 40, "legR": -8, "kneeR": 30, "drop": 0.14, "twist": 12, "grip": -70 },
+          { "lean": 32, "armR": 55, "elbowR": 15, "outR": 5, "armL": 35, "elbowL": 40, "legL": 25, "kneeL": 40, "legR": -8, "kneeR": 30, "drop": 0.14, "twist": 0, "grip": -60 },
+          { "lean": 30, "armR": 50, "elbowR": 20, "outR": -25, "armL": 35, "elbowL": 40, "legL": 25, "kneeL": 40, "legR": -8, "kneeR": 30, "drop": 0.14, "twist": -12, "grip": -60 } ] },
+        "mow": { "fps": 2.5, "frames": [
+          { "lean": 16, "armR": 34, "elbowR": 22, "outR": 34, "armL": 40, "elbowL": 30, "outL": -10, "legL": 14, "kneeL": 14, "legR": -14, "kneeR": 12, "drop": 0.04, "twist": 26 },
+          { "lean": 20, "armR": 42, "elbowR": 14, "outR": 4, "armL": 40, "elbowL": 24, "outL": 6, "legL": 14, "kneeL": 18, "legR": -12, "kneeR": 14, "drop": 0.05, "twist": 0 },
+          { "lean": 17, "armR": 40, "elbowR": 20, "outR": -22, "armL": 32, "elbowL": 34, "outL": 26, "legL": 12, "kneeL": 14, "legR": -14, "kneeR": 12, "drop": 0.04, "twist": -26 } ] },
+        "fish": { "fps": 0.7, "frames": [
+          { "armR": 48, "elbowR": 42, "armL": 44, "elbowL": 50, "outL": -14, "outR": -4, "legL": 8, "legR": -8, "headTilt": 10, "grip": -20 },
+          { "armR": 48, "elbowR": 42, "armL": 44, "elbowL": 50, "outL": -14, "outR": -4, "legL": 8, "legR": -8, "headTilt": 12, "grip": -20 },
+          { "armR": 56, "elbowR": 46, "armL": 52, "elbowL": 52, "outL": -14, "outR": -4, "legL": 8, "legR": -8, "lean": -3, "headTilt": 10, "grip": -10 } ] },
+        "craft": { "fps": 3, "frames": [
+          { "armL": 45, "elbowL": 50, "armR": 50, "elbowR": 45, "outL": -12, "outR": -8, "lean": 14, "headTilt": 12, "grip": -60 },
+          { "armL": 42, "elbowL": 55, "armR": 40, "elbowR": 60, "outL": -12, "outR": -4, "lean": 16, "headTilt": 14, "grip": -40 } ] },
+        "knead": { "fps": 3, "frames": [
+          { "armL": 50, "elbowL": 40, "armR": 50, "elbowR": 40, "outL": -14, "outR": -14, "lean": 16, "headTilt": 10 },
+          { "armL": 62, "elbowL": 15, "armR": 62, "elbowR": 15, "outL": -14, "outR": -14, "lean": 22, "headTilt": 10 } ] },
+        "tend": { "fps": 1.5, "frames": [
+          { "lean": 25, "armL": 50, "elbowL": 25, "armR": 55, "elbowR": 20, "legL": 45, "kneeL": 85, "legR": -10, "kneeR": 70, "drop": 0.22, "headTilt": 10 },
+          { "lean": 27, "armL": 58, "elbowL": 15, "armR": 48, "elbowR": 30, "legL": 45, "kneeL": 85, "legR": -10, "kneeR": 70, "drop": 0.22, "headTilt": 12 } ] },
+        "read": { "fps": 0.5, "frames": [
+          { "armL": 35, "elbowL": 70, "armR": 35, "elbowR": 70, "outL": -16, "outR": -16, "headTilt": 18 },
+          { "armL": 35, "elbowL": 72, "armR": 35, "elbowR": 72, "outL": -16, "outR": -16, "headTilt": 24 } ] },
+        "throw": { "fps": 3, "frames": [
+          { "armR": -20, "elbowR": 10, "armL": 30, "elbowL": 40, "lean": -4, "legL": 14, "legR": -10, "grip": 0 },
+          { "armR": 50, "elbowR": 5, "armL": 30, "elbowL": 40, "lean": 10, "legL": 14, "legR": -10, "grip": 0 },
+          { "armR": 110, "elbowR": 0, "armL": 30, "elbowL": 40, "lean": 16, "legL": 16, "kneeL": 10, "legR": -10, "grip": 0 } ] },
+        "eat": { "fps": 2, "frames": [
+          { "armR": 30, "elbowR": 60, "armL": 30, "elbowL": 60, "outL": -10, "outR": -10, "headTilt": 8 },
+          { "armR": 55, "elbowR": 115, "armL": 30, "elbowL": 60, "outL": -10, "outR": -10, "headTilt": 4 } ] },
+        // Seated on a bench or a stool in an opened room (stage R11d).
+        "sit": { "fps": 0, "frames": [ { "legL": 82, "kneeL": 84, "legR": 82, "kneeR": 84, "drop": 0.5, "armL": 32, "elbowL": 34, "armR": 32, "elbowR": 34, "outL": -6, "outR": -6, "lean": 4 } ] },
+        "sit_eat": { "fps": 2, "frames": [
+          { "legL": 82, "kneeL": 84, "legR": 82, "kneeR": 84, "drop": 0.5, "armR": 30, "elbowR": 60, "armL": 30, "elbowL": 60, "outL": -10, "outR": -10, "lean": 6, "headTilt": 8 },
+          { "legL": 82, "kneeL": 84, "legR": 82, "kneeR": 84, "drop": 0.5, "armR": 55, "elbowR": 115, "armL": 30, "elbowL": 60, "outL": -10, "outR": -10, "lean": 4, "headTilt": 4 } ] },
+        "sit_read": { "fps": 0.5, "frames": [
+          { "legL": 82, "kneeL": 84, "legR": 82, "kneeR": 84, "drop": 0.5, "armL": 35, "elbowL": 70, "armR": 35, "elbowR": 70, "outL": -16, "outR": -16, "headTilt": 18 },
+          { "legL": 82, "kneeL": 84, "legR": 82, "kneeR": 84, "drop": 0.5, "armL": 35, "elbowL": 72, "armR": 35, "elbowR": 72, "outL": -16, "outR": -16, "headTilt": 24 } ] },
+        "handle": { "fps": 2, "frames": [
+          { "lean": 30, "armL": 55, "elbowL": 15, "armR": 55, "elbowR": 15, "outL": -10, "outR": -10, "legL": 18, "kneeL": 30, "legR": -2, "kneeR": 26, "drop": 0.1 },
+          { "lean": 12, "armL": 40, "elbowL": 45, "armR": 40, "elbowR": 45, "outL": -10, "outR": -10, "legL": 8, "kneeL": 10, "legR": -2, "kneeR": 10, "drop": 0.03 } ] },
+        "fight": { "fps": 4, "frames": [
+          { "armR": 40, "elbowR": 60, "armL": 50, "elbowL": 50, "lean": 4, "legL": 22, "kneeL": 16, "legR": -18, "kneeR": 12, "drop": 0.05, "grip": -70 },
+          { "armR": 85, "elbowR": 5, "armL": 50, "elbowL": 45, "lean": 16, "legL": 26, "kneeL": 20, "legR": -20, "kneeR": 10, "drop": 0.06, "grip": -85 },
+          { "armR": 60, "elbowR": 30, "armL": 50, "elbowL": 50, "lean": 10, "legL": 24, "kneeL": 18, "legR": -18, "kneeR": 12, "drop": 0.05, "grip": -78 } ] },
+        // In the saddle (mounted: painted only for races that have one).
+        "ride": { "fps": 0, "mounted": true, "frames": [
+          { "legL": 62, "legR": 62, "kneeL": 78, "kneeR": 78, "splay": 34, "lean": 9, "armL": 40, "elbowL": 45, "outL": -8, "armR": 20, "elbowR": 70, "outR": 10, "grip": -62 } ] },
+        "ride_fight": { "fps": 4, "mounted": true, "frames": [
+          { "legL": 62, "legR": 62, "kneeL": 78, "kneeR": 78, "splay": 34, "lean": 2, "armL": 46, "elbowL": 50, "outL": -8, "armR": 115, "elbowR": 45, "outR": 18, "grip": 0 },
+          { "legL": 62, "legR": 62, "kneeL": 78, "kneeR": 78, "splay": 34, "lean": 24, "armL": 40, "elbowL": 40, "outL": -8, "armR": 58, "elbowR": 6, "outR": 20, "grip": 25 },
+          { "legL": 62, "legR": 62, "kneeL": 78, "kneeR": 78, "splay": 34, "lean": 14, "armL": 42, "elbowL": 45, "outL": -8, "armR": 45, "elbowR": 45, "outR": 14, "grip": -10 } ] }
+      }
+    },
+    // Orcs: a stooping, rolling walk with hanging arms.
+    "orc": {
+      "base": "common",
+      "animations": {
+        "idle": { "fps": 0, "stride": 0, "frames": [ { "lean": 7, "headTilt": -5, "armL": 6, "armR": 6, "elbowL": 18, "elbowR": 18, "outL": 6, "outR": 6, "legL": 6, "kneeL": 8, "legR": -4, "kneeR": 6, "grip": -90 } ] },
+        "walk": { "stride": 1.5, "mirror": true, "frames": [
+          { "legL": 26, "kneeL": 10, "legR": -20, "kneeR": 26, "armL": -20, "armR": 24, "elbowL": 24, "elbowR": 28, "outL": 6, "outR": 6, "twist": 10, "lean": 10, "headTilt": -6, "grip": -90 },
+          { "legL": 9, "kneeL": 8, "legR": -4, "kneeR": 52, "armL": -7, "armR": 9, "elbowL": 22, "elbowR": 24, "outL": 6, "outR": 6, "twist": 4, "lean": 10, "headTilt": -6, "bob": 0.014, "grip": -90 },
+          { "legL": -9, "kneeL": 10, "legR": 15, "kneeR": 32, "armL": 7, "armR": -7, "elbowL": 22, "elbowR": 22, "outL": 6, "outR": 6, "twist": -3, "lean": 10, "headTilt": -6, "bob": 0.007, "grip": -90 } ] }
+      }
+    },
+    // Dwarves: short, heavy steps with more sway of the shoulders.
+    "dwarf": {
+      "base": "common",
+      "animations": {
+        "walk": { "stride": 1.0, "mirror": true, "frames": [
+          { "legL": 20, "kneeL": 6, "legR": -16, "kneeR": 18, "armL": -14, "armR": 16, "elbowL": 20, "elbowR": 26, "twist": 9, "grip": -90 },
+          { "legL": 7, "kneeL": 2, "legR": -3, "kneeR": 40, "armL": -5, "armR": 7, "elbowL": 20, "elbowR": 22, "twist": 4, "bob": 0.018, "grip": -90 },
+          { "legL": -7, "kneeL": 6, "legR": 12, "kneeR": 24, "armL": 5, "armR": -5, "elbowL": 20, "elbowR": 20, "twist": -3, "bob": 0.01, "grip": -90 } ] },
+        "carry": { "stride": 0.9, "mirror": true, "cargo": true, "frames": [
+          { "legL": 17, "kneeL": 6, "legR": -14, "kneeR": 18, "armL": 40, "armR": 40, "elbowL": 55, "elbowR": 55, "outL": -12, "outR": -12, "twist": 4 },
+          { "legL": 6, "kneeL": 2, "legR": -3, "kneeR": 36, "armL": 40, "armR": 40, "elbowL": 55, "elbowR": 55, "outL": -12, "outR": -12, "bob": 0.014 },
+          { "legL": -6, "kneeL": 6, "legR": 10, "kneeR": 22, "armL": 40, "armR": 40, "elbowL": 55, "elbowR": 55, "outL": -12, "outR": -12, "twist": -3, "bob": 0.007 } ] }
+      }
+    },
+    // Forest folk: long, light strides, a straighter back.
+    "forest": {
+      "base": "common",
+      "animations": {
+        "walk": { "stride": 1.8, "mirror": true, "frames": [
+          { "legL": 28, "kneeL": 6, "legR": -22, "kneeR": 26, "armL": -22, "armR": 24, "elbowL": 10, "elbowR": 18, "twist": 4, "lean": -2, "grip": -90 },
+          { "legL": 9, "kneeL": 2, "legR": -4, "kneeR": 55, "armL": -7, "armR": 9, "elbowL": 10, "elbowR": 14, "twist": 1, "lean": -2, "bob": 0.01, "grip": -90 },
+          { "legL": -9, "kneeL": 6, "legR": 16, "kneeR": 32, "armL": 7, "armR": -7, "elbowL": 12, "elbowR": 10, "twist": -2, "lean": -2, "bob": 0.005, "grip": -90 } ] }
+      }
+    }
+  }
+}

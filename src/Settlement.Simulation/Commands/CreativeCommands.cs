@@ -1,3 +1,4 @@
+using Settlement.Simulation.Buildings;
 using Settlement.Core.Geometry;
 using Settlement.Simulation.Creative;
 using Settlement.Simulation.Population;
@@ -48,7 +49,7 @@ public sealed record SetSeasonCommand(int? Season) : IGameCommand
         if (!CreativeGuard.Allowed(c, this)) return;
         if (Season is { } s && (s < 0 || s >= c.World.Defs.Seasons.Count)) { c.Reject(this, PlacementError.UnknownDefinition); return; }
         c.World.Creative.Season = Season;
-        c.World.Climate.WeatherDay = -1; // the climate system applies it on the next tick
+        c.World.Climate.Replan = true; // the climate system applies it on the next tick
         CreativeGuard.Changed(c);
     }
 }
@@ -61,8 +62,107 @@ public sealed record SetWeatherCommand(int? Weather) : IGameCommand
         if (!CreativeGuard.Allowed(c, this)) return;
         if (Weather is { } x && (x < 0 || x >= c.World.Defs.Weather.Count)) { c.Reject(this, PlacementError.UnknownDefinition); return; }
         c.World.Creative.Weather = Weather;
-        c.World.Climate.WeatherDay = -1;
+        c.World.Climate.Replan = true;
         CreativeGuard.Changed(c);
+    }
+}
+
+/// <summary>Fixes the strength of the weather (0..1, stage R10) or returns it to the spell's own (null).</summary>
+public sealed record SetWeatherStrengthCommand(double? Intensity) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        if (Intensity is { } x && (double.IsNaN(x) || x <= 0 || x > 1)) { c.Reject(this, PlacementError.UnknownDefinition); return; }
+        c.World.Creative.Intensity = Intensity;
+        c.World.Climate.Replan = true;
+        CreativeGuard.Changed(c);
+    }
+}
+
+/// <summary>
+/// Fixes the wind (stage R10): the direction it blows towards (radians, world) and its strength
+/// 0..1; null for either returns it to the weather's own.
+/// </summary>
+public sealed record SetWindCommand(double? Angle, double? Strength) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        if (Strength is { } x && (double.IsNaN(x) || x < 0 || x > 1) || Angle is { } a && !double.IsFinite(a))
+        {
+            c.Reject(this, PlacementError.UnknownDefinition);
+            return;
+        }
+        c.World.Creative.WindAngle = Angle is { } angle ? Math.IEEERemainder(angle, Math.Tau) : null;
+        c.World.Creative.Wind = Strength;
+        c.World.Climate.Replan = true;
+        CreativeGuard.Changed(c);
+    }
+}
+
+/// <summary>
+/// Fixes the snow cover (0..1) or returns it to the climate (null). It shows only in seasons where
+/// snow can lie (DefDatabase.SnowCanLie): no snow on a summer meadow.
+/// </summary>
+public sealed record SetSnowCommand(double? Cover) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        if (Cover is { } s && (double.IsNaN(s) || s < 0 || s > 1)) { c.Reject(this, PlacementError.UnknownDefinition); return; }
+        c.World.Creative.Snow = Cover;
+        c.World.Climate.Replan = true;
+        CreativeGuard.Changed(c);
+    }
+}
+
+/// <summary>
+/// Fixes the time of day at a phase (dawn, day, dusk, night of the current season) or lets it follow
+/// the clock again (null). Only the look of the world: nothing in the game depends on the hour.
+/// </summary>
+public sealed record SetTimeOfDayCommand(Settlement.Core.Defs.DayPhase? Phase) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        if (Phase is { } p && !Enum.IsDefined(p)) { c.Reject(this, PlacementError.UnknownDefinition); return; }
+        c.World.Creative.TimeOfDay = Phase;
+        CreativeGuard.Changed(c);
+    }
+}
+
+/// <summary>A band of a faction's fighters (as many as so many plain warriors are worth) appears here; <paramref name="Only"/> = all of one kind, without a leader.</summary>
+public sealed record SendBandCommand(string Faction, int Warriors, Settlement.Core.Geometry.Vec2 At, string? Only = null) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        var w = c.World;
+        if (w.Diplomacy.Get(Faction) is null || Warriors is < 1 or > 50 || Only is not null && w.Defs.Threats.Enemies.All(e => e.Id != Only)) { c.Reject(this, PlacementError.UnknownDefinition); return; }
+        IReadOnlyList<string> kinds = Only is null ? TroopRules.Muster(w, Faction, Warriors) : [.. Enumerable.Repeat(Only, Warriors)];
+        w.StartRaid(Threats.LogEntry.War + Faction, Only ?? w.Defs.Diplomacy.WarEnemy, At, kinds, (w.Day + 1) * w.Defs.Calendar.SecondsPerDay, Faction, // it leaves by the clock: counted from the coming morning
+            led: Only is null && TroopRules.LedBy(w, Faction, kinds.Count) is not null, warlord: WarlordRules.For(w, Faction, Warriors));
+    }
+}
+
+/// <summary>A cub of a great wolf in the kennel of an orc settlement (Д7).</summary>
+public sealed record AddWorgCommand : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        if (WorgRules.Bring(c.World, WorgRules.Wanted(c.World)) is null) c.Reject(this, PlacementError.NotAvailable);
+    }
+}
+
+/// <summary>All enemies vanish.</summary>
+public sealed record ClearEnemiesCommand : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        foreach (var e in c.World.Enemies.ToList()) c.World.RemoveEnemy(e.Id);
     }
 }
 
@@ -103,18 +203,20 @@ public sealed record AddResourceCommand(string Resource, int Amount) : IGameComm
 }
 
 /// <summary>Adds settlers at the main storehouse (positive) or removes the newest ones (negative).</summary>
-public sealed record ChangePopulationCommand(int Count) : IGameCommand
+/// <param name="Race">Race of the new settlers (creative mode, showcases, benchmarks); null = the player's race.</param>
+public sealed record ChangePopulationCommand(int Count, string? Race = null) : IGameCommand
 {
     public void Execute(CommandContext c)
     {
         if (!CreativeGuard.Allowed(c, this)) return;
         var w = c.World;
+        if (Race is not null && w.Defs.Races.All(r => r.Id != Race)) { c.Reject(this, PlacementError.NotFound); return; }
         var count = Math.Clamp(Count, -w.Defs.Creative.MaxSettlersPerCommand, w.Defs.Creative.MaxSettlersPerCommand);
         if (count > 0)
         {
             var spot = w.StoragesByDistance(w.Map.StartPosition).Select(x => w.AccessPoint(x.Building.Id)).FirstOrDefault(p => p is not null)
                        ?? w.Map.StartPosition;
-            var race = w.PlayerRace;
+            var race = Race ?? w.PlayerRace;
             for (var i = 0; i < count; i++)
             {
                 var s = w.AddSettler(race, spot + new Vec2(i % 5 * 0.8, i / 5 * 0.8));
@@ -177,4 +279,71 @@ public sealed record FinishAllConstructionCommand : IGameCommand
         }
         CreativeGuard.Changed(c);
     }
+}
+
+/// <summary>What the creative condition tool does to a building (stage R9e).</summary>
+public enum ConditionTool
+{
+    /// <summary>Wear up to the next wear stage of condition.json.</summary>
+    Age,
+    /// <summary>Takes creative.json damageStep of the hit points; at none left the building is a ruin.</summary>
+    Damage,
+    /// <summary>Soot up to the next soot stage of condition.json.</summary>
+    Soot,
+    /// <summary>As new: no wear, full hit points, no soot, no repair open.</summary>
+    Renew,
+}
+
+/// <summary>
+/// Creative tool (stage R9e): ages, damages, soots or renews a finished building, so every
+/// condition, its look and its repair can be tried by hand. The usual rules then take over (a
+/// repair site opens on the next tick as it would for any worn building).
+/// </summary>
+public sealed record ChangeConditionCommand(BuildingId Id, ConditionTool Tool) : IGameCommand
+{
+    public const string Cause = "creative";
+
+    public void Execute(CommandContext c)
+    {
+        if (!CreativeGuard.Allowed(c, this)) return;
+        var w = c.World;
+        if (w.GetBuilding(Id) is not { } b || w.GetState(Id) is not { IsComplete: true } state || !Enum.IsDefined(Tool))
+        {
+            c.Reject(this, PlacementError.NotFound);
+            return;
+        }
+        var def = w.Defs.Building(b.DefId);
+        var settings = w.Defs.Condition;
+        switch (Tool)
+        {
+            case ConditionTool.Age:
+                state.Wear = NextStage(state.Wear, settings.WearStages);
+                break;
+            case ConditionTool.Soot:
+                state.Scorch = NextStage(state.Scorch, settings.SootStages);
+                break;
+            case ConditionTool.Damage:
+                state.Hp = Math.Max(0, state.Hp - def.Hp * w.Defs.Creative.DamageStep);
+                if (state.Hp <= 1e-9)
+                {
+                    var ruin = w.DestroyBuilding(Id, Cause);
+                    c.Events.Publish(new Threats.BuildingDestroyed(Id, b.DefId, Cause));
+                    c.Events.Publish(new BuildingRemoved(Id));
+                    if (ruin is not null) c.Events.Publish(new RuinAppeared(Id));
+                    return;
+                }
+                break;
+            case ConditionTool.Renew:
+                w.CancelRepair(Id);
+                state.Wear = 0;
+                state.Hp = def.Hp;
+                state.Scorch = 0;
+                break;
+        }
+        c.Events.Publish(new BuildingSettingsChanged(Id));
+    }
+
+    /// <summary>The first stage above the value (the last one when it is past them all).</summary>
+    private static double NextStage(double value, IReadOnlyList<double> stages) =>
+        stages.FirstOrDefault(s => s > value + 1e-9, stages[^1]);
 }

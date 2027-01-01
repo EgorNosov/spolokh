@@ -1,5 +1,5 @@
 {
-  "walkSpeed": 1.6,          // metres per game second on plain ground
+  "walkSpeed": 2.0,          // metres per game second on plain ground
   "carryCapacity": 10,       // units per trip
   "minBuilders": 2,          // while sites exist, keep this many settlers free for construction
   "maxBuildersPerSite": 3,
@@ -9,5 +9,128 @@
   "toolResource": "tools",
   "toolLifetime": 2400,      // work seconds one tool lasts (20 days of steady work)
   "toolBonus": 0.5,          // +50 % work speed with tools where they are not required
-  "consumeTime": 2           // seconds to eat or use one unit
+  "consumeTime": 2,          // seconds to eat or use one unit
+  // Share of each storage that settlers leave free of raw goods: grain leaves room for bread,
+  // firewood and tools; wood, stone and ore leave more, for the harvest too.
+  "finishedGoodsShare": 0.05,
+  "foodAndGoodsShare": 0.15,
+  // Raw goods with a place of their own in every storage: others leave it free, so a big harvest
+  // cannot shut out the wood without which nothing is mended, heated or built.
+  "keptShare": { "wood": 0.08 },
+  // Ageing (stage С3). A year of a person's life is much shorter than the year of the seasons
+  // (48 days): 8 years of life pass in one, so a player sees the generations change.
+  "life": {
+    "daysPerYear": 6,          // game days in a year of life
+    "newcomerAge": [18, 42],   // ages of the founders and of those who come to live here
+    "kinAge": [17, 24],        // ages of a bride or a groom from a faction
+    "adultAge": 14,            // younger ones are children: they do no work and do not fight
+    "nursedAge": 3,            // still younger ones stay at home or in their mother's arms and live as she does
+    "newbornFood": 0.3         // share of a grown-up's food; grows evenly to the whole at adultAge
+  },
+  // Sleep (stage С4). "rest" goes from 0 to 1. Hours are shares of the day (0 = midnight): people go to bed at sunset and
+  // get up at sunrise, but within these bounds, each up to "spread" sooner or later than the rest.
+  "sleep": {
+    "bed": [0.89, 0.92], "wake": [0.17, 0.21], "spread": 0.015,
+    "tirePerDay": 0.8,         // rest lost in a day awake
+    "sleepPerDay": 3.2,        // rest won in a day asleep, in a warm bed with an easy mind
+    "rough": 0.4, "cold": 0.7, "nightmare": 0.65, // what sleep is worth with no bed, in a cold house, with nightmares or in mourning
+    "post": 0.7,               // sleep of soldiers at their post, by turns; "tiredFight": how hard the sleepless strike
+    "tiredFight": 0.8, "postTired": 0.75, "postTiredNight": 0.35, // with less rest than this they take turns to lie down
+    "getsUp": 0.6,             // nobody gets up in the morning with less rest
+    "collapse": 0.12,          // falls asleep at any hour
+    "tiredBelow": 0.35, "tiredWork": 0.6, "tiredMood": 0.15, // work speed and mood lost, evenly down to these at no rest at all
+    "dayPace": 1.9,            // work speed of the waking hours: those who sleep do by day what was done around the clock before
+    "wakesBelow": 0.2,         // want of food, water or warmth that wakes one up; before bed people see to it that it lasts the night
+    "needDecay": { "food": 0.4, "water": 0.4, "leisure": 0.0 }, // these fall so much slower in one's sleep
+    "nap": 5,                  // seconds between two looks at whether to get up
+    "nightmareChance": 0.35, "nightmareDays": 3, // after a day in hiding from enemies
+    "goodMorning": 0.5, "warnShare": 0.3, "warnDays": 8 // it is told when so many start the day with less rest
+  },
+  // Evenings (stage С4): work ends at sunset, within the hours "from", so winter evenings are long and those of the harvest short.
+  // People who miss company go to the tavern or the bonfire, the rest have supper at home; the old tell tales to children.
+  "evening": {
+    "from": [0.74, 0.80],
+    "reach": 45, "taleReach": 30, // metres people go for company, and children for a tale
+    "outBelow": 0.6,           // whoever has less leisure than this goes out
+    "dayPleasure": 0.2,        // by day work is left for the tavern only below this
+    "tooHungry": 0.3,          // in the evening a meal waits until one is home, unless food is below this
+    "tavernSeats": 12,
+    // The bonfire takes so much from the stores if "fuelKept" a person is left; at least so many must be near.
+    // Where there is a tavern too, the bonfire comes before it once in so many days.
+    "fuel": "firewood", "fireWood": 2, "fuelKept": 2, "fireCompany": 3, "fireEveryDays": 3,
+    "indoorWeather": [ "rain", "storm", "thunder", "snow", "blizzard", "frost" ],
+    // Of an evening with others: mood for "lastsDays", and leisure at once (the tavern gives its own to everybody).
+    "mood": { "supper": 0.03, "tavern": 0.03, "fire": 0.03, "tale": 0.04 }, "lastsDays": 1,
+    "leisure": { "supper": 0.15, "fire": 0.5, "tale": 0.4 },
+    "taleLearning": 1.3,       // lessons of the next day are worth so much more to a child who heard a tale
+    "look": 2                  // seconds between two looks about
+  },
+  // Night shifts (stage С4) in the workshops marked "nightShift", where the player asks for one: as many workers more, who
+  // sleep by day and work from the evening to the morning. "wood" of the "fuel" gives light for "lightDays" of a day;
+  // "fuelKept" a person stays in the stores for the homes. A worker sets the workshop on fire with "firePerDay" in a whole
+  // day of such work, "tiredFire" times as often when it can hardly stand.
+  "nightWork": { "fuel": "firewood", "wood": 3, "lightDays": 0.5, "fuelKept": 2, "workSpeed": 0.8, "firePerDay": 0.04, "tiredFire": 4,
+    // Candles are taken first: "amount" of them last as long as the wood; "fire": the danger against that of open fire.
+    "candles": { "resource": "candles", "amount": 1, "workSpeed": 0.95, "fire": 0.25 } },
+  // Old age (stage С3). From "from" on people walk and work slower, evenly down to these speeds at "full" years.
+  // Trades marked "light" in skills.json suit them; the old are given such work first and take no arms.
+  "oldAge": {
+    "from": 55, "full": 75,
+    "walkSpeed": 0.65, "heavyWork": 0.55, "lightWork": 0.85,
+    "teaching": 1.5,           // pupils learn so much faster from an old master, who may teach at home as well
+    "lifespan": [60, 82],      // everybody's own end is somewhere between, most often in the middle
+    "fadingDays": 3,           // days in bed before the end: the warning
+    "grief": 0.5,              // share of the usual days of mourning
+    "farewellTime": 10,        // seconds the family stays at the bed to say goodbye...
+    "farewellGrief": 0.6,      // ...and the share of the mourning that is left to those who did
+    // What the dead one leaves: tools to a grown child without any, else clothes, if the heir's own are so much worse.
+    "clothesNeed": "clothing", "clothesBetter": 0.3,
+    "councilSize": 3, "councilMood": 0.04, // so many respected old people: a council, and everybody is of better cheer
+    // "The settlement is ageing": so large a share of old people, fewer children than this; repeated after so many days.
+    "ageingShare": 0.2, "childrenShare": 0.1, "ageingWarnDays": 12
+  },
+  // Nicknames of single people. "from": the age, number of journeys or temper (0..1) that earns it; "perDay": chance a day.
+  // No two living people bear the same one, so once all are given nobody else is called so. The temper follows the mood slowly.
+  "temperPace": 0.06,
+  "nicknames": [
+    { "id": "lame", "for": "бо кульгає після рани", "perDay": 0.3, "names": [ [ "Кривий", "Крива" ], [ "Шкандибай", "Шкандибайка" ], [ "Костур", "Костуриха" ] ] },
+    { "id": "scar", "for": "за шрам від рани", "perDay": 0.2, "names": [ [ "Шрам", "Шрамиха" ], [ "Мічений", "Мічена" ], [ "Різаний", "Різана" ] ] },
+    { "id": "traveller", "for": "за далекі дороги з посольствами", "from": 2, "perDay": 0.2, "names": [ [ "Мандрівник", "Мандрівниця" ], [ "Ходок", "Ходачка" ] ] },
+    { "id": "herbs", "for": "бо знає трави", "perDay": 0.1, "names": [ [ "Зілляр", "Зіллярка" ], [ "Шептун", "Шептуха" ] ] },
+    { "id": "nurse", "for": "бо доглядає хворих", "from": 14, "perDay": 0.25, "names": [ [ "Добрий", "Добра" ], [ "Жалісливий", "Жаліслива" ], [ "Милосердний", "Милосердна" ] ] },
+    { "id": "grey", "for": "за сивину й прожиті літа", "from": 66, "perDay": 0.05, "names": [ [ "Сивий", "Сива" ], [ "Дід", "Баба" ], [ "Мудрий", "Мудра" ] ] },
+    { "id": "lone", "for": "бо живе сам по собі", "from": 40, "perDay": 0.02, "names": [ [ "Бурлака", "Бурлачка" ], [ "Одинак", "Одиначка" ] ] },
+    { "id": "cheerful", "for": "за веселу вдачу", "from": 0.85, "perDay": 0.01, "names": [ [ "Веселун", "Веселуха" ], [ "Реготун", "Реготуха" ], [ "Співак", "Співачка" ] ] },
+    { "id": "gloomy", "for": "за похмуру вдачу", "from": 0.45, "perDay": 0.03, "names": [ [ "Хмурий", "Хмура" ], [ "Буркотун", "Буркотуха" ], [ "Мовчун", "Мовчуха" ] ] }
+  ],
+  // Couples, weddings and births (stage С3). Days are game days: 6 of them are a year of life.
+  "family": {
+    "matchAge": [17, 48], "maxAgeGap": 14, "fromDay": 4,
+    "matchPerDay": 0.08,       // chance a day that an unmarried woman finds a match, if there is one
+    "minMood": 0.5,            // the unhappy neither marry nor want children
+    "betrothalDays": 3,        // from the promise to the wedding
+    "weddingTime": 20,         // seconds a guest stays
+    "weddingMood": 0.08, "weddingMoodDays": 2,
+    // After the harvest the whole settlement celebrates, if the stores hold food for so many days.
+    "feastSeason": "autumn", "feastFoodDays": 12, "feastEveryDays": 6,
+    "bearingAge": [17, 42],
+    "conceivePerDay": 0.1,     // when there is a free bed, food for one more and peace
+    "pregnancyDays": 4.5, "restDays": 15, "lyingInDays": 1.5, "maxChildren": 4,
+    "birthRisk": 0.05, "birthRiskHelped": 0.005, "riskIsMothers": 0.4,
+    "namesakeChance": 0.3,     // named after a dead grandparent or somebody the settlement buried
+    "blessing": [ "tools", "clothes" ] // living parents give a newly wed one of these from the stores, if it is of use
+  },
+  // Children who walk but do not work yet (stage С3).
+  "childhood": {
+    "outTime": [0.3, 0.78],    // hours of the day they are out of doors (0 = midnight)
+    "indoorWeather": [ "storm", "thunder", "blizzard", "frost" ],
+    "playRadius": 7, "friendsWithin": 30, // play about the door, together with children living this near (m)
+    "playTime": 5, "playNeed": "leisure", "playValue": 0.05,
+    "helpAge": 8,              // from this age small chores, with a rest after each
+    "chorePauseDays": 0.12, "choreRadius": 30,
+    "forage": "berries", "forageAmount": 2, "forageTime": 6,
+    "waterNeed": "water", "waterBrought": 0.3, // a bucket for everybody living in the house
+    "runToCarer": 45,          // in danger: to the shelter of whoever looks after them, within so many metres
+    "lonelyGrief": 2           // an orphan nobody has taken in keeps mourning
+  }
 }

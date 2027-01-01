@@ -1,0 +1,19 @@
+{
+  // Order in the community (stage С8). A theft always has a cause the player could have removed: hunger that went on for long.
+  // fromDay: nobody steals before this day (as the game shows it, from 1), nor in the tutorial; 0 = there is no crime.
+  "fromDay": 8,
+  // Days with an empty stomach are remembered: want grows by 1 a day and passes at this pace once there is food again.
+  "wantEases": 0.2,
+  "theft": {
+    // want: who has hungered for so many days (their own and those of the children at home together) may steal; chance: of a night, per share of that;
+    // scarceDays: only while the common food lasts less than so many days; takesDays: food for the whole home for so many days, if they can carry it.
+    "want": 1, "chance": 0.35, "mostChance": 0.8, "scarceDays": 4, "takesDays": 3,
+    // barkWakes: a dog or a great wolf that hears the thief wakes whoever sleeps within so many metres; neighbours: those within so many metres see
+    // that there is food in a house while others have none, with this chance a day.
+    "barkWakes": 20, "neighbours": 25, "noticed": 0.2,
+    "plentyDays": 10 // then what was hidden is eaten first: there is nothing to fear any more
+  },
+  // The larder for the poor: so much of the common food is left for those who cannot wait.
+  // step, most: what the player may set aside, in the units of the food line; below: from here on a grown-up takes of it; weakBelow: children, the sick and the wounded.
+  "larder": { "step": 10, "most": 200, "below": 0.05, "weakBelow": 0.35 }
+}

@@ -1,4 +1,6 @@
-# CLAUDE.md — Medieval Settlement
+# CLAUDE.md — «Сполох» (Spolokh)
+
+Раніше гра звалася Medieval Settlement; репозиторій, solution і збірка C# лишили стару назву.
 
 2D top-down симулятор середньовічного поселення. Godot 4 .NET + C#.
 Повне ТЗ: `docs/GDD.md`. Архітектура: `docs/ARCHITECTURE.md`.
@@ -9,10 +11,16 @@
 ```
 src/Settlement.Core/        чистий C#: математика, ID, RNG, час, події, дефініції
 src/Settlement.Simulation/  чистий C#: стан світу та ігрові системи
+src/Settlement.Presentation/ чистий C#: вигляд без Godot (ізо-проєкція, тіла будівель, дані вигляду)
 tests/Settlement.Tests/     xUnit-тести Core і Simulation
+tools/Settlement.Balance/   замірник балансу: гравець-скрипт на багатьох картах
+tools/Settlement.Pictures/  малюнки з гри для установника й сайту (PNG, ICO, BMP)
+tools/release/              збірка гри для гравців: скрипт, установник Windows, ліцензії
 game/                       Godot-проєкт (тільки презентація: рендер, ввід, UI)
 data/defs/                  JSON-дефініції ресурсів, будівель, рецептів, технологій, рас
+data/visuals/               JSON вигляду (висоти, дахи, кольори) — симуляція їх не читає
 docs/                       ТЗ, архітектура, план, статус
+site/                       сайт гри (звичайні HTML/CSS/JS; списки, іконки й уся вікі з даних гри)
 ```
 
 ## Середовище
@@ -31,9 +39,37 @@ docs/                       ТЗ, архітектура, план, статус
 ```
 dotnet build MedievalSettlement.sln          # збирає й game/
 dotnet test  MedievalSettlement.sln          # unit-тести Core і Simulation
+dotnet run -c Release --project tools/Settlement.Balance -- --seeds=1-40 --styles=careful,slow   # баланс їжі (стиль raider воює, unwell не лікує, healthy робить усе для здоров'я, --sickness показує хвороби, --thefts крадіжки з голоду, --losses кожну смерть; --battles показує штурми; --race=orc грає за орків; --units таблиця «хто проти кого» без гри; ще --days --start --soil --peaceful --night --csv --defs)
+GODOT=<шлях> tools/release/build.sh [windows|linux]   # зібрана гра й установник у dist/ (потрібні шаблони експорту й NSIS)
+dotnet run --project tools/Settlement.Pictures -- site site   # оновити сайт і вікі з data/defs (-- wiki site: лише сторінки вікі)
+dotnet run --project tools/Settlement.Pictures -- check      # чого бракує новому бійцеві чи ворогові (docs/NEW_FIGHTERS.md)
 godot --path game                            # запустити гру
 godot --path game -- --seed=777              # гра з фіксованою картою
 godot --path game -- --autotest --seed=777 --shots=<папка>   # наскрізний UI-тест, код виходу 0 = успіх
+godot --path game -- --bench [--shots=<папка>] [--crowd-only]  # замір FPS (рядки BENCH у виводі)
+godot --path game -- --autotest --panels                      # усі панелі на трьох розмірах вікна й у трьох масштабах
+godot --path game -- --autotest --bell                        # лише загиблі, поранені, дзвін і звук (~1–2 хв)
+godot --path game -- --autotest --tutorial                    # лише навчання, порадник і мисливець (~1 хв)
+godot --path game -- --autotest --herd                        # лише стадо: загін, мандрівний пастух, випас (~2 хв)
+godot --path game -- --autotest --deals                       # лише угоди з фракціями (~1–2 хв)
+godot --path game -- --autotest --paths                       # лише стежки, хата на дорозі, закритий прохід (~2 хв)
+godot --path game -- --autotest --healing                     # лише трави, лікування, пастка, дзвіночок ватажка, заросла дорога (~3 хв)
+godot --path game -- --autotest --quarantine                  # лише карантин: хворі вдома, догляд, хата для хворих, «Нікого не впускати» (~2 хв)
+godot --path game -- --autotest --morale                      # лише бойовий дух: смужка загону, втеча солдата й бандита (~1 хв)
+godot --path game -- --autotest --gear                        # лише спорядження: знос, ремонт, збір на полі, прапор, поєдинок (~1–2 хв)
+godot --path game -- --autotest --captives                    # лише полонені: здача, острог, кнопки, прапори, крадена худоба (~1–2 хв)
+godot --path game -- --autotest --after                       # лише після бою: плата, здобич, втома, ветеран, камінь пам'яті, іменна зброя, повернутий прапор, вікно походу, проводи війська (~1–2 хв)
+godot --path game -- --autotest --leaders                     # лише командир загону: вибір, обладунок, зброя, збір, слово й ріг, оберіг (~1–2 хв)
+godot --path game -- --autotest --troops                      # лише війська фракцій: хто прийшов, лідер, стріли, палій (~1–2 хв)
+godot --path game -- --autotest --fighters                    # лише нові бійці: навчання, підказки, стріли в стінах, відра біля колодязя (~1–2 хв)
+godot --path game -- --autotest --warlord                     # лише полководець: вибір, обладунок, ворожий, стіна щитів, голова троля (~1–2 хв)
+godot --path game -- --autotest --monsters                    # лише чудовиська: трофеї й вироби, болотяник, упир, порада й могила полководця (~1–2 хв)
+godot --path game -- --autotest --horde                       # лише орда орків: вершники на лютововках, виття, бій, загиблі, збитий вершник, здобич біля сідла, сліди, загін (~1 хв)
+godot --path game -- --autotest --orcs                        # лише поселення орків: псарня, вовки, вершники, нічна сторожа, цуценя, сусіди (~1 хв)
+godot --path game -- --autotest --law                         # лише лад у громаді: нічна крадіжка, свідок, схована їжа, комора для бідних (~1 хв)
+godot --path game -- --showcase --seed=777 --shots=<папка>  # знімки біомів, переходів, доріг, будівель, людей
+                                                            # (--only=buildings, people або interiors — лише їх)
+godot --path game --write-movie film.avi --fixed-fps 30 -- --film --scenes=title,build   # сцени відео (STATUS, «Як зняти відео»)
 ```
 
 * `godot` = консольний exe Godot (шлях вище). Перед запуском гри виконати `dotnet build`.
@@ -44,8 +80,9 @@ godot --path game -- --autotest --seed=777 --shots=<папка>   # наскрі
 ## Обов'язкові правила
 
 1. **Ніякої ігрової логіки в `game/`.** Godot-шар читає стан/події симуляції й
-   надсилає команди. `Settlement.Core` і `Settlement.Simulation` не посилаються
-   на Godot. Залежності тільки `game → Simulation → Core`.
+   надсилає команди. `Settlement.Core`, `Settlement.Simulation` і `Settlement.Presentation`
+   не посилаються на Godot. Залежності тільки `game → Presentation → Simulation → Core`
+   (`game` читає й Simulation напряму); Simulation і Core не знають про Presentation.
 2. **Детермінованість.** У симуляції заборонені `DateTime.Now`, `System.Random`
    без seed, `Guid.NewGuid()`, ітерація по `HashSet`/`Dictionary`, від порядку
    якої залежить результат, і `float`-розрахунки, що залежать від кадру.

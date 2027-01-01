@@ -1,0 +1,29 @@
+{
+  // Great wolves of the settlement (stage "New troops", Д7). Only a settlement founded by "race" keeps them, in the building with "kennel" places,
+  // and only people of that race ride them (military.json, units with "mount"). How one fights: threats.json, enemy "enemy".
+  "race": "orc", "enemy": "worg",
+  // A new game begins with a grown, tamed pair, a kennel no further than "within" metres from the first building, and something to feed them.
+  "start": { "pair": true, "building": "kennel", "within": 40, "food": { "smoked": 20 } },
+  // Meat a day, taken from the stores every morning; the first of the list there is. A cub eats "cubEats" of it.
+  "food": [ "meat", "fish", "smoked" ], "eats": 1, "cubEats": 0.5,
+  "kept": 6,                                // people leave them the last meat for so many days; only the starving eat it
+  "grownDays": 12, "tameDays": 10,          // tamed by a keeper at work in the kennel, from birth on
+  "breedDays": 14, "litterMin": 1, "litterMax": 2, "breedFood": 6, // she bears only while there is food for so many days
+  // Days without meat until: it whines, it kills cattle, it bites people (when there is no cattle to be had), it goes back to the woods.
+  "whines": 1, "kills": 2, "bites": 3, "leaves": 6, "biteHarm": 0.8,
+  "hears": 26, "post": 34,                  // a tamed one without a rider goes for enemies it hears by night, no further than "post" from the kennel
+  "hearsDay": 12,
+  "power": 1.3, "fallsWithRider": 0.5,      // a mounted rider strikes so much harder; when he is slain in the saddle, the wolf dies with this chance
+  "healPerDay": 0.25,
+  // It grows fond of a rider it carried for "days"; when he falls and it does not, it lies by his body or grave for "mourns" days,
+  // howls by night, growls at whoever comes within "growls" metres and obeys nobody.
+  "bond": { "days": 8, "mourns": 3, "growls": 4 },
+  // A hunter takes a free one along if the player allows it (the lodge): "yield" times as much game a trip when it is within "near" metres. It sleeps through the night after.
+  "hunt": { "yield": 1.5, "near": 12 },
+  // All of them fed, they sing by night: people sleep so much better, and merchants who are no friends wait for the morning outside.
+  "song": { "sleep": 1.1 },
+  // A cub of the horde: bought by an embassy, or given once a year to a friend who has fewer than two wolves left.
+  "faction": "orda", "cubFrom": 5, "cubPrice": 35, "giftFrom": 30,
+  "maleNames": [ "Сірий", "Гризь", "Морок", "Іклан", "Буран", "Чорнозуб", "Вихор", "Рик" ],
+  "femaleNames": [ "Сіра", "Завія", "Ніч", "Вогнеока", "Димка", "Хуртовина", "Іскра", "Тінь" ]
+}

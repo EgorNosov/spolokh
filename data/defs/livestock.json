@@ -1,0 +1,137 @@
+{
+  // Livestock (stage С5). Grass is counted in units: a cow eats "eats" of them a day, trampling included.
+  "starveDays": 5,        // days without a bite until a healthy animal dies
+  "recoverDays": 8,       // days a well-fed one needs to come back to full health
+  "strayDays": 3,         // without a pen it is gone after so many days
+  "fillTime": 80,         // seconds of grazing on good grass from empty to full
+  "grazeTime": [ 8, 20 ], // seconds at one spot before it moves on
+  "spread": 9,            // metres around the herder the herd grazes in
+  "herderLeaves": 90,     // seconds the herd stays out alone (while the herder eats or drinks)
+  "backBeforeSunset": 0.03,
+  "maxSnow": 0.35,        // under more snow than this there is nothing to graze
+  "indoorWeather": [ "storm", "thunder", "blizzard" ],
+  "breedHealth": 0.6, "breedSatiety": 0.4,
+  "grass": {
+    "square": 8,          // metres
+    "terrain": [ "grass" ],
+    "perCell": 0.04,      // of a cell (2 x 2 m): 1 unit = 100 m2
+    "growth": 0.14,       // a day, times the season's growth
+    "roots": 0.1,         // bare ground still grows as if so much of the grass were left
+    "least": 0.08,        // shorter than this it cannot be bitten
+    "leave": 0.3,         // the herder moves on when less is left here
+    "way": 0.6            // grass at the edge of his reach counts for so much less than by the pen: the way there takes the day
+  },
+  // Hay (Х2): a unit of grass gives perGrass of it. Mowers leave "leave" of the grass, do not mow wetter ground than maxWet
+  // (hay must dry), nor so near to a pen ("pens", metres) while there is other grass. reserve: how much more than the reckoned need is mown.
+  "hay": { "resource": "hay", "perGrass": 20, "leave": 0.25, "maxWet": 0.35, "pens": 25, "reserve": 1.25,
+    // A herd hungrier than this on the average gets hay in any season.
+    "hungry": 0.35,
+    // Mown grass dries in cocks on the meadow for so many days; in the wet a share "rot" of it is lost a day and what is not dry yet dries no further. gatherTime: seconds to load one; a load is made up of cocks within gatherNear metres.
+    "dryDays": 1, "rot": 0.15, "gatherTime": 5, "gatherNear": 25 },
+  // Once a summer, when so much hay is wanting and so many can come, the whole village mows for a day and sits by the bonfire in the evening.
+  "toloka": { "season": "summer", "fromDay": 3, "hay": 60, "people": 8, "until": 0.67, "reach": 110, "need": "leisure", "value": 0.3 },
+  // In winter without a barn: eats so many times more, and in such weather loses health (a share a day).
+  "cold": { "eats": 1.3, "weather": [ "blizzard", "frost" ], "harm": 0.1 },
+  // Horses eat hay when no grass grows; with none left "grain" of "feed" a day each instead; with neither one dies every starveDays.
+  "horses": { "resource": "horses", "hay": 3, "feed": "grain", "grain": 1, "starveDays": 3 },
+  // Children (population.json helpAge) mind the herd so long at a time, while the herder eats or drinks; from so near to the pasture. The herd then keeps to "spread" of its usual circle.
+  "helper": { "time": 45, "radius": 90, "spread": 0.6 },
+  // A cow with a name and so many calves is mourned by her herder's household.
+  "nurse": { "calves": 1, "griefDays": 1 },
+  // What the herd gives (Х3). A cow is in milk for milkDays after calving; one bought from the drover for boughtDays. milk of a kind: a day, well fed.
+  // An udder holds "holds" days of it; milkTime, shearTime, slaughterTime: seconds an animal.
+  "milk": { "resource": "milk", "days": 36, "boughtDays": 24, "holds": 1.5, "time": 4 },
+  // A fleece grows in "days" and is shorn in these seasons.
+  "wool": { "resource": "wool", "days": 20, "seasons": [ "spring", "autumn" ], "time": 8 },
+  // Heads over the number the player keeps are slaughtered in these seasons; ones that die otherwise leave their hide.
+  "slaughter": { "meat": "meat", "hides": "hides", "tallow": "tallow", "seasons": [ "autumn", "winter" ], "time": 15 },
+  // Dung (Х4) gathers in the pen while the herd is at home ("dung" of a kind, a day). One unit gives 100 m2 of fallow land so much strength;
+  // a field that wants less than "least" units is left alone; time: seconds to load or spread one.
+  "dung": { "strength": 0.01, "least": 6, "time": 0.4 },
+  // Oxen (Х4): a male broken to the yoke in trainDays lessons, one a day. They work in pairs: a field is sown "plough" times faster and bears "yield" times more.
+  // A pair that has worked bondDays together adds "bond" to the pace; a new mate starts anew. reach: metres a farmer goes for them; hungrier than "satiety" they graze; after "idle" seconds without work they are let go.
+  "oxen": { "trainDays": 8, "trainTime": 10, "yokeTime": 4, "plough": 1.6, "yield": 1.1, "bond": 0.5, "bondDays": 4, "speed": 1.5, "reach": 90, "satiety": 0.3, "idle": 12,
+    // After such a share of its life an ox rests for good: no work, no knife.
+    "retire": 0.75 },
+  // A cart carries "load" units. On soaked ground it goes 1 + mud times slower: mudOpen off the roads, mudRoad on dirt ones; cobbles stay firm.
+  "cart": { "load": 40, "mudOpen": 2, "mudRoad": 1.2 },
+  // A couple gets a calf at its wedding, if the village has one.
+  "dowry": { "kind": "cow", "need": "leisure", "value": 0.4 },
+  // Pigs, hens and dogs about the houses (Х5). A meal leaves "scraps" of what it was worth to the need at the eater's home, food gone bad in the stores "spoilt" of it,
+  // shared among the yards. "eats" of such a kind: scraps a day; "forage": the share it finds by itself in a season (none under deep snow). A yard "holds" so many scraps;
+  // hungry animals get "grain" worth so many each, but only what is left over "grainKept" a person and the seed. "larder": eggs, meat and the like waiting at a house;
+  // "carry": worth a walk to the stores.
+  "yard": { "scraps": 0.3, "spoilt": 0.4, "holds": 3, "range": 7, "larder": 40, "grain": "grain", "grainWorth": 0.5, "grainKept": 6, "eggs": "eggs", "winterEggs": 0.35, "carry": 3 },
+  // Wolves (Х6) go for the animals first (threats.json "preys"). People within "radius" and dogs that hear the beast guard an animal; a dog is worth so many people,
+  // a torch as much as in threats.json; "safe" of them keep the beasts off. Under the roof of a barn nothing touches it. fill: meat a wolf wants before the pack goes.
+  // When an enemy is seen within "flight" metres the herd runs home, "panic" times faster.
+  "beasts": { "radius": 10, "dog": 2, "safe": 3, "fill": 5, "flight": 45, "panic": 1.6 },
+  // Raiders and thieves drive away what they come by ("drives"): nearer than such a share of the way to the stores, never from under a roof, at most so many heads a band. Where there are fewer than "least" of them they do not look for any. They go slower with them. Killed or scared, they let the animal go home.
+  "driving": { "least": 3, "most": 2, "nearer": 0.6, "speed": 0.75 },
+  // Murrain: the danger grows from such a share of the places taken and of the dung heap; "chance" a day when both are full. "harm": health lost a day. Those that get over it are safe for immuneDays.
+  // A herder throws out "muck" of dung at a time when the village has no fields for it.
+  "murrain": { "crowd": 0.75, "dirt": 0.6, "chance": 0.04, "days": 6, "harm": 0.14, "spread": 0.3, "immuneDays": 96, "muck": 10, "muckTime": 10 },
+  // A fox takes a hen by night where neither a dog nor anybody awake is about.
+  "fox": { "kind": "hen", "chance": 0.12, "from": 40, "speed": 1.6, "fears": 14, "time": 6, "hat": 0.9 },
+  // A bell on the leader: the herd comes home so many times faster.
+  "bell": { "cost": { "iron": 1 }, "speed": 1.4 },
+  // Pigs hungrier than "below" root up a growing field within "reach": a full belly costs so much of the crop.
+  "rooting": { "below": 0.3, "reach": 45, "harm": 0.12 },
+  // A grown cock within "reach" of a house gets its people up so much earlier (0.02 of a day = half an hour).
+  "crow": { "reach": 60, "earlier": 0.02 },
+  // A pup for a child without a dog: of a litter in the village, or from a faction that thinks so well of us, once a year.
+  "pup": { "need": "leisure", "value": 0.4, "attitude": 40, "chance": 0.08, "follow": 40 },
+  "kinds": [
+    // breedSeason and gestation: the young are born at the end of winter and grow up over the summer.
+    { "id": "cow", "name": "Корова", "male": "Бик", "young": "Теля", "many": "корів", "hp": 110, "room": 1, "eats": 0.2, "hungerDays": 2.5, "speed": 1.1,
+      "adultDays": 40, "lifeDays": 240, "breedSeason": "summer", "conceive": 0.2, "gestation": 30, "twins": 0.02,
+      "milk": 4, "meat": 30, "hides": 3, "tallow": 4, "dung": 0.6, "ox": "Віл",
+      "oxNames": [ "Половий", "Мурий", "Круторіг", "Чабан", "Гейко", "Лисько", "Ярмаш", "Вернигора", "Дубок", "Лебедик" ],
+      "names": [ "Лиска", "Калина", "Зірка", "Ромашка", "Квітка", "Ласуня", "Маківка", "Білянка", "Рябушка", "Красуля", "Чорнушка", "Медунка", "Вишня", "Смородина", "Берізка", "Горличка" ],
+      "maleNames": [ "Буян", "Дунай", "Гнідко", "Грім", "Сірко", "Богатир", "Орлик", "Явір" ] },
+    { "id": "sheep", "name": "Вівця", "male": "Баран", "young": "Ягня", "many": "овець", "hp": 40, "room": 0.4, "eats": 0.07, "hungerDays": 2.5, "speed": 1.15,
+      "adultDays": 30, "lifeDays": 190, "breedSeason": "autumn", "conceive": 0.25, "gestation": 20, "twins": 0.3,
+      "wool": 4, "meat": 10, "hides": 1, "tallow": 1, "dung": 0.2 },
+    // yard: so many of them at a house. everyHomes: one for so many houses. litter: most young at a time. breeders: [males, females] kept over the winter.
+    { "id": "hen", "name": "Курка", "male": "Півень", "young": "Курча", "many": "курей", "hp": 5, "room": 0.1, "eats": 0.05, "hungerDays": 3, "speed": 0.7,
+      "adultDays": 10, "lifeDays": 150, "breedSeason": "spring", "conceive": 0.2, "gestation": 3, "litter": 3, "eggs": 0.7, "meat": 1,
+      "yard": 4, "breeders": [ 3, 60 ], "forage": { "spring": 0.7, "summer": 0.8, "autumn": 0.5 } },
+    { "id": "pig", "name": "Свиня", "male": "Кнур", "young": "Порося", "many": "свиней", "hp": 60, "roots": true, "room": 0.4, "eats": 0.3, "hungerDays": 5, "speed": 0.9,
+      "adultDays": 22, "lifeDays": 190, "breedSeason": "winter", "conceive": 0.3, "gestation": 9, "litter": 4, "meat": 16, "hides": 1, "tallow": 6,
+      "yard": 2, "breeders": [ 1, 2 ], "forage": { "spring": 0.3, "summer": 0.3, "autumn": 0.7 } },
+    // guards: metres from which it hears strangers by night.
+    { "id": "dog", "name": "Собака", "male": "Пес", "young": "Щеня", "many": "собак", "hp": 40, "room": 0.2, "eats": 0.12, "hungerDays": 6, "speed": 1.6,
+      "adultDays": 14, "lifeDays": 420, "breedSeason": "spring", "conceive": 0.08, "gestation": 8, "litter": 2, "yard": 1, "everyHomes": 3, "guards": 26, "mourned": true,
+      "forage": { "spring": 0.2, "summer": 0.2, "autumn": 0.2 },
+      "names": [ "Найда", "Мушка", "Ласка", "Жучка", "Білка", "Куна" ],
+      "maleNames": [ "Рябко", "Бровко", "Гавко", "Кудлай", "Вовчик", "Сірко", "Бурко", "Хвіст" ] }
+  ],
+  // A wandering herder comes every summer and sells for coins or grain.
+  "drover": {
+    "days": [ 14, 24 ],   // of the year: he sets out on the first of these days that nothing hinders
+    "stayDays": 3, "walkSpeed": 1.1, "barter": "grain",
+    "offers": [
+      { "kind": "cow", "sex": "female", "ageDays": 60, "coins": 24, "grain": 60 },
+      { "kind": "cow", "sex": "female", "ageDays": 90, "coins": 20, "grain": 50 },
+      { "kind": "cow", "sex": "male", "ageDays": 50, "coins": 18, "grain": 45 },
+      // trained: an ox, broken in so far.
+      { "kind": "cow", "sex": "male", "ageDays": 55, "coins": 24, "grain": 60, "trained": 0.5 },
+      { "kind": "cow", "sex": "male", "ageDays": 65, "coins": 24, "grain": 60, "trained": 0.5 },
+      { "kind": "sheep", "sex": "female", "ageDays": 40, "coins": 8, "grain": 20 },
+      { "kind": "sheep", "sex": "female", "ageDays": 55, "coins": 8, "grain": 20 },
+      { "kind": "sheep", "sex": "female", "ageDays": 70, "coins": 7, "grain": 18 },
+      { "kind": "sheep", "sex": "male", "ageDays": 45, "coins": 7, "grain": 18 },
+      { "kind": "hen", "sex": "female", "ageDays": 20, "coins": 2, "grain": 5 },
+      { "kind": "hen", "sex": "female", "ageDays": 25, "coins": 2, "grain": 5 },
+      { "kind": "hen", "sex": "female", "ageDays": 30, "coins": 2, "grain": 5 },
+      { "kind": "hen", "sex": "male", "ageDays": 22, "coins": 1, "grain": 3 },
+      { "kind": "pig", "sex": "female", "ageDays": 10, "coins": 5, "grain": 12 },
+      { "kind": "pig", "sex": "female", "ageDays": 12, "coins": 5, "grain": 12 },
+      { "kind": "pig", "sex": "male", "ageDays": 11, "coins": 5, "grain": 12 },
+      { "kind": "dog", "sex": "male", "ageDays": 8, "coins": 3, "grain": 8 },
+      { "kind": "dog", "sex": "female", "ageDays": 9, "coins": 3, "grain": 8 }
+    ]
+  },
+  // The first outing of the spring with at least so many heads cheers the whole village.
+  "outing": { "season": "spring", "heads": 3, "need": "leisure", "value": 0.3 }
+}

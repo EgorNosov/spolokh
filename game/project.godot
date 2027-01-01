@@ -5,10 +5,13 @@ config_version=5
 
 [application]
 
-config/name="Medieval Settlement"
+config/name="Сполох"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Spolokh"
+config/version="0.4.0"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [display]
 
@@ -19,6 +22,68 @@ window/size/viewport_height=900
 
 project/assembly_name="MedievalSettlement"
 project/solution_directory="../"
+
+[shader_globals]
+
+cutaway={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+cutaway_state={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+room_fire={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 0)
+}
+; The scene light (stage R8, set by Atmosphere from Settlement.Presentation.Light.SceneLight; one
+; model for every light): the ambient the world is multiplied by (CanvasModulate), and what the
+; shaders read from it.
+weather={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+clouds={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+wet_look={
+"type": "vec4",
+"value": Vector4(0.56, 0.64, 0.7, 0.26)
+}
+wind={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+light_stars={
+"type": "float",
+"value": 0.0
+}
+light_window={
+"type": "vec4",
+"value": Vector4(1, 0.72, 0.4, 0.08)
+}
+scene_ambient={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+light_shadow={
+"type": "float",
+"value": 1.0
+}
+light_contrast={
+"type": "float",
+"value": 1.0
+}
+light_glow={
+"type": "float",
+"value": 0.0
+}
+light_moon={
+"type": "float",
+"value": 0.0
+}
 
 [rendering]
 

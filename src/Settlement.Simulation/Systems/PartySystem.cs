@@ -16,7 +16,7 @@ namespace Settlement.Simulation.Systems;
 /// warrior lost is the faction's strength lost;</item>
 /// <item>reinforcements fight the attackers, and the attackers strike back;</item>
 /// <item>the rest walk: an envoy hands its request or offer over at the settlement, an army hits the enemy
-/// faction's camp, then everyone goes home.</item>
+/// faction's town beyond the map, then everyone goes home.</item>
 /// </list>
 /// </summary>
 public sealed class PartySystem : ISimulationSystem
@@ -56,14 +56,15 @@ public sealed class PartySystem : ISimulationSystem
         foreach (var p in w.Diplomacy.Parties.ToList())
         {
             var f = w.Diplomacy.Get(p.Faction);
-            if (f is null || !(p.Hostile || (f.Stance == Stance.War && p.Kind != PartyKind.Envoy))) continue;
+            if (f is { Stance: Stance.War } && p is { Kind: PartyKind.Guest, Phase: not PartyPhase.Returning }) Leave(w, p);
+            if (f is null || !(p.Hostile || (f.Stance == Stance.War && p.Kind is not (PartyKind.Envoy or PartyKind.Guest)))) continue;
             var raid = PartyRules.ToRaid(w, p, c.Tick * c.Dt);
             c.Events.Publish(new PartyRemoved(p.Id));
             foreach (var id in raid.Members) c.Events.Publish(new EnemySpawned(w.GetEnemy(id)!));
             c.Events.Publish(new RaidArrived(raid.Id, raid.EventId, raid.Enemy, raid.Members.Count));
             if (p.AttackedBySquad is { } sq && w.Squads.GetValueOrDefault(sq) is { } squad && raid.Members.Count > 0)
                 squad.Order = new SquadOrder(OrderKind.Attack) { Point = p.Position, Enemy = raid.Members[0] };
-            w.Log(raid.EventId, $"Загін «{DiplomacyRules.Name(w, p.Faction)}» тепер ворожий!");
+            w.Log(raid.EventId, $"Загін «{DiplomacyRules.Name(w, p.Faction)}» тепер ворожий!", new EventPlace(p.Position, Raid: raid.Id), bad: true);
         }
     }
 
@@ -71,17 +72,17 @@ public sealed class PartySystem : ISimulationSystem
     {
         var w = c.World;
         var d = w.Defs.Diplomacy;
-        if (d.MaxReinforcement <= 0 || !w.Raids.Any(r => r.Phase == RaidPhase.Attacking && r.Members.Count > 0)) return;
+        if (d.MaxReinforcement <= 0 || !w.Raids.Any(r => r.Phase == RaidPhase.Attacking && r.Members.Count > 0 && w.Defs.Enemy(r.Enemy).Behavior != Core.Defs.EnemyBehavior.Thief)) return;
         foreach (var f in w.Diplomacy.Factions)
         {
-            if (!f.Alliance || f.Stance != Stance.Peace || w.Day - f.LastReinforcementDay < d.ReinforcementCooldownDays) continue;
+            if (!(f.Alliance || f.Protects || f.TributeUntil >= w.Day) || w.Raids.Any(r => r.Faction == f.Id) || f.Stance != Stance.Peace || w.Day - f.LastReinforcementDay < d.ReinforcementCooldownDays) continue;
             if (w.Diplomacy.Parties.Any(p => p.Faction == f.Id && p.Kind == PartyKind.Reinforcement)) continue;
-            var count = Math.Min(d.MaxReinforcement, (int)(f.Strength * d.ReinforcementShare / d.StrengthPerWarrior));
-            if (count < 1) continue;
+            var men = Math.Min(d.MaxReinforcement, (int)(f.Strength * d.ReinforcementShare / d.StrengthPerWarrior));
+            if (men < 1) continue;
             f.LastReinforcementDay = w.Day;
-            var party = PartyRules.Spawn(w, f, PartyKind.Reinforcement, count);
+            var party = PartyRules.Spawn(w, f, PartyKind.Reinforcement, men);
             c.Events.Publish(new PartySpawned(party.Id));
-            w.Log("diplomacy", $"Союзник «{DiplomacyRules.Name(w, f.Id)}» шле на допомогу {count} воїнів.");
+            w.Log(LogEntry.Diplomacy, $"{(f.Alliance ? "Союзник" : f.Protects ? "Захисник" : "Данину сплачено не дарма:")} «{DiplomacyRules.Name(w, f.Id)}» шле на допомогу: {TroopRules.Count(w, party.Members.Select(m => TroopRules.Unit(w, m).Id))}.", new EventPlace(party.Position));
         }
     }
 
@@ -90,39 +91,42 @@ public sealed class PartySystem : ISimulationSystem
     {
         var w = c.World;
         var d = w.Defs.Diplomacy;
+        if (p.Kind == PartyKind.Guest) return false; // specialists fight nobody, and nobody fights them
         var foe = w.Diplomacy.Parties
-            .Where(o => o != p && PartyRules.AtWar(w, p.Faction, o.Faction) && o.Position.DistanceTo(p.Position) <= d.EngageRadius)
+            .Where(o => o != p && o.Kind != PartyKind.Guest && PartyRules.AtWar(w, p.Faction, o.Faction) && o.Position.DistanceTo(p.Position) <= d.EngageRadius)
             .OrderBy(o => o.Position.DistanceTo(p.Position)).ThenBy(o => o.Id)
             .FirstOrDefault();
         p.Fighting = foe?.Id;
         if (foe is null) return false;
 
         var unit = PartyRules.Unit(w);
-        // Close in to striking distance, then each member strikes when ready (the foe's first standing member).
-        if (foe.Position.DistanceTo(p.Position) > unit.Range + 0.5)
+        // Close in to striking distance; each member strikes when ready and near enough: the foe's last one, the leader falls last.
+        var away = foe.Position.DistanceTo(p.Position);
+        foreach (var m in p.Members)
+        {
+            var kind = TroopRules.Unit(w, m);
+            if (m.Cooldown > 0 || foe.Members.Count == 0 || away > w.InSight(kind.Range) + 0.5) continue;
+            m.Cooldown = kind.Cooldown;
+            if (TroopRules.Shoots(w, kind)) ArrowRules.Shoot(w, c.Events, p.Position, foe.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
+            var target = foe.Members[^1];
+            target.Hp -= Combat.Damage(TroopRules.Attack(w, p, m), TroopRules.Defense(w, foe, target), 1, w.Defs.Military);
+            if (target.Hp > 0) continue;
+            foe.Members.RemoveAt(foe.Members.Count - 1);
+            foe.Lost++;
+            if (w.Diplomacy.Get(foe.Faction) is { } lost) lost.Strength = Math.Max(0, lost.Strength - d.StrengthPerKill * TroopRules.Worth(w, target.Kind));
+        }
+        if (foe.Members.Count > 0 && away > w.InSight(unit.Range) + 0.5)
         {
             MoveTo(c, p, foe.Position);
             return true;
-        }
-        var attack = PartyRules.Attack(w, p.Faction);
-        foreach (var m in p.Members)
-        {
-            if (m.Cooldown > 0 || foe.Members.Count == 0) continue;
-            m.Cooldown = unit.Cooldown;
-            var target = foe.Members[0];
-            target.Hp -= Combat.Damage(attack, unit.Defense, 1, w.Defs.Military.MinDamage);
-            if (target.Hp > 0) continue;
-            foe.Members.RemoveAt(0);
-            foe.Lost++;
-            if (w.Diplomacy.Get(foe.Faction) is { } lost) lost.Strength = Math.Max(0, lost.Strength - d.StrengthPerKill);
         }
         if (foe.Members.Count == 0)
         {
             w.Diplomacy.Parties.Remove(foe);
             c.Events.Publish(new PartyRemoved(foe.Id));
             c.Events.Publish(new FactionBattle(p.Faction, foe.Faction, p.Lost, foe.Lost));
-            w.Log("battle", $"Бій на карті: загін «{DiplomacyRules.Name(w, p.Faction)}» розбив загін «{DiplomacyRules.Name(w, foe.Faction)}» " +
-                            $"(втрати {p.Lost} проти {foe.Lost}).");
+            w.Log(LogEntry.Battle, $"Бій на карті: загін «{DiplomacyRules.Name(w, p.Faction)}» розбив загін «{DiplomacyRules.Name(w, foe.Faction)}» " +
+                            $"(втрати {p.Lost} проти {foe.Lost}).", new EventPlace(p.Position));
             p.Fighting = null;
         }
         return true;
@@ -134,7 +138,7 @@ public sealed class PartySystem : ISimulationSystem
         var w = c.World;
         var raiders = w.Raids.Where(r => r.Phase == RaidPhase.Attacking).SelectMany(r => r.Members).ToHashSet();
         var target = w.Enemies
-            .Where(e => raiders.Contains(e.Id) && !e.Leaving)
+            .Where(e => raiders.Contains(e.Id) && !e.Leaving && !DuelRules.IsTruce(w, e))
             .OrderBy(e => e.Position.DistanceTo(p.Position)).ThenBy(e => e.Id)
             .FirstOrDefault();
         if (target is null)
@@ -143,39 +147,36 @@ public sealed class PartySystem : ISimulationSystem
             return false;
         }
         var unit = PartyRules.Unit(w);
-        if (target.Position.DistanceTo(p.Position) > unit.Range + 0.5)
-        {
-            MoveTo(c, p, target.Position);
-            return true;
-        }
-
-        var attack = PartyRules.Attack(w, p.Faction);
-        var enemyDefense = w.Defs.Enemy(target.DefId).Defense;
+        var away = target.Position.DistanceTo(p.Position);
         foreach (var m in p.Members)
         {
-            if (m.Cooldown > 0 || target.Hp <= 0) continue;
-            m.Cooldown = unit.Cooldown;
-            target.Hp -= Combat.Damage(attack, enemyDefense, w.CoverAt(target.Position), w.Defs.Military.MinDamage);
+            var kind = TroopRules.Unit(w, m);
+            if (m.Cooldown > 0 || target.Hp <= 0 || away > w.InSight(kind.Range) + 0.5) continue;
+            m.Cooldown = kind.Cooldown;
+            if (TroopRules.Shoots(w, kind)) ArrowRules.Shoot(w, c.Events, p.Position, target.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
+            w.HurtEnemy(target, Combat.Damage(TroopRules.Attack(w, p, m), w.EnemyDefense(target), w.CoverAt(target.Position), w.Defs.Military));
         }
         if (target.Hp <= 0) EnemyDeaths.Kill(c, target);
+        else if (away > w.InSight(unit.Range) + 0.5) MoveTo(c, p, target.Position);
 
         // The attackers close by strike back at the reinforcements.
-        foreach (var e in w.Enemies.Where(e => raiders.Contains(e.Id) && e.Cooldown <= 0 && e.Position.DistanceTo(p.Position) <= w.Defs.Enemy(e.DefId).Range + 0.5).ToList())
+        foreach (var e in w.Enemies.Where(e => raiders.Contains(e.Id) && !DuelRules.IsTruce(w, e) && e.Cooldown <= 0 && e.Position.DistanceTo(p.Position) <= w.Defs.Enemy(e.DefId).Range + 0.5).ToList())
         {
             if (p.Members.Count == 0) break;
             e.Cooldown = w.Defs.Enemy(e.DefId).Cooldown;
-            var victim = p.Members[0];
-            victim.Hp -= Combat.Damage(w.EnemyAttack(e), unit.Defense, 1, w.Defs.Military.MinDamage);
+            if (TroopRules.Shoots(w, w.Defs.Enemy(e.DefId))) ArrowRules.Shoot(w, c.Events, e.Position, p.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
+            var victim = p.Members[^1];
+            victim.Hp -= Combat.Damage(w.EnemyAttack(e), TroopRules.Defense(w, p, victim), 1, w.Defs.Military);
             if (victim.Hp > 0) continue;
-            p.Members.RemoveAt(0);
+            p.Members.RemoveAt(p.Members.Count - 1);
             p.Lost++;
-            if (w.Diplomacy.Get(p.Faction) is { } f) f.Strength = Math.Max(0, f.Strength - w.Defs.Diplomacy.StrengthPerKill);
+            if (w.Diplomacy.Get(p.Faction) is { } f) f.Strength = Math.Max(0, f.Strength - w.Defs.Diplomacy.StrengthPerKill * TroopRules.Worth(w, victim.Kind));
         }
         if (p.Members.Count == 0)
         {
             w.Diplomacy.Parties.Remove(p);
             c.Events.Publish(new PartyRemoved(p.Id));
-            w.Log("diplomacy", $"Підмога «{DiplomacyRules.Name(w, p.Faction)}» полягла в бою.");
+            w.Log(LogEntry.Diplomacy, $"Підмога «{DiplomacyRules.Name(w, p.Faction)}» полягла в бою.", new EventPlace(p.Position), bad: true);
         }
         return true;
     }
@@ -184,11 +185,12 @@ public sealed class PartySystem : ISimulationSystem
     {
         var w = c.World;
         var d = w.Defs.Diplomacy;
+        if (p.Phase == PartyPhase.Staying) { Stay(c, p); return; }
         var stuck = w.Day - p.StartDay >= d.PartyMaxDays;
         if (p.Phase == PartyPhase.Going && stuck) p.Phase = PartyPhase.Returning;
 
         var goal = p.Phase == PartyPhase.Returning ? p.Home : Goal(w, p);
-        var arrive = p.Phase == PartyPhase.Going && p.Kind == PartyKind.Envoy ? d.EnvoyArrivalRadius : ArriveDistance;
+        var arrive = p.Phase == PartyPhase.Going && p.Kind is PartyKind.Envoy or PartyKind.Guest ? d.EnvoyArrivalRadius : ArriveDistance;
         if (p.Position.DistanceTo(goal) <= arrive || (stuck && p.Phase == PartyPhase.Returning && w.Day - p.StartDay >= 2 * d.PartyMaxDays))
         {
             Arrive(c, p);
@@ -199,10 +201,22 @@ public sealed class PartySystem : ISimulationSystem
 
     private static Vec2 Goal(GameWorld w, Party p) => p.Kind switch
     {
-        PartyKind.Army when p.Target is { } t && w.Diplomacy.Get(t) is { } target => PartyRules.Camp(w, target),
+        // An army turns towards the enemy's army when it comes within the intercept radius (the two
+        // roads may run far apart and the armies would pass each other unseen), otherwise it marches
+        // off the map by the road to the enemy. The radius keeps it from chasing an army across the whole map.
+        PartyKind.Army when p.Target is { } t && EnemyArmy(w, p, t) is { } foe => foe.Position,
+        PartyKind.Army when p.Target is { } t && w.Diplomacy.Get(t) is { } target => target.Home,
         PartyKind.Army => p.Home,
         _ => w.SettlementHeart(),
     };
+
+    /// <summary>The nearest marching army of the target faction within the intercept radius (ties: by id).</summary>
+    private static Party? EnemyArmy(GameWorld w, Party p, string target) =>
+        w.Diplomacy.Parties
+            .Where(o => o.Faction == target && o.Kind == PartyKind.Army && o.Phase == PartyPhase.Going
+                        && o.Position.DistanceTo(p.Position) <= w.Defs.Diplomacy.ArmyInterceptRadius)
+            .OrderBy(o => o.Position.DistanceTo(p.Position)).ThenBy(o => o.Id)
+            .FirstOrDefault();
 
     private static void Arrive(SimContext c, Party p)
     {
@@ -217,19 +231,79 @@ public sealed class PartySystem : ISimulationSystem
         p.Phase = PartyPhase.Returning;
         p.Path = null;
         var f = w.Diplomacy.Get(p.Faction);
+        if (QuarantineRules.IsClosed(w) && f is not null && DiplomacyRules.TurnedAway(w, p))
+        {
+            TurnAway(c, p, f);
+            return;
+        }
         switch (p.Kind)
         {
+            case PartyKind.Guest when f is not null && w.FactionOf(p.Faction)!.Specialist is { } guest:
+                p.Phase = PartyPhase.Staying;
+                p.Until = w.Day + d.Deals.GuestStayDays;
+                p.FedDay = w.Day;
+                if (guest.Scout) foreach (var other in w.Diplomacy.Factions) FactionLore.Learn(w, other);
+                w.Log(LogEntry.Diplomacy, $"{guest.Name} ({DiplomacyRules.Name(w, f.Id)}) гостює у вас до дня {p.Until + 1}: {guest.Does}.", new EventPlace(p.Position), major: true);
+                c.Events.Publish(new DiplomacyChanged());
+                break;
             case PartyKind.Envoy when f is not null:
                 Deliver(c, p, f);
                 break;
-            case PartyKind.Army when p.Target is { } t && w.Diplomacy.Get(t) is { } target && PartyRules.AtWar(w, p.Faction, t):
-                var loss = p.Members.Count * d.CampAttackPerWarrior;
-                target.Strength = Math.Max(0, target.Strength - loss);
-                w.Log("battle", $"Загін «{DiplomacyRules.Name(w, p.Faction)}» дійшов до табору «{DiplomacyRules.Name(w, t)}» і розорив його " +
-                                $"(сила −{loss:0}).");
+            case PartyKind.Army when f is not null && p.Target is { } t && w.Diplomacy.Get(t) is { } target && PartyRules.AtWar(w, p.Faction, t):
+                DiplomacySystem.LogStrike(w, f, target, p.Members.Count);
                 c.Events.Publish(new DiplomacyChanged());
                 break;
         }
+    }
+
+    /// <summary>A guest goes to the places of its trade, eats from the stores and leaves when its days are over.</summary>
+    private static void Stay(SimContext c, Party p)
+    {
+        var w = c.World;
+        if (w.Day >= p.Until)
+        {
+            // Whoever went hungry has left already: this one was fed every day.
+            var guest = w.FactionOf(p.Faction)!.Specialist;
+            var thanks = guest is null ? "" : DealRules.Thanks(w, p, guest);
+            w.Log(LogEntry.Diplomacy, $"{guest?.Name} дякує за гостину" + (thanks.Length == 0 ? "" : $", {thanks}") + " і вирушає додому.", new EventPlace(p.Position), major: thanks.Length > 0);
+            Leave(w, p);
+            return;
+        }
+        if (w.Day > p.FedDay)
+        {
+            p.FedDay = w.Day;
+            var need = w.Defs.Needs[w.Defs.NeedIndex(w.Defs.NeedSettings.FoodNeed)].DecayPerDay;
+            if (EmbassyRules.Food(w, need) is { } food)
+                foreach (var (resource, n) in food) w.TakeFromStorages(resource, n, p.Position);
+            else
+            {
+                if (w.Diplomacy.Get(p.Faction) is { } f) FactionLore.Remember(w, f, DeedKind.GuestHungry, w.Defs.Diplomacy.Deals.GuestHungryAttitude);
+                w.Log(LogEntry.Diplomacy, $"Гостя не нагодували: {DiplomacyRules.Name(w, p.Faction)} ображається.", new EventPlace(p.Position), bad: true, major: true);
+                Leave(w, p);
+                return;
+            }
+        }
+        if (DealRules.PlaceOf(w, p) is { } place && p.Position.DistanceTo(place) > ArriveDistance) MoveTo(c, p, place);
+    }
+
+    private static void Leave(GameWorld w, Party p)
+    {
+        p.Phase = PartyPhase.Returning;
+        p.StartDay = w.Day;
+        p.Path = null;
+    }
+
+    /// <summary>Nobody is let in (С6, Б4): the message is not heard, and those who sent it take it ill.</summary>
+    private static void TurnAway(SimContext c, Party p, Faction f)
+    {
+        var w = c.World;
+        var who = p.Kind == PartyKind.Guest ? "Гостя" : "Посланця";
+        FactionLore.Remember(w, f, DeedKind.TurnedAway, w.Defs.Diplomacy.TurnedAwayAttitude);
+        w.Log(LogEntry.Diplomacy, $"{who} не впустили через хворобу: {DiplomacyRules.Name(w, f.Id)} трохи ображається.", new EventPlace(p.Position), bad: true);
+        // Whoever came for tribute takes a shut door for a refusal.
+        if (p.Request is { Kind: RequestKind.Tribute }) DealRules.RefuseTribute(w, f);
+        (p.Request, p.Offer) = (null, null);
+        c.Events.Publish(new DiplomacyChanged());
     }
 
     /// <summary>The envoy hands its message over: from now on the player can answer it.</summary>
@@ -241,9 +315,9 @@ public sealed class PartySystem : ISimulationSystem
             && (request.Kind != RequestKind.Support || (request.Against is { } a && f.AtWarWith == a)))
         {
             request.Id = w.Diplomacy.NextId++;
-            request.Until = w.Day + d.RequestDays;
+            request.Until = w.Day + (request.Kind == RequestKind.Tribute && DiplomacyRules.Def(w, f).Horde ? d.Deals.HordeAnswerDays : d.RequestDays);
             w.Diplomacy.Requests.Add(request);
-            w.Log("diplomacy", DiplomacyRules.RequestText(w, request));
+            w.Log(LogEntry.Diplomacy, DiplomacyRules.RequestText(w, request), DiplomacyRules.RoadPlace(w, f.Id));
             c.Events.Publish(new RequestReceived(request.Id));
             c.Events.Publish(new DiplomacyChanged());
         }
@@ -252,7 +326,7 @@ public sealed class PartySystem : ISimulationSystem
             offer.Id = w.Diplomacy.NextId++;
             offer.Until = w.Day + d.OfferDays;
             w.Diplomacy.Offers.Add(offer);
-            w.Log("diplomacy", DiplomacyRules.OfferText(w, offer));
+            w.Log(LogEntry.Diplomacy, DiplomacyRules.OfferText(w, offer), DiplomacyRules.RoadPlace(w, f.Id));
             c.Events.Publish(new OfferReceived(offer.Id));
             c.Events.Publish(new DiplomacyChanged());
         }
@@ -273,6 +347,7 @@ public sealed class PartySystem : ISimulationSystem
             if (p.Path is null)
             {
                 // Cannot get there (walled in, water): give up and go home; if home is cut off too, vanish.
+                if (p.Phase == PartyPhase.Staying) return;
                 if (p.Phase == PartyPhase.Going) p.Phase = PartyPhase.Returning;
                 else
                 {

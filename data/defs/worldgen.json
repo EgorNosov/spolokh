@@ -9,6 +9,8 @@
   "levels": { "deepWater": 0.30, "water": 0.36, "beach": 0.385, "hills": 0.64, "mountain": 0.70 },
   // Moisture above this turns plains into forest.
   "forestMoisture": 0.56,
+  // Wet lowland just above the water line turns into marsh (omit to generate no marsh).
+  "marsh": { "minMoisture": 0.56, "maxElevation": 0.415 },
   "rivers": { "count": 4, "minSourceHeight": 0.6, "minLength": 25, "maxLength": 700 },
   "terrain": {
     "deepWater": "deep_water",
@@ -18,12 +20,24 @@
     "forest": "forest",
     "hills": "rock",
     "mountain": "mountain",
-    "river": "shallow_water"
+    "river": "river",
+    "marsh": "marsh"
   },
   "startAreaSize": 40,
+  // Game of the forests, in units of meat: counted in squares (metres), each feeds perCell for a cell of trees.
+  // growth: a day where few live in much room (× the season's growth); wander: to emptier squares beside; leave: hunters
+  // spare a square with only this share left; slowestHunt: a hunt where little is left takes up to 1/this times as long.
+  "wildlife": { "square": 64, "perCell": 0.1, "growth": 0.12, "wander": 0.2, "leave": 0.25, "slowestHunt": 0.4 },
+  // The same for the fish of rivers and lakes; iceTime: how many times longer it takes through the ice; fishers cast from the bank, up to "reach" metres out.
+  "fish": { "square": 32, "perCell": 0.12, "growth": 0.2, "wander": 0.4, "leave": 0.25, "slowestHunt": 0.4, "iceTime": 1.6, "reach": 5 },
   // Natural resources. Exhausted forest becomes plain ground that can be built on.
+  // The player is warned when the trees within the woodcutters' reach last fewer days than this at the pace of the last days
+  // (a planted forest needs 24 days to grow).
+  "forestWarningDays": 30, "forestPaceDays": 6,
+  "stoneWarningDays": 24, // the same for the stone around the quarries
   "deposits": [
-    { "resource": "wood",    "terrain": "forest", "chance": 1.0,  "amount": 20, "depletedTerrain": "grass" },
+    { "resource": "wood",    "terrain": "forest", "chance": 1.0,  "amount": 20, "depletedTerrain": "grass",
+      "regrowDays": 24, "plantTime": 4 }, // half a year from planting to a grown forest
     { "resource": "iron_ore", "terrain": "rock",  "chance": 0.04, "amount": 40 },
     { "resource": "stone",   "terrain": "rock",   "chance": 0.3,  "amount": 40 },
     { "resource": "berries", "terrain": "grass",  "chance": 0.025, "amount": 15 }

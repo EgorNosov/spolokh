@@ -45,7 +45,7 @@ public class PartyTests
         var envoy = PartyRules.Spawn(w, lypova, PartyKind.Envoy, 1);
         envoy.Request = new DiplomaticRequest { Faction = lypova.Id, Kind = RequestKind.Goods, Resource = "bread", Amount = 10 };
         var start = envoy.Position;
-        Assert.Equal(PartyRules.Camp(w, lypova), start);
+        Assert.Equal(lypova.Home, start);
 
         f.Run(5);
         Assert.Empty(w.Diplomacy.Requests);
@@ -70,9 +70,9 @@ public class PartyTests
         MakeWar(w, "lypova", "chornogor");
         var envoy = PartyRules.Spawn(w, F(w, "lypova"), PartyKind.Envoy, 1);
         envoy.Offer = new DiplomaticOffer { Faction = "lypova", Kind = OfferKind.TradeAgreement };
-        // An enemy army stands in its way, at the settlement.
+        // An enemy army stands in its way, not far from where it comes onto the map.
         var army = PartyRules.Spawn(w, F(w, "chornogor"), PartyKind.Army, 4, "lypova");
-        army.Position = army.PreviousPosition = w.SettlementHeart();
+        army.Position = army.PreviousPosition = envoy.Position + (w.SettlementHeart() - envoy.Position).Normalized() * 12;
         var battles = Collect<FactionBattle>(f);
 
         f.RunUntil(() => battles.Count > 0, 600);
@@ -94,20 +94,71 @@ public class PartyTests
         var a = PartyRules.Spawn(w, lypova, PartyKind.Army, 3, "chornogor");
         var b = PartyRules.Spawn(w, chornogor, PartyKind.Army, 6, "lypova");
         var battles = Collect<FactionBattle>(f);
+        var (theirs, ours) = (a.Members.Select(m => m.Kind).ToList(), b.Members.Select(m => m.Kind).ToList());
+        double Worth(IEnumerable<string?> kinds) => kinds.Sum(k => TroopRules.Worth(w, k));
 
         f.RunUntil(() => battles.Count > 0, 1200);
         var battle = battles.Single();
         Assert.Equal("chornogor", battle.Winner); // twice as many
-        Assert.Equal(3, battle.LoserLost);
-        Assert.Equal(sl - 3 * d.StrengthPerKill, lypova.Strength, 6);
-        Assert.Equal(sc - battle.WinnerLost * d.StrengthPerKill, chornogor.Strength, 6);
-        Assert.Equal(6 - battle.WinnerLost, b.Members.Count);
+        Assert.Equal(theirs.Count, battle.LoserLost);
+        Assert.Equal(Math.Max(0, sl - Worth(theirs) * d.StrengthPerKill), lypova.Strength, 6);
+        Assert.Equal(sc - Worth(ours.TakeLast(battle.WinnerLost)) * d.StrengthPerKill, chornogor.Strength, 6);
+        Assert.Equal(ours.Count - battle.WinnerLost, b.Members.Count);
         Assert.Contains(w.EventLog, e => e.EventId == "battle" && e.Text.Contains("розбив"));
         Assert.DoesNotContain(a, w.Diplomacy.Parties);
     }
 
     [Fact]
-    public void AnArmyReachingTheEnemyCampWearsItDown()
+    public void ArmiesMarchingOnEachOtherOnDifferentRoadsStillMeet()
+    {
+        // Bug (found by the end-to-end test): the way from A to B and the way from B to A can run
+        // farther apart than the engage radius, and the two armies passed each other unseen.
+        var f = Quiet();
+        var w = f.World;
+        var d = w.Defs.Diplomacy;
+        MakeWar(w, "lypova", "chornogor");
+        var a = PartyRules.Spawn(w, F(w, "lypova"), PartyKind.Army, 4, "chornogor");
+        var b = PartyRules.Spawn(w, F(w, "chornogor"), PartyKind.Army, 4, "lypova");
+        // B sets out well to the side of A's way, so their roads never come within the engage radius.
+        var way = (b.Position - a.Position).Normalized();
+        var side = new Vec2(-way.Y, way.X) * (3 * d.EngageRadius);
+        var start = new[] { b.Position + side, b.Position - side }
+            .First(p => p.X > 4 && p.Y > 4 && p.X < w.Map.WorldWidth - 4 && p.Y < w.Map.WorldHeight - 4 && w.Nav.IsWalkable(p));
+        b.Position = b.PreviousPosition = start;
+        var battles = Collect<FactionBattle>(f);
+
+        f.RunUntil(() => battles.Count > 0 || (a.Phase == PartyPhase.Returning && b.Phase == PartyPhase.Returning), 3000);
+        Assert.Single(battles);
+    }
+
+    [Fact]
+    public void AnArmyTurnsOnlyOnANearbyMarchingEnemyArmy()
+    {
+        // No chases across the map: far away or going home, the enemy's army is left alone.
+        var f = Quiet();
+        var w = f.World;
+        var d = w.Defs.Diplomacy;
+        MakeWar(w, "lypova", "chornogor");
+        var a = PartyRules.Spawn(w, F(w, "lypova"), PartyKind.Army, 4, "chornogor");
+        var b = PartyRules.Spawn(w, F(w, "chornogor"), PartyKind.Army, 4, "lypova");
+        var camp = F(w, "chornogor").Home;
+        Assert.True(a.Position.DistanceTo(b.Position) > d.ArmyInterceptRadius, "the camps are farther apart than the radius");
+        b.Position = b.PreviousPosition = a.Position + (b.Position - a.Position).Normalized() * (d.ArmyInterceptRadius + 10);
+        f.Run(1);
+        Assert.Equal(camp, a.PathGoal);
+
+        b.Phase = PartyPhase.Returning;
+        b.Position = b.PreviousPosition = a.Position + (camp - a.Position).Normalized() * (d.EngageRadius + 15);
+        f.Run(25);
+        Assert.Equal(camp, a.PathGoal);
+
+        b.Phase = PartyPhase.Going;
+        f.Run(25);
+        Assert.True(a.PathGoal.DistanceTo(b.Position) < 3, $"goal {a.PathGoal}, enemy army at {b.Position}");
+    }
+
+    [Fact]
+    public void AnArmyThatCrossedTheMapReachesTheEnemyTownAndWearsItDown()
     {
         var f = Quiet();
         var w = f.World;
@@ -143,8 +194,8 @@ public class PartyTests
         MakeWar(w, "lypova", "chornogor");
         f.RunUntil(() => w.Day >= 1, 400);
         f.Run(5);
-        Assert.Contains(w.Diplomacy.Parties, p => p.Faction == "lypova" && p.Kind == PartyKind.Army && p.Target == "chornogor");
-        Assert.Contains(w.Diplomacy.Parties, p => p.Faction == "chornogor" && p.Kind == PartyKind.Army && p.Target == "lypova");
+        Assert.Contains(w.Diplomacy.Journeys, p => p.Faction == "lypova" && p.Kind == PartyKind.Army && p.Target == "chornogor");
+        Assert.Contains(w.Diplomacy.Journeys, p => p.Faction == "chornogor" && p.Kind == PartyKind.Army && p.Target == "lypova");
     }
 
     [Fact]
@@ -204,7 +255,7 @@ public class PartyTests
         Assert.Equal(raid.Members[0], squad.Order.Enemy);
         Assert.Equal(OrderKind.Attack, squad.Order.Kind);
         var enemy = w.GetEnemy(raid.Members[0])!;
-        Assert.Equal(PartyRules.MaxHp(w, "lisovyky"), enemy.Hp, 6);
+        Assert.Equal(w.EnemyMaxHp(enemy), enemy.Hp, 6);
         Assert.Equal(w.Defs.Enemy(w.Defs.Diplomacy.WarEnemy).Hp * w.Defs.Race("forestfolk").HpMultiplier, w.EnemyMaxHp(enemy), 6);
     }
 
@@ -221,7 +272,7 @@ public class PartyTests
         f.Run(0.1);
         Assert.DoesNotContain(army, w.Diplomacy.Parties);
         Assert.Contains(envoy, w.Diplomacy.Parties); // envoys keep their truce
-        Assert.Equal(3, w.Raids.Single(r => r.Faction == "chornogor").Members.Count);
+        Assert.Equal(army.InitialCount, w.Raids.Single(r => r.Faction == "chornogor").Members.Count);
     }
 
     [Fact]
@@ -230,10 +281,9 @@ public class PartyTests
         var w = TestData.FlatWorld(60);
         var brama = F(w, "brama");
         var dwarf = w.Defs.Race("dwarf");
-        var unit = PartyRules.Unit(w);
         var party = PartyRules.Spawn(w, brama, PartyKind.Army, 2, "lypova");
-        Assert.All(party.Members, m => Assert.Equal(unit.Hp * dwarf.HpMultiplier, m.Hp, 9));
-        Assert.Equal(unit.Attack * dwarf.AttackMultiplier, PartyRules.Attack(w, "brama"), 9);
+        Assert.All(party.Members, m => Assert.Equal(TroopRules.Unit(w, m).Hp * dwarf.HpMultiplier, m.Hp, 9));
+        Assert.All(party.Members, m => Assert.Equal(TroopRules.Unit(w, m).Attack * dwarf.AttackMultiplier, TroopRules.Attack(w, party, m), 9));
         Assert.Equal(PartyRules.Speed(w, "lypova") * dwarf.SpeedMultiplier, PartyRules.Speed(w, "brama"), 9);
     }
 

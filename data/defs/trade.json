@@ -16,6 +16,7 @@
     { "resource": "tools",   "amount": 10 },
     { "resource": "iron",    "amount": 15 },
     { "resource": "clothes", "amount": 10 },
+    { "resource": "salt",    "amount": 20 },
     { "resource": "grain",   "amount": 40 },
     { "resource": "stone",   "amount": 40 }
   ]

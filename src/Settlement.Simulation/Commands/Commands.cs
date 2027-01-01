@@ -32,6 +32,8 @@ public sealed record PlaceBuildingCommand(string DefId, Vec2 Position, double Ro
         var error = c.World.CheckBuildingPlacement(DefId, Position, Rotation);
         if (error != PlacementError.None) { c.Reject(this, error); return; }
         var creative = c.World.Creative.Enabled;
+        var def = c.World.Defs.Building(DefId);
+        if (c.World.CutRoads(def, c.World.BuildingFootprint(def, Position, Rotation))) c.Events.Publish(new RoadsCut());
         var b = c.World.AddBuilding(DefId, Position, Rotation, complete: creative);
         c.Events.Publish(new BuildingPlaced(b));
         if (creative) c.Events.Publish(new BuildingCompleted(b.Id)); // creative mode: free and finished at once
@@ -45,6 +47,8 @@ public sealed record MoveBuildingCommand(BuildingId Id, Vec2 Position, double Ro
         // Only construction sites can be moved; finished buildings must be demolished and rebuilt.
         var error = c.World.CheckMove(Id, Position, Rotation);
         if (error != PlacementError.None) { c.Reject(this, error); return; }
+        var def = c.World.Defs.Building(c.World.GetBuilding(Id)!.DefId);
+        if (c.World.CutRoads(def, c.World.BuildingFootprint(def, Position, Rotation))) c.Events.Publish(new RoadsCut());
         c.Events.Publish(new BuildingMoved(c.World.MoveBuilding(Id, Position, Rotation)));
     }
 }
@@ -68,7 +72,8 @@ public sealed record PlaceRoadCommand(string DefId, Vec2 Start, Vec2 End) : IGam
     {
         var error = c.World.CheckRoadPlacement(DefId, Start, End);
         if (error != PlacementError.None) { c.Reject(this, error); return; }
-        c.Events.Publish(new RoadPlaced(c.World.AddRoad(DefId, Start, End)));
+        // Cobbles are brought and laid by people; in creative mode they lie at once.
+        c.Events.Publish(new RoadPlaced(c.World.AddRoad(DefId, Start, End, complete: c.World.Creative.Enabled)));
     }
 }
 
@@ -76,7 +81,12 @@ public sealed record DemolishRoadCommand(RoadId Id) : IGameCommand
 {
     public void Execute(CommandContext c)
     {
-        if (!c.World.RemoveRoad(Id)) { c.Reject(this, PlacementError.NotFound); return; }
+        var w = c.World;
+        var road = w.Roads.FirstOrDefault(r => r.Id == Id);
+        var laid = w.GetRoadWork(Id)?.Laid;
+        if (road is null || !w.RemoveRoad(Id)) { c.Reject(this, PlacementError.NotFound); return; }
+        foreach (var (resource, amount) in GameWorld.RoadCost(w.Defs.Road(road.DefId), road.Start.DistanceTo(road.End)))
+            w.AddToStorages(resource, (int)((laid ?? amount) * w.Defs.Population.DemolishRefund), road.Start);
         c.Events.Publish(new RoadRemoved(Id));
     }
 }
@@ -97,6 +107,81 @@ public sealed record SetBuildingPriorityCommand(BuildingId Id, int Priority) : I
     }
 }
 
+/// <summary>
+/// How a building is repaired (stage R9c). "Off" closes an open repair site: settlers drop the job
+/// and the materials already delivered return to storage; the building wears on and may decay.
+/// Any other priority lets ConditionSystem open a site when the building needs one.
+/// </summary>
+public sealed record SetRepairPriorityCommand(BuildingId Id, RepairPriority Priority) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (c.World.GetState(Id) is not { } state || !Enum.IsDefined(Priority)) { c.Reject(this, PlacementError.NotFound); return; }
+        state.RepairPriority = Priority;
+        if (Priority == RepairPriority.Off) c.World.CancelRepair(Id);
+        c.Events.Publish(new BuildingSettingsChanged(Id));
+    }
+}
+
+/// <summary>
+/// Clears a ruin (stage R9d): builders work on it, then it is gone and a share of the building's cost
+/// goes to storage. <paramref name="Clear"/> false stops the clearing (work done is lost).
+/// In creative mode the ruin is cleared at once.
+/// </summary>
+public sealed record ClearRuinCommand(BuildingId Id, bool Clear = true) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetRuin(Id) is not { } ruin) { c.Reject(this, PlacementError.NotFound); return; }
+        if (!Clear)
+        {
+            w.CancelClearing(Id);
+            c.Events.Publish(new RuinSettingsChanged(Id));
+            return;
+        }
+        w.StartClearing(Id);
+        if (w.Creative.Enabled)
+        {
+            ruin.Clearing!.AddWork(ruin.Clearing.WorkRequired);
+            w.CompleteClearing(Id);
+            c.Events.Publish(new RuinCleared(Id));
+            c.Events.Publish(new RuinRemoved(Id));
+            return;
+        }
+        c.Events.Publish(new RuinSettingsChanged(Id));
+    }
+}
+
+/// <summary>
+/// Restores the building of a ruin (stage R9d): it becomes a construction site of the same building —
+/// same id, place, rotation, level and look — that needs a share of its cost (condition.json).
+/// In creative mode the building is finished at once.
+/// </summary>
+public sealed record RestoreRuinCommand(BuildingId Id) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetRuin(Id) is null) { c.Reject(this, PlacementError.NotFound); return; }
+        var b = w.RestoreRuin(Id)!;
+        c.Events.Publish(new RuinRestoring(Id));
+        c.Events.Publish(new RuinRemoved(Id));
+        c.Events.Publish(new BuildingPlaced(b));
+        if (w.Creative.Enabled)
+        {
+            var site = w.GetState(Id)!.Site!;
+            foreach (var (res, n) in site.Required) site.Deliver(res, n);
+            site.AddWork(site.WorkRequired);
+            w.CompleteConstruction(Id);
+            c.Events.Publish(new BuildingCompleted(Id));
+        }
+    }
+}
+
+/// <summary>The player changed what happens to a ruin (clearing started or stopped).</summary>
+public sealed record RuinSettingsChanged(BuildingId Id) : IDomainEvent;
+
 /// <summary>Limits how many of the building's job slots are used (0…workers).</summary>
 public sealed record SetWorkerLimitCommand(BuildingId Id, int Limit) : IGameCommand
 {
@@ -105,6 +190,71 @@ public sealed record SetWorkerLimitCommand(BuildingId Id, int Limit) : IGameComm
         if (c.World.GetBuilding(Id) is not { } b || c.World.GetState(Id) is not { } state) { c.Reject(this, PlacementError.NotFound); return; }
         state.WorkerLimit = Math.Clamp(Limit, 0, c.World.WorkersOf(b.Id));
         c.Events.Publish(new BuildingSettingsChanged(Id));
+    }
+}
+
+/// <summary>Marks bare ground between two corners to be forest (Ф5), or takes the mark off: woodcutters nearby plant trees there.</summary>
+public sealed record MarkGroveCommand(Vec2 From, Vec2 To, bool On) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (c.World.MarkGrove(From, To, On) == 0) c.Reject(this, PlacementError.NotAvailable);
+        else c.Events.Publish(new GroveChanged());
+    }
+}
+
+/// <summary>Cells were marked to be forest, or not any more.</summary>
+public sealed record GroveChanged : Settlement.Core.Events.IDomainEvent;
+
+/// <summary>Whether woodcutters plant new trees where they felled the last ones (Ф4).</summary>
+public sealed record SetReplantCommand(BuildingId Id, bool Replant) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetBuilding(Id) is not { } b || w.GetState(Id) is not { } state) { c.Reject(this, PlacementError.NotFound); return; }
+        if (w.Defs.Building(b.DefId).Harvest is not { } harvest || w.Regrowth(harvest.Resource) is null) { c.Reject(this, PlacementError.NotAvailable); return; }
+        state.Replant = Replant;
+        c.Events.Publish(new BuildingSettingsChanged(Id));
+    }
+}
+
+/// <summary>Sets up or dissolves the night shift of a workshop (С4).</summary>
+public sealed record SetNightShiftCommand(BuildingId Id, bool On) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetBuilding(Id) is not { } b || w.GetState(Id) is not { } state) { c.Reject(this, PlacementError.NotFound); return; }
+        if (!NightWorkRules.Allows(w, w.Defs.Building(b.DefId))) { c.Reject(this, PlacementError.NotAvailable); return; }
+        state.NightShift = On;
+        if (!On && state.Status == WorkStatus.NoLight) state.Status = WorkStatus.Ok;
+        c.Events.Publish(new BuildingSettingsChanged(Id));
+    }
+}
+
+/// <summary>Hunters of a lodge take a free great wolf along, or go alone again (Д8).</summary>
+public sealed record SetWolfHuntCommand(BuildingId Id, bool On) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetBuilding(Id) is not { } b || w.GetState(Id) is not { } state) { c.Reject(this, PlacementError.NotFound); return; }
+        if (!WorgRules.MayHunt(w, w.Defs.Building(b.DefId))) { c.Reject(this, PlacementError.NotAvailable); return; }
+        state.WolfHunt = On;
+        c.Events.Publish(new BuildingSettingsChanged(Id));
+    }
+}
+
+/// <summary>So much of the common food is left for those who cannot wait (С8); 0 = there is no larder for the poor.</summary>
+public sealed record SetLarderCommand(int Amount) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var rules = LawRules.Settings(c.World);
+        if (rules.FromDay <= 0) { c.Reject(this, PlacementError.NotAvailable); return; }
+        c.World.Law.Larder = Math.Clamp(Amount, 0, rules.Larder.Most);
+        foreach (var (b, _) in c.World.Storages()) { c.Events.Publish(new BuildingSettingsChanged(b.Id)); break; }
     }
 }
 
@@ -119,13 +269,17 @@ public sealed record SetBuildingPausedCommand(BuildingId Id, bool Paused) : IGam
     }
 }
 
-/// <summary>Workers stop when the settlement holds this much of the product (null = no limit).</summary>
-public sealed record SetStockLimitCommand(BuildingId Id, int? Limit) : IGameCommand
+/// <summary>
+/// Workers stop when the settlement holds this much of the product (null = no limit).
+/// <paramref name="Auto"/> gives a farm back its own reckoning (see <see cref="BuildingState.AutoLimit"/>).
+/// </summary>
+public sealed record SetStockLimitCommand(BuildingId Id, int? Limit, bool Auto = false) : IGameCommand
 {
     public void Execute(CommandContext c)
     {
         if (c.World.GetState(Id) is not { } state) { c.Reject(this, PlacementError.NotFound); return; }
         state.StockLimit = Limit is { } l ? Math.Max(0, l) : null;
+        state.AutoLimit = Auto && c.World.GetBuilding(Id) is { } b && c.World.Defs.Building(b.DefId).AutoLimit;
         c.Events.Publish(new BuildingSettingsChanged(Id));
     }
 }
@@ -142,6 +296,24 @@ public sealed record SetFieldCropCommand(BuildingId Id, string CropId) : IGameCo
         field.Crop = CropId;
         c.Events.Publish(new BuildingSettingsChanged(Id));
     }
+}
+
+/// <summary>Lets a field lie fallow: it is not sown and its soil recovers faster (stage С1). What grows on it is still reaped.</summary>
+public sealed record SetFieldRestCommand(BuildingId Id, bool Rest) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (c.World.GetState(Id) is not { } state) { c.Reject(this, PlacementError.NotFound); return; }
+        if (state.Field is not { } field) { c.Reject(this, PlacementError.NotAvailable); return; }
+        field.Resting = Rest;
+        c.Events.Publish(new BuildingSettingsChanged(Id));
+    }
+}
+
+/// <summary>Lets the workshops use up the grain kept for sowing, or keeps it again (stage С1).</summary>
+public sealed record SetEatSeedCommand(bool Eat) : IGameCommand
+{
+    public void Execute(CommandContext c) => c.World.EatSeed = Eat;
 }
 
 /// <summary>Selects the technology schools work on (null = none). Progress of others is kept.</summary>
@@ -199,6 +371,17 @@ public sealed record SetTradeOrderCommand(string Resource, TradeMode Mode, int A
     }
 }
 
+/// <summary>Lets no strangers in, or lets them in again (С6, Б4): newcomers, merchants, envoys, the wandering herder.</summary>
+public sealed record SetClosedCommand(bool Closed) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        if (QuarantineRules.IsClosed(c.World) == Closed) return;
+        c.World.ClosedSince = Closed ? c.World.Day : null;
+        c.Events.Publish(new Threats.SettlementClosed(Closed));
+    }
+}
+
 public sealed record TradeOrdersChanged(string Resource) : IDomainEvent;
 
 // ----- Stage 5: military and defence -----
@@ -221,20 +404,25 @@ public sealed record TrainSoldierCommand(BuildingId Barracks, string Unit) : IGa
             return;
         }
         if (!w.Research.IsDone(unit.RequiresTech)) { c.Reject(this, PlacementError.Locked); return; }
-        if (unit.Equipment.Any(kv => w.Storages().Sum(x => x.Storage.Available(kv.Key)) < kv.Value))
+        // A rider needs a great wolf of his own.
+        var wolf = unit.Mount ? WorgRules.Free(w) : null;
+        if (unit.Mount && wolf is null) { c.Reject(this, WorgRules.Keeps(w) ? PlacementError.NoWolf : PlacementError.NotAvailable); return; }
+        // Without anything in the stores there are still those with a weapon of their own.
+        if (!GearRules.CanEquip(w, unit) && !w.Settlers.Any(s => s.Arms is not null && GearRules.CanEquip(w, unit, s)))
         {
             c.Reject(this, PlacementError.NotEnoughResources);
             return;
         }
         var recruit = w.Settlers
-            .Where(s => !s.IsSoldier && s.Disease is null && !s.HasCargo)
-            .OrderBy(s => s.Workplace is null ? 0 : 1).ThenBy(s => s.Position.DistanceTo(b.Position)).ThenBy(s => s.Id.Value)
+            .Where(s => (wolf is null || WorgRules.Rides(w, s)) && GearRules.CanEquip(w, unit, s) && s is { IsSoldier: false, Disease: null, Wound: null, HasCargo: false, Embassy: null } && FamilyRules.CanFight(w, s))
+            .OrderBy(s => s.Workplace is null ? 0 : 1).ThenBy(s => s.Arms is { } own && unit.Equipment.ContainsKey(own.Item) ? 0 : 1).ThenBy(s => s.Position.DistanceTo(b.Position)).ThenBy(s => s.Id.Value)
             .FirstOrDefault();
         if (recruit is null) { c.Reject(this, PlacementError.NoOneAvailable); return; }
 
-        foreach (var (res, n) in unit.Equipment.OrderBy(kv => kv.Key, StringComparer.Ordinal)) w.TakeFromStorages(res, n, b.Position);
+        var gear = GearRules.Take(w, unit, b.Position, recruit);
         var squad = w.SquadFor(Barracks);
-        w.Enlist(recruit, Unit, squad);
+        w.Enlist(recruit, Unit, squad, gear);
+        if (wolf is not null) wolf.Rider = recruit.Id.Value;
         c.Events.Publish(new Military.SoldierTrained(recruit.Id, Unit, squad.Id));
     }
 }
@@ -277,22 +465,112 @@ public sealed record CallToArmsCommand(bool Arm) : IGameCommand
             return;
         }
         var unit = w.Defs.Unit(levyUnit);
-        bool Equipped() => unit.Equipment.All(kv => w.Storages().Sum(x => x.Storage.Available(kv.Key)) >= kv.Value);
+        bool Equipped() => GearRules.CanEquip(w, unit);
         if (!Equipped()) { c.Reject(this, PlacementError.NotEnoughResources); return; }
         var recruits = w.Settlers
-            .Where(s => !s.IsSoldier && s.Disease is null && !s.HasCargo)
+            .Where(s => s is { IsSoldier: false, Disease: null, Wound: null, HasCargo: false, Embassy: null } && FamilyRules.CanFight(w, s))
             .OrderBy(s => s.Id.Value)
             .ToList();
         if (recruits.Count == 0) { c.Reject(this, PlacementError.NoOneAvailable); return; }
         foreach (var s in recruits)
         {
             if (!Equipped()) break;
-            foreach (var (res, n) in unit.Equipment.OrderBy(kv => kv.Key, StringComparer.Ordinal)) w.TakeFromStorages(res, n, s.Position);
+            var gear = GearRules.Take(w, unit, s.Position, s);
             var squad = w.LevySquad(home.Id);
-            w.Enlist(s, levyUnit, squad);
+            w.Enlist(s, levyUnit, squad, gear);
             c.Events.Publish(new Military.SoldierTrained(s.Id, levyUnit, squad.Id));
         }
         c.Events.Publish(new Military.LevyChanged(w.Settlers.Count(s => s.Soldier?.Unit == levyUnit)));
+    }
+}
+
+/// <summary>Makes a banner for a squad (stage С7, К2): cloth and a pole from the stores.</summary>
+public sealed record RaiseBannerCommand(int Squad) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.Squads.GetValueOrDefault(Squad) is not { } squad) { c.Reject(this, PlacementError.NotFound); return; }
+        if (squad.Banner || squad.Levy || !BannerRules.Settings(w).Enabled || BannerRules.Choose(w, squad) is not { } bearer) { c.Reject(this, PlacementError.NotAvailable); return; }
+        if (!BannerRules.CanMake(w, squad)) { c.Reject(this, PlacementError.NotEnoughResources); return; }
+        foreach (var (res, n) in BannerRules.Settings(w).Cost.OrderBy(kv => kv.Key, StringComparer.Ordinal)) w.Stats.Consumed(res, w.TakeFromStorages(res, n, bearer.Position));
+        (squad.Banner, squad.Bearer, squad.BannerAt) = (true, bearer.Id.Value, bearer.Position);
+        c.Events.Publish(new Military.BannerRaised(squad.Id));
+    }
+}
+
+/// <summary>Puts a member in command of a squad (Д1); null = the most seasoned leads, as they settle it themselves. Not while they fight.</summary>
+public sealed record AppointLeaderCommand(int Squad, int? Settler) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.Squads.GetValueOrDefault(Squad) is not { } squad) { c.Reject(this, PlacementError.NotFound); return; }
+        if (!LeaderRules.MayAppoint(w, squad) || Settler is { } id && (!squad.Members.Contains(new Population.SettlerId(id)) || w.Warlord?.Settler == id)) { c.Reject(this, PlacementError.NotAvailable); return; }
+        squad.Leader = Settler;
+        if (MoraleRules.Commander(w, squad) is { } leader) c.Events.Publish(new Military.LeaderAppointed(squad.Id, leader.Id));
+    }
+}
+
+/// <summary>Puts one of those the army puts forward over all of it (Д4), for as long as they live and serve.</summary>
+public sealed record ChooseWarlordCommand(int Settler) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (!WarlordRules.MayChoose(w, Settler) || w.GetSettler(new Population.SettlerId(Settler)) is not { Soldier: { } soldier } s) { c.Reject(this, PlacementError.NotAvailable); return; }
+        w.Warlord = new Military.Warlord(Settler, ClanRules.KnownAs(w, s), w.WarlordBids.First(b => b.Settler == Settler).Temper, w.Day);
+        w.WarlordBids.Clear();
+        if (w.Squads.GetValueOrDefault(soldier.Squad) is { } squad && squad.Leader == Settler) squad.Leader = null;
+        c.Events.Publish(new Military.WarlordChosen(s.Id));
+    }
+}
+
+/// <summary>Orders armour or a weapon for the leader of a squad from the workshop that makes it (Д1), or takes the order back.</summary>
+public sealed record OrderLeaderGearCommand(int Squad, string Gear, bool Wanted) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.Squads.GetValueOrDefault(Squad) is not { } squad) { c.Reject(this, PlacementError.NotFound); return; }
+        if (LeaderRules.Def(w, Gear) is not { } piece) { c.Reject(this, PlacementError.NotFound); return; }
+        if (Wanted && LeaderRules.Refuses(w, squad, piece) is not PlacementError.None and var why) { c.Reject(this, why); return; }
+        if (Wanted) squad.Orders.Add(Gear); else squad.Orders.Remove(Gear);
+    }
+}
+
+/// <summary>Gives the trophy of a monster to a workshop to make something of it (Д5), or takes the order back: then it hangs on the wall again.</summary>
+public sealed record OrderCraftCommand(string Craft, bool Wanted) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (CraftRules.Def(w, Craft) is not { } craft) { c.Reject(this, PlacementError.NotFound); return; }
+        if (Wanted)
+        {
+            if (CraftRules.Refuses(w, craft) is not PlacementError.None and var why) { c.Reject(this, why); return; }
+            var head = w.Heads.First(h => h.Kind == craft.From);
+            w.Heads.Remove(head);
+            w.CraftOrders.Add(new Military.CraftOrder(craft.Id, head));
+            return;
+        }
+        if (w.CraftOrders.FirstOrDefault(o => o.Craft == Craft) is not { } order) { c.Reject(this, PlacementError.NotFound); return; }
+        w.CraftOrders.Remove(order);
+        w.Heads.Add(order.Head);
+    }
+}
+
+/// <summary>Answers the leader of a band who calls the commander out (stage С7, К2).</summary>
+public sealed record AnswerDuelCommand(int Raid, bool Accept) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.Raids.FirstOrDefault(r => r.Id == Raid) is not { Duel: { Phase: Military.DuelPhase.Offered } duel }) { c.Reject(this, PlacementError.NotAvailable); return; }
+        // What follows from a refusal is settled by the duel system.
+        if (!Accept) { duel.Left = 0; return; }
+        (duel.Phase, duel.Left) = (Military.DuelPhase.Fighting, DuelRules.Settings(w).FightSeconds);
+        c.Events.Publish(new Military.DuelAccepted(Raid, new Population.SettlerId(duel.Champion)));
     }
 }
 
@@ -319,12 +597,31 @@ public sealed record SquadOrderCommand(int Squad, Military.OrderKind Kind, Vec2 
                 if (members.Count > 0) point = new Vec2(members.Average(s => s.Position.X), members.Average(s => s.Position.Y));
                 break;
             }
-            case Military.OrderKind.Move or Military.OrderKind.Guard when !w.Map.InWorldBounds(Point) || !w.Nav.IsWalkable(Point):
+            case Military.OrderKind.Move or Military.OrderKind.Guard when !w.Map.InWorldBounds(Point) || !w.Nav.IsGround(Point):
                 c.Reject(this, PlacementError.BlockedTerrain);
                 return;
         }
         squad.Order = new Military.SquadOrder(Kind) { Point = point, Enemy = Enemy, Building = Building };
         c.Events.Publish(new Military.SquadOrdered(squad.Id, Kind));
+    }
+}
+
+/// <summary>
+/// Debug tool (the events panel, like <see cref="TriggerEventCommand"/>): destroys a building as if
+/// by enemies, so it leaves a ruin (stage R9d). Cause "debug".
+/// </summary>
+public sealed record DebugWreckBuildingCommand(BuildingId Id) : IGameCommand
+{
+    public const string Cause = "debug";
+
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetBuilding(Id) is not { } b) { c.Reject(this, PlacementError.NotFound); return; }
+        var ruin = w.WreckBuilding(Id, Cause);
+        c.Events.Publish(new Threats.BuildingDestroyed(Id, b.DefId, Cause));
+        c.Events.Publish(new BuildingRemoved(Id));
+        if (ruin is not null) c.Events.Publish(new RuinAppeared(Id));
     }
 }
 

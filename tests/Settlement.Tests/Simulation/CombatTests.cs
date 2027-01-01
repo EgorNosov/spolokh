@@ -17,7 +17,7 @@ public class CombatTests
     internal static Raid Spawn(EconomyFixture f, string enemy, int count, Vec2 at)
     {
         var w = f.World;
-        var raid = new Raid(w.NextRaidId++, "test", enemy, new Vec2(1, at.Y), f.Sim.GameSeconds) { InitialCount = count };
+        var raid = new Raid(w.NextRaidId++, "test", enemy, new Vec2(1, at.Y), f.Sim.GameSeconds) { InitialCount = count, DuelAsked = true }; // duels have tests of their own
         w.Raids.Add(raid);
         for (var i = 0; i < count; i++) raid.Members.Add(w.AddEnemy(enemy, raid.Id, at + new Vec2(0, i * 1.5)).Id);
         return raid;
@@ -42,9 +42,11 @@ public class CombatTests
     [Fact]
     public void DamageIsAttackMinusArmourTimesCover()
     {
-        Assert.Equal(8, Combat.Damage(12, 4, 1, 1));
-        Assert.Equal(1, Combat.Damage(3, 9, 1, 1));       // never below the minimum
-        Assert.Equal(6, Combat.Damage(12, 4, 0.75, 1));   // forest cover
+        var rules = new Settlement.Core.Defs.MilitarySettings { MinDamage = 1, MinShare = 0.25 };
+        Assert.Equal(8, Combat.Damage(12, 4, 1, rules));
+        Assert.Equal(1, Combat.Damage(3, 9, 1, rules));       // never below the minimum
+        Assert.Equal(6, Combat.Damage(12, 4, 0.75, rules));   // forest cover
+        Assert.Equal(3.5, Combat.Damage(14, 12, 1, rules)); // a quarter gets through any plate
     }
 
     [Fact]
@@ -81,7 +83,7 @@ public class CombatTests
     public void AWolfKillsASettlerWhoCannotHide()
     {
         var f = new EconomyFixture(settlers: 0, wood: 0, stone: 0, forest: false);
-        f.World.DestroyBuilding(f.Store); // nowhere to hide
+        f.World.DestroyBuilding(f.Store, "test"); // nowhere to hide
         var victim = f.World.AddSettler("human", new Vec2(50, 90));
         var died = Collect<SettlerDied>(f);
         Spawn(f, "wolf", 2, new Vec2(80, 90));
@@ -215,12 +217,16 @@ public class CombatTests
         f.World.AddToStorages("weapons", 6, EconomyFixture.StorePos);
         Train(f, barracks, "infantry", 6);
         var killed = Collect<EnemyKilled>(f);
+        var broke = Collect<EnemyBroke>(f);
+        var yielded = Collect<EnemyYielded>(f);
         var died = Collect<SettlerDied>(f);
         var ended = Collect<RaidEnded>(f);
 
         Spawn(f, "bandit", 3, new Vec2(100, 60));
         f.RunUntil(() => ended.Count > 0, 400);
-        Assert.True(killed.Count >= 2, $"killed {killed.Count}");
+        // Some fall, the rest lose heart and run one by one (С7).
+        Assert.True(killed.Count + yielded.Count > 0);
+        Assert.Equal(3, killed.Select(e => e.Enemy).Union(broke.Select(e => e.Enemy)).Count());
         Assert.Empty(died);
         Assert.True(f.Stock("wood") >= 100 - f.World.Defs.Enemy("bandit").Loot, $"wood {f.Stock("wood")}");
     }
@@ -364,7 +370,7 @@ public class CombatTests
     public void SettlersStrikeBackAndWolvesLeaveWithTheirPrey()
     {
         var f = new EconomyFixture(settlers: 0, wood: 0, stone: 0, forest: false);
-        f.World.DestroyBuilding(f.Store); // nowhere to hide
+        f.World.DestroyBuilding(f.Store, "test"); // nowhere to hide
         var victim = f.World.AddSettler("human", new Vec2(50, 90));
         var died = Collect<SettlerDied>(f);
         var raid = Spawn(f, "wolf", 1, new Vec2(56, 90));

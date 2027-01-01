@@ -1,0 +1,89 @@
+{
+  // Look of the interface (stage R12b): parchment panels in wooden frames.
+  "colours": {
+    "ink": "#35251a",        // text on parchment
+    "faint": "#6a5536",      // secondary text, separators
+    "paper": "#e3d2a8",
+    "paperStain": "#c9b07c", // blotches and the darker edge of the sheet
+    "wood": "#6f4d30",       // frames and buttons
+    "woodText": "#f4e8cb",   // text on buttons
+    "accent": "#e0a93a",     // pressed buttons, the map's messages
+    "good": "#4c6b2a",
+    "bad": "#a52f1e",
+    "scarce": "#e0896c"      // behind a stock that is running out
+  },
+  "night": 0.74,             // brightness of the panels at full night (1 = as by day)
+  "resourceIcon": 24,        // pixels at 100 % interface scale
+  "buildingIcon": 48,
+  "trendDays": 3,            // an arrow at a stock that grew (or shrank) this many days in a row
+  "feed": { "lines": 4, "seconds": 14 }, // messages of events: how many at once, how long each stays
+  "map": {
+    "minimap": 280,          // width of the small map, pixels at 100 % interface scale
+    "farZoom": 0.6,          // below this camera zoom bars and small captions go, near marks gather
+    "clusterPixels": 60,     // marks nearer than this on the screen become one with a number
+    "alarmSeconds": 20       // the camera turns to a raid or a fire by itself (a setting) at most this often
+  },
+  // The village behind the main menu: pictures from game/menu (taken by the game: --film --scenes=menu_winter),
+  // one after another. Which season it is there follows the calendar of the computer.
+  "menu": {
+    "help": "https://egornosov.github.io/spolokh/help.html", // opened in the browser by the button "Допомога"
+    "seasons": [
+      { "months": [12, 1, 2], "pictures": ["winter_16", "winter_17", "winter_18", "winter_21", "winter_02", "winter_03", "winter_04", "winter_06"] },
+      { "months": [3, 4, 5], "pictures": ["spring_16", "spring_17", "spring_18", "spring_19", "spring_21", "spring_02", "spring_04", "spring_06"] },
+      { "months": [6, 7, 8], "pictures": ["summer_16", "summer_17", "summer_18", "summer_19", "summer_21", "summer_01", "summer_02", "summer_05"] },
+      { "months": [9, 10, 11], "pictures": ["autumn_16", "autumn_17", "autumn_18", "autumn_19", "autumn_21", "autumn_02", "autumn_04", "autumn_06"] }
+    ],
+    "hold": 5,               // real seconds a picture stands
+    "turn": 9,               // real seconds it takes to become the next one
+    "sway": 0.05,            // the view comes nearer by this part and goes back ...
+    "swaySeconds": 90,       // ... in this time
+    "focus": [0.9, 0.45],    // what stays in sight when the window is narrower than the picture (0 = left, top)
+    "shade": 0.12,           // darkness over it behind the main menu
+    "smokeHeight": 0.09,     // columns of smoke, part of the picture's height
+    "smoke": [               // chimneys on the pictures, parts of the width and height (printed by the same scene)
+      [0.5083, 0.4629], [0.7241, 0.3416], [0.8047, 0.3727], [0.6099, 0.2772], [0.6980, 0.5397], [0.8810, 0.5289],
+      [0.7707, 0.1876], [0.9181, 0.5920]
+    ]
+  },
+  // What people call a year when it is over: the first line that fits. "event" is the id of lines of the history
+  // (ending in ':' or '_': all that begin so), "least" how many of them, "bad" only those of trouble. When the
+  // year before began with the same name, the next one that fits is taken.
+  "years": {
+    "quiet": "Тихий рік",
+    "names": [
+      { "event": "famine", "name": "Рік голоду" },
+      { "event": "plague_dead", "name": "Рік пошесті" },
+      { "event": "diplomacy", "bad": true, "name": "Рік війни" },
+      { "event": "war_", "name": "Рік війни" },
+      { "event": "troll", "name": "Рік троля" },
+      { "event": "drunk", "name": "Рік упиря" },
+      { "event": "seized", "name": "Рік болотяника" },
+      { "event": "destroyed", "least": 3, "name": "Рік руїн" },
+      { "event": "fire", "least": 3, "name": "Рік великої пожежі" },
+      { "event": "bandits", "name": "Рік бандитів" },
+      { "event": "wolves", "name": "Рік вовків" },
+      { "event": "plague:fever", "name": "Рік лихоманки" },
+      { "event": "plague:flux", "name": "Рік кривавки" },
+      { "event": "plague:chill", "name": "Рік кашлю" },
+      { "event": "lightning", "name": "Рік блискавок" },
+      { "event": "fire", "name": "Рік пожежі" },
+      { "event": "lost:", "name": "Рік неврожаю" },
+      { "event": "hail", "name": "Рік граду" },
+      { "event": "built:", "least": 8, "name": "Рік великої будови" },
+      { "event": "tech:", "least": 3, "name": "Рік знань" },
+      { "event": "arrived", "least": 3, "name": "Рік новоселів" },
+      { "event": "built:", "name": "Рік сокири" }
+    ]
+  },
+  // What the country around a faction's towns is like on the world map: tree, hill, mountain or field.
+  "lands": { "lypova": "field", "chornogor": "mountain", "lisovyky": "tree", "brama": "mountain", "monastyr": "hill", "orda": "field", "kaptur": "tree" },
+  // The show: the camera goes through the settlement by itself. Real seconds at a place, before news may interrupt it,
+  // and how softly the camera moves; the zooms.
+  "show": { "seconds": 9, "newsSeconds": 4, "smooth": 1.6, "overviewZoom": 1, "buildingZoom": 3.7, "personZoom": 3.2, "newsZoom": 2.4 },
+  // Stocks marked as running out: what is left of a need's goods lasts fewer days than this. With
+  // "seasons" the rule holds only then, and reckons with the hungriest of those seasons (firewood in autumn as if it were winter).
+  "scarce": [
+    { "need": "food", "days": 2 },
+    { "need": "warmth", "days": 4, "seasons": [ "autumn", "winter" ] }
+  ]
+}

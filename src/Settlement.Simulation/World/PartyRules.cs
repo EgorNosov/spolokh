@@ -1,5 +1,6 @@
 using Settlement.Core.Defs;
 using Settlement.Core.Geometry;
+using Settlement.Simulation.Threats;
 using Settlement.Simulation.Diplomacy;
 using Settlement.Simulation.Military;
 
@@ -7,37 +8,22 @@ namespace Settlement.Simulation.World;
 
 /// <summary>
 /// Factions' parties on the map (stage 8), shared by the diplomacy and party systems and the commands.
-/// A party's fighters are the war enemy of diplomacy.json with the race traits of its faction.
+/// A party's fighters are of its faction's troops (<see cref="TroopRules"/>) with the traits of its race.
 /// </summary>
 public static class PartyRules
 {
     /// <summary>The faction's race, if the race is in the game data.</summary>
     public static RaceDef? RaceOf(GameWorld w, string faction) =>
-        w.Defs.Factions.FirstOrDefault(f => f.Id == faction) is { } def && w.Defs.Races.FirstOrDefault(r => r.Id == def.Race) is { } race ? race : null;
+        w.FactionOf(faction) is { } def && w.Defs.Races.FirstOrDefault(r => r.Id == def.Race) is { } race ? race : null;
 
     public static EnemyDef Unit(GameWorld w) => w.Defs.Enemy(w.Defs.Diplomacy.WarEnemy);
-    public static double MaxHp(GameWorld w, string faction) => Unit(w).Hp * (RaceOf(w, faction)?.HpMultiplier ?? 1);
-    public static double Attack(GameWorld w, string faction) => Unit(w).Attack * (RaceOf(w, faction)?.AttackMultiplier ?? 1);
     public static double Speed(GameWorld w, string faction) =>
         w.Defs.Population.WalkSpeed * Unit(w).Speed * (RaceOf(w, faction)?.SpeedMultiplier ?? 1) * w.WalkSpeedFactor;
 
-    /// <summary>
-    /// Where the faction's people set out from and come back to: its camp when the settlement can be
-    /// reached from there, else its map-edge home.
-    /// </summary>
-    public static Vec2 Camp(GameWorld w, Faction f)
-    {
-        if (!w.Outposts.TryGetValue(f.Id, out var camp)) return f.Home;
-        var region = w.Nav.RegionOf(w.Map.StartPosition);
-        var at = camp.Center;
-        return w.Map.InWorldBounds(at) && w.Nav.IsWalkable(at) && (region < 0 || w.Nav.RegionOf(at) == region) ? at : f.Home;
-    }
-
-    /// <summary>Sends a party of <paramref name="count"/> people out of the faction's camp.</summary>
+    /// <summary>Sends a party of <paramref name="count"/> people onto the local map, by the road from the faction's capital.</summary>
     public static Party Spawn(GameWorld w, Faction f, PartyKind kind, int count, string? target = null)
     {
-        var home = Camp(w, f);
-        var hp = MaxHp(w, f.Id);
+        var home = f.Home;
         var party = new Party
         {
             Id = w.Diplomacy.NextPartyId++,
@@ -50,7 +36,13 @@ public static class PartyRules
             InitialCount = count,
             StartDay = w.Day,
         };
-        for (var i = 0; i < count; i++) party.Members.Add(new PartyMember { Hp = hp });
+        // Soldiers come in the kinds of their faction, as many as so many plain warriors are worth.
+        var kinds = kind is PartyKind.Army or PartyKind.Reinforcement ? TroopRules.Muster(w, f.Id, count) : null;
+        for (var i = 0; i < (kinds?.Count ?? count); i++) party.Members.Add(new PartyMember { Kind = kinds?[i] });
+        party.InitialCount = party.Members.Count;
+        party.Led = kinds is not null && TroopRules.LedBy(w, f.Id, kinds.Count) is not null;
+        if (party.Led) party.Warlord = WarlordRules.For(w, f.Id, count);
+        foreach (var m in party.Members) m.Hp = TroopRules.MaxHp(w, party, m);
         w.Diplomacy.Parties.Add(party);
         return party;
     }
@@ -62,11 +54,11 @@ public static class PartyRules
     public static Raid ToRaid(GameWorld w, Party p, double seconds)
     {
         w.Diplomacy.Parties.Remove(p);
-        var raid = w.StartRaid("war_" + p.Faction, w.Defs.Diplomacy.WarEnemy, p.Position, p.Members.Count, seconds, p.Faction);
+        var raid = w.StartRaid(LogEntry.War + p.Faction, w.Defs.Diplomacy.WarEnemy, p.Position, [.. p.Members.Select(m => m.Kind ?? w.Defs.Diplomacy.WarEnemy)], seconds, p.Faction, led: p.Led, warlord: p.Warlord);
         raid.Exit = p.Home;
         for (var i = 0; i < raid.Members.Count; i++)
             if (w.GetEnemy(raid.Members[i]) is { } e) e.Hp = p.Members[i].Hp;
-        if (p.Kind == PartyKind.Envoy)
+        if (p.Kind is PartyKind.Envoy or PartyKind.Guest)
         {
             raid.Phase = RaidPhase.Leaving;
             foreach (var id in raid.Members) if (w.GetEnemy(id) is { } e) e.Leaving = true;

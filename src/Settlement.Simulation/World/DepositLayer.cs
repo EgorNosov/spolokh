@@ -11,6 +11,8 @@ public sealed class DepositLayer(int width, int height)
     private readonly byte[] _resource = new byte[width * height];
     private readonly ushort[] _amount = new ushort[width * height];
     private readonly HashSet<int> _reserved = [];
+    private readonly SortedDictionary<int, double> _saplings = [];
+    private readonly SortedSet<int> _grove = [];
 
     public int Width { get; } = width;
     public int Height { get; } = height;
@@ -39,12 +41,26 @@ public sealed class DepositLayer(int width, int height)
         return taken;
     }
 
+    // ----- Planted cells (Ф4) -----
+    public bool HasSapling(int x, int y) => _saplings.ContainsKey(y * Width + x);
+    /// <summary>Plants the cell; it is grown at the given time in game days.</summary>
+    internal void Plant(int x, int y, double grown) => _saplings[y * Width + x] = grown;
+    internal void Uproot(int x, int y) => _saplings.Remove(y * Width + x);
+    internal List<(int X, int Y)> Grown(double days) => _saplings.Where(s => s.Value <= days).Select(s => (s.Key % Width, s.Key / Width)).ToList();
+
+    // ----- Cells marked to be forest (Ф5) -----
+    public bool InGrove(int x, int y) => _grove.Contains(y * Width + x);
+    /// <summary>Indices (y × width + x) of the marked cells, in order.</summary>
+    public IReadOnlyCollection<int> Grove => _grove;
+    internal bool MarkGrove(int x, int y, bool on) => on ? _grove.Add(y * Width + x) : _grove.Remove(y * Width + x);
+
     // ----- Saves -----
+    internal SortedDictionary<int, double> RawSaplings => _saplings;
     internal byte[] RawResources => _resource;
     internal ushort[] RawAmounts => _amount;
     internal IEnumerable<int> ReservedCells => _reserved.Order();
 
-    internal void Restore(byte[] resources, ushort[] amounts, IEnumerable<int> reserved)
+    internal void Restore(byte[] resources, ushort[] amounts, IEnumerable<int> reserved, IEnumerable<KeyValuePair<int, double>> saplings, IEnumerable<int> grove)
     {
         if (resources.Length != _resource.Length || amounts.Length != _amount.Length)
             throw new InvalidDataException("Deposit layer size does not match the map.");
@@ -52,6 +68,18 @@ public sealed class DepositLayer(int width, int height)
         amounts.CopyTo(_amount, 0);
         _reserved.Clear();
         foreach (var i in reserved) _reserved.Add(i);
+        _saplings.Clear();
+        foreach (var (i, grown) in saplings)
+        {
+            if (i < 0 || i >= _amount.Length || !double.IsFinite(grown)) throw new InvalidDataException("A planted cell lies outside the map.");
+            _saplings[i] = grown;
+        }
+        _grove.Clear();
+        foreach (var i in grove)
+        {
+            if (i < 0 || i >= _amount.Length) throw new InvalidDataException("A cell of a grove lies outside the map.");
+            _grove.Add(i);
+        }
     }
 
     public bool IsReserved(int x, int y) => _reserved.Contains(y * Width + x);

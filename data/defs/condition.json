@@ -1,0 +1,50 @@
+{
+  // Condition of buildings (redesign stage R9). The simulation alone decides it; the look follows.
+  //   intact  — wear below wornAt and hit points at least damagedBelow;
+  //   worn    — wear at least wornAt: works as usual (no penalty), a sign that it needs care;
+  //   damaged — hit points below damagedBelow, or burning: works slower, no combinations;
+  //   ruin    — hit points 0 (fire, enemies, decay): what is left of the building.
+  // Wear (0..1) grows every day a finished building stands: 1 / wearDays a day, times the season's
+  // "wear" (climate.json). A building's own "wearDays" (buildings.json) overrides the default; 0 =
+  // it never wears (fields). A building worn out completely decays: it loses decayPerDay of its
+  // hit points a day (not while burning), so a neglected one becomes damaged and later a ruin.
+  // Finishing an upgrade renews the building: its wear goes back to 0.
+  // Repair (stage R9c): once a finished building is worn (wear at least repairAtWear) or has lost
+  // hit points (below repairBelowHp), a repair site opens on it unless its repair priority is "off".
+  // Builders bring materials and work like on any site; the building keeps working meanwhile.
+  // "need" = the larger of its wear and its lost share of hit points, fixed when the site opens:
+  //   materials = ceil(repairCostShare × need × what the building cost up to its level), each resource;
+  //   work      = repairWorkShare × need × build work up to its level.
+  // A finished repair renews it completely: wear 0, full hit points, no soot.
+  // Ruins (stage R9d): a finished building destroyed by decay, fire or enemies leaves a ruin (the
+  // player's demolition does not; fields never do). It keeps the building's id, type, level and
+  // place until the player clears or restores it. People and enemies walk through it, ruinMoveCost
+  // times slower; nothing can be built or paved on it.
+  //   clearing:  builders work clearWorkShare × the building's build work up to its level (no
+  //              materials), then clearSalvageShare of its cost up to its level goes to storage;
+  //   restoring: a construction site of the same building (same id, place, level and look) that
+  //              needs restoreCostShare of its cost and restoreWorkShare of its build work.
+  "wornAt": 0.5,
+  "damagedBelow": 0.6,
+  "damagedWorkPenalty": 0.15, // workers of a damaged building work this much slower
+  "wearDays": 96,             // two years from new to worn out (worn after one)
+  "decayPerDay": 0.02,        // a worn-out building: damaged after 20 days, a ruin after 50
+  "wearSpread": 0.15,         // each building wears up to 15 % faster or slower (fixed per building)
+  // Storms (stage R10c): a day of a weather's buildingDamage (climate.json) × the building's stormFactor
+  // × (1 + stormWearFactor × wear) × the luck of the day (1 ± stormSpread, per building).
+  "stormWearFactor": 3,
+  "stormSpread": 0.8,
+  "repairAtWear": 0.5,        // a repair is called for from this wear (= worn)
+  "repairBelowHp": 0.9,       // … or below this share of hit points (fire, enemies, decay)
+  "repairCostShare": 0.3,     // a worn building (need 0.5) costs 15 % of its materials to repair
+  "repairWorkShare": 0.3,     // … and 15 % of its build work
+  "ruinMoveCost": 2.0,        // walking through a ruin is twice as slow (settlers and enemies)
+  "clearWorkShare": 0.3,
+  "clearSalvageShare": 0.25,
+  "restoreCostShare": 0.5,    // restoring costs half of building anew
+  "restoreWorkShare": 0.5,
+  // The look (stage R9e) shows wear and soot in a few fixed steps: the stage is how many of these
+  // values the building's wear (or soot) has reached. Stages are decided here, not by the look.
+  "wearStages": [0.25, 0.5, 0.75], // weathered, worn (= wornAt), shabby
+  "sootStages": [0.05, 0.35, 0.7]  // smudged, sooty, charred
+}

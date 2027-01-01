@@ -62,7 +62,7 @@ public class ThreatTests
         var lightning = Event("lightning");
         w.Day = 20;
         Assert.False(EventSystem.CanHappen(w, lightning)); // clear sky
-        ClimateTests.SetClimate(w, "summer", "storm");
+        ClimateTests.SetClimate(w, "summer", "thunder");
         Assert.True(EventSystem.CanHappen(w, lightning));
     }
 
@@ -82,11 +82,11 @@ public class ThreatTests
         for (var d = 1; d <= days; d++)
         {
             w.Day = d;
-            ClimateTests.SetClimate(w, "autumn", d % 3 == 0 ? "storm" : "rain");
+            ClimateTests.SetClimate(w, "autumn", d % 3 == 0 ? "thunder" : "rain");
             system.Tick(new SimContext(w, bus, d * 1000L, 0.1));
             bus.Flush();
             // Nobody stays sick or burning: only the roll is under test.
-            foreach (var s in w.Settlers) { s.Disease = null; s.ImmuneUntilDay = 0; }
+            foreach (var s in w.Settlers) { s.Disease = null; s.Immune.Clear(); }
             foreach (var b in w.Buildings) w.GetState(b.Id)!.Fire = 0;
             foreach (var e in w.Enemies.ToList()) w.RemoveEnemy(e.Id);
             w.Raids.Clear();
@@ -195,7 +195,7 @@ public class ThreatTests
         f.RunUntil(() => { Satisfy(w); return recovered.Any(r => r.Id == a.Id); }, SecondsPerDay * (fever.DurationDays + 1));
         Assert.False(recovered.First(r => r.Id == a.Id).Treated);
         Assert.Null(a.Disease);
-        Assert.True(a.ImmuneUntilDay > w.Day);
+        Assert.True(a.Immune["fever"] > w.Day);
         Assert.Contains(sick, s => s.Id == b.Id);
     }
 
@@ -205,6 +205,7 @@ public class ThreatTests
         var f = new EconomyFixture(settlers: 2, wood: 0, stone: 0, forest: false);
         var w = f.World;
         var healer = w.AddBuilding("healer", new Vec2(60, 60), 0, complete: true).Id;
+        w.AddToStorages("herbs", 10, EconomyFixture.StorePos);
         var recovered = Collect<SettlerRecovered>(f);
         f.RunUntil(() => w.GetState(healer)!.Workers.Count == 1, 60);
         var patient = w.Settlers.Single(s => !w.GetState(healer)!.Workers.Contains(s.Id));
@@ -214,7 +215,9 @@ public class ThreatTests
 
         f.Run(5);
         Assert.True(patient.Efficiency <= fever.WorkSpeed + 1e-9, $"efficiency {patient.Efficiency}");
-        f.RunUntil(() => recovered.Count > 0, 120);
+        // Two and a half times as fast as by itself: it takes days, not a moment.
+        var took = f.RunUntil(() => recovered.Count > 0, SecondsPerDay * 3);
+        Assert.InRange(took, SecondsPerDay, SecondsPerDay * 2.6);
         Assert.True(recovered[0].Treated);
         Assert.Equal(patient.Id, recovered[0].Id);
         Assert.Null(patient.Disease);
@@ -240,6 +243,8 @@ public class ThreatTests
     {
         var f = new EconomyFixture(settlers: 0, wood: 50, stone: 0, forest: false);
         var destroyed = Collect<BuildingDestroyed>(f);
+        f.Run(0.1);
+        ClimateTests.SetClimate(f.World, "summer"); // dry: rain would put it out
         Assert.True(f.World.Ignite(f.Store));
         f.RunUntil(() => destroyed.Count > 0, 600);
         Assert.Equal(f.Store, destroyed[0].Id);
@@ -290,13 +295,41 @@ public class ThreatTests
     }
 
     [Fact]
-    public void DamagedBuildingsRepairWhenSafe()
+    public void DamagedBuildingsDoNotHealThemselvesButCallForBuilders()
     {
+        // Stage R9c: lost hit points come back only by repair (RepairTests); with nobody to build, none.
         var f = new EconomyFixture(settlers: 0, wood: 0, stone: 0, forest: false);
         var state = f.World.GetState(f.Store)!;
         var full = state.Hp;
         state.Hp = full / 2;
         f.Run(SecondsPerDay / 2);
-        Assert.Equal(full / 2 + full * TestData.Defs.Threats.RepairPerDay / 2, state.Hp, 0);
+        Assert.Equal(full / 2, state.Hp, 9);
+        Assert.NotNull(state.Repair);
+    }
+
+    /// <summary>It used to turn back halfway: the slow way from the edge of the map ate all the time of its visit.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(18)]
+    public void TrollReachesTheSettlementAndLeavesInTime(ulong seed)
+    {
+        var sim = new Settlement.Simulation.Engine.GameSimulation(TestData.Defs, seed, creative: true);
+        var w = sim.World;
+        sim.Enqueue(new SetThreatsCommand(true));
+        sim.Enqueue(new TriggerEventCommand("troll"));
+        for (var i = 0; i < 100 && w.EnemyCount == 0; i++) sim.StepOnce();
+        var troll = Assert.Single(w.Enemies);
+        var def = w.Defs.Enemy("troll");
+        double Nearest() => w.Buildings.Where(b => !w.Defs.Building(b.DefId).Walkable).Select(b => w.DistanceToBuilding(b, troll.Position)).DefaultIfEmpty(0).Min();
+
+        var ticks = 0;
+        while (Nearest() > def.AggroRadius && !troll.Leaving && ticks++ < 6000) sim.StepOnce();
+        Assert.False(troll.Leaving, $"turned back {Nearest():0} m away");
+        Assert.True(Nearest() <= def.AggroRadius);
+
+        // Among the houses it stays no longer than its data allows.
+        for (ticks = 0; !troll.Leaving && w.GetEnemy(troll.Id) is not null && ticks < 6000; ticks++) sim.StepOnce();
+        Assert.InRange(ticks * sim.Clock.TickDuration, 0, def.MaxStaySeconds * 1.5);
     }
 }

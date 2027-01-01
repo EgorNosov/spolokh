@@ -13,7 +13,7 @@ public partial class ArchitectureTests
 {
     private static readonly string[] DataModules =
         ["Buildings", "Roads", "Resources", "Construction", "Navigation", "Population", "Economy", "Climate", "Farming", "Research", "Trade",
-         "Military", "Threats", "Creative", "Diplomacy"];
+         "Military", "Threats", "Creative", "Diplomacy", "Livestock"];
 
     private static int Layer(string module) => module switch
     {
@@ -82,10 +82,36 @@ public partial class ArchitectureTests
     [Theory]
     [InlineData("Settlement.Core")]
     [InlineData("Settlement.Simulation")]
+    [InlineData("Settlement.Presentation")]
     public void PureProjectsDoNotUseGodot(string project) =>
         Assert.DoesNotContain(Usings(project), u => u.Namespace.StartsWith("Godot"));
 
     [Fact]
     public void CoreDoesNotUseSimulation() =>
         Assert.DoesNotContain(Usings("Settlement.Core"), u => u.Namespace.StartsWith("Settlement.Simulation"));
+
+    [Theory]
+    [InlineData("Settlement.Core")]
+    [InlineData("Settlement.Simulation")]
+    public void GameRulesDoNotKnowHowTheyAreDrawn(string project) =>
+        Assert.DoesNotContain(Usings(project), u => u.Namespace.StartsWith("Settlement.Presentation"));
+
+    /// <summary>
+    /// Stage R9: the simulation alone decides a building's condition. The look has no condition
+    /// type of its own and nothing in it computes one (no method returns a condition).
+    /// </summary>
+    [Fact]
+    public void ThePresentationNeverDecidesABuildingsCondition()
+    {
+        var presentation = typeof(Settlement.Presentation.Buildings.ConditionLook).Assembly;
+        var condition = typeof(Settlement.Simulation.Buildings.BuildingCondition);
+        Assert.DoesNotContain(presentation.GetTypes(), t => t.Name == condition.Name);
+        var deciders = presentation.GetTypes()
+            .SelectMany(t => t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly))
+            .Where(m => m.ReturnType == condition && !m.IsSpecialName)
+            .Select(m => $"{m.DeclaringType!.Name}.{m.Name}")
+            .ToList();
+        Assert.True(deciders.Count == 0, "the look decides a condition in: " + string.Join(", ", deciders));
+    }
 }

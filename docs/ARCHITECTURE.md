@@ -1,4 +1,4 @@
-# Архітектура — Medieval Settlement
+# Архітектура — «Сполох» (робоча назва Medieval Settlement)
 
 ## 1. Головний принцип: симуляція окремо від Godot
 
@@ -115,7 +115,14 @@ data/defs/
 * Міграції версій формату — явні функції `vN → vN+1` над JSON-деревом (`SaveFile.Migrate`). Формат 2
   (етап 7) додав дипломатію; файл формату 1 отримує фракції в стартовому стані. Формат 3 (етап 8)
   додав расу засновників (у файлі формату 2 — раса першого мешканця) і загони фракцій (у стані
-  дипломатії; у старому файлі їх немає). Новіші версії відхиляються.
+  дипломатії; у старому файлі їх немає). Формат 5 (Р7) — сніг і лід, формат 6 (Р8) — творча фаза
+  доби й вогнища домів (у файлі формату 5 час іде за годинником, вогнища холодні), формат 7 (Р9) —
+  знос і кіптява будівель, ремонт і його пріоритет, руїни (у файлі формату 6 будівлі нові й чисті,
+  а відсутні поля `Repair`, `RepairPriority`, `Ruins` означають «без ремонту», звичайний пріоритет і без руїн).
+  Формат 9 (їжа) — ферма сама рахує ліміт (у файлі формату 8 незмінені 300 стають «авто»); склад при
+  завантаженні зростає до місткості з даних, але ніколи не меншає.
+  Формат 10 — складність гри (`difficulty.json`; у старіших файлах — звичайна). Формат 13 (Ф3) — посольства й люди в дорозі. Формат 14 (Ф4) — угоди, гості, саджанці, досвід і травництво людей. Формат 15 (Ф5) — родичі, вміння від гостей, гай, відкупи й строки нових фракцій; формат 16 (Ф6) — походи, данина міст, полеглі фракції, звіти; формат 17 (Ф7) — насторожені міста, помста, свято; формат 18 (Ф8) — чутки (`Tale`); хто що почув, не зберігається, а виводиться з дня й місця (`World/FameRules`); формат 19 (Ф9) — пісні, пожертви, прізвисько (воно є і в заголовку файла); формат 20 (С1) — дробові залишки псування, сила ґрунту, насіння й пар; формати 21–25 (С2, С3) — рани й тіла, вік, сім'ї, діти; формат 26 (С3, П4) — вміння, учителі, роди й відомі майстри; формат 27 — вчинки людей, таємниці родів, попередження про ліс; формат 28 (П5) — останні дні старих, прізвиська, вдача, померлі для родоводу, історія прізвищ роду; формат 29 (П6) — хто попрощався, спадок, рада старійшин; фракції, яких у файлі немає,
+  додає `Snapshot.RestoreDiplomacy`, а `WorldMapRules.MakeRoom` ставить їхні міста на вільне місце. Новіші версії відхиляються.
 * SQLite — тільки якщо JSON стане вузьким місцем.
 
 ## 8. Модулі (ТЗ §15) → розміщення в коді
@@ -139,6 +146,7 @@ data/defs/
 | Diplomacy System   | Simulation/Diplomacy + Systems/DiplomacySystem, Commands/DiplomacyCommands, World/DiplomacyRules | 7 |
 | Save System        | Simulation/Persistence                    | 6    |
 | Creative Mode      | Simulation/Creative + Systems/CreativeSystem, Commands/CreativeCommands | 6 |
+| Presentation (вигляд без Godot) | Presentation/Iso, Presentation/Buildings, Presentation/People, Presentation/Seasons, Presentation/Light | Р1+ |
 | UI System          | game/ (Godot)                             | 1+   |
 
 ### Шари всередині Simulation (перевіряє `tests/Settlement.Tests/ArchitectureTests.cs`)
@@ -157,6 +165,21 @@ Persistence: Snapshot, SaveFile, SaveStore
 ```
 
 Нижчий шар ніколи не використовує вищий; Core і Simulation не посилаються на Godot.
+
+**Прогноз їжі** (`World/FoodOutlook`) — чиста функція зі стану світу: проходить дні до врожаю після
+зими з ростом і середньою погодою кожної пори. Запас на лихий день (`ShortOfReserve`) — лише порада гравцеві в UI. Його читають `ImmigrationSystem`, `EventSystem`, ферма в
+`SettlerSystem`, `Chronicle` і UI (слова — `Presentation/Interface/FoodWatch`), тож усі бачать те саме.
+
+**Замірник балансу** (`tools/Settlement.Balance`) — консольна програма над Simulation: `ScriptedPlayer` грає
+командами, як гравець, `BalanceRun` повертає підсумок. На нього посилаються лише тести (`FoodBalanceTests`,
+`StartingCampTests`); гра про нього не знає.
+
+**Малюнки гри назовні** (`tools/Settlement.Pictures`) — консольна програма над Presentation: ті самі `IconArt` і
+`data/visuals`, що й у грі, записані у файли (іконка, картинки установника, згодом сайт). Гра про неї не знає.
+
+**Зібрана гра** (`tools/release/build.sh`) — експорт Godot + теки `data/` і `licenses/` поруч з exe. Дані навмисно лишаються
+звичайними файлами, а не всередині `.pck`: `DefDatabase` і `VisualCatalog` читають їх без Godot. У зібраній версії
+(`OS.HasFeature("template")`) `DataPaths` дивиться лише поруч з exe.
 
 ## 9. Технічні версії (зафіксовано 2026-12-17)
 
@@ -212,12 +235,66 @@ Persistence: Snapshot, SaveFile, SaveStore
   Пора й погода дають множники: ріст і шкода посівам, розпад потреб, швидкість ходьби, заборона
   збору (ягоди взимку). Системи читають їх через `GameWorld` (`CropGrowthFactor`,
   `NeedDecayFactor`, `WalkSpeedFactor`, `IsHarvestBlocked`).
+* **Погодні фронти** (редизайн Р10b). `ClimateState` зберігає епізоди погоди `WeatherSpell`
+  (погода, сила 0..1, напрям і сила вітру):
+  * `From` → `To` — зміна, що триває, з часткою `Blend`;
+  * `Next` — зміна, запланована на пізніше сьогодні.
+
+  `ClimateSystem.PlanDay` щоранку вирішує, чи погода лишається (`persist`). Якщо ні — тягне
+  наступну: шанс пори × (1 − persist) × ваги `next`; множник (1 − persist) зберігає частку днів
+  кожної погоди. Година зміни випадає в `fronts.changeWindow`. Ранкова погода (туман, `until`)
+  утворюється на світанку й поступається запланованій.
+
+  Ефекти погоди в даних — при повній силі. `GameWorld` масштабує їх силою епізоду: множники — до 1,
+  величини — до 0. Під час зміни старий і новий епізоди змішуються за `Blend`.
+
+  Від чого залежать розіграші: епізоди — від seed, дня й стану на ранок; творчі зміни — ще й від
+  тіку. Тож погода однакова за будь-якої швидкості, а на паузі стоїть.
+
+  Наслідки погоди (Р10c):
+  * **Буря** — `ConditionSystem` через `GameWorld.StormDamagePerDay` і
+    `BuildingConditionRules.StormExposure` (удача дня — хеш seed, дня й ID, без RNG).
+  * **Вітер** — `FireSystem.Downwind`: косинус між вітром і напрямом на сусіда × сила.
+  * **Огляд** — `GameWorld.InSight(range)`: усі дальності помічання й стрільби проходять через нього.
+  * **Сніг і лід під ногами** — `GroundCoverSystem` раз на секунду переводить `Snow`/`Ice` у ступінь
+    снігу й `IceState` (з гістерезисом). `GameWorld` пам'ятає вартість і вид кожної клітинки без
+    покриву, тож зміна ступеня — один прохід масивом (`RefreshCover`). Замерзла глибока вода в
+    `NavGrid` — сезонна: прохідна, але не належить областям. `IsWalkable` — чи можна пройти зараз,
+    `IsGround` — чи можна тут зупинитись, стояти чи починати шлях.
+
+  Вигляд погоди (Р10d): `WeatherLook.At(ClimateState)` → `WeatherScene` (світло, дощ, сніг, частота
+  блискавок, вітер). `WeatherView` у Godot лише застосовує його: `PrecipitationView` (дощ і сніг на
+  `CanvasLayer` 1, HUD — на 2), розряд, глобальний параметр шейдерів `wind`, а `WeatherLight` зі
+  спалахом множиться у `SceneLight`. Час вигляду стоїть, коли стоїть гра.
+
+  Земля й повітря (Р10e): `ClimateSystem` щотіку змінює `Climate.Wet` на `WetChangePerDay`;
+  `WeatherView` передає шейдерам землі, доріг, води й будівель глобальні `weather` (волога, дощ, калюжі,
+  годинник), `clouds` (зсув, хмари, туман) і `wet_look`. `AirView` — шар повітря: туман на землі (між землею й
+  об'єктами) та туман із тінями хмар над усім; `DampMap` у Presentation — де туман густіший.
+
+  Вплив вологи (Р10f) — у `GameWorld.WeatherGrowth`, `FireDamp`, `FireSpreadFactor`. `WeatherReport`
+  (Presentation) переказує погоду та її вплив словами з цих самих чисел; HUD лише показує рядки.
+
+  Творчі команди (`SetWeatherCommand`, `SetWeatherStrengthCommand`, `SetWindCommand`) ставлять
+  прапорець `Replan`; зміна приходить за `fronts.creativeTransitionSeconds`. Формат збереження 8.
 * **Ґрунти**: `TerrainMap` має шар родючості 0..1 = генерація × `fertility` типу місцевості.
 * **Поля** (`crops.json`, `Farming/FieldState`): поле — будівля з `field: true` і `walkable: true`
   (не блокує навігацію, точка доступу — центр). Стани: переліг → росте → стигле. `FarmingSystem`
   кожну секунду додає ріст і шкоду; стигле отримує урожай, загибель (здоров'я 0) очищає поле.
   Посів і збір — кроки `Sow`/`Reap` фермерів у `SettlerSystem`; поле резервується
   (`ReservationKind.FieldWork`), щоб двоє не працювали на одному.
+* **Псування й земля** (С1): `SpoilageSystem` (раз на 50 тіків, перед `NeedsSystem`) забирає частку
+  вільних товарів складу; дріб чекає в `Stockpile.Spoiling`, зарезервоване не чіпає. Швидкість — `World/SpoilRules`
+  (товар × пора × склад). `World/SoilRules` — сила ґрунту, норма насіння й скільки зерна берегти; з них же читають
+  млин, прогноз (`FoodOutlookRules`) і журнал. `GameWorld.StoragesFor` вирішує, на який склад нести товар.
+* **Рани й смерть** (С2, числа в `threats.json`: `wounds`, `burial`): `GameWorld.HurtSettler` відкриває рану, `WoundSystem`
+  гоїть її або дає загноїтися; лежання й похід до травниці планує `SettlerSystem`. `GameWorld.Die` кладе `Body` туди, де людина
+  впала (`Bodies` — окремо від жителів, тож системи мертвих не бачать), і вішає жалобу. Похорон — план `LiftBody` → `Bury` із
+  резервом `Burial`: скасований план кладе тіло на землю. Могили — `BuildingState.Graves`, місце кожної рахує
+  `World/BurialRules.GraveSpot`, з нього ж `DecorPlanner` ставить хрести. `BurialSystem` веде строки жалоби й тіл. Формат збереження 21.
+* **Дзвін, гурт, сусіди, пам'ять** (`threats.json`: `company`, `memorial`, `wounds.carry*`; `buildings.json`: `alarm`): усе, що можна,
+  виводиться зі стану чистими функціями `AlarmRules` (чи б'є дзвін, хто чує, кого обере вовк) і `MemorialRules`; зберігаються лише
+  `Settler.Carrier` і `Settler.MemorialDay`. Пораненого тримає резерв `Rescue` у плані сусіда: скасований план сам кладе його на землю.
 * **Технології** (`techs.json`, `Research/ResearchState`): будівля з `research` (школа) — робоче
   місце, цикл якого (`Research`) додає очки до обраної технології. `requiresTech` у будівлі чи
   рівні блокує розміщення (`PlacementError.Locked`) або покращення (`UpgradeError.Locked`).
@@ -244,6 +321,66 @@ Persistence: Snapshot, SaveFile, SaveStore
   вмісту (`salvageShare`) на інші склади (`GameWorld.WreckBuilding`).
 * **Хвороби й пожежі**: `DiseaseSystem` (втрата здоров'я, поширення на співмешканців, імунітет,
   лікування у травниці), `FireSystem` (горіння, поширення, гасіння водою з колодязя і дощем).
+* **Комбінації будівель** (редизайн Р5, `combos.json`, `World/ComboRules.cs`): правило — пара типів
+  будівель, найбільший зазор між footprint (`within`, м), скільки пар може мати одна будівля
+  кожного типу (`maxPerA`/`maxPerB`) і бонуси (`workSpeed`, `carry`, `mood`;
+  ціль — A, B або обидві). `ComboRules.Compute` — чиста функція від будівель: правила по черзі,
+  пари від найближчої (рівні — за id), жадібно з лімітами; бонус правила будівля отримує раз, сума
+  обмежена `maxWorkSpeed`/`maxCarry`/`maxMood`. `ComboState` (`GameWorld.Combos`) — похідний стан,
+  у збереження не пишеться: `ComboSystem` щотіку порівнює відбиток будівель (id, позиція, поворот,
+  готовність, пожежа, HP) і перераховує лише при зміні, публікуючи `ComboActivated`/`ComboDeactivated`;
+  конструктор `GameSimulation` (і так завантаження) рахує його одразу. Бонуси читають
+  `GameWorld.WorkSpeedOf`, `CarryCapacityOf` (збирання, винесення продукції, доставка сировини) і
+  `NeedsSystem` (настрій мешканців дому). `ComboRules.Preview` — що дасть будівля в точці
+  (підказка привида), `Paused` — пари поруч, що зараз не діють, з причиною.
+  Будівля бере участь, лише коли добудована й працює за станом Р9 (`ComboRules.Eligible` →
+  `BuildingConditionRules.Works`): зношена — так, пошкоджена чи палаюча — ні.
+* **Стан будівель** (редизайн Р9, `condition.json`, `World/BuildingConditionRules.cs`): єдине місце,
+  що вирішує стан — `Intact`, `Worn`, `Damaged` (міцність нижче `damagedBelow` або пожежа), `Ruin`
+  (`Buildings/BuildingCondition.cs`). `GameWorld.ConditionOf` читають робота (`WorkSpeedOf`: штраф
+  `damagedWorkPenalty` пошкодженій), комбінації й вигляд. `ConditionSystem` (після `FireSystem`, до
+  `ComboSystem`) щодня додає знос `1 / wearDays` × сезонний `wear` (`climate.json`; `wearDays` будівлі
+  в `buildings.json`, 0 — не зношується) × власна швидкість будівлі (`WearRate`: ±`wearSpread` від
+  seed світу й ID, без збереженого стану) лише добудованим будівлям; завершене покращення обнуляє знос; цілком зношена (знос 1) втрачає
+  `decayPerDay` міцності на добу, поки не горить, і за 0 руйнується (причина `decay`). `FireSystem`
+  лишає кіптяву (`Scorch`, найсильніший вогонь від останнього ремонту). Presentation власних порогів
+  не має (`ArchitectureTests.ThePresentationNeverDecidesABuildingsCondition`).
+* **Ремонт** (редизайн Р9c, `condition.json`): `ConditionSystem` відкриває `BuildingState.Repair` —
+  звичайний `ConstructionSite` — на добудованій будівлі без покращення, що не горить і не має
+  пріоритету `RepairPriority.Off`, коли знос ≥ `repairAtWear` або міцність < `repairBelowHp`
+  (`BuildingConditionRules.CallsForRepair`). Вартість (`GameWorld.RepairCostOf`) — частки
+  `repairCostShare`/`repairWorkShare` від вартості й роботи будівлі до її рівня × потреба (більше із
+  зносу й втраченої частки міцності), фіксується при відкритті. `ActiveSite = Site ?? Upgrade ?? Repair`,
+  тож доставку й роботу виконує той самий `PlanConstruction`/`ExecuteBuild`; майданчики впорядковано за
+  `GameWorld.SiteRank` (терміновий, високий, решта), потім за відстанню; на ремонті палаючої будівлі
+  не працюють. `CompleteRepair`: знос 0, повна міцність, без кіптяви (`BuildingRepaired`).
+  `LaborSystem` тримає резерв `minBuilders`, лише коли є будови, покращення або високий/терміновий
+  ремонт (`NeedsBuilderReserve`). `SetRepairPriorityCommand(Off)` закриває майданчик (`CancelRepair`:
+  плани будівельників перериваються, доставлене повертається на склади). Самовідновлення міцності немає.
+* **Руїни** (редизайн Р9d, `World/Ruin.cs`, `condition.json`): `GameWorld.DestroyBuilding` /
+  `WreckBuilding` (занепад, пожежа, вороги) лишає `Ruin` з тим самим `BuildingId`, типом, рівнем,
+  місцем, поворотом, footprint, днем і причиною — лише від добудованої будівлі, що не є полем. Знесення
+  гравцем і недобудовані майданчики руїн не лишають. Руїна займає місце (`PlacementError.OverlapsRuin`),
+  але не блокує навігацію: її клітинки дорожчі в `ruinMoveCost` разів у `Nav` і `EnemyNav` (A* і
+  `Walker` однаково), тож зруйнована стіна — повільний пролом. `GameWorld.ConditionOf` для ID руїни
+  дає `BuildingCondition.Ruin`. Розчищення (`ClearRuinCommand`) — `Ruin.Clearing`, майданчик без
+  матеріалів з роботою `clearWorkShare`; його бере той самий `PlanConstruction` (крок `Build` на руїні
+  дозволено, `SettlerSystem.ExecuteClear`), а `CompleteClearing` кладе на склади floor(`clearSalvageShare`
+  × вартість до рівня) і прибирає руїну. Відновлення (`RestoreRuinCommand`, `GameWorld.RestoreRuin`)
+  перетворює руїну на будмайданчик тієї самої будівлі — той самий ID, місце, рівень, вигляд — з
+  вартістю `restoreCostShare` і роботою `restoreWorkShare`; нових ID не витрачає. Події `RuinAppeared`,
+  `RuinRemoved`, `RuinCleared`, `RuinRestoring`. Godot-шар малює руїну тим самим `BuildingView` зі
+  станом `Ruin` (шейдер Р4 + декор rubble).
+* **Вигляд стану** (редизайн Р9e): `BuildingConditionRules.StagesOf` / `GameWorld.StagesOf` дає
+  `ConditionStages` — стан і скільки порогів `wearStages`/`sootStages` (`condition.json`) досягнуто;
+  у руїни — останній ступінь зносу й кіптява, лише якщо причина — пожежа. Presentation порогів не має:
+  `ConditionLook.Of(stages, burning)` лише перетворює ступінь на інтенсивність шейдера, тож матеріалів
+  мало й вони спільні (`BuildingView` кешує по ключу стану й ступенів). `Scaffolding.Build` — риштування
+  біля стін, повернутих до глядача (`ScaffoldView`, звичайний дочірній вузол, ніч його темнить); `WorldView`
+  показує його, коли будівельники почали ремонт чи покращення. `DecorPlanner` бере з
+  `VisualCatalog.DecorOf(condition)` частку власного декору, що лишається, і що додати (у т. ч. рослини).
+  Творчий інструмент — `ChangeConditionCommand` (`ConditionTool.Age/Damage/Soot/Renew`, крок
+  пошкодження `creative.json` `damageStep`).
 * **Військо** (`military.json`, `Military/`): юніт — мешканець з `Soldier` (юніт і загін).
   Навчання в казармі списує спорядження зі складу (`GameWorld.Enlist`), розпуск повертає жителя до
   праці (`Discharge`). `MilitarySystem` виконує накази загону (`SquadOrderCommand`: рух, охорона,
@@ -252,6 +389,40 @@ Persistence: Snapshot, SaveFile, SaveStore
   `levyUnit` в окремому загоні (`Squad.Levy`); «Відбій» роззброює.
 * **Стіни**: `PlaceWallCommand` ставить лінію сегментів по клітинках; ворота прохідні для своїх,
   стіни блокують навігацію ворогів, які обходять або ламають їх. Вежі приймають гарнізон.
+* **Спорядження** (С7, К2): `SoldierInfo.Gear`, `GameWorld.WornGear` (зношене вдома), `GameWorld.FieldGear` (на полі). На складах речі завжди як нові, тому видають і повертають спорядження лише через `GearRules.Take/PutAway`. Числа — `military.json`: `gear`, `banner`, `duel`.
+  Ремонт і збирання — робота мешканців (`SettlerSystem.Gear`), прапор веде `GearSystem`, поєдинок — `DuelSystem`; поки `DuelRules.IsTruce`, ватагу ніхто не б'є й вона не б'є нікого.
+* **Командир** (Д1): `MoraleRules.Commander` — вибраний гравцем (`Squad.Leader`) або найдосвідченіший. Його обладунок — звичайна `GearPiece`, але не ресурс: має власну назву (`GearDef.Name`, `Like`), тож назву й іконку брати через `GearRules.NameOf/LooksLike`, а не з ресурсів. Замовлення — `Squad.Orders` (обладунок і зброя, `LeaderSettings.Pieces`), кування — крок `StepKind.ForgeArmour`, передачу веде `LeaderRules.HandOver` (викликає `GearSystem`). Оберіг — `Settler.Charm`, `CharmRules`.
+* **Хто проти кого** (Д3): `EnemyDef.Kind` і `UnitDef.Against` — множник атаки до віднімання захисту. Усі бої питають `FighterRules.Attack`; поєдинок (`DuelRules.Odds`) і штурм (`CampaignRules.Worth`) теж. Щит від стріл — `FighterRules.PastShields`.
+  Стріли летять через `ArrowRules.Shoot`: він публікує `ArrowShot` і лишає стрілу в найближчій дерев'яній будівлі. Воду напоготові рахує `ReadyWaterRules`. Слова для гравця — `FighterText`. Чого бракує новому бійцеві — `FighterCheck` (`docs/NEW_FIGHTERS.md`). Збереження — формат 53.
+* **Полководець** (Д4): `GameWorld.Warlord` (свій), `Raid.Warlord` і `Party.Warlord` (вдача ворожого). Кого діє вдача, каже лише `WarlordRules.Over`, у поході — `Among`; числа — `military.json`, `warlord`.
+  Кандидатів, свято й загибель веде `WarlordSystem`. Обладунок і меч — ті самі `LeaderPiece`, їхній власник — `LeaderRules.Owner`. Матеріалів на замовлення не може бути більше, ніж уміщає майстерня (`DefDatabase.InputRoom`, перевіряється при завантаженні).
+  Голови чудовиськ — `GameWorld.Heads`, `HeadRules`; стіна щитів — `FighterRules.WallOf`; порада перед боєм — `Advisor`, картка `foe`. Збереження — формат 54.
+* **Чудовиська** (Д5): поведінка — `EnemyDef.Behavior` (`haunter`, `lurker`), кроки — `EnemySystem.Monsters.cs`, правила — `MonsterRules.cs` (`RisenRules`, `LurkerRules`, `CraftRules`).
+  Мерця, що ходить, тримає `Raid.Risen`: доки він на ногах, у `World.Bodies` його немає. Попередження й нічний жереб — `MonsterSystem`. Прикмету будь-якої події задає `EventDef.Omen`,
+  чекає вона в `World.Omen`. «Чи є ворог» для свят і роботи питають у `World.Threatened` (притаєний не рахується), а `EnemyCount` рахує всіх.
+  Замовлення з трофеїв — `World.CraftOrders`, обереги — `World.Relics`. Збереження — формат 55.
+  Хто загинув там, звідки тіла не принести, — у `World.Unreturned` (`Lost`); коли звістка дійшла, каже `BurialRules.Awaited`, могилу робить `SettlerSystem.PlanEmptyGrave`. Голоси ворогів — `sound.json`, `enemyVoices`. Формат 56.
+* **Орда** (Д6): що фракція є в цій грі, каже лише `GameWorld.FactionOf` — нинішній запис даних або `FactionDef.Former`, коли її id у `DiplomacyState.Former` (старе збереження). `Defs.Factions` для
+  правил не читати. Збереження — формат 57. Вершник — один ворог; звіра під ним знає тільки вигляд: `EnemyLook.Mount` → `PersonLook.Mount` → `BeastLooks.MountOf`. Пози з `mounted`
+  малюють лише для рас із `saddle`, без того, що закриває звір (`FigureShapes.Mount` дає глибину); на екрані спершу звір, тоді вершник за рухом його спини (`MountSprites`).
+* **Лютововки гравця** (Д7): власна сутність `Worg` у `World.Worgs`, а не тварина стада: правила худоби їх не стосуються. Числа — `worgs.json`, правила — `WorgRules`, рух і ранки — `WorgSystem` (після `MilitarySystem`: вовк під вершником стоїть там, де солдат).
+  Хто в сідлі, каже `SoldierInfo.Mounted`: лише тоді діють швидкість юніта з `mount` і `worgs.power`. Будівля однієї раси — `BuildingDef.Race`, місця — `Kennel`. Ставлення до раси засновників — `diplomacy.json`, `prejudices`; питати `DiplomacyRules.Trusts` і `IsKindred`.
+  Збитий вершник орди: `EnemyDef.Thrown`, `EnemyDeaths.Throw`; сліди: `EnemyDef.Tracks`, `TrackRules`, `Journey.Tracks`. Малюють вовків `WorldView.Worgs.cs` і `SettlerView.Mount`.
+  Прив'язаність, жалоба, полювання й виття (Д8): `Worg.Bond/Mourned/Hunter`, `WorgState.SongDay`; питати `WorgRules.MayHunt`, `KeepsOut`, `Sings`. Збереження — формат 59.
+* **Лад у громаді (С8, Л1).** Дані `law.json`, стан `GameWorld.Law` (`LawState`: пам'ять голоду, справи, схована їжа, комора), правила `LawRules` (World). `LawSystem` лічить голод, раз на ніч обирає злодія, шукає свідка й уранці розповідає; саму крадіжку виконує `SettlerSystem.Theft.cs` кроками `Steal`, `HideFood`, `EatHidden`. Питати `LawRules.IsKnown`, `KnownOf`, `LeavesToThePoor`. Збереження — формат 60.
+* **Війська фракцій** (Д2): `TroopRules` — з кого складено загін (`Muster`), хто веде, числа бійця загону на карті й слова для гравця. Числа ворога брати лише через `GameWorld.EnemyMaxHp/EnemyAttack/EnemyDefense`, а не з `EnemyDef`: там раса й лідер. `Raid.Enemy` — вид, за звичаями якого живе весь загін (коли йде геть); хто є хто — `Enemy.DefId`, у загону на карті — `PartyMember.Kind`.
+  Новий вид: рядок у `threats.json` (`range` понад `meleeRange` — стріляє, `torch` — підпалює), вигляд у `people.json` → `enemies`, частка в `troops` фракції, речення у `WikiTexts.AboutEnemies`. Стріли — подія `ArrowShot` і `ArrowsView`, лише вигляд. Однакові картинки в атласі фігур зберігаються один раз (`SpriteShelf`).
+* **Полонені** (С7, К3): `GameWorld.Captives` (той самий `Id`, що був у ворога), правила — `CaptiveRules`, числа — `military.json`: `captives`, `trophies`. Здачу, голод, утечу й відповідь про викуп веде `CaptiveSystem`; ведуть, стережуть і годують мешканці (`SettlerSystem.Captives`); рішення гравця — `CaptiveCommand`, `ExchangeCaptivesCommand`, `ReclaimCattleCommand`.
+  Свої в полоні — це посольство з метою `EmbassyPurpose.Captivity` у фазі `Held`, тож мир і викуп діють для них, як для схопленого посольства. Крадена худоба — `Faction.Cattle`, дорога додому — `DiplomacyState.CattleHome`.
+* **Штурм міста** (С7, К5): `CampaignRules.Worth` множиться на дух (`Heart` = стеля духу, бо переляк у дорозі минає; `campaign.heartless`), а `TownBattle` після штурму сточує спорядження (`GearRules.Stormed`, `campaign.stormBlows`).
+  Д8: `Worth(w, s, faction)` міряє солдата проти кожного виду з `troops` фракції (`Match`); без фракції мірою є простий воїн, так сортують солдатів. Щити враховує лише `Worth(w, people, faction)`, бо вони прикривають інших. Полководець столиці — `CampaignRules.Warlord`. Найкращі бійці — `BestAt`.
+  Шкода: `Combat.Damage` приймає `MilitarySettings` (`minDamage`, `minShare`), тож нижню межу удару задано в одному місці.
+  Збір (Д1): `Embassy.Muster/MusterEnds/ReadyAt/Marched`; місце й ряди — `CampaignRules.MusterPlace/PlaceInRanks`, вихід вирішує `EmbassySystem.Muster`; почате слово командира (`Embassy.SpeechEnds`) завжди закінчується виходом. Проводи: `CampaignRules.Farewell` (рідні), крок `StepKind.SeeOff`; `Settler.SeenOff` пам'ятає, кого вже провели. Поки загін іде до краю карти, його рухає `SettlerSystem`, а коли поруч ворог, `MilitarySystem` перебирає керування (наказ загону не діє). Блиск іменної зброї — лише вигляд (`WeaponGleam`, `PropLook.Gilt`).
+* **Після бою** (С7, К4): `WarRules` (плата, здобич, втома `GameWorld.Weariness`, полеглі `GameWorld.Fallen`), `VeteranRules` (`Settler.Battles`; бій зараховується всім із `Raid.Fighters`, коли напад скінчено, і всім уцілілим після штурму), `NamedArms` (зброя з `GearPiece.Name`: у руках солдата або вдома, `Settler.Arms`).
+  Числа — `military.json`: `pay`, `spoils`, `weariness`, `veterans`, `named`. Час веде `WarSystem`. Іменну річ не можна класти на склад: `GearRules.PutAway` лишає її в скрині.
+* **Бойовий дух** (С7, К1): `SoldierInfo.Spirit/Broken`, `Enemy.Spirit`; правила — `MoraleRules` (чисті функції стану), числа — `military.json`, `morale`. Удари й смерті лякають там,
+  де стаються (`HurtSettler`, `HurtEnemy`, `Die`, `EnemyDeaths.Kill`), а `MoraleSystem` веде дух у часі й вирішує, хто зламався. Сам рух утікача — у `MilitarySystem.Run`
+  і `EnemySystem` (`Leaving`). Ворог із `fear` 0 (звірі, троль, злодій) духу не має й відступає за `fleeBelow` усім гуртом. Шкоду ворогові завдавати лише через `HurtEnemy`.
 * Смерть ворога від солдата чи жителя — спільний `EnemyDeaths.Kill`, щоб `MilitarySystem` і
   `EnemySystem` не викликали одна одну.
 
@@ -263,6 +434,32 @@ Persistence: Snapshot, SaveFile, SaveStore
   завершуються одразу без витрат, `CreativeSystem` поповнює склади, а `ClimateSystem` бере пору
   й погоду з `CreativeState`, якщо їх обрано. Інструменти — звичайні команди
   (`Commands/CreativeCommands`), які поза творчістю відхиляються з `NotAvailable`.
+* **Ігровий інтерфейс** (`game/src/UI/Hud` і `UI/Panels`, Р12a): `Hud` володіє панелями, прив'язує їх до нової гри,
+  оновлює п'ять разів на секунду й передає запити між ними. Кожна панель — `HudPanel` (бічні — `SidePanel`): читає стан,
+  надсилає команди, інших панелей не знає. Спільне (гра, інструменти, іменовані кнопки, повідомлення) — у `HudShell`.
+  Тексти вибраного — чисті функції `BuildingText` і `PersonText`; назви за ідентифікаторами — `Names`.
+* **Вигляд інтерфейсу** (`Presentation/Interface`, Р12b): `InterfaceLook` — дані `interface.json`; `IconArt` малює значок
+  ресурсу з його речі в `interiors.json` (або з розділу `icons`), значок будівлі — з її архітектури; `PanelArt` — пергамент,
+  рамки й дошки; `StockWatch` рахує, на скільки днів стане запасу. Усе — чисті функції без Godot. `game/src/UI/UiArt`
+  лише перетворює їх на текстури й `Theme`.
+* **Історія поселення** (`Simulation/Engine/Chronicle`, Р12d): підписана на події, пише рядки `GameWorld.EventLog` із місцем
+  (`EventPlace`); більше нічого не змінює. Гра читає нове через `HistoryReader`: стрічка, журнал і камера мають одне джерело.
+* **Карта й фільтри** (`Presentation/Interface`, Р12d): `MapFilters`, `MarkClusters`, `MinimapProjection`, `IdleWatch`, `AlarmCamera` —
+  чисті функції з тестами; `Minimap`, `FarMarksView` і `BuildingView` лише малюють.
+* **Налаштування** (`Presentation/Interface`, Р12e): `KeyMap` (дія ↔ клавіша, без повторів), `GraphicsLook` (рівні з `graphics.json`),
+  `CameraBookmarks`, `HistoryFilter` — чисті, з тестами. `SettingsScreen` змінює `GameSettings`, `Main.ApplySettings` застосовує;
+  `InputActions.Apply` переписує `InputMap`. Позначки над світом (`Marks`) малюються в окремому шарі видимості: інтерфейс
+  ховається однією маскою вікна.
+* **Рух у кімнаті** (`Presentation/Interiors/RoomTraffic`, Р12f): хто де в кімнаті цієї миті, хто йде й що несе. Час отримує ззовні,
+  Godot не знає; `BuildingView` лише малює `Actors()` і `Goods()` та перекладає порядок малювання, коли хтось щось минає.
+* **Панелі вибраного** (Р12c): `BuildingText` і `PersonText` повертають `PanelInfo` (головне, смужки, розділи), `InfoView` показує
+  його однаково у вибраному й закріпленому. Хто з панелей видимий, вирішує `Hud.Arrange` за чистою функцією `PanelLayout`.
+  Масштаб інтерфейсу обмежує `PanelLayout.Scale` за розміром вікна (Р12g).
+  `YearBook` складає сторінку року з `EventLog` і дає рокові назву за правилами `interface.json`; нічого свого не зберігає.
+  `ShowTour` (Р12h) вибирає, на що дивитися в режимі показу: реальний час, власні кубики, світ лише читає. Камеру веде
+  `game/Controls/ShowMode` через `CameraController.Lead`.
+  `EventMessages` перетворює події симуляції на рядки `MessageFeed` (час справжній, у збереження не входить);
+  `ResourceReport` і `StockTrend` читають світ та історію днів (`DayRecord.Stock`).
 * **Меню й налаштування** (`game/src/UI/GameMenus`, `GameSettings`): головне меню, меню паузи,
   екрани слотів і налаштувань; налаштування в `user://settings.json`. Автозбереження викликає
   `Main`, коли змінюється номер ігрового дня (а не за таймером кадру), тож на прискоренні й паузі
@@ -274,11 +471,11 @@ Persistence: Snapshot, SaveFile, SaveStore
 
 * **Дані** (`diplomacy.json`, `Core/Defs/DiplomacyDefs.cs`): фракції (назва, поселення, раса, колір,
   базове ставлення, агресивність, населення, частка війська, багатство, чого хочуть, товари карави,
-  край карти, стосунки з іншими) і всі числа правил: пороги ставлення, ціни подарунків, частоти
+  міста, стосунки з іншими) і всі числа правил: пороги ставлення, ціни подарунків, частоти
   звернень, війни.
 * **Стан** (`Diplomacy/Faction.cs`): `DiplomacyState` — фракції, відкриті прохання й пропозиції. Прості
-  дані, тож знімок серіалізує їх напряму. `GameWorld` створює фракції в конструкторі: дім кожної —
-  прохідна клітинка свого краю карти, з якої досяжний старт.
+  дані, тож знімок серіалізує їх напряму. `GameWorld` створює фракції в конструкторі: `Home` кожної —
+  прохідна клітинка краю карти, де виходить дорога від столиці і звідки досяжний старт.
 * **Правила** (`World/DiplomacyRules`): зміна ставлення, ціна подарунка (бажане — удвічі), данина за
   мир, націнка з договором, оголошення війни (реакція інших — за їхніми стосунками з жертвою), мир.
   Їх використовують і команди, і системи, тож вони не викликають одна одну.
@@ -304,29 +501,316 @@ Persistence: Snapshot, SaveFile, SaveStore
   раса додається тільки даними. `GameWorld.PlayerRace` — раса засновників (вибір у головному меню
   → `GameSimulation(race:)`). `DiplomacyRules.MigrantRace` вирішує расу новоприбулого: з імовірністю
   `foreignMigrantChance` — раса дружньої фракції в мирі (RNG від seed, дня й номера мешканця).
-* **Аванпости**: `GameWorld.Outposts` — квадрат кожної фракції біля її краю, обчислений з карти й
-  даних (`outpostSize`, `outpostInset`), тому не зберігається. `CheckBuildingPlacement` і
-  `CheckRoadPlacement` відхиляють перетин (`PlacementError.FactionOutpost`).
+* **Карта світу** (Ф1, `World/WorldMapRules`): `Settle` ставить столиці й міста від seed і всіх фракцій даних
+  (пропущена в цій грі фракція не зсуває інших); `Days` — дні дороги; `PassesPlayer` — чи йде дорога повз
+  поселення. `Faction.Towns` — стан міст, населення фракції — їхня сума. `GameWorld.RoadEnd` — де дорога
+  виходить на місцевий край. `DiplomacyState.Journeys` — хто зараз у дорозі поза картою: по прибутті
+  `DiplomacySystem.Travel` робить із нього `Party` або рахує напад на місто (`DiplomacyRules.Strike`).
+  `DiplomacyState.Absent` — фракції, від яких гравець відмовився.
+* **Вага сил** (Ф1, `DiplomacyRules`): `Friends`, `Power`, `PlayerPower`, `Dares`/`DaresToAttack`. Їх питають
+  перед війною між фракціями, перед війною з гравцем і перед кожним набігом; панель тими самими
+  правилами пояснює, кого фракція боїться.
+* **Пам'ять і чутки** (Ф2, `World/FactionLore`): ставлення змінюють лише через `Remember` — він записує `Deed`
+  (що, коли, наскільки). Вага вчинку згасає так само, як ставлення повертається до вдачі, тому
+  вдача + ваги + «давні справи» завжди дорівнюють ставленню. `Learn` запам'ятовує стан фракції після торгівлі
+  (`FactionNews`), `Report` каже, що гравець знає: точно, з новин чи з чуток (`Estimate`).
+* **Загін проти гравця** — теж `Journey` (`AgainstPlayer`): виходить так, щоб дійти в день чергового нападу.
+* **Вікно дипломатії** (Ф2): `SidePanel.Whole` — панель, що займає весь екран під верхньою смугою. `WorldMapSketch`
+  (Presentation) — малюнок світу з seed і міст, спільна для всіх крива дороги `Along`; `NamePlacer` — місця для
+  назв; `FactionWords` — усі слова вікна; `WorldMapView` (Godot) лише малює. Вигляд країв — `interface.json` → `lands`.
+* **Посольства** (Ф3, `Diplomacy/Embassy.cs`, `World/EmbassyRules`, `Systems/EmbassySystem`): людей у дорозі прибирають із
+  `GameWorld.Settlers` до `GameWorld.Away`, тож жодна система їх не бачить і не потребує окремої умови;
+  місце в `Residents` дому лишається. До краю карти вони йдуть самі (`Settler.Embassy`, `SettlerActivity.Departing`),
+  далі посольство — час початку й кінця відтинку дороги. Випадковості — від seed, номера посольства й дня
+  дороги. Чи можна вирушити, скільки їжі й що скажуть, вирішує `EmbassyRules` — ті самі правила питає вікно.
+  Каравани фракцій теж `Journey` (`PartyKind.Caravan`); їх забирає `CaravanSystem`, коли вони дійшли.
+* **Особливі дії** (Ф4): угода — ще одна ціль посольства (`EmbassyPurpose.Fair/Loan/Protection/Order/Learn`), а що кому
+  доступне — `deals` фракції в `diplomacy.json`. Правила — `World/DealRules` (їх питають і вікно, і команди),
+  щоденне (плата, борг, данина, гості, рахунок лісу) — `Systems/DealSystem`, раз на день із RNG від seed і дня. Гість —
+  `Party` виду `Guest` з фазою `Staying`; його користь — множники `WorkFactor`, `ConstructionFactor`, `SoldierAttack`.
+* **Молодий ліс** (Ф4): саджанці — у `DepositLayer`, садить лісоруб (`StepKind.Plant`, `BuildingState.Replant`), ростить
+  `Systems/ForestSystem`. Гай (Ф5) — позначені клітинки `DepositLayer.Grove` (команда `MarkGroveCommand`), план садіння — `SettlerSystem.PlanPlanting`.
+* **Сон** (С4): `SleepSystem` (раз на 5 тіків, перед `NeedsSystem`) рахує бадьорість `Settler.Rest`; коли лягати й вставати вирішує
+  `SettlerSystem.Sleep` за чистими правилами `World/SleepRules`. `Settler.Efficiency` — стан людини (0..1), а швидкість праці бере `SleepRules.Pace`. Збереження — формат 30.
+* **Вечір** (С4): години між роботою і сном. Куди йти, вирішує `SettlerSystem.Evening` за чистими правилами `World/EveningRules`; усе сидіння — один крок `StepKind.SpendEvening`,
+  а вид вечора — його `Activity`. Вогнище — `GameWorld.EveningFire`, гасить його `EveningSystem`. Збереження — формат 31.
+* **Нічна сторожа** (С4): `GameWorld.Night` (години сну) і таємниці `Raid.Unseen`, `BuildingState.FireUnseen` веде `WatchSystem`, він іде перед `EventSystem`. Хто як далеко бачить — чисті правила `World/WatchRules`.
+  Усе, що реагує на ворога (дзвін, схованки, солдати, вежі, пожежники, рядок тривоги), питає спершу, чи його помітили; рендер показує ворога завжди. Що сталося непоміченим, пишуть у літопис лише тоді, коли його помітили.
+* **Нічна зміна** (С4): `BuildingState.NightShift` вмикає гравець, `Settler.NightShift` розподіляє `LaborSystem` (спершу денні місця). Чисті правила — `World/NightWorkRules`, світло — `BuildingState.LightUntil`,
+  ризик пожежі рахує `NightWorkSystem` окремим потоком RNG. Хто спить удень, каже `SleepRules.SleepsByDay` (сторожа й нічні зміни). Збереження — формат 33.
+* **Перші кроки**: `TutorialRules`/`TutorialSystem` ведуть крок `GameWorld.TutorialStep` за цілями з `tutorial.json`; `Advisor` і `PurposeText`
+  (Presentation) лише читають світ. Дичину рахує `WildlifeRules`: щоранку за лісом у квадратах, полювання вибирає місце окремим потоком RNG.
+* **Худоба** (С5, Х1): `Livestock/LivestockState` — тварини, паша (квадрати 8 м: скільки трави стоїть і скільки може), мандрівний пастух; прості дані. Чисті правила — `World/HerdRules`
+  (місця, дорослість, коли можна пасти, де найкраща трава, скільки голів прогодує лука). `LivestockSystem` іде одразу після `SettlerSystem`: щоранку росте трава, приплід і старість, щотіку голод і рух.
+  З пастухом (`SettlerSystem.Herding`, крок `StepKind.Herd`) система не говорить напряму: він лишає `Pasture` (місце і строк), стадо тримається її, а коли строк минув чи споночіло, іде додому.
+  Випадковість — потоки від seed, тіку й номера тварини. Вигляд — `BeastLooks`/`BeastAtlas` (форми `Cow`, `Sheep`), `WorldView.Livestock`. Збереження — формат 35.
+* **Сіно** (С5, Х2): `HayRules` — чисті функції (потреба до весни, лука для косаря, пора годівлі), їх читають `LaborSystem`, пастух, косар, літопис і рядок угорі.
+  Що куди можна скласти, вирішує лише `GameWorld.Takes(склад, ресурс)`: `ResourceDef.Bulky` лежить тільки в будівлях, що назвали його в `BuildingDef.Stores`.
+  Ясла загону — звичайний `BuildingState.Input`. Хлів — `LevelDef.Barn`: смуга загону від заднього краю; `HerdRules.IsUnderRoof` каже, кого не малювати.
+* **Що дає худоба** (С5, Х3): `HerdGoods` — чисті функції (дійні, стрижені, зайві голови, вихід м'яса). Молоко й вовна наростають у `LivestockSystem`, робить усе пастух удома
+  (`SettlerSystem.HerdGoods`: `Milk`, `Shear`, `Slaughter`), а добро чекає в `BuildingState.Output` загону. Скільки лишити — `BuildingState.Keep`, команда `SetHerdKeepCommand`.
+* **Кілька рецептів у будівлі** (С5, Х3): `DefDatabase.RecipesFor`, вибирає `SettlerSystem.ChooseRecipe` (що можна зробити зараз, а з того — чого найменше на складах). `DefDatabase.GoodsOf` каже все, що виходить із будівлі.
+* **Риба** — ті самі правила, що й дичина: `WildlifeRules` приймає `Grounds` (ліс або вода), місце на березі знаходить `FishRules.Banks`.
+* **Теплий одяг** — `ResourceDef.Slows`: частка, до якої річ сповільнює потреби, поки її носять (`Settler.Wears`, `GameWorld.NeedFactor`).
+* **Косовиця** (С5, Х3): косар лишає `HayCock` у `LivestockState.Cocks`, `LivestockSystem` сушить або псує їх, сухі возять ті самі косарі. День толоки — `TolokaDay`, правила `TolokaRules`; того вечора `EveningRules` починає вечір раніше.
+  Сіно в борг — `Faction.Hay`, правила `HayLoanRules`, строки веде `DealSystem`. Збереження — формат 37.
+* **Поле й віз** (С5, Х4): правила — `OxRules` (хто вже віл, пари, вільна пара, темп оранки, багно, борозна, гній, теля в посаг). Гній — не ресурс,
+  а число `BuildingState.Dung` у загоні: на складі його немає. Упряж — `OxTeam` у `LivestockState.Teams` за id погонича; живе, поки в його плані
+  є кроки з `TaskStep.Team`, інакше `LivestockSystem` її розпрягає. Кроки `Yoke`, `Harness`, `TakeDung`, `SpreadDung`, `TrainOx` і план візника —
+  `SettlerSystem.Oxen`. Віз нічого не зберігає сам: вантаж лежить у погонича (`CargoAmount`), лише гній — в упряжі. Багно діє тільки на віз
+  (`OxRules.Speed`), карта прохідності про нього не знає. Дорога має ціну (`RoadDef.Cost`) й ознаку `Paved`; у клітинці діє найшвидша. Вигляд —
+  `TeamView` і `RoadPaving.Of`. Збереження — формат 38.
+* **Двір** (С5, Х5): правила — `YardRules` (де є місце, рештки, зайве зерно, кого ріжуть, кого чує собака), рух і корм — `LivestockSystem.Yard`, хатні справи — `SettlerSystem.Yard`.
+  Тварина двору — той самий `Animal`, а `Pen` у неї — id хати; вид двору впізнають за `AnimalDef.Yard > 0`. Тому все, що стосується загону (сіно, місця, зайві голови), перебирає `Livestock.Herded`, а не `Kinds`.
+  Те, що дав двір, чекає в `BuildingState.Output` хати; він з'являється з першим яйцем. Звідти його беруть люди й віз тим самим шляхом, що з майстерень.
+* **Мощення** (С5, Х5): `Road` лишається незмінним записом, а недобудована має `RoadWork` (скільки каміння лежить) у `GameWorld`; доки він є, дорога діє як перша з `roads`. Каміння в дорозі рахують із планів людей (крок `Pave`).
+* **Біда зі стадом** (С5, Х6): кого бачить і чого боїться ворог — `HerdThreats` (чисті функції), самі дії ворогів — `EnemySystem`. Хто жене тварину, пишуть двічі: `Enemy.Driving` і `Animal.DrivenBy`;
+  `LivestockSystem` веде тварину за ворогом, доки обидва збігаються, тож досить прибрати ворога або обнулити `Driving`, і вона вільна. Мор — `MurrainRules` і `LivestockSystem.Woes`, випадковість зі своїх потоків.
+  Лис — окремий об'єкт `LivestockState.Fox`, а не `Enemy`: тривоги, дзвону й підрахунку набігів він не зачіпає. `Animal.Owner` у собаки — дитина. Збереження — формат 40.
+* **Хвороби** (С6, Б1): причини — `SicknessRules` і `WaterRules` (чисті функції стану), дані — `threats.json` → `diseases.from` і `sickness`. `DiseaseSystem` кидає жереб за кожну причину в порядку `SicknessCause`.
+  Хворими роблять лише через `SicknessRules.FallSick`: він пише `Settler.SickFrom` і `SickBy` (від кого або з якого колодязя). Останній колодязь — `DrankAt`, несприйнятливість — `Immune` за кожною недугою. Хворий караван не зберігається: його визначає номер каравану й seed. Подія «Пошесть» (`onDemand`) лишилася для творчого режиму. Збереження — формат 41.
+  **Стежки**: `World.Trails` — витоптаність клітинок (0..1) і ступінь (0 нічого, 1 стежка, 2 як дорога). Крок людини додає `trails.tread`
+  (`GameWorld.Tread` з `ExecuteMove`), раз на день `TrailSystem` дає траві відрости й переглядає ступені; ціна ходьби змінюється лише разом зі ступенем.
+  Це не `Road`: стежка нічому не заважає. Прорізання доріг під будівлею — `GameWorld.CutRoads` (подія `RoadsCut`), закритий прохід — `PassageRules.Check`; малює `TrailView`.
+  **Вода** (Б2): мул у колодязі — `BuildingState.Silt` (росте в `WaterSystem` від зливи, зникає від чистки), бруд від загону й могил щоразу рахує `WaterRules` і ніде не зберігає. `Dirt` — що люди бачать, `Danger` — наскільки це шкодить:
+  дрібка мулу нешкідлива, а мул загалом легший за гній. Чистка й лазня — `SettlerSystem.Water`; натоплена лазня — це той самий `HearthUntil`, що й вогнище в хаті, тому дим і світло з'являються самі. Чистота людини — `Settler.CleanUntil`.
+  Ім'я криниці (`DugBy`) зберігають у називному відмінку, родовий дає `NameForms`. Збереження — формат 42.
+  **Лікування** (Б3): догляд не зцілює, а лишає `Settler.CareLeft` (дні), `CareHerbs`, `CareQuality`; `DiseaseSystem` множить на них швидкість одужання (`HealingRules.Care`, `Soup`), беручи краще з догляду й гостя-лікаря (Ф4) чи домашніх засобів, а не добуток.
+  Робота травниці — `SettlerSystem.Healing`; полиця хати — звичайний `Input`-буфер. Хто заступає хвору травницю, щоразу рахує `HealingRules.StandIn` і ніде не зберігає. Кашель (`Coughs` у Presentation) — чиста функція людини й часу.
+  Стадо ходить спільним шляхом (`LivestockSystem.Lane`), тому й протоптує його. Ужиток ґрунтової дороги — `GameWorld.RoadUse`; нижче половини вона сповільнюється (`Overgrown`), на нулі зникає (`RoadOvergrown`). Збереження — формат 44.
+  **Карантин** (Б4): правила — `QuarantineRules` (чисті функції стану). Де лежить хворий, вирішує `BedOf`: `Settler.Ward` (хата для хворих) або `Home`; місця там роздає `DiseaseSystem`. Догляд — `SettlerSystem.Care`: резервація `Care` тримає одну потребу одного ліжка, щоб двоє не несли те саме.
+  Зараження питає `QuarantineRules.Meets`, а не лише відстань. Зачинене поселення — `GameWorld.ClosedSince`; кожна система (переселенці, каравани, загони, пастух) перевіряє `IsClosed` сама. Поточна пошесть — `GameWorld.Outbreak`. Збереження — формат 45.
+  **Перебіг** (Б5): швидкість одужання й шкоду за день з урахуванням усієї допомоги дає одна функція, `HealingRules.Course`; з неї рахують і `DiseaseSystem`, і панель (`DaysToRecover`, `IsDying`), тож показане завжди збігається зі справжнім.
+  Слабкість (`SicknessRules.Weakness`) одна для ризику захворіти (`Frailty`) і для шкоди (`Burden`).
+  Обличчя — `Faces.Of` у Presentation; воно частина `PersonLook`, тож докладну картинку малюють для кожного виразу окремо.
+* **Вдача нових фракцій** (Ф5) — прапорці в даних: `merciful` (лікар, біженці), `horde` (щорічний відкуп), `brigands`
+  (крадіжки; подія з `"brigands": true` у `threats.json` належить їм), `trades: false`. Щоденне — `DealSystem` з окремим потоком RNG,
+  загін орди — `Journey` виду `Band` (набіг без війни). Рівень, до якого тяжіє ставлення, — `DiplomacyRules.Temper` (вдача + родич).
+* **Походи** (Ф6) — те саме `Embassy` з метою `Assault` (дорога, відкликання, повернення й збереження спільні): `SendCampaignCommand`,
+  правила — `World/CampaignRules`, розрахунок штурму — `Systems/TownBattle` (RNG від seed, походу й дня), звіт — `BattleReport` у стані,
+  слова — `FactionWords.Report`. Полегла фракція переходить із `Factions` до `Fallen`: `Get` її не бачить, `Find` — бачить.
+  Месники полеглої фракції — `Journey` виду `Band` від її руїн (`DiplomacySystem.Revenge`). Свято — `DiplomacyState.FeastUntil`, настрій додає `NeedsSystem`.
+  Злодій — звичайний `Enemy` з поведінкою `Thief`, його ніч призначає `DealSystem`.
 * **Загони** (`Diplomacy/Party.cs`): прості дані в `DiplomacyState.Parties` — фракція, вид
   (посланець, військо, підмога), фаза (іде / повертається), позиція й шлях, члени (здоров'я, перезарядка),
   ноша посланця (прохання чи пропозиція). Воїн загону — `warEnemy` з `threats.json` з рисами раси
-  фракції (`World/PartyRules`: здоров'я, атака, швидкість, табір, створення загону, перетворення на
+  фракції (`World/PartyRules`: здоров'я, атака, швидкість, створення загону, перетворення на
   набіг). Ворожі гравцеві війська фракції — звичайний `Raid` з `Faction`; `GameWorld.EnemyMaxHp`,
   `EnemyAttack`, `EnemySpeed` додають до ворога риси раси його фракції.
 * **`DiplomacySystem`** (раз на день) замість того, щоб одразу додати прохання чи пропозицію, шле
-  посланця; у війні між фракціями шле військо на табір ворога (одне за раз, кожні `armyEveryDays`);
+  посланця; у війні між фракціями шле військо на місто ворога (одне за раз, кожні `armyEveryDays`);
   війна закінчується, коли сторона виснажена (`warExhaustedBelow`) або в свій день; загони у війні з
-  гравцем виходять з табору фракції.
+  гравцем приходять дорогою фракції (`Faction.Home`).
 * **`PartySystem`** (кожен тік, після `EnemySystem`): загін фракції у війні з гравцем (крім посланця)
   чи загін, на який напав гравець, стає набігом; союзник у мирі шле підмогу, поки триває напад; загони
   фракцій, що воюють між собою, б'ються за `Combat.Damage`, кожна втрата — мінус `strengthPerKill`
   сили фракції; підмога б'ється з нападниками (ті відповідають); решта йде шляхом по `Nav`: посланець
-  віддає звернення біля серця поселення, військо розоряє табір ворога, потім усі повертаються й
-  зникають у таборі. Загін, що застряг довше `partyMaxDays`, іде додому.
+  віддає звернення біля серця поселення, військо грабує місто ворога, потім усі повертаються й
+  зникають за краєм карти. Загін, що застряг довше `partyMaxDays`, іде додому.
 * **Команда** `AttackPartyCommand(squad, party, confirmed)`: напад на загін фракції в мирі можливий
   лише з підтвердженням і оголошує їй війну; загін стає ворогами, а наказ загону гравця
   перенацілюється на них.
-* **Інтерфейс**: вибір раси в головному меню; раса й колір мешканця; табори фракцій (клік відкриває
-  «Дипломатію»); `PartyView` — загін у кольорі фракції з підписом і смужкою сил; панель вибраного загону
+* **Інтерфейс**: вибір раси в головному меню; раса й колір мешканця; `PartyView` — загін у кольорі фракції з підписом і смужкою сил; панель вибраного загону
   (мета, склад, сили); діалог підтвердження нападу; у «Дипломатії» — де зараз загони фракції; бої — у
   журналі.
+
+## 16. Графічний редизайн: шар Presentation (етап Р1)
+
+Повний план — `docs/REDESIGN.md`. Залежності: `game → Presentation → Simulation → Core`.
+`Settlement.Presentation` — чистий C# без Godot (перевіряє `ArchitectureTests`), а Core і Simulation
+нічого не знають про Presentation: правила гри не залежать від того, як їх показано.
+
+* `Presentation/Iso`:
+  * `IsoProjection` — діметрія 2:1, `screen = ((x − y)·s, ((x + y)/2 − z·h)·s)`, s = 4 px/м,
+    h = √(3/2). На площині землі це афінне перетворення; `Unproject` — його точне обернення.
+  * `IHeightField` (зараз `FlatHeightField`) — місце для справжньої висоти без змін у колізіях і
+    навігації. `Vec3`, `SunLight`, `ScreenGeometry` (опукла оболонка, попадання в неї).
+* `Presentation/Buildings`:
+  * `BuildingMassing` — тіло будівлі (стіни з footprint, дах) як грані у світових метрах під будь-яким
+    кутом. Тіло опукле, тому досить малювати грані, повернуті до глядача.
+  * `BuildingLook` і `VisualCatalog` — дані з `data/visuals/buildings.json`, перевірені при запуску
+    проти `defs`.
+
+* `Presentation/Terrain` (Р2):
+  * `TerrainPainter` — колір землі в будь-якій точці як чиста функція (точка, карта, seed, вигляд):
+    деформація координат, частки біомів з B-сплайна по клітинках 4×4, шум країв, матеріали біомів,
+    берег за `ShoreField` (знакова відстань до води), відтінювання схилів сонцем. `Bake` запікає
+    прямокутник текселів паралельно (результат не залежить від порядку).
+  * `TerrainLook` — дані `data/visuals/terrain.json`; `DioramaEdge` — грані зрізу землі на ближніх
+    краях карти.
+* `Presentation/Roads` (Р2): `RoadNetworkShape` (вузли, T-перехрестя, перехрестя, плавні траси),
+  `RoadPaving` (частка бруківки від відстані до будівель), `RoadSnapping` (прилипання інструмента),
+  `RoadLook` — `data/visuals/roads.json`.
+* `Presentation/Terrain` (Р3): `TerrainPainter.ShareOf` — частка біому й відстань до намальованого
+  берега в точці (за нею ростуть рослини); `WaterBodies` — ставки, озера, річки й напрям течії;
+  `WaterSurface` — дані для анімованого шару води; шар матеріалу `Puddles` (калюжі на болоті).
+* `Presentation/Flora` (Р3):
+  * `FloraLook` — дані `data/visuals/flora.json` (види, біоми, берег, поклади), перевірені при запуску;
+  * `FloraScatter` — детермінований розкид: сітка зі зсувом на кожне правило, хеш точки + частка
+    біому; будь-який прямокутник розкидається окремо й збігається з цілою картою; `CellChanged` /
+    `AffectedRect` для перерозкиду після змін;
+  * `FloraObstacles` — будівлі й дороги, біля яких нічого не росте (корзини 8 м);
+  * `FloraSprites` + `SpriteCanvas` — процедурний атлас (тіло й тінь кожного варіанта, маска сезонів).
+* `Presentation/Buildings` (Р4):
+  * `BuildingLook` — дані вигляду типу будівлі: варіанти архітектури (`ArchitectureVariant` → частини
+    `PartSpec`), рівні, правила декору, двір; `MaterialLook` — палітра матеріалів;
+  * `VisualCatalog` — читає й перевіряє `data/visuals/buildings.json` (матеріали, частини в межах
+    footprint, відомі предмети й будівлі, рівні від 2);
+  * `BuildingMassing` — одна коробка частини: стіни, стовпи відкритих сторін, фронтони, схили даху зі
+    звисом; `BuildingAssembly` — уся будівля: частини в порядку глибини, труби й крила разом із
+    «господарем», двері й вікна як декалі одразу після своєї стіни, UV у метрах, руїна, крила;
+    повертає лише видимі полігони (`DrawFace`);
+  * `BuildingCondition` / `ConditionLook` — стан і параметри шейдера (знос, пошкодження, кіптява);
+  * `DecorPlanner` — детерміновані предмети подвір'їв і спільний предмет кожної **активної комбінації**
+    (`DecorPair` — пари приходять із симуляції, планувальник сам відстань не рахує); `VariantPick`,
+    `Between` (середина зазору між двома footprint).
+* `Presentation/Flora` доповнено предметами (`props`): ті самі атлас, розкид у смугах і запечені тіні;
+  `SpriteCanvas` отримав примітиви `Facet`, `Box`, `Cylinder`, `Blob` для малювання предметів.
+* `Presentation/Colour` (`Rgb`), `Presentation/Noise` (`LatticeHash` — хеш точок решітки для
+  розкиду дрібних деталей).
+* `Presentation/People` (Р6) — мешканці й люди фракцій:
+  * `PeopleLook` — читає й перевіряє `data/visuals/people.json`: на расу — скелет (`rig`, поки
+    `biped`), набір анімацій (спільний `common` з успадкуванням через `base`, расові переписують лише
+    свої), пропорції для кожного візуального типу (`BuildShape`: зріст, голова, ноги, руки, плечі,
+    таз, товщина кінцівок, кисті, стопи, груди, живіт), риси обличчя (вуха, ніс, брова), палітри
+    (шкіра, волосся, тканини, шкіра-матеріал, метал), гардероб (`PartLook` у слотах
+    `PersonSlot`) і шанси слотів; спільні `gear` (шолом, табард, кольчуга, плащ посла), предмети
+    (`PropLook`), вантажі за ресурсом, спорядження загонів, правила «завдання → поза»
+    (`WorkRule`). Раси звіряються з `races.json` в обидва боки: нова раса — один блок даних;
+  * `FigureRig` (кістки з пропорцій і кадру пози), `FigureShapes` (тіло, одяг, інструменти,
+    вантажі), `FigureRaster` (ортогональний променевий растеризатор із буфером глибини, світлом,
+    контуром і супервибіркою) — малюють фігуру з тієї самої ізо-проєкції, що й будівлі;
+  * `PeopleAtlas.Paint` — один процедурний атлас для всієї гри: тіло кожної раси × типу × напрямку ×
+    кадру, кожна частина одягу (у сірому — колір дає тінт) і кожен предмет у кожній позі, де він
+    трапляється. Якір — точка ніг. Паралельно за расою/типом/напрямком;
+  * `NearFigures` — докладна картинка однієї постаті (усі кадри однієї пози з одного боку) для погляду зблизька: `FineFigure` (люди в
+    їхніх кольорах) і `BeastShapes` через `FineRaster`. Чиста функція, малюється з кількох потоків; у грі це робить `NearSprites`;
+  * `FigureCover` — чи сховано фігуру (9 точок проти того, що її закриває; непрозорість спрайта
+    рослини в точці екрана); `CrowdLayout` — розстановка натовпу, чиста функція від людей і землі;
+    `PeopleLook.FigureScale` / `HeightOf` / `RadiusOf` — розмір, яким людей малюють поруч із будівлями;
+  * `PersonLooks.For` — вигляд конкретної людини: чиста функція від seed світу, ключа (id мешканця
+    або `PartyMemberKey`) і візуального типу; кольори фракції й спорядження воїна поверх;
+  * `PersonAnimator.Choose` — поза з наявного стану (`StepKind`, `SettlerActivity`, рух, будівля,
+    ресурс, вантаж): перше правило з даних; `Frame` — кадр від пройденої відстані (ходьба) або
+    ігрового часу (робота); `FacingOf` — 4 ізо-напрямки;
+  * `CrowdLayout.Spread` — люди, що стоять, отримують найближче вільне прохідне місце (≤ 4 м, за
+    ключем, детерміновано); `PersonDrawList` — шари спрайтів людини в порядку малювання (тіло → одяг →
+    предмети голови → інструмент/зброя → щит → вантаж), спрощений список для далекого масштабу.
+  * Симуляція отримала лише поле `Settler.Appearance` (`masculine`/`feminine`/`neutral`, вибір —
+    `AppearanceTypes.For` від seed і id, ваги в `races.json`, незалежне від імені й не впливає на
+    гру); усе інше — вигляд.
+
+* `Presentation/Seasons` (Р7) — як виглядають пори року (`data/visuals/seasons.json`; симуляція
+  його не читає, вона лише веде сезон, погоду, сніговий покрив і лід):
+  * `SeasonCurve` — значення протягом року з ключів «сезон частка», плавно й з переходом через межу
+    року; `SeasonLook` — криві класів рослин (листя, осіннє забарвлення, свіжа зелень, цвіт), земля
+    (`GroundSeasons` → `GroundState`), сніг, лід (`IceLook.Frozen` — те саме правило, що в шейдерах),
+    холод для одягу, слабкий грейд на сезон (кожен канал ≥ 0,9, перевіряється);
+  * `FloraSeasons` — стан рослини в році: чиста функція від виду, групи часу з біт рослини
+    (`Timing`) і позиції в році; `Fill` — таблиця вид × група для GPU; `Shows` — чи видно рослину
+    (сезон присутності, сніг) так само, як вирішує шейдер;
+  * `SeasonGrade` — грейд із плавним входом сезону; `CanopyBake` — карта крон (R — листяні, G — усі)
+    для опалого листя й тоншого снігу під деревами;
+  * Атлас рослин (`FloraSprites`) малює листяним деревам і кущам другий, безлистий спрайт (`Bare`) і
+    маску RGBA8 (листя, верх, ранг опадання, цвіт); `FigureCover.PlantAlphaAt` враховує листя.
+  * Вороги-люди — `EnemyLooks` (`people.json` `enemies`): вигляд від seed і id ворога, поза й кадр удару зі стану
+    симуляції (`Enemy.Cooldown`, `Stealing`, цілі). Їхня зброя є в атласі лише для їхньої раси й потрібних рухів.
+  * Звірі — `Beasts/`: `BeastLooks` (`beasts.json`: розміри, масті, пози), `BeastAtlas` (тим самим `FigureRaster`,
+    спільна укладка `SpriteShelf`), вісім напрямів замість чотирьох. Два тіла
+    (`BeastShape`): на чотирьох і велетень зі зброєю; атлас пам'ятає, де очі, що світяться вночі.
+  * `Interface/ThreatPointers` — де стоять стрілки до невидимих ватаг (чиста функція); у грі — `UI/ThreatArrows`.
+  * Зимовий одяг — `PersonLooks.WearsWinter` / `InWinter` (`people.json` `winter`), лише вигляд.
+* Симуляція (Р7): `ClimateState` — сніговий покрив і лід (значення на початок і кінець дня,
+  `SnowAt`/`IceAt` між ними), `ClimateSystem.Cover` (раз на день: сезон + погода з `climate.json`),
+  `Replay` (для збережень формату 4), `GameWorld.YearPosition`, творча команда `SetSnowCommand`.
+  На ходьбу вони впливають через `GroundCoverSystem` (Р10c).
+* `Presentation/Sound` (З1–З4) — **що чути** (`data/visuals/sound.json`; симуляція його не читає):
+  * `SoundLook` — дані й перевірка; `Surroundings` — вода, ліс і поле довкола центра екрана;
+    `SoundScene.Advance(SoundFrame, delta)` вирішує, що почати й що тримати (`Shots`, `Loops`): відстань,
+    масштаб, пауза, скільки однакових разом. Час — справжній, не тіки: прискорена гра не частішає;
+  * власні «кубики» варіантів і тону — RNG світу звук не торкається;
+  * `SoundSynth` — вітер, дощ, дзвін, сигнал новини (числа → PCM).
+  * У Godot `SoundView` лише програє: запас програвачів, шина на кожну групу гучності. `WorldView` щокадру каже, хто
+    вдарив (кадр руху), де горить, де меле млин. Записи — `data/sounds` (`DataPaths.SoundsDirectory`).
+* `Presentation/Light` (Р8) — **одна модель світла сцени** (`data/visuals/light.json`; симуляція його
+  не читає):
+  * `SceneLight.SunHeight(dayPosition, sunrise, sunset)` — висота сонця −1..1 з часу доби й
+    сходу/заходу сезону; `At(sunHeight, grade, nightDarkness, weather)` → `LightState` (ambient для
+    `CanvasModulate`, сила тіней, контраст граней, сяйво джерел, небо, зорі, місяць). Ключі за висотою
+    сонця згладжуються smoothstep; налаштування «темрява ночі» масштабує лише затемнення (колір
+    зберігається, світанок і захід майже не змінюються), нижче `MinAmbient` = 0,2 не опускається;
+    грейд сезону й `WeatherLight` (Р10: `Dim`, `ShadowFactor`, `Flash`) — множники того самого світла;
+  * джерела (`LightKind`: вікно, пожежа, смолоскип) — колір, радіус плями, сила, мерехтіння;
+    `Pool(kind, at, amount, id)` → `LightPool` (фаза мерехтіння з id); `SmokeLook` — дим вогнища.
+  * `BuildingAssembly.ChimneyTops` — верхівки димарів (для диму).
+* Симуляція (Р8): `CalendarSettings.DayStart`, `SeasonDef.Daylight`, `DefDatabase.DayPosition` /
+  `Daylight` / `SunTimes` / `PhaseAt` (`DayPhase`), `GameWorld.DayPosition`; творча фаза доби
+  (`CreativeState.TimeOfDay`, `SetTimeOfDayCommand`); вогнище дому `BuildingState.HearthUntil` —
+  паливо з `ResourceDef.BurnDays`, спалене вдома (`ExecuteUseCargo`). Час доби й вогнище — **лише
+  вигляд**: жодна система їх не читає (тест `FuelUsedAtHomeKeepsItsHearthBurningAndNothingElseDependsOnIt`).
+
+**Godot (`game/src/View`):**
+* `TerrainView` — текстура від `TerrainPainter` з мипмапами й шейдером дрібного зерна
+  (`game/shaders/terrain_detail.gdshader`, лише на великому наближенні); змінені клітинки
+  перепікаються прямокутниками не частіше ніж 4 рази на секунду.
+* `RoadNetworkView` — усі дороги одним мешем (`game/shaders/road.gdshader`: бруківка поштучно,
+  ґрунт із коліями, м'які краї); перебудовується після змін доріг і будівель.
+* `DioramaEdgeView` — зріз землі одним мешем і тінь діорами.
+* `WaterView` (Р3) — спрайт над землею з текстурою даних води й `game/shaders/water.gdshader`
+  (брижі на стоячій воді, смуги за течією на річках).
+* `FloraView` (Р3) — рослини без вузла на рослину: плитки 32 м з кешем розкиду, стоячі об'єкти в
+  смугах глибини 3 м (`MultiMeshInstance2D` у Y-сортованому шарі), трава й тіні — MultiMesh на
+  плитку між землею й об'єктами; `game/shaders/flora.gdshader` (атлас, вітер, сезонні гачки, LOD).
+* `BuildingView` (Р4) — полігони `BuildingAssembly`, намальовані `game/shaders/building.gdshader`
+  (візерунок матеріалу закодовано в UV.x, світло — у UV.y, колір матеріалу — у кольорі вершин;
+  один `ShaderMaterial` на стан, спільний для всіх будівель). `WorldView` перепланує декор, коли
+  змінюються будівлі, їхні рівні й стан, активні комбінації чи дороги (`FloraView.SetDecor` перемальовує
+  лише змінені плитки).
+* `SettlerView` / `PartyView` (Р6) — фігури з атласу людей (`PeopleSprites`: атлас малюється у
+  фоновому потоці під час запуску, текстура — з мипмапами); `SettlerView` перебудовує шари й
+  перемальовується лише при зміні пози, кадру, напрямку чи прозорості. `WorldView.SyncSettlers` щокадру
+  бере стан симуляції й вирішує позу (`PersonAnimator`), раз на тік — розстановку натовпу й людей за
+  будівлями. Вхід у дім — згасання за 0,8 ігрової секунди біля дверей (`Presence`). Загони фракцій —
+  ті самі фігури (раса фракції, кольори фракції, посох посла, прапор, зброя й щити воїнів) у колишньому
+  строю колони.
+* `PeopleXRay` (Р6) — над усіма об'єктами: блідий силует людей, яких закриває те, що малюється після
+  них (будівля — екранним контуром, дерево чи кущ — непрозорими пікселями спрайта; ≥ 4 з 9 точок
+  фігури, `FigureCover`). Одна маска (`ClipChildren`) з контурів і спрайтів, що закривають, обрізає
+  силуети, тож блідне лише схована частина. `FloraView` тримає екранну сітку кущів і дерев для цієї
+  перевірки.
+* `ComboLinkView` (Р5) — у шарі землі: зв'язки вибраної будівлі з партнерами й контур їхніх footprint (золото —
+  діє, пунктир сірий — поруч, але не діє) і зв'язки привида під час розміщення (пунктир зелений).
+* **Світло (Р8)** — одна система, без масових `PointLight2D`:
+  * `Atmosphere` (`CanvasModulate`) — єдине місце, що застосовує `LightState`: колір ambient, глобальні
+    uniform шейдерів (`scene_ambient`, `light_shadow`, `light_contrast`, `light_glow`, `light_moon`,
+    `light_stars`, `light_window`, оголошені в `project.godot`), колір неба навколо діорами й зорі
+    (`StarsView`: 420 маленьких квадів у сталих екранних позиціях, `stars.gdshader`, на шарі
+    `CanvasLayer` −1 — не затемнюється, видно лише в порожньому небі; повноекранний шейдер був дорожчим).
+  * Що не повинно темніти, малюється `Marks` — дочірнім вузлом із матеріалом `Marks.Unlit`
+    (`CanvasItemMaterial` Unshaded): виділення, смуги, імена, попередження, полум'я, сітка й привиди
+    (повністю unshaded). HUD — на власному `CanvasLayer`.
+  * Те, що світить саме (скло освітлених вікон у `building.gdshader`, відблиск біля диму, місячна
+    доріжка на воді), ділить свій колір на `scene_ambient` — після модуляції він такий, як задумано.
+  * `LightPoolsView` — плями світла одним викликом малювання в шарі землі (після доріг і footprint,
+    до оверлеїв): квад на пляму, `light_pool.gdshader` (`blend_add`, unshaded) додає «колір землі ×
+    світло», де колір землі береться із запеченої текстури землі (`TerrainView`) і змішується з кольором
+    снігу. Копії екрана немає — вона коштувала +8…17 % уночі. Будівлі й люди, що стоять ближче, пляму
+    перекривають, бо малюються пізніше. Без плям вузол прихований; перемальовується лише при зміні списку.
+    На дальньому масштабі (`WorldView.SimplifiedZoom`, коли люди спрощені) малих плям біля дверей і
+    смолоскипів немає — лишаються пожежі.
+  * `QuadBatch` — плями, дим і зорі малюються одним масивом трикутників на вузол
+    (`CanvasItemAddTriangleArray`): у compat-рендері кожен `DrawPolygon` — окремий виклик малювання, і
+    420 зір окремими полігонами коштували ~1 мс на llvmpipe.
+  * `SmokeView` — стовпи диму над `ChimneyTops` домів із `HearthBurns` (`smoke.gdshader`), над
+    об'єктами; уночі підніжжя теплішає.
+  * Хто світить, вирішує `WorldView` щокадру зі стану симуляції: вікна будівлі — коли всередині
+    поселенець (`PersonAnimator` → `Inside` на кроці в цій будівлі), гарнізон або горить вогнище
+    (`BuildingView.Lit` міняє лише UV вікон, без перебудови); пожежа — пляма `Fire`; смолоскипи — у
+    частини людей (`share` у `light.json`, 35 %, вибір за хешем ID — сталий), що вночі (сяйво > 0,5)
+    йдуть надворі, і біля веж із гарнізоном. Полум'я смолоскипа малюється в `_Draw` самої фігури, а
+    колір ділиться на ambient (`PeopleSprites.Ambient`) — окремого вузла на людину немає.
+* `WorldView.Ground` — вузол з `Units.GroundTransform` (та сама ізо-матриця). Його діти малюють у
+  «пласких пікселях» (`Units.ToFlat`): земля, дороги, footprint, привиди, сітка.
+* `WorldView.Objects` — Y-сортований шар: усе, що стоїть на землі, у позиції `Units.ToScreen(world)`.
+* Вибір мишкою: `Units.ToWorld` = `IsoProjection.Unproject`. Люди вибираються за точкою на землі,
+  будівлі — за силуетом (`WorldView.BuildingAtCanvas`); з кількох перемагає ближча до глядача.

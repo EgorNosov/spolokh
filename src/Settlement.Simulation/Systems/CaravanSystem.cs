@@ -1,6 +1,8 @@
 using Settlement.Core.Geometry;
 using Settlement.Simulation.Buildings;
+using Settlement.Simulation.Diplomacy;
 using Settlement.Simulation.Navigation;
+using Settlement.Simulation.Threats;
 using Settlement.Simulation.Trade;
 using Settlement.Simulation.World;
 
@@ -22,7 +24,8 @@ public sealed class CaravanSystem : ISimulationSystem
         RecoverPrices(w);
         foreach (var caravan in w.Caravans) caravan.PreviousPosition = caravan.Position;
 
-        TrySpawn(c);
+        if (QuarantineRules.IsClosed(w)) TurnBack(c);
+        else TrySpawn(c);
         for (var i = w.Caravans.Count - 1; i >= 0; i--)
         {
             var caravan = w.Caravans[i];
@@ -31,6 +34,22 @@ public sealed class CaravanSystem : ISimulationSystem
                 w.Caravans.RemoveAt(i);
                 c.Events.Publish(new CaravanLeft(caravan.Id));
             }
+        }
+    }
+
+    /// <summary>Nobody is let in (С6, Б4): merchants on the map go home, those still on the road hear of it and turn round.</summary>
+    private static void TurnBack(SimContext c)
+    {
+        var w = c.World;
+        foreach (var caravan in w.Caravans.Where(x => x.Phase != CaravanPhase.Leaving))
+        {
+            StartLeaving(w, caravan);
+            c.Events.Publish(new CaravanTurnedBack(caravan.Faction));
+        }
+        foreach (var journey in w.Diplomacy.Journeys.Where(j => j.Kind == PartyKind.Caravan && j.ArrivesDay <= w.Day).ToList())
+        {
+            w.Diplomacy.Journeys.Remove(journey);
+            c.Events.Publish(new CaravanTurnedBack(journey.Faction));
         }
     }
 
@@ -51,9 +70,21 @@ public sealed class CaravanSystem : ISimulationSystem
     private static void TrySpawn(SimContext c)
     {
         var w = c.World;
+        PlanJourney(w);
         var trade = w.Defs.Trade;
-        if (w.Caravans.Count > 0 || !trade.Seasons.Contains(w.Season.Id)) return;
-        if (!WhoComes(w, out var faction)) return;
+        if (w.Caravans.Count > 0) return;
+        // Merchants of a faction set out days ahead and are seen on the world map until they arrive.
+        var journey = w.Diplomacy.Journeys.FirstOrDefault(j => j.Kind == PartyKind.Caravan && j.ArrivesDay <= w.Day);
+        var faction = journey?.Faction;
+        if (journey is null && !WhoComes(w)) return;
+        if (WorgRules.KeepsOut(w, faction))
+        {
+            if (w.Worgs.HeldDay == w.Day) return;
+            w.Worgs.HeldDay = w.Day;
+            w.Log(WorgRules.Event, $"{DiplomacyRules.Name(w, faction!)}: каравани чекають ранку за околицею, бо в селі виють лютововки.");
+            return;
+        }
+        if (journey is not null) w.Diplomacy.Journeys.Remove(journey);
         var post = w.Buildings
             .Where(b => w.Defs.Building(b.DefId).TradePost && w.IsComplete(b.Id))
             .OrderBy(b => b.Id.Value)
@@ -61,39 +92,63 @@ public sealed class CaravanSystem : ISimulationSystem
         if (post is null || w.AccessPoint(post.Id) is not { } access) return;
 
         // Try once per day, even if no edge can reach the post.
-        w.LastCaravanDay = w.Day;
-        if (FindEntry(w, access) is not { } entry) return;
+        if (journey is null) w.LastCaravanDay = w.Day;
+        if ((RoadOf(w, faction, access) ?? FindEntry(w, access)) is not { } entry) return;
         var path = Pathfinder.FindPath(w.Nav, entry, access);
         if (path is null) return;
 
         var caravan = new Caravan(w.NextCaravanId++, entry, entry, post.Id) { Path = path, Faction = faction };
-        var factionGoods = faction is null ? null : w.Defs.Factions.First(f => f.Id == faction).Goods;
+        var factionGoods = faction is null ? null : w.FactionOf(faction)!.Goods;
         if (factionGoods is { Count: > 0 })
-            foreach (var (res, n) in factionGoods.OrderBy(kv => kv.Key, StringComparer.Ordinal)) caravan.Goods[res] = n;
+            foreach (var (res, n) in factionGoods.OrderBy(kv => kv.Key, StringComparer.Ordinal)) // fuller from a rich faction
+                caravan.Goods[res] = Math.Max(1, (int)Math.Round(n * DiplomacyRules.WealthFactor(w, w.Diplomacy.Get(faction!)!)));
         else
             foreach (var g in trade.Goods) caravan.Goods[g.Resource] = g.Amount;
+        if (faction is not null) w.Diplomacy.Get(faction)!.LastCaravanDay = w.Day;
         w.Caravans.Add(caravan);
         c.Events.Publish(new CaravanSpawned(caravan));
     }
 
+    /// <summary>Whether a caravan of nobody's merchants is due (a game without factions): every intervalDays.</summary>
+    private static bool WhoComes(GameWorld w) =>
+        !HasFactions(w) && w.Day - w.LastCaravanDay >= w.Defs.Trade.IntervalDays && w.Defs.Trade.Seasons.Contains(w.Season.Id);
+
+    private static bool HasFactions(GameWorld w) => w.Defs.Diplomacy.Enabled && w.Diplomacy.Factions.Any(f => DiplomacyRules.Def(w, f).Trades);
+
     /// <summary>
-    /// Whether a caravan is due today and whose it is. Without factions: every intervalDays, nobody's.
-    /// With factions: only factions at peace send merchants; those with a trade agreement come every
-    /// tradeAgreementIntervalDays, the rest every intervalDays, taking turns.
+    /// Settles which faction's merchants come next and when: only factions at peace send them; with a trade
+    /// agreement they come tradeAgreementIntervalDays after the last ones, otherwise intervalDays; near neighbours
+    /// more often than far ones. The caravan sets out as many days before as its road is long.
     /// </summary>
-    private static bool WhoComes(GameWorld w, out string? faction)
+    private static void PlanJourney(GameWorld w)
     {
-        faction = null;
-        var since = w.Day - w.LastCaravanDay;
-        if (!w.Defs.Diplomacy.Enabled || w.Diplomacy.Factions.Count == 0) return since >= w.Defs.Trade.IntervalDays;
-        var atPeace = w.Diplomacy.Factions.Where(f => f.Stance == Diplomacy.Stance.Peace).ToList();
+        if (QuarantineRules.IsClosed(w) || !HasFactions(w) || w.Diplomacy.Journeys.Any(j => j.Kind == PartyKind.Caravan)) return;
+        if (!w.Buildings.Any(b => w.Defs.Building(b.DefId).TradePost && w.IsComplete(b.Id))) return;
+        var atPeace = w.Diplomacy.Factions.Where(f => f.Stance == Stance.Peace && DiplomacyRules.Def(w, f).Trades && !DealRules.KeepsCaravans(w, f)).ToList();
+        if (atPeace.Count == 0) return;
         var partners = atPeace.Where(f => f.TradeAgreement).ToList();
-        List<Diplomacy.Faction> pool;
-        if (partners.Count > 0 && since >= w.Defs.Diplomacy.TradeAgreementIntervalDays) pool = partners;
-        else if (atPeace.Count > 0 && since >= w.Defs.Trade.IntervalDays) pool = atPeace;
-        else return false;
-        faction = pool[w.NextCaravanId % pool.Count].Id;
-        return true;
+        var due = w.LastCaravanDay + (partners.Count > 0 ? w.Defs.Diplomacy.TradeAgreementIntervalDays : w.Defs.Trade.IntervalDays);
+        Town TownOf(Faction f) => WorldMapRules.NearestToPlayer(w, f);
+        long Arrival(Faction f) => Math.Max((long)Math.Ceiling(due), w.Day + WorldMapRules.DaysToPlayer(w, TownOf(f)));
+        var who = (partners.Count > 0 ? partners : atPeace)
+            .OrderByDescending(f => (Arrival(f) - f.LastCaravanDay) / (1.0 + WorldMapRules.DaysToPlayer(w, TownOf(f))))
+            .ThenBy(f => f.Id, StringComparer.Ordinal).First();
+        var arrives = Arrival(who);
+        if (!w.Defs.Trade.Seasons.Contains(w.Defs.Seasons[w.Defs.SeasonIndexOfDay(arrives)].Id)) return; // nobody sets out into the winter
+        w.LastCaravanDay = arrives;
+        w.Diplomacy.Journeys.Add(new Journey
+        {
+            Faction = who.Id, Kind = PartyKind.Caravan, From = TownOf(who).Position, To = WorldMapRules.PlayerPlace(w.Defs), ToPlayer = true,
+            StartDay = arrives - WorldMapRules.DaysToPlayer(w, TownOf(who)), ArrivesDay = arrives,
+        });
+    }
+
+    /// <summary>The end of the road from the faction's town nearest to the settlement, if the post can be reached from there.</summary>
+    private static Vec2? RoadOf(GameWorld w, string? faction, Vec2 access)
+    {
+        if (faction is null || w.Diplomacy.Get(faction) is not { } f) return null;
+        var at = w.RoadEnd(WorldMapRules.NearestToPlayer(w, f).Position);
+        return w.Nav.IsGround(at) && w.Nav.RegionOf(at) == w.Nav.RegionOf(access) ? at : null;
     }
 
     /// <summary>The walkable map-edge cell in the post's area closest to it.</summary>
@@ -105,7 +160,7 @@ public sealed class CaravanSystem : ISimulationSystem
         var bestDistance = double.MaxValue;
         void Try(int x, int y)
         {
-            if (!w.Nav.IsWalkable(x, y) || w.Nav.RegionOf(x, y) != region) return;
+            if (!w.Nav.IsGround(x, y) || w.Nav.RegionOf(x, y) != region) return;
             var p = w.Map.CellCenter(x, y);
             var d = p.DistanceTo(target);
             if (d < bestDistance) { bestDistance = d; best = p; }
@@ -130,7 +185,11 @@ public sealed class CaravanSystem : ISimulationSystem
                 var record = Exchange(w, caravan);
                 w.LastTrade = record;
                 if (caravan.Faction is { } id && w.Diplomacy.Get(id) is { } partner && (record.Sold.Count > 0 || record.Bought.Count > 0))
-                    DiplomacyRules.ChangeAttitude(partner, w.Defs.Diplomacy.TradeVisitAttitude);
+                {
+                    FactionLore.Remember(w, partner, DeedKind.Trade, w.Defs.Diplomacy.TradeVisitAttitude);
+                    partner.Wealth = Math.Max(0, partner.Wealth + record.CoinsSpent - record.CoinsEarned); // the coins stay with the faction
+                    FactionLore.Learn(w, partner); // merchants talk
+                }
                 c.Events.Publish(new CaravanTraded(caravan.Id, record));
                 caravan.Phase = CaravanPhase.Trading;
                 caravan.Timer = w.Defs.Trade.StaySeconds;
@@ -149,6 +208,23 @@ public sealed class CaravanSystem : ISimulationSystem
         caravan.Phase = CaravanPhase.Leaving;
         caravan.Path = Pathfinder.FindPath(w.Nav, caravan.Position, caravan.Exit);
         caravan.PathIndex = 0;
+    }
+
+    /// <summary>
+    /// A new way from where the caravan is (its old one led over ice that broke up, stage R10c); if
+    /// there is none to the post, it turns back, and if there is none home either, it leaves the map.
+    /// </summary>
+    internal static void FindWay(GameWorld w, Caravan caravan)
+    {
+        if (caravan.Phase == CaravanPhase.Trading) return;
+        if (caravan.Phase == CaravanPhase.Arriving && w.AccessPoint(caravan.Post) is { } access
+            && Pathfinder.FindPath(w.Nav, caravan.Position, access) is { } path)
+        {
+            caravan.Path = path;
+            caravan.PathIndex = 0;
+            return;
+        }
+        StartLeaving(w, caravan);
     }
 
     /// <summary>Walks along the path (terrain and roads change the speed); true at the end.</summary>
@@ -261,7 +337,7 @@ public sealed class CaravanSystem : ISimulationSystem
     private static int Put(GameWorld w, Vec2 near, string resource, int amount)
     {
         var put = 0;
-        foreach (var (_, storage) in w.StoragesByDistance(near))
+        foreach (var (_, storage) in w.StoragesFor(resource, near))
         {
             if (put >= amount) break;
             put += storage.Add(resource, amount - put);

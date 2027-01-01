@@ -1,6 +1,9 @@
 using System;
 using Godot;
 using Settlement.Core.Defs;
+using Settlement.Core.Geometry;
+using Settlement.Presentation.Interface;
+using Settlement.Presentation.Buildings;
 using Settlement.Game.Bridge;
 using Settlement.Game.Controls;
 using Settlement.Game.Debug;
@@ -17,7 +20,8 @@ namespace Settlement.Game;
 /// writes autosaves.
 ///
 /// Command-line user arguments (after "--"):
-///   --seed=N        put N into the main menu's seed field
+///   --seed=N        put N into the main menu's seed field; "new map" then picks seeds that
+///                   follow from N (the same maps every run: the autotest relies on it)
 ///   --saves=DIR     folder for save slots (default user://saves)
 ///   --autotest      run the scripted UI test (see Debug/AutoTest.cs) and quit
 ///   --shots=DIR     where the autotest stores screenshots
@@ -26,13 +30,24 @@ public partial class Main : Node2D
 {
     private DefDatabase _defs = null!;
     public DefDatabase Defs => _defs;
+    /// <summary>How things look (data/visuals), read by the view only.</summary>
+    public VisualCatalog Visuals { get; private set; } = null!;
     private long _lastAutosaveDay;
     private bool _wasPaused;
+    private SessionMark? _session;
+    private KeyMap _keys = null!;
+    private ScreenHint _hint = null!;
+    private ShowMode _show = null!;
+    /// <summary>The camera walking by itself.</summary>
+    public ShowMode ShowMode => _show;
+    public ScreenHint Hint => _hint;
+    private CameraBookmarks _bookmarks = null!;
 
     public GameSimulation Sim { get; private set; } = null!;
     /// <summary>A game is running or loaded (false while the main menu is shown at start).</summary>
     public bool HasGame => Sim is not null;
     public WorldView WorldView { get; private set; } = null!;
+    public SoundView Sound { get; private set; } = null!;
     public CameraController Camera { get; private set; } = null!;
     public ToolController Tools { get; private set; } = null!;
     public Hud Hud { get; private set; } = null!;
@@ -44,13 +59,23 @@ public partial class Main : Node2D
 
     public override void _Ready()
     {
-        InputActions.Register();
+        _keys = InputActions.Keys();
+        InputActions.Apply(_keys);
 
         try
         {
             _defs = DefDatabase.LoadFromDirectory(DataPaths.DefsDirectory());
+            Visuals = VisualCatalog.LoadFromDirectory(DataPaths.VisualsDirectory(), _defs);
+            // People are painted on a worker thread while the menu is up; the first map waits for it.
+            var visuals = DataPaths.VisualsDirectory();
+            var people = Settlement.Presentation.People.PeopleLook.LoadFromFile(System.IO.Path.Combine(visuals, Settlement.Presentation.People.PeopleLook.FileName), _defs);
+            var beasts = Settlement.Presentation.Beasts.BeastLooks.LoadFromFile(System.IO.Path.Combine(visuals, Settlement.Presentation.Beasts.BeastLooks.FileName), _defs);
+            if (Settlement.Presentation.People.EnemyLooks.Undrawn(_defs, people, beasts) is { Count: > 0 } undrawn)
+                throw new System.IO.InvalidDataException($"No look in people.json or beasts.json for enemies: {string.Join(", ", undrawn)}");
+            View.PeopleSprites.Start(people);
+            View.BeastSprites.Start(beasts);
         }
-        catch (DefValidationException ex)
+        catch (Exception ex) when (ex is DefValidationException or System.IO.InvalidDataException or System.Text.Json.JsonException)
         {
             GD.PushError(ex.Message);
             AddChild(new Label { Text = "Помилка в даних гри:\n" + ex.Message, Position = new Vector2(20, 20) });
@@ -59,6 +84,7 @@ public partial class Main : Node2D
 
         var args = OS.GetCmdlineUserArgs();
         var autotest = Array.IndexOf(args, "--autotest") >= 0;
+        if (!autotest) FormerHome.Bring(System.IO.Path.Combine(OS.GetDataDir(), OS.GetName() == "Windows" ? "Godot" : "godot", "app_userdata", "Medieval Settlement"), ProjectSettings.GlobalizePath("user://"));
         string? savesDir = null;
         ulong? seed = null;
         foreach (var a in args)
@@ -66,59 +92,175 @@ public partial class Main : Node2D
             if (a.StartsWith("--seed=") && ulong.TryParse(a["--seed=".Length..], out var s)) seed = s;
             if (a.StartsWith("--saves=")) savesDir = a["--saves=".Length..];
         }
+        _seedChain = seed;
         // The autotest never touches the player's own saves.
         Saves = new SaveStore(savesDir ?? ProjectSettings.GlobalizePath(autotest ? "user://autotest_saves" : "user://saves"));
-        Settings = autotest ? new GameSettings() : GameSettings.Load();
+        Settings = autotest || Array.IndexOf(args, "--film") >= 0 ? new GameSettings() : GameSettings.Load();
 
-        WorldView = new WorldView { Name = "WorldView" };
+        Sound = new SoundView { Name = "Sound" };
+        AddChild(Sound);
+        Sound.Load(Visuals.Sound);
+        // Every button clicks, also those made later.
+        GetTree().NodeAdded += node => { if (node is BaseButton button) button.Pressed += () => Sound.Say("click"); };
+        WorldView = new WorldView { Name = "WorldView", Sounds = Sound };
         Tools = new ToolController { Name = "Tools" };
         Camera = new CameraController { Name = "Camera" };
-        Hud = new Hud { Name = "Hud", Visible = false };
-        Menus = new GameMenus { Name = "Menus" };
+        var art = new UiArt(Visuals);
+        Hud = new Hud { Name = "Hud", Visible = false, Art = art, Night = () => WorldView.Atmosphere.Light.Glow };
+        Menus = new GameMenus { Name = "Menus", Art = art, Graphics = Visuals.Graphics, Smoke = Visuals.Light.Smoke, Keys = _keys };
         AddChild(WorldView);
         AddChild(Tools);
         AddChild(Camera);
         AddChild(Hud);
         AddChild(Menus);
+        _hint = new ScreenHint { Name = "Hint" };
+        AddChild(_hint);
+        _show = new ShowMode(this) { Name = "ShowMode" };
+        AddChild(_show);
         Camera.MakeCurrent();
+        GetWindow().SizeChanged += ApplyUiScale;
 
-        Hud.NewMapRequested += () => StartNewGame(NewRandomSeed(), Sim.World.Creative.Enabled, Sim.World.PlayerRace);
+        Hud.NewMapRequested += () => StartNewGame(NewRandomSeed(), Sim.World.Creative.Enabled, Sim.World.PlayerRace, Sim.World.Difficulty.Id, [.. Sim.World.Diplomacy.Factions.Select(f => f.Id)]);
         Hud.MenuRequested += OpenGameMenu;
-        Menus.NewGameRequested += (s, creative, race) => StartNewGame(s ?? NewRandomSeed(), creative, race);
+        Tools.LookAtRequested += at => Camera.CenterOn(Units.ToScreen(at));
+        Tools.FollowRequested += id =>
+        {
+            if (Sim.World.GetSettler(id) is not { } who) return;
+            Camera.Chase(() => WorldView.GetSettlerView(id) is { } view && GodotObject.IsInstanceValid(view) ? view.Position - new Vector2(0, view.FigureHeight / 2) : null);
+            Hud.ShowMessage($"Камера йде за: {who.Name}. Посуньте її, щоб зупинити");
+        };
+        Menus.NewGameRequested += (s, creative, race, difficulty, factions) => StartNewGame(s ?? NewRandomSeed(), creative, race, difficulty, factions);
+        Menus.TutorialRequested += StartTutorial;
+        // Whoever has saved games has seen the game already.
+        Menus.OfferTutorial = !Settings.Welcomed && !autotest && SaveStore.Latest(Saves.List()) is null;
+        Menus.Welcomed += () =>
+        {
+            (Menus.OfferTutorial, Settings.Welcomed) = (false, true);
+            Settings.Save();
+        };
         Menus.LoadRequested += LoadSlot;
         Menus.SaveRequested += SaveSlot;
         Menus.ResumeRequested += CloseGameMenu;
+        Menus.ShowModeRequested += () => { CloseGameMenu(); _show.Start(Sim); };
         Menus.MainMenuRequested += () => Menus.Show(GameMenus.Screen.Main);
         Menus.SettingsChanged += ApplySettings;
-        Menus.Bind(Saves.List, Settings, DayText, _defs.Races, _defs.Start.Race);
+        Hud.MinimapToggled += () =>
+        {
+            Settings.Minimap = !Settings.Minimap;
+            Settings.Save();
+            ApplySettings(Settings);
+        };
+        _bookmarks = new CameraBookmarks(Settings.Bookmarks);
+        Hud.Map.Minimap.Bookmarks = () => _bookmarks.Of(Sim.World.Seed);
+        Hud.ImportantNews += () => Sound.Say("news");
+        Hud.AlarmRaised += at => { if (!_show.On) Camera.GlideTo(Units.ToScreen(at)); };
+        Menus.Bind(Saves.List, Settings, DayText, [.. _defs.Races.Where(r => r.Playable)], _defs.Start.Race, _defs.Difficulties, _defs.DefaultDifficulty.Id, _defs.Factions);
         ApplySettings(Settings);
 
         if (seed is { } fixedSeed) Menus.SeedField.Text = fixedSeed.ToString();
+        Menus.LogRequested += ShowLastLog;
+        Menus.SetHelp(Visuals.Interface.Menu.Help);
+        Menus.HelpRequested += () =>
+        {
+            HelpOpened = Visuals.Interface.Menu.Help;
+            if (!autotest) OS.ShellOpen(HelpOpened);
+        };
+        Menus.ReportRequested += () => DisplayServer.ClipboardSet(Report().Text());
         Menus.Show(GameMenus.Screen.Main);
+        // Tools of the developers are stopped anyhow, and that is no crash.
+        if (!new[] { "--autotest", "--bench", "--showcase", "--film" }.Any(args.Contains))
+        {
+            _session = new SessionMark(ProjectSettings.GlobalizePath("user://"), System.Environment.ProcessId, GameRuns);
+            if (_session.Begin()) Menus.Show(GameMenus.Screen.Crash);
+        }
 
         if (autotest) AddChild(new AutoTest { Name = "AutoTest" });
+        if (Array.IndexOf(args, "--bench") >= 0)
+        {
+            DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+            Engine.MaxFps = 0;
+            AddChild(new Debug.Bench { Name = "Bench" });
+        }
+        if (Array.IndexOf(args, "--showcase") >= 0) AddChild(new Debug.Showcase { Name = "Showcase" });
+        if (Array.IndexOf(args, "--film") >= 0) AddChild(new Debug.Film { Name = "Film" });
     }
 
-    public void StartNewGame(ulong seed, bool creative = false, string? race = null)
+    /// <summary>A process of this number, and it is a game: numbers are given again to other programs.</summary>
+    private static bool GameRuns(int id)
     {
-        Bind(new GameSimulation(_defs, seed, creative: creative, race: race));
+        try
+        {
+            using var other = System.Diagnostics.Process.GetProcessById(id);
+            using var own = System.Diagnostics.Process.GetCurrentProcess();
+            return !other.HasExited && other.ProcessName == own.ProcessName;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The page of help asked for last (for the autotest, which opens no browser).</summary>
+    public string? HelpOpened { get; private set; }
+
+    /// <summary>Opens the folder of logs at the log of the session before this one.</summary>
+    private void ShowLastLog()
+    {
+        var logs = ProjectSettings.GlobalizePath("user://logs");
+        OS.ShellShowInFileManager(SessionMark.LastLog(logs, "godot.log") ?? logs);
+    }
+
+    /// <summary>The facts for a message about a problem: of the game played now, or of the one saved last.</summary>
+    public ProblemReport Report()
+    {
+        var size = DisplayServer.WindowGetSize();
+        var game = Sim?.World is { } w
+            ? new ProblemReport.PlayedGame(w.Seed, DayText(w.Day), w.SettlerCount, w.Creative.Enabled, w.Difficulty.Name)
+            : SaveStore.Latest(Saves.List())?.Header is { } h ? new ProblemReport.PlayedGame(h.Seed, DayText(h.Day), h.Population, h.Creative, Saved: true) : null;
+        return new ProblemReport
+        {
+            Version = (string)ProjectSettings.GetSetting("application/config/version"), System = $"{OS.GetName()} {OS.GetVersion()}",
+            Video = RenderingServer.GetVideoAdapterName(), Driver = RenderingServer.GetCurrentRenderingDriverName(),
+            Window = $"{size.X}×{size.Y}", Quality = Menus.Graphics.Level(Settings.Quality).Name, Game = game,
+        };
+    }
+
+    public override void _ExitTree()
+    {
+        View.NearSprites.Clear();
+        _session?.End();
+    }
+
+    public void StartNewGame(ulong seed, bool creative = false, string? race = null, string? difficulty = null, System.Collections.Generic.IReadOnlyCollection<string>? factions = null)
+    {
+        Bind(new GameSimulation(_defs, seed, creative: creative, race: race, difficulty: difficulty, factions: factions));
         Hud.ShowMessage(creative ? $"Творчість: нова карта, seed {seed}" : $"Нова карта, seed {seed}");
         GD.Print($"New game: seed={seed}, creative={creative}, race={Sim.World.PlayerRace}, map {Sim.World.Map.Width}x{Sim.World.Map.Height} cells, start={Sim.World.Map.StartPosition}");
+    }
+
+    /// <summary>The first game, step by step, on its own map.</summary>
+    public void StartTutorial()
+    {
+        var t = _defs.Tutorial;
+        Bind(new GameSimulation(_defs, t.Seed, race: t.Race, difficulty: t.Difficulty, tutorial: true));
+        Hud.ShowMessage("Навчання: ідіть за підказками ліворуч угорі");
     }
 
     private void Bind(GameSimulation sim)
     {
         Sim = sim;
-        WorldView.Bind(Sim);
+        WorldView.Bind(Sim, Visuals);
+        Sound.Bind(Sim.World);
         Tools.Bind(Sim, WorldView);
         Hud.Bind(Sim, Tools);
-        Hud.Visible = true;
+        _show.End();
+        ShowInterface(true);
         _lastAutosaveDay = Sim.World.Day;
 
         var map = Sim.World.Map;
-        Camera.SetMapBounds(new Vector2(Units.ToPixels(map.WorldWidth), Units.ToPixels(map.WorldHeight)));
+        Camera.SetMapBounds(map.WorldWidth, map.WorldHeight);
         Camera.Zoom = Vector2.One;
-        Camera.CenterOn(Units.ToPixels(map.StartPosition));
+        Camera.CenterOn(Units.ToScreen(map.StartPosition));
         Menus.Show(GameMenus.Screen.None);
     }
 
@@ -145,7 +287,7 @@ public partial class Main : Node2D
             var sim = Saves.Load(_defs, slot);
             sim.Clock.Pause();
             Bind(sim);
-            Hud.ShowMessage($"Завантажено: {DayText(sim.World.Day)} (пауза — пробіл, щоб продовжити)");
+            Hud.ShowMessage($"Завантажено: {DayText(sim.World.Day)} (пауза — {InputActions.Text(InputActions.TogglePause)}, щоб продовжити)");
         }
         catch (SaveException ex)
         {
@@ -169,6 +311,7 @@ public partial class Main : Node2D
         if (Sim is null || Menus.IsOpen) return;
         _wasPaused = Sim.Clock.IsPaused;
         Sim.Clock.Pause();
+        Menus.GameInfo.Text = Sim.World.Creative.Enabled ? "Творчість" : $"Складність: {Sim.World.Difficulty.Name}";
         Menus.Show(GameMenus.Screen.Game);
     }
 
@@ -178,17 +321,37 @@ public partial class Main : Node2D
         if (!_wasPaused) Sim.Clock.Resume();
     }
 
+    /// <summary>The chosen interface scale, or the largest at which the panels fit the window.</summary>
+    public void ApplyUiScale()
+    {
+        var size = GetWindow().Size;
+        GetTree().Root.ContentScaleFactor = (float)PanelLayout.Scale(Settings.UiScale, size.X, size.Y);
+    }
+
     private void ApplySettings(GameSettings s)
     {
         var fullscreen = DisplayServer.WindowGetMode() is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen;
         if (s.Fullscreen != fullscreen)
             DisplayServer.WindowSetMode(s.Fullscreen ? DisplayServer.WindowMode.Fullscreen : DisplayServer.WindowMode.Windowed);
-        GetTree().Root.ContentScaleFactor = s.UiScale;
+        ApplyUiScale();
+        Sound.SetVolumes(s);
         Camera.PanSpeed = s.CameraSpeed;
+        InputActions.Apply(_keys);
+        Hud.MinimapShown = s.Minimap;
+        Hud.FollowAlarms = s.FollowAlarms;
+        Hud.Guide.AdviceShown = s.Advice;
+        if (WorldView is null) return;
+        WorldView.NightDarkness = s.NightDarkness;
+        WorldView.Weather.FlashStrength = s.LightningFlash;
+        WorldView.InteriorsEnabled = s.Interiors;
+        WorldView.Quality = Visuals.Graphics.Level(s.Quality);
     }
 
     public override void _Process(double delta)
     {
+        Camera.KeysEnabled = !Menus.IsOpen;
+        WorldView.Halted = Menus.IsOpen;
+        if (Sim is null) Sound.Hear(null, WorldView, true, delta);
         if (Sim is null || Menus.IsOpen) return;
         Sim.Update(delta);
         Autosave();
@@ -209,6 +372,54 @@ public partial class Main : Node2D
         {
             Hud.ShowMessage("Автозбереження не вдалося: " + ex.Message);
         }
+    }
+
+    /// <summary>Hides the panels and every mark over the world (stage R12e), to look at the settlement alone or to take a picture.</summary>
+    public void ShowInterface(bool shown)
+    {
+        Hud.Visible = shown;
+        View.Marks.Show(GetViewport(), shown);
+        if (!shown) _hint.Say($"Інтерфейс сховано. {InputActions.Text(InputActions.HideInterface)} або Esc — повернути.");
+        else _hint.Say("");
+    }
+
+    /// <summary>
+    /// Hiding the interface (Esc too brings it back). Ctrl and a digit remember the view, Shift and the digit bring it back. Before the other keys:
+    /// the digits alone set the speed.
+    /// </summary>
+    public override void _UnhandledKeyInput(InputEvent @event)
+    {
+        if (Sim is null || Menus.IsOpen || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (@event.IsActionPressed(InputActions.ShowMode))
+        {
+            _show.Start(Sim);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (@event.IsActionPressed(InputActions.HideInterface) || !Hud.Visible && @event.IsActionPressed(InputActions.Cancel))
+        {
+            ShowInterface(!Hud.Visible);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+        if (key.CtrlPressed == key.ShiftPressed) return;
+        var number = (int)(key.PhysicalKeycode - Key.Key0);
+        if (number is < 1 or > CameraBookmarks.Count) return;
+        GetViewport().SetInputAsHandled();
+        var seed = Sim.World.Seed;
+        if (key.CtrlPressed)
+        {
+            var at = Units.Iso.Unproject(new Vec2(Camera.Position.X, Camera.Position.Y));
+            _bookmarks.Set(seed, number, new CameraBookmark(at.X, at.Y, Camera.Zoom.X));
+            Settings.Save();
+            Hud.ShowMessage($"Місце {number} запам'ятовано. Shift+{number} — повернутися сюди");
+        }
+        else if (_bookmarks.Of(seed).TryGetValue(number, out var mark))
+        {
+            Camera.Zoom = Vector2.One * Mathf.Clamp((float)mark.Zoom, Camera.MinZoom, Camera.MaxZoom);
+            Camera.CenterOn(Units.ToScreen(mark.At));
+        }
+        else Hud.ShowMessage($"Місця {number} ще немає. Ctrl+{number} запам'ятає те, що на екрані");
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -238,6 +449,18 @@ public partial class Main : Node2D
     // Wall-clock time is only a label for the player; the simulation never sees it.
     private static string SavedAt() => DateTime.Now.ToString("yyyy-MM-dd HH:mm");
 
-    // The seed itself is player input, so a non-deterministic source is fine here.
-    private static ulong NewRandomSeed() => (ulong)System.Random.Shared.NextInt64(1, int.MaxValue);
+    // The seed itself is player input, so a non-deterministic source is fine here; with --seed=N
+    // on the command line new maps follow from N instead, so a run can be repeated exactly.
+    private ulong? _seedChain;
+    private ulong NewRandomSeed()
+    {
+        if (_seedChain is not { } previous) return (ulong)System.Random.Shared.NextInt64(1, int.MaxValue);
+        var z = previous + 0x9E3779B97F4A7C15UL;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
+        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
+        z ^= z >> 31;
+        var next = z % int.MaxValue + 1;
+        _seedChain = next;
+        return next;
+    }
 }

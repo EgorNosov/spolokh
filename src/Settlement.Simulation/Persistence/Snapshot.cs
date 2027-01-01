@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Settlement.Core.Defs;
 using Settlement.Core.Time;
 using Settlement.Simulation.Buildings;
+using Settlement.Simulation.Climate;
 using Settlement.Simulation.Construction;
 using Settlement.Simulation.Diplomacy;
 using Settlement.Simulation.Engine;
@@ -22,7 +23,7 @@ namespace Settlement.Simulation.Persistence;
 /// made again from the seed (they never change); everything that changes during play is copied.
 /// A restored game continues exactly as the original would have (see PersistenceTests).
 /// </summary>
-public static class Snapshot
+public static partial class Snapshot
 {
     public static SaveModel Capture(GameSimulation sim)
     {
@@ -32,7 +33,25 @@ public static class Snapshot
         {
             Day = w.Day,
             LastArrivalDay = w.LastArrivalDay,
+            LastFamilyDay = w.LastFamilyDay,
+            LastSkillDay = w.LastSkillDay,
+            ForestWarned = w.ForestWarned,
+            LastForestDay = w.LastForestDay,
+            CleanWaterFrom = w.CleanWaterFrom,
+            ClosedSince = w.ClosedSince,
+            Outbreak = w.Outbreak is { } o ? new Outbreak { Disease = o.Disease, Since = o.Since, Sick = o.Sick, Dead = o.Dead } : null,
+            Clans = [.. w.Clans.Values.Select(x => x.Copy())],
+            Masters = [.. w.Masters],
+            Ancestors = [.. w.Ancestors.Values],
+            LastAgeDay = w.LastAgeDay,
+            HasCouncil = w.HasCouncil,
+            StoneWarned = w.StoneWarned,
+            EveningFire = w.EveningFire,
+            Night = w.Night, NightEvent = w.NightEvent, NightEventAt = w.NightEventAt,
+            Wedding = w.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null,
+            LastWeddingFeast = w.LastWeddingFeast,
             Famine = w.Famine,
+            EatSeed = w.EatSeed,
             ThreatsEnabled = w.ThreatsEnabled,
             Creative = new CreativeData
             {
@@ -40,6 +59,11 @@ public static class Snapshot
                 InfiniteResources = w.Creative.InfiniteResources,
                 Season = w.Creative.Season,
                 Weather = w.Creative.Weather,
+                Snow = w.Creative.Snow,
+                TimeOfDay = w.Creative.TimeOfDay,
+                Intensity = w.Creative.Intensity,
+                Wind = w.Creative.Wind,
+                WindAngle = w.Creative.WindAngle,
             },
             NextBuildingId = ids.Building,
             NextRoadId = ids.Road,
@@ -52,10 +76,44 @@ public static class Snapshot
             DepositResources = Convert.ToBase64String(w.Map.Deposits.RawResources),
             DepositAmounts = Convert.ToBase64String(ToBytes(w.Map.Deposits.RawAmounts)),
             ReservedDeposits = w.Map.Deposits.ReservedCells.ToList(),
+            Saplings = new(w.Map.Deposits.RawSaplings),
+            Grove = [.. w.Map.Deposits.Grove],
+            TutorialStep = w.TutorialStep,
+            ResourceOrder = [.. w.Defs.Resources.Select(r => r.Id)],
+            Wildlife = new WildlifeData { Columns = w.Wildlife.Columns, Stock = [.. w.Wildlife.Stock], Room = [.. w.Wildlife.Room], Day = w.Wildlife.Day },
+            Fish = new WildlifeData { Columns = w.Fish.Columns, Stock = [.. w.Fish.Stock], Room = [.. w.Fish.Room], Day = w.Fish.Day },
+            Livestock = CaptureLivestock(w.Livestock),
+            Worgs = new WorgsData { All = [.. w.Worgs.All.Values.Select(x => x with { Path = x.Path?.ToList() })], NextId = w.Worgs.NextId, Day = w.Worgs.Day, GiftYear = w.Worgs.GiftYear, SongDay = w.Worgs.SongDay, HeldDay = w.Worgs.HeldDay },
+            Law = w.Law.Copy(),
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
-            Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End }).ToList(),
+            Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End, Laid = w.GetRoadWork(r.Id)?.Laid, Use = w.RoadUse(r.Id) is < 1 and var use ? use : null }).ToList(),
+            Trails = new TrailData { Day = w.Trails.Day, Cells = [.. w.Trails.Cells.Keys], Wear = [.. w.Trails.Cells.Values.Select(t => t.Wear)], Stages = [.. w.Trails.Cells.Values.Select(t => t.Stage)] },
+            Ruins = w.Ruins.Select(r => new RuinData
+            {
+                Id = r.Id.Value, Def = r.DefId, Level = r.Level, Position = r.Position, Rotation = r.Rotation,
+                Day = r.Day, Cause = r.Cause, Clearing = CaptureSite(r.Clearing),
+            }).ToList(),
             Settlers = w.Settlers.Select(CaptureSettler).ToList(),
-            Climate = new ClimateData { Season = w.Climate.Season, Weather = w.Climate.Weather, WeatherDay = w.Climate.WeatherDay },
+            Away = w.Away.Select(CaptureSettler).ToList(),
+            Bodies = w.Bodies.Select(CaptureBody).ToList(),
+            FieldGear = w.FieldGear.Select(g => g with { Piece = g.Piece with { } }).ToList(),
+            WornGear = w.WornGear.Select(g => g with { }).ToList(),
+            NextFieldGearId = w.NextFieldGearId,
+            ArrowsKept = w.ArrowsKept,
+            Captives = w.Captives.Select(x => x with { Path = x.Path?.ToList() }).ToList(),
+            Trophies = [.. w.Trophies],
+            Unreturned = [.. w.Unreturned], Heads = [.. w.Heads], CraftOrders = [.. w.CraftOrders], Relics = [.. w.Relics], Omen = w.Omen, LastRisenRoll = w.LastRisenRoll, RisenRestsUntil = w.RisenRestsUntil, Warlord = w.Warlord, WarlordBids = [.. w.WarlordBids], WarlordNotBefore = w.WarlordNotBefore,
+            Fallen = [.. w.Fallen], Weariness = w.Weariness, IsWeary = w.IsWeary, SharesSpoils = w.SharesSpoils, PaidOn = w.PaidOn,
+            Climate = new ClimateData
+            {
+                Season = w.Climate.Season, Weather = w.Climate.Weather, WeatherDay = w.Climate.WeatherDay,
+                CoverDay = w.Climate.CoverDay, SnowBefore = w.Climate.SnowBefore, Snow = w.Climate.Snow,
+                IceBefore = w.Climate.IceBefore, Ice = w.Climate.Ice,
+                From = SpellData(w.Climate.From), To = SpellData(w.Climate.To),
+                ChangeStart = w.Climate.ChangeStart, ChangeTicks = w.Climate.ChangeTicks,
+                Next = w.Climate.Next is { } next ? SpellData(next) : null, NextStart = w.Climate.NextStart,
+                Wet = w.Climate.Wet, SnowStage = w.Climate.SnowStage, IceState = w.Climate.IceState,
+            },
             Research = new ResearchData
             {
                 Current = w.Research.Current,
@@ -68,10 +126,13 @@ public static class Snapshot
                 ConsumedToday = Sorted(w.Stats.ConsumedToday),
                 ProducedTotal = Sorted(w.Stats.ProducedTotals),
                 ConsumedTotal = Sorted(w.Stats.ConsumedTotals),
+                SpoiledToday = Sorted(w.Stats.SpoiledToday),
+                SpoiledTotal = Sorted(w.Stats.SpoiledTotals),
                 ArrivalsToday = w.Stats.ArrivalsToday,
                 DeathsToday = w.Stats.DeathsToday,
                 TotalArrivals = w.Stats.TotalArrivals,
                 TotalDeaths = w.Stats.TotalDeaths,
+                TotalBirths = w.Stats.TotalBirths,
                 History = w.Stats.History.Select(DayData.From).ToList(),
             },
             Market = new MarketData
@@ -94,18 +155,20 @@ public static class Snapshot
             {
                 Id = e.Id, Def = e.DefId, Raid = e.Raid, Position = e.Position, PreviousPosition = e.PreviousPosition, Hp = e.Hp,
                 Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex, PathGoal = e.PathGoal,
-                RepathTimer = e.RepathTimer, Leaving = e.Leaving, Stealing = e.Stealing, LootResource = e.LootResource,
-                LootAmount = e.LootAmount, TargetSettler = e.TargetSettler?.Value, TargetBuilding = e.TargetBuilding?.Value,
+                RepathTimer = e.RepathTimer, Leaving = e.Leaving, Torched = e.Torched, Spirit = e.Spirit, Stealing = e.Stealing, LootResource = e.LootResource,
+                LootAmount = e.LootAmount, Driving = e.Driving, Holding = e.Holding?.Value, Visited = [.. e.Visited], TargetAnimal = e.TargetAnimal, TargetSettler = e.TargetSettler?.Value, TargetBuilding = e.TargetBuilding?.Value,
             }).ToList(),
             Raids = w.Raids.Select(r => new RaidData
             {
                 Id = r.Id, EventId = r.EventId, Enemy = r.Enemy, Exit = r.Exit, StartSeconds = r.StartSeconds,
-                Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount,
-                Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction,
+                Members = r.Members.ToList(), Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led, Warlord = r.Warlord, Risen = r.Risen is { } risen ? CaptureBody(risen) : null,
+                Stolen = new(r.Stolen, StringComparer.Ordinal), Faction = r.Faction, Unseen = r.Unseen,
+                Driven = new(r.Driven, StringComparer.Ordinal), Fed = r.Fed, Captured = r.Captured, DuelAsked = r.DuelAsked, Fighters = [.. r.Fighters], Duel = r.Duel is null ? null : r.Duel with { },
             }).ToList(),
             Squads = w.Squads.Values.Select(q => new SquadData
             {
-                Id = q.Id, Name = q.Name, Home = q.Home.Value, Members = q.Members.Select(m => m.Value).ToList(), Order = q.Order, Levy = q.Levy,
+                Id = q.Id, Name = q.Name, Home = q.Home.Value, Members = q.Members.Select(m => m.Value).ToList(), Order = q.Order, Levy = q.Levy, Routed = q.Routed,
+                Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt, Leader = q.Leader, Orders = [.. q.Orders],
             }).ToList(),
             EventLog = w.EventLog.ToList(),
             EventLastDay = new(w.EventLastDay, StringComparer.Ordinal),
@@ -114,6 +177,7 @@ public static class Snapshot
             LastEventRollDay = w.LastEventRollDay,
             Diplomacy = CopyDiplomacy(w.Diplomacy),
             PlayerRace = w.PlayerRace,
+            Difficulty = w.Difficulty.Id,
         };
         return new SaveModel { Seed = w.Seed, Tick = sim.Clock.CurrentTick, MapFingerprint = MapFingerprint(w.Map), World = d };
     }
@@ -128,9 +192,9 @@ public static class Snapshot
         var d = save.World;
         try
         {
-            RestoreMap(map, d);
+            RestoreMap(defs, map, d);
             var w = new GameWorld(defs, map, save.Seed);
-            RestoreWorld(w, d);
+            RestoreWorld(w, d, save.Tick);
             var sim = new GameSimulation(w, clock);
             sim.Clock.RestoreTick(save.Tick);
             return sim;
@@ -144,6 +208,23 @@ public static class Snapshot
 
     // ----- Capture helpers -----
 
+    private static BodyData CaptureBody(Body b) => new()
+    {
+        Id = b.Id.Value, Name = b.Name, Race = b.RaceId, Appearance = b.Appearance, Age = b.Age, Position = b.Position, DiedAt = b.DiedAt, Cause = b.Cause,
+        Bearer = b.Bearer?.Value, Carried = b.Carried, Home = b.Home?.Value, Warlord = b.Warlord, Warned = b.Warned, Still = b.Still, Walked = b.Walked,
+    };
+
+    private static Body RestoreBody(GameWorld w, BodyData b)
+    {
+        _ = w.Defs.Race(b.Race); // unknown race → KeyNotFoundException → DataMismatch
+        return new Body
+        {
+            Id = new SettlerId(b.Id), Name = b.Name, RaceId = b.Race, Appearance = b.Appearance, Age = b.Age, Position = b.Position, DiedAt = b.DiedAt, Cause = b.Cause,
+            Bearer = b.Bearer is { } bearer ? new SettlerId(bearer) : null, Carried = b.Carried,
+            Home = b.Home is { } home ? new BuildingId(home) : null, Warlord = b.Warlord, Warned = b.Warned, Still = b.Still, Walked = b.Walked,
+        };
+    }
+
     private static BuildingData CaptureBuilding(Building b, BuildingState s) => new()
     {
         Id = b.Id.Value,
@@ -152,11 +233,12 @@ public static class Snapshot
         Rotation = b.Rotation,
         Site = CaptureSite(s.Site),
         Upgrade = CaptureSite(s.Upgrade),
+        Repair = CaptureSite(s.Repair),
         Level = s.Level,
         Field = s.Field is { } f ? new FieldData
         {
             Crop = f.Crop, Growing = f.Growing, Stage = f.Stage, Growth = f.Growth, Health = f.Health, Remaining = f.Remaining,
-            Claimed = f.Claimed, Fertility = f.Fertility, AreaM2 = f.AreaM2,
+            Claimed = f.Claimed, Fertility = f.Fertility, AreaM2 = f.AreaM2, Soil = f.Soil, LastCrop = f.LastCrop, Sown = f.Sown, Resting = f.Resting,
         } : null,
         Storage = CaptureStock(s.Storage),
         Input = CaptureStock(s.Input),
@@ -164,15 +246,26 @@ public static class Snapshot
         Workers = s.Workers.Select(x => x.Value).ToList(),
         Residents = s.Residents.Select(x => x.Value).ToList(),
         Garrison = s.Garrison.Select(x => x.Value).ToList(),
+        Graves = s.Graves.Count > 0 ? s.Graves.ToList() : null,
         Status = s.Status,
         Unreachable = s.Unreachable,
         Hp = s.Hp,
         Fire = s.Fire,
+        HearthUntil = s.HearthUntil,
+        Wear = s.Wear,
+        Scorch = s.Scorch, FireUnseen = s.FireUnseen,
         DefenseCooldown = s.DefenseCooldown,
         Priority = s.Priority,
         WorkerLimit = s.WorkerLimit,
         Paused = s.Paused,
         StockLimit = s.StockLimit,
+        AutoLimit = s.AutoLimit,
+        Dung = s.Dung,
+        Arrows = s.Arrows, ArrowsUntil = s.ArrowsUntil, Buckets = s.Buckets, BucketsUntil = s.BucketsUntil,
+        Silt = s.Silt, Foul = s.Foul, DugBy = s.DugBy,
+        Keep = s.Keep.Count > 0 ? new(s.Keep) : null,
+        Replant = s.Replant, NightShift = s.NightShift, WolfHunt = s.WolfHunt, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps, CullSick = s.CullSick, HearsCock = s.HearsCock, LeaderBell = s.LeaderBell, SprungDay = s.SprungDay, Caught = s.Caught,
+        RepairPriority = s.RepairPriority,
     };
 
     private static SiteData? CaptureSite(ConstructionSite? site) => site is null ? null : new SiteData
@@ -190,6 +283,7 @@ public static class Snapshot
         Amounts = Sorted(stock.Contents),
         ReservedOut = Sorted(stock.ReservedOut.Where(kv => kv.Value != 0)),
         ReservedIn = stock.ReservedIn,
+        Spoiling = new(stock.Spoiling.Where(kv => kv.Value > 0).ToDictionary(), StringComparer.Ordinal),
     };
 
     private static SettlerData CaptureSettler(Settler s) => new()
@@ -197,6 +291,7 @@ public static class Snapshot
         Id = s.Id.Value,
         Name = s.Name,
         Race = s.RaceId,
+        Appearance = s.Appearance,
         Position = s.Position,
         PreviousPosition = s.PreviousPosition,
         Home = s.Home?.Value,
@@ -218,36 +313,151 @@ public static class Snapshot
         ToolLife = s.ToolLife,
         Soldier = s.Soldier is { } q ? new SoldierData
         {
-            Unit = q.Unit, Squad = q.Squad, OnDuty = q.OnDuty, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
+            Unit = q.Unit, Squad = q.Squad, Gear = q.Gear.Select(g => g with { }).ToList(), Spirit = q.Spirit, Broken = q.Broken, Unpaid = q.Unpaid, Drilled = q.Drilled, OnDuty = q.OnDuty, Mounted = q.Mounted, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn?.Value, Cooldown = q.Cooldown,
             Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
         } : null,
         Disease = s.Disease,
         DiseaseLeft = s.DiseaseLeft,
-        ImmuneUntilDay = s.ImmuneUntilDay,
+        SickFrom = s.SickFrom,
+        SickBy = s.SickBy,
+        Immune = s.Immune.Count > 0 ? new(s.Immune) : null,
+        DrankAt = s.DrankAt?.Value,
+        DrankWhen = s.DrankWhen,
+        CleanUntil = s.CleanUntil,
+        CareLeft = s.CareLeft, CareHerbs = s.CareHerbs, CareQuality = s.CareQuality, Cared = s.Cared, SoupLeft = s.SoupLeft, FurHat = s.FurHat,
+        Ward = s.Ward?.Value, SickServed = s.SickServed,
         Hiding = s.Hiding,
         HarmCause = s.HarmCause,
+        Embassy = s.Embassy,
+        Journeys = s.Journeys,
+        Herbalist = s.Herbalist,
+        Craft = s.Craft,
+        Spouse = s.Spouse,
+        Wound = s.Wound is { } wound ? new Wound { DaysLeft = wound.DaysLeft, Treated = wound.Treated, Herbs = wound.Herbs, Festering = wound.Festering, Worst = wound.Worst, Cause = wound.Cause } : null,
+        Lame = s.Lame,
+        Scar = s.Scar,
+        Grief = s.Grief,
+        GriefFor = s.GriefFor,
+        Carrier = s.Carrier?.Value,
+        MemorialDay = s.MemorialDay,
+        Wears = s.Wears,
+        Sex = s.Sex,
+        Born = s.Born,
+        Mother = s.Mother,
+        Father = s.Father,
+        Betrothed = s.Betrothed,
+        WeddingDay = s.WeddingDay,
+        DueAt = s.DueAt,
+        ExpectsFrom = s.ExpectsFrom,
+        LastBirthAt = s.LastBirthAt,
+        LyingInUntil = s.LyingInUntil,
+        Nursed = s.Nursed,
+        Namesake = s.Namesake,
+        CelebratedDay = s.CelebratedDay,
+        Guardian = s.Guardian,
+        NextChoreAt = s.NextChoreAt,
+        Skills = s.Skills.Count > 0 ? new(s.Skills, StringComparer.Ordinal) : null,
+        Deeds = s.Deeds.Count > 0 ? new(s.Deeds, StringComparer.Ordinal) : null,
+        SecretWork = s.SecretWork,
+        Teacher = s.Teacher,
+        NextLessonAt = s.NextLessonAt,
+        Clan = s.Clan,
+        FadesUntil = s.FadesUntil,
+        Farewells = s.Farewells.Count > 0 ? [.. s.Farewells] : null,
+        Heirloom = s.Heirloom,
+        Battles = s.Battles, Arms = s.Arms is null ? null : s.Arms with { }, SpoilsUntil = s.SpoilsUntil, SeenOff = s.SeenOff, Charm = s.Charm, Keepsake = s.Keepsake,
+        Rest = s.Rest, NightShift = s.NightShift,
+        BadDreamsUntil = s.BadDreamsUntil,
+        Evening = s.Evening,
+        EveningAt = s.EveningAt,
+        TavernDay = s.TavernDay,
+        Nickname = s.Nickname,
+        Temper = s.Temper,
     };
 
     // ----- Restore helpers -----
 
-    private static void RestoreMap(TerrainMap map, WorldData d)
+    /// <summary>Deposits keep a resource as its number + 1; resources may have been added to the data since the game was saved.</summary>
+    private static byte[] ByTodaysOrder(DefDatabase defs, byte[] cells, List<string> then)
+    {
+        var now = defs.Resources.Select(r => r.Id).ToList();
+        if (then.SequenceEqual(now)) return cells;
+        var number = then.Select(id => checked((byte)(now.IndexOf(id) + 1))).ToArray();
+        for (var i = 0; i < cells.Length; i++)
+        {
+            if (cells[i] == 0) continue;
+            if (cells[i] > number.Length || number[cells[i] - 1] == 0) throw new InvalidDataException("A deposit of an unknown resource.");
+            cells[i] = number[cells[i] - 1];
+        }
+        return cells;
+    }
+
+    private static void RestoreMap(DefDatabase defs, TerrainMap map, WorldData d)
     {
         var terrain = Convert.FromBase64String(d.Terrain);
         if (terrain.Length != map.TerrainCells.Length) throw new InvalidDataException("Terrain size does not match the map.");
         terrain.CopyTo(map.TerrainCells, 0);
-        map.Deposits.Restore(Convert.FromBase64String(d.DepositResources), ToUShorts(Convert.FromBase64String(d.DepositAmounts)), d.ReservedDeposits);
+        map.Deposits.Restore(ByTodaysOrder(defs, Convert.FromBase64String(d.DepositResources), d.ResourceOrder), ToUShorts(Convert.FromBase64String(d.DepositAmounts)), d.ReservedDeposits, d.Saplings, d.Grove);
     }
 
-    private static void RestoreWorld(GameWorld w, WorldData d)
+    private static WeatherSpellData SpellData(WeatherSpell x) =>
+        new() { Weather = x.Weather, Intensity = x.Intensity, WindAngle = x.WindAngle, Wind = x.Wind };
+
+    /// <summary>A temper the game data still knows; an unknown one → DataMismatch.</summary>
+    private static string? Temper(GameWorld w, string? id) => id is null ? null : WarlordRules.Temper(w, id).Id;
+
+    private static WeatherSpell Spell(GameWorld w, WeatherSpellData x)
+    {
+        if (x.Weather < 0 || x.Weather >= w.Defs.Weather.Count || x.Intensity is < 0 or > 1 || x.Wind is < 0 or > 1 || !double.IsFinite(x.WindAngle))
+            throw new InvalidDataException("Weather spell out of range.");
+        return new WeatherSpell(x.Weather, x.Intensity, x.WindAngle, x.Wind);
+    }
+
+    private static void RestoreWorld(GameWorld w, WorldData d, long tick)
     {
         w.Day = d.Day;
         w.LastArrivalDay = d.LastArrivalDay;
+        (w.LastFamilyDay, w.LastWeddingFeast) = (d.LastFamilyDay, d.LastWeddingFeast);
+        (w.LastSkillDay, w.ForestWarned, w.LastForestDay) = (d.LastSkillDay, d.ForestWarned, d.LastForestDay);
+        w.CleanWaterFrom = d.CleanWaterFrom;
+        w.ClosedSince = d.ClosedSince;
+        if (d.Outbreak is { } plague)
+            w.Outbreak = w.Defs.Threats.Diseases.Any(x => x.Id == plague.Disease) && plague is { Sick: >= 0, Dead: >= 0 } ? plague : throw new InvalidDataException("Outbreak out of range.");
+        foreach (var clan in d.Clans ?? [])
+            if (clan.Deed is { } deed ? w.Defs.Deed(deed) is not null : w.Defs.Skill(clan.Skill) is not null) w.Clans[clan.Id] = clan.Copy();
+        w.Masters.AddRange((d.Masters ?? []).Where(m => w.Defs.Skill(m.Skill) is not null));
+        foreach (var dead in d.Ancestors ?? []) w.Ancestors[dead.Id] = dead;
+        w.LastAgeDay = d.LastAgeDay;
+        w.HasCouncil = d.HasCouncil;
+        w.StoneWarned = d.StoneWarned;
+        w.EveningFire = d.EveningFire;
+        w.TutorialStep = d.TutorialStep;
+        (w.Wildlife.Columns, w.Wildlife.Stock, w.Wildlife.Room, w.Wildlife.Day) = (d.Wildlife.Columns, [.. d.Wildlife.Stock], [.. d.Wildlife.Room], d.Wildlife.Day);
+        (w.Fish.Columns, w.Fish.Stock, w.Fish.Room, w.Fish.Day) = (d.Fish.Columns, [.. d.Fish.Stock], [.. d.Fish.Room], d.Fish.Day);
+        RestoreLivestock(w, d.Livestock);
+        foreach (var x in d.Worgs.All) w.Worgs.All[x.Id] = x;
+        if (d.Law.Larder < 0 || d.Law.Want.Values.Any(x => x is not (>= 0 and < 1e6)) || d.Law.Cases.Any(x => x.Amount < 1 || !w.Defs.TryGetResource(x.Resource, out _))
+            || d.Law.Hoards.Values.Any(h => h.Any(x => x.Value < 1 || !w.Defs.TryGetResource(x.Key, out _)))) throw new InvalidDataException("Thefts out of range.");
+        w.Law = d.Law.Copy();
+        (w.Worgs.NextId, w.Worgs.Day, w.Worgs.GiftYear, w.Worgs.SongDay, w.Worgs.HeldDay) = (d.Worgs.NextId, d.Worgs.Day, d.Worgs.GiftYear, d.Worgs.SongDay, d.Worgs.HeldDay);
+        (w.Night, w.NightEvent, w.NightEventAt) = (d.Night, d.NightEvent, d.NightEventAt);
+        w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;
         w.Famine = d.Famine;
+        w.EatSeed = d.EatSeed;
         w.ThreatsEnabled = d.ThreatsEnabled;
         w.Creative.Enabled = d.Creative.Enabled;
         w.Creative.InfiniteResources = d.Creative.InfiniteResources;
         w.Creative.Season = d.Creative.Season;
         w.Creative.Weather = d.Creative.Weather;
+        if (d.Creative.Snow is { } snow && (snow < 0 || snow > 1)) throw new InvalidDataException("Creative snow cover out of range.");
+        w.Creative.Snow = d.Creative.Snow;
+        if (d.Creative.TimeOfDay is { } phase && !Enum.IsDefined(phase)) throw new InvalidDataException("Creative time of day unknown.");
+        w.Creative.TimeOfDay = d.Creative.TimeOfDay;
+        if (d.Creative.Intensity is <= 0 or > 1 || d.Creative.Wind is < 0 or > 1 || d.Creative.WindAngle is { } wa && !double.IsFinite(wa))
+            throw new InvalidDataException("Creative weather out of range.");
+        w.Creative.Intensity = d.Creative.Intensity;
+        w.Creative.Wind = d.Creative.Wind;
+        w.Creative.WindAngle = d.Creative.WindAngle;
         w.NextIds = (d.NextBuildingId, d.NextRoadId, d.NextSettlerId);
         w.NextCaravanId = d.NextCaravanId;
         w.NextEnemyId = d.NextEnemyId;
@@ -261,38 +471,93 @@ public static class Snapshot
             {
                 Site = RestoreSite(b.Site),
                 Upgrade = RestoreSite(b.Upgrade),
+                Repair = RestoreSite(b.Repair),
                 Level = b.Level,
                 Field = b.Field is { } f ? new FieldState
                 {
                     Crop = f.Crop, Growing = f.Growing, Stage = f.Stage, Growth = f.Growth, Health = f.Health, Remaining = f.Remaining,
                     Claimed = f.Claimed, Fertility = f.Fertility, AreaM2 = f.AreaM2,
+                    Soil = f.Soil is >= 0 and <= 1 ? f.Soil : throw new InvalidDataException("Soil out of range."),
+                    Sown = f.Sown is >= 0 and <= 2 ? f.Sown : throw new InvalidDataException("Seed out of range."),
+                    LastCrop = f.LastCrop is null ? null : w.Defs.Crop(f.LastCrop).Id, Resting = f.Resting,
                 } : null,
-                Storage = RestoreStock(b.Storage),
+                Storage = RestoreStock(b.Storage, w.Defs.Building(b.Def)),
                 Input = RestoreStock(b.Input),
                 Output = RestoreStock(b.Output),
                 Status = b.Status,
                 Unreachable = b.Unreachable,
                 Hp = b.Hp,
                 Fire = b.Fire,
+                HearthUntil = b.HearthUntil < 0 ? throw new InvalidDataException("Hearth time out of range.") : b.HearthUntil,
+                Wear = b.Wear is >= 0 and <= 1 ? b.Wear : throw new InvalidDataException("Wear out of range."),
+                FireUnseen = b.FireUnseen,
+                Scorch = b.Scorch is >= 0 and <= 1 ? b.Scorch : throw new InvalidDataException("Soot out of range."),
                 DefenseCooldown = b.DefenseCooldown,
                 Priority = b.Priority,
                 WorkerLimit = b.WorkerLimit,
                 Paused = b.Paused,
                 StockLimit = b.StockLimit,
+                AutoLimit = b.AutoLimit,
+                Replant = b.Replant, NightShift = b.NightShift, WolfHunt = b.WolfHunt, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil, Candlelight = b.Candlelight, Scraps = b.Scraps is >= 0 and < 1e6 ? b.Scraps : throw new InvalidDataException("Scraps out of range."), CullSick = b.CullSick, HearsCock = b.HearsCock, LeaderBell = b.LeaderBell, SprungDay = b.SprungDay, Caught = Math.Max(0, b.Caught),
+                RepairPriority = Enum.IsDefined(b.RepairPriority) ? b.RepairPriority : throw new InvalidDataException("Repair priority out of range."),
             };
+            // A healer's hut from before there were herbs gets its shelf.
+            if (state is { Site: null, Input: null } && w.Defs.Building(b.Def).Healing is not null && w.BuffersOf(w.Defs.Building(b.Def)) is var (shelf, larder)) (state.Input, state.Output) = (new Stockpile(shelf), new Stockpile(larder));
+            // Saved when storehouses were smaller: as big as the rules say now. Never smaller than saved (creative mode).
+            if (state.Storage is { } storage)
+                storage.Resize(Math.Max(storage.Capacity, GameWorld.StorageCapacityOf(w.Defs.Building(b.Def), b.Level)));
+            if ((state.Site is null ? 0 : 1) + (state.Upgrade is null ? 0 : 1) + (state.Repair is null ? 0 : 1) > 1)
+                throw new InvalidDataException("A building has more than one site.");
             state.Workers.AddRange(b.Workers.Select(x => new SettlerId(x)));
             state.Residents.AddRange(b.Residents.Select(x => new SettlerId(x)));
             state.Garrison.AddRange(b.Garrison.Select(x => new SettlerId(x)));
+            state.Graves.AddRange(b.Graves ?? []);
+            state.Dung = Math.Max(0, b.Dung);
+            (state.Arrows, state.ArrowsUntil, state.Buckets, state.BucketsUntil) = (Math.Max(0, b.Arrows), b.ArrowsUntil, Math.Max(0, b.Buckets), b.BucketsUntil);
+            (state.Silt, state.Foul, state.DugBy) = (b.Silt is >= 0 and <= 1 ? b.Silt : throw new InvalidDataException("Mud in a well out of range."), b.Foul, b.DugBy);
+            foreach (var (kind, keep) in b.Keep ?? []) if (keep >= 0) state.Keep[kind] = keep;
             w.RestoreBuilding(b.Def, new BuildingId(b.Id), b.Position, b.Rotation, state);
         }
-        foreach (var r in d.Roads) w.RestoreRoad(r.Def, new RoadId(r.Id), r.Start, r.End);
-
-        foreach (var x in d.Settlers)
+        foreach (var r in d.Roads) w.RestoreRoad(r.Def, new RoadId(r.Id), r.Start, r.End, r.Laid, r.Use);
+        if (d.Trails is { } trails)
         {
-            _ = w.Defs.Race(x.Race);
+            if (trails.Wear.Length != trails.Cells.Length || trails.Stages.Length != trails.Cells.Length) throw new InvalidDataException("Trails do not match.");
+            w.Trails.Day = trails.Day;
+            for (var i = 0; i < trails.Cells.Length; i++)
+            {
+                if (trails.Cells[i] < 0 || trails.Cells[i] >= w.Map.Width * w.Map.Height || trails.Wear[i] is not (>= 0 and <= 1)) throw new InvalidDataException("A trail out of range.");
+                w.Trails.Cells[trails.Cells[i]] = new TrailCell(trails.Wear[i], Math.Clamp(trails.Stages[i], 0, w.Defs.Trails.Stages.Count));
+            }
+        }
+        foreach (var r in d.Ruins ?? [])
+        {
+            var def = w.Defs.Building(r.Def); // unknown building → KeyNotFoundException → DataMismatch
+            // A ruin's id is a destroyed building's: never a standing one, never a future one.
+            if (r.Id <= 0 || r.Id >= d.NextBuildingId || w.GetBuilding(new BuildingId(r.Id)) is not null || w.GetRuin(new BuildingId(r.Id)) is not null)
+                throw new InvalidDataException("Ruin id out of range or taken.");
+            if (r.Level < 1 || r.Level > def.Levels.Count + 1) throw new InvalidDataException("Ruin level out of range.");
+            w.AddRuinFromSave(new Ruin
+            {
+                Id = new BuildingId(r.Id), DefId = r.Def, Level = r.Level, Position = r.Position, Rotation = r.Rotation,
+                Footprint = w.BuildingFootprint(def, r.Position, r.Rotation), Day = r.Day, Cause = r.Cause,
+                Clearing = RestoreSite(r.Clearing),
+            });
+        }
+
+        foreach (var (x, away) in d.Settlers.Select(x => (x, false)).Concat(d.Away.Select(x => (x, true))))
+        {
+            var raceDef = w.Defs.Race(x.Race);
             if (x.Needs.Length != w.Defs.Needs.Count) throw new InvalidDataException("The list of needs changed.");
+            var appearance = x.Appearance ?? AppearanceTypes.For(raceDef, w.Seed, x.Id);
+            // People of games before ages are as old as newcomers are.
+            var life = w.Defs.Population.Life;
+            var born = x.Born ?? d.Day - BirthRoll.AgeWithin(life.NewcomerAge, w.Seed, x.Id) * life.DaysPerYear;
+            if (!double.IsFinite(born) || born > d.Day + 1) throw new InvalidDataException("A settler is born in the future.");
             var s = new Settler(new SettlerId(x.Id), x.Name, x.Race, x.Position)
             {
+                Appearance = appearance,
+                Sex = x.Sex ?? BirthRoll.SexFor(appearance, w.Seed, x.Id),
+                Born = born,
                 PreviousPosition = x.PreviousPosition,
                 Home = x.Home is { } h ? new BuildingId(h) : null,
                 Workplace = x.Workplace is { } wp ? new BuildingId(wp) : null,
@@ -311,25 +576,148 @@ public static class Snapshot
                 ToolLife = x.ToolLife,
                 Soldier = x.Soldier is { } q ? new SoldierInfo(q.Unit, q.Squad)
                 {
-                    OnDuty = q.OnDuty, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
+                    Gear = q.Gear?.Select(g => g with { }).ToList() ?? GearRules.New(w, q.Unit), Spirit = q.Spirit, Broken = q.Broken, Unpaid = q.Unpaid, Drilled = q.Drilled, OnDuty = q.OnDuty, Mounted = q.Mounted, Resting = q.Resting, GarrisonedIn = q.GarrisonedIn is { } g ? new BuildingId(g) : null, Cooldown = q.Cooldown,
                     Target = q.Target, RepathTimer = q.RepathTimer, PathGoal = q.PathGoal,
                 } : null,
                 Disease = x.Disease,
                 DiseaseLeft = x.DiseaseLeft,
-                ImmuneUntilDay = x.ImmuneUntilDay,
+                SickFrom = x.SickFrom,
+                SickBy = x.SickBy,
+                Immune = new(x.Immune ?? [], StringComparer.Ordinal),
+                DrankAt = x.DrankAt is { } well ? new BuildingId(well) : null,
+                DrankWhen = x.DrankWhen,
+                CleanUntil = x.CleanUntil,
+                CareLeft = x is { CareLeft: >= 0, CareQuality: >= 0 and <= 1, SoupLeft: >= 0 } ? x.CareLeft : throw new InvalidDataException("Care out of range."),
+                CareHerbs = x.CareHerbs, CareQuality = x.CareQuality, Cared = x.Cared, SoupLeft = x.SoupLeft, FurHat = x.FurHat,
+                Ward = x.Ward is { } ward ? new BuildingId(ward) : null, SickServed = x.SickServed,
                 Hiding = x.Hiding,
                 HarmCause = x.HarmCause,
+                Embassy = x.Embassy,
+                Journeys = x.Journeys,
+                Herbalist = x.Herbalist,
+                Craft = x.Craft,
+                Spouse = x.Spouse,
+                Wound = x.Wound is { } wound
+                    ? wound is { DaysLeft: >= 0, Worst: >= 0 and <= 1 } ? new Wound { DaysLeft = wound.DaysLeft, Treated = wound.Treated, Herbs = wound.Herbs, Festering = wound.Festering, Worst = wound.Worst, Cause = wound.Cause }
+                        : throw new InvalidDataException("Wound out of range.")
+                    : null,
+                Lame = x.Lame,
+                Scar = x.Scar,
+                Grief = x.Grief >= 0 ? x.Grief : throw new InvalidDataException("Grief out of range."),
+                GriefFor = x.GriefFor,
+                Carrier = x.Carrier is { } carrier ? new SettlerId(carrier) : null,
+                MemorialDay = x.MemorialDay,
+                Wears = x.Wears is null ? null : w.Defs.Resource(x.Wears).Id,
+                Mother = x.Mother,
+                Father = x.Father,
+                Betrothed = x.Betrothed,
+                WeddingDay = x.WeddingDay,
+                DueAt = x.DueAt,
+                ExpectsFrom = x.ExpectsFrom,
+                LastBirthAt = x.LastBirthAt,
+                LyingInUntil = x.LyingInUntil,
+                Nursed = x.Nursed,
+                Namesake = x.Namesake,
+                CelebratedDay = x.CelebratedDay,
+                Guardian = x.Guardian,
+                NextChoreAt = x.NextChoreAt,
+                // Trades that are gone from the definitions are forgotten.
+                Skills = new((x.Skills ?? []).Where(k => w.Defs.Skill(k.Key) is not null).ToDictionary(k => k.Key, k => k.Value), StringComparer.Ordinal),
+                Deeds = new(x.Deeds ?? [], StringComparer.Ordinal),
+                SecretWork = x.SecretWork,
+                Teacher = x.Teacher,
+                NextLessonAt = x.NextLessonAt,
+                Clan = x.Clan,
+                FadesUntil = x.FadesUntil,
+                Farewells = [.. x.Farewells ?? []],
+                Heirloom = x.Heirloom,
+                Battles = x.Battles, Arms = x.Arms is null ? null : x.Arms with { }, SpoilsUntil = x.SpoilsUntil, SeenOff = x.SeenOff, Charm = x.Charm, Keepsake = x.Keepsake,
+                Rest = x.Rest, NightShift = x.NightShift,
+                BadDreamsUntil = x.BadDreamsUntil,
+                Evening = x.Evening,
+                EveningAt = x.EveningAt,
+                TavernDay = x.TavernDay,
+                Nickname = x.Nickname,
+                Temper = x.Temper,
             };
             s.Plan.AddRange(x.Plan);
             s.Reservations.AddRange(x.Reservations);
-            w.RestoreSettler(s);
+            if (away) w.RestoreAway(s);
+            else w.RestoreSettler(s);
+        }
+        if (d.WornGear.Concat(d.FieldGear.Select(g => g.Piece)).Any(g => GearRules.Def(w, g.Item) is null || !(g.Condition is >= 0 and <= 1))) throw new InvalidDataException("A worn thing is unknown or its condition out of range.");
+        w.FieldGear.AddRange(d.FieldGear.Select(g => g with { Piece = g.Piece with { } }));
+        w.WornGear.AddRange(d.WornGear.Select(g => g with { }));
+        w.NextFieldGearId = d.NextFieldGearId;
+        w.ArrowsKept = Math.Max(0, d.ArrowsKept);
+        foreach (var x in d.Captives)
+        {
+            _ = (w.Defs.Race(x.Race), w.Defs.Enemy(x.Kind)); // unknown → DataMismatch
+            if (x.Id <= 0 || x.Id >= d.NextEnemyId || w.Captives.Any(o => o.Id == x.Id) || !(x.Health is > 0 and <= 1) || !(x.Food is >= 0 and <= 1)) throw new InvalidDataException("A captive is out of range or taken twice.");
+            w.Captives.Add(x with { Path = x.Path?.ToList() });
+        }
+        w.Trophies.AddRange(d.Trophies);
+        foreach (var head in d.Heads) _ = w.Defs.Enemy(head.Kind); // unknown → DataMismatch
+        w.Heads.AddRange(d.Heads);
+        w.Unreturned.AddRange(d.Unreturned);
+        foreach (var order in d.CraftOrders) if (CraftRules.Def(w, order.Craft) is null) throw new InvalidDataException($"Unknown craft '{order.Craft}'.");
+        foreach (var relic in d.Relics) if (CraftRules.Def(w, relic) is not { Relic: not null }) throw new InvalidDataException($"Unknown relic '{relic}'.");
+        w.CraftOrders.AddRange(d.CraftOrders);
+        w.Relics.UnionWith(d.Relics);
+        (w.Omen, w.LastRisenRoll, w.RisenRestsUntil) = (d.Omen, d.LastRisenRoll, d.RisenRestsUntil);
+        _ = Temper(w, d.Warlord?.Temper);
+        foreach (var bid in d.WarlordBids) _ = Temper(w, bid.Temper);
+        w.Warlord = d.Warlord;
+        w.WarlordBids.AddRange(d.WarlordBids);
+        w.WarlordNotBefore = d.WarlordNotBefore;
+        w.Fallen.AddRange(d.Fallen);
+        if (!(d.Weariness is >= 0 and <= 1)) throw new InvalidDataException("The weariness of war is out of range.");
+        (w.Weariness, w.IsWeary, w.SharesSpoils, w.PaidOn) = (d.Weariness, d.IsWeary, d.SharesSpoils, d.PaidOn);
+        foreach (var b in d.Bodies ?? [])
+        {
+            if (b.Id <= 0 || b.Id >= d.NextSettlerId || w.GetSettler(new SettlerId(b.Id)) is not null || w.GetBody(new SettlerId(b.Id)) is not null)
+                throw new InvalidDataException("A body's id is out of range or taken.");
+            w.LayDown(RestoreBody(w, b));
         }
 
         w.Climate.Season = d.Climate.Season;
-        w.Climate.Weather = d.Climate.Weather;
+        if (d.Climate.SnowStage < 0 || d.Climate.SnowStage > w.Defs.Climate.Ground.SnowStages.Count || !Enum.IsDefined(d.Climate.IceState))
+            throw new InvalidDataException("Snow stage or ice out of range.");
+        if (!(d.Climate.Wet is >= 0 and <= 1)) throw new InvalidDataException("Wetness out of range.");
+        w.Climate.Wet = d.Climate.Wet;
+        w.Climate.SnowStage = d.Climate.SnowStage;
+        w.Climate.IceState = d.Climate.IceState;
         w.Climate.WeatherDay = d.Climate.WeatherDay;
-        if (d.Climate.Season >= w.Defs.Seasons.Count || d.Climate.Weather >= w.Defs.Weather.Count)
+        if (d.Climate.Season < 0 || d.Climate.Season >= w.Defs.Seasons.Count || d.Climate.Weather < 0 || d.Climate.Weather >= w.Defs.Weather.Count)
             throw new InvalidDataException("Seasons or weather changed.");
+        if (d.Climate is { From: { } from, To: { } to })
+        {
+            w.Climate.Hold(Spell(w, from));
+            w.Climate.ChangeTo(Spell(w, to), d.Climate.ChangeStart, d.Climate.ChangeTicks);
+            if (d.Climate.ChangeTicks < 1 || to.Weather != d.Climate.Weather) throw new InvalidDataException("Weather change out of range.");
+            w.Climate.From = Spell(w, from); // ChangeTo starts from the spell as it stands; the saved one is exact
+            w.Climate.Next = d.Climate.Next is { } next ? Spell(w, next) : null;
+            w.Climate.NextStart = d.Climate.NextStart;
+            w.Climate.Blend = Math.Clamp((double)(tick - d.Climate.ChangeStart) / d.Climate.ChangeTicks, 0, 1);
+        }
+        else
+            // A save from before weather fronts (format 7 and older): the saved weather holds.
+            w.Climate.Hold(Systems.ClimateSystem.OldSpell(w.Defs, w.Seed, w.Day, d.Climate.Weather));
+        if (d.Climate is { CoverDay: { } coverDay, SnowBefore: { } snowBefore, Snow: { } snowNow, IceBefore: { } iceBefore, Ice: { } iceNow })
+        {
+            if (new[] { snowBefore, snowNow, iceBefore, iceNow }.Any(v => v < 0 || v > 1))
+                throw new InvalidDataException("Snow or ice out of range.");
+            w.Climate.CoverDay = coverDay;
+            w.Climate.SnowBefore = snowBefore;
+            w.Climate.Snow = snowNow;
+            w.Climate.IceBefore = iceBefore;
+            w.Climate.Ice = iceNow;
+        }
+        else
+        {
+            // A save from before snow and ice were kept (format 4 and older).
+            Systems.ClimateSystem.Replay(w.Defs, w.Seed, w.Climate, w.Day, w.Creative);
+        }
 
         w.SetResearch(d.Research.Current);
         foreach (var (k, v) in d.Research.Progress) w.Research.Progress[k] = v;
@@ -338,6 +726,8 @@ public static class Snapshot
         w.Stats.Restore(d.Stats.ProducedToday, d.Stats.ConsumedToday, d.Stats.ProducedTotal, d.Stats.ConsumedTotal,
             d.Stats.ArrivalsToday, d.Stats.DeathsToday, d.Stats.TotalArrivals, d.Stats.TotalDeaths,
             d.Stats.History.Select(h => h.ToRecord()));
+        w.Stats.TotalBirths = d.Stats.TotalBirths;
+        w.Stats.RestoreSpoiled(d.Stats.SpoiledToday, d.Stats.SpoiledTotal);
 
         foreach (var (k, v) in d.Market.SellFactor) w.Market.SellFactor[k] = v;
         foreach (var (k, v) in d.Market.BuyFactor) w.Market.BuyFactor[k] = v;
@@ -363,22 +753,27 @@ public static class Snapshot
             w.RestoreEnemy(new Enemy(e.Id, e.Def, e.Raid, e.Position, e.Hp)
             {
                 PreviousPosition = e.PreviousPosition, Cooldown = e.Cooldown, Path = e.Path?.ToList(), PathIndex = e.PathIndex,
-                PathGoal = e.PathGoal, RepathTimer = e.RepathTimer, Leaving = e.Leaving, Stealing = e.Stealing,
-                LootResource = e.LootResource, LootAmount = e.LootAmount,
+                PathGoal = e.PathGoal, RepathTimer = e.RepathTimer, Leaving = e.Leaving, Torched = e.Torched, Spirit = e.Spirit, Stealing = e.Stealing,
+                LootResource = e.LootResource, LootAmount = e.LootAmount, Driving = e.Driving, TargetAnimal = e.TargetAnimal,
+                Holding = e.Holding is { } held ? new SettlerId(held) : null, Visited = [.. e.Visited],
                 TargetSettler = e.TargetSettler is { } ts ? new SettlerId(ts) : null,
                 TargetBuilding = e.TargetBuilding is { } tb ? new BuildingId(tb) : null,
             });
         }
         foreach (var r in d.Raids)
         {
-            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, InitialCount = r.InitialCount, Faction = r.Faction };
+            var raid = new Raid(r.Id, r.EventId, r.Enemy, r.Exit, r.StartSeconds) { Phase = r.Phase, Killed = r.Killed, Captured = r.Captured, InitialCount = r.InitialCount, InitialHp = r.InitialHp, Led = r.Led, Warlord = Temper(w, r.Warlord), Faction = r.Faction, Unseen = r.Unseen, Fed = r.Fed, DuelAsked = r.DuelAsked, Duel = r.Duel is null ? null : r.Duel with { } };
+            raid.Fighters.UnionWith(r.Fighters);
+            if (r.Risen is { } risen) raid.Risen = RestoreBody(w, risen);
             raid.Members.AddRange(r.Members);
             foreach (var (k, v) in r.Stolen) raid.Stolen[k] = v;
+            foreach (var (k, v) in r.Driven) raid.Driven[k] = v;
             w.Raids.Add(raid);
         }
         foreach (var q in d.Squads)
         {
-            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy };
+            var squad = new Squad(q.Id, q.Name, new BuildingId(q.Home)) { Order = q.Order, Levy = q.Levy, Routed = q.Routed, Banner = q.Banner, Bearer = q.Bearer, BannerAt = q.BannerAt, Leader = q.Leader };
+            squad.Orders.UnionWith(q.Orders);
             squad.Members.AddRange(q.Members.Select(m => new SettlerId(m)));
             w.Squads.Add(q.Id, squad);
         }
@@ -391,7 +786,15 @@ public static class Snapshot
         var race = string.IsNullOrEmpty(d.PlayerRace) ? w.Defs.Start.Race : d.PlayerRace;
         _ = w.Defs.Race(race);
         w.PlayerRace = race;
+        if (!string.IsNullOrEmpty(d.Difficulty)) w.Difficulty = w.Defs.Difficulty(d.Difficulty); // unknown → DataMismatch
 
+        // Workshops with more recipes than they had, and pens before they had a trough or a larder.
+        foreach (var b in w.Buildings.Where(b => w.IsComplete(b.Id)))
+            if (w.BuffersOf(w.Defs.Building(b.DefId)) is var (input, output) && w.GetState(b.Id) is { } state)
+            {
+                (state.Input ??= new Stockpile(input)).Resize(Math.Max(input, state.Input.Capacity));
+                (state.Output ??= new Stockpile(output)).Resize(Math.Max(output, state.Output.Capacity));
+            }
         w.RefreshNavigation();
     }
 
@@ -403,11 +806,11 @@ public static class Snapshot
         return site;
     }
 
-    private static Stockpile? RestoreStock(StockData? d)
+    private static Stockpile? RestoreStock(StockData? d, Settlement.Core.Defs.BuildingDef? def = null)
     {
         if (d is null) return null;
-        var stock = new Stockpile(d.Capacity);
-        stock.Restore(d.Amounts, d.ReservedOut, d.ReservedIn);
+        var stock = new Stockpile(d.Capacity) { FoodOnly = def?.FoodOnly ?? false, Only = def?.Stores ?? [] };
+        stock.Restore(d.Amounts, d.ReservedOut, d.ReservedIn, d.Spoiling);
         return stock;
     }
 
@@ -465,14 +868,32 @@ public static class Snapshot
     {
         if (saved is null) { w.Diplomacy.LastDay = w.Day; return; }
         var state = CopyDiplomacy(saved);
-        foreach (var f in state.Factions)
+        foreach (var f in state.Factions.Concat(state.Fallen))
         {
             if (w.Defs.Factions.All(x => x.Id != f.Id)) throw new KeyNotFoundException($"unknown faction '{f.Id}'");
             f.Relations = new SortedDictionary<string, double>(f.Relations, StringComparer.Ordinal);
+            if (f.Towns.Count == 0) throw new InvalidDataException($"faction '{f.Id}' has no towns");
+            if (f.Towns is [{ Name: "", Population: var people }] && w.Diplomacy.Get(f.Id) is { } start)
+            {
+                // From before the world map: the towns every new game would have, with the people it had.
+                var scale = people / start.Population;
+                f.Towns = start.Towns;
+                foreach (var t in f.Towns) t.Population *= scale;
+                f.Home = start.Home;
+            }
         }
-        // Factions added to the game data since the save join at their starting values.
+        // Factions added to the game data since the save (not those left out of this game or fallen in it) join at their starting values.
         foreach (var fresh in w.Diplomacy.Factions)
-            if (state.Get(fresh.Id) is null) state.Factions.Add(fresh);
+            if (state.Find(fresh.Id) is null && !state.Absent.Contains(fresh.Id))
+            {
+                foreach (var old in state.Factions) old.Relations[fresh.Id] = fresh.Relations.GetValueOrDefault(old.Id);
+                WorldMapRules.MakeRoom(w.Defs, fresh, state.Factions.SelectMany(f => f.Towns).Select(t => t.Position).ToList());
+                fresh.Home = w.RoadEnd(fresh.Capital.Position);
+                state.Factions.Add(fresh);
+            }
+        foreach (var e in state.Embassies) e.Loot = new SortedDictionary<string, int>(e.Loot, StringComparer.Ordinal);
+        foreach (var b in state.Battles) b.Loot = new SortedDictionary<string, int>(b.Loot, StringComparer.Ordinal);
+        foreach (var p in state.Parties) _ = Temper(w, p.Warlord);
         w.Diplomacy = state;
     }
 }

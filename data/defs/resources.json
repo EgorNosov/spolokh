@@ -1,6 +1,11 @@
 {
   // Resource categories from GDD §5.1. Only resources that the implemented stages use are listed.
   // needs: what one unit restores when eaten/used (needs range 0..1, see needs.json).
+  // spoilPerDay: share of the stock that goes bad per day in a storehouse (× climate.json season "spoil"
+  //   × the store's spoilFactor in buildings.json); left out = it keeps.
+  // storing.quickSpoil: from this share on goods go to a cellar first and are eaten first;
+  // storing.tellShare: a day's loss is told when it is at least this share of a day's food.
+  "storing": { "quickSpoil": 0.02, "tellShare": 0.15 },
   // price: base trade value in coins (see trade.json); 0 = merchants do not trade it.
   "categories": [
     { "id": "building",  "name": "Будівельні" },
@@ -13,13 +18,31 @@
   "resources": [
     { "id": "wood",     "name": "Дерево",      "category": "building",  "color": "#a0703c", "price": 1 },
     { "id": "stone",    "name": "Камінь",      "category": "building",  "color": "#a8a8a8", "price": 1.5 },
-    { "id": "berries",  "name": "Ягоди",       "category": "food",      "color": "#b03a5b", "price": 1, "needs": { "food": 0.25 } },
-    { "id": "grain",    "name": "Зерно",       "category": "food",      "color": "#d8b65a", "price": 1.5 },
-    { "id": "flour",    "name": "Борошно",     "category": "food",      "color": "#ece3cf", "price": 2.5 },
-    { "id": "bread",    "name": "Хліб",        "category": "food",      "color": "#c48a3f", "price": 3, "needs": { "food": 0.5 } },
-    { "id": "firewood", "name": "Дрова",       "category": "household", "color": "#7a5230", "price": 1.5, "needs": { "warmth": 0.5 } },
+    { "id": "berries",  "name": "Ягоди",       "category": "food",      "color": "#b03a5b", "price": 1, "needs": { "food": 0.25 }, "spoilPerDay": 0.06 },
+    { "id": "dried_berries", "name": "Сушені ягоди", "category": "food", "color": "#7a2f42", "price": 2, "needs": { "food": 0.3 }, "spoilPerDay": 0.002 },
+    { "id": "meat",     "name": "М'ясо",       "category": "food",      "color": "#a8443a", "price": 2.5, "needs": { "food": 0.45 }, "spoilPerDay": 0.12 },
+    { "id": "fish",     "name": "Риба",        "category": "food",      "color": "#7f9aa6", "price": 1.5, "needs": { "food": 0.35 }, "spoilPerDay": 0.15 },
+    { "id": "smoked",   "name": "Копченина",   "category": "food",      "color": "#8a4a2c", "price": 4, "needs": { "food": 0.45 }, "spoilPerDay": 0.004 },
+    { "id": "milk",     "name": "Молоко",      "category": "food",      "color": "#efe9da", "price": 1, "needs": { "food": 0.25 }, "spoilPerDay": 0.35 },
+    { "id": "cheese",   "name": "Сир",         "category": "food",      "color": "#e3c25c", "price": 4, "needs": { "food": 0.5 }, "spoilPerDay": 0.004 },
+    { "id": "eggs",     "name": "Яйця",        "category": "food",      "color": "#e8d2ae", "price": 1, "needs": { "food": 0.25 }, "spoilPerDay": 0.05 },
+    { "id": "grain",    "name": "Зерно",       "category": "food",      "color": "#d8b65a", "price": 1.5, "spoilPerDay": 0.003 },
+    { "id": "flour",    "name": "Борошно",     "category": "food",      "color": "#ece3cf", "price": 2.5, "spoilPerDay": 0.01 },
+    { "id": "bread",    "name": "Хліб",        "category": "food",      "color": "#c48a3f", "price": 3, "needs": { "food": 0.5 }, "spoilPerDay": 0.025 },
+    { "id": "firewood", "name": "Дрова",       "category": "household", "color": "#7a5230", "price": 1.5, "needs": { "warmth": 0.5 }, "burnDays": 0.5 },
     { "id": "flax",     "name": "Льон",        "category": "materials", "color": "#8fa7c9", "price": 1.5 },
     { "id": "clothes",  "name": "Одяг",        "category": "household", "color": "#5f7fb3", "price": 8, "needs": { "clothing": 1.0 } },
+    // slows: how fast the needs of whoever wears it run down (С5); in the cold seasons people take such clothes first.
+    { "id": "warm_clothes", "name": "Теплий одяг", "category": "household", "color": "#8a6a4a", "price": 14, "needs": { "clothing": 1.0 }, "slows": { "warmth": 0.6, "clothing": 0.5 } },
+    { "id": "wool",     "name": "Вовна",       "category": "materials", "color": "#ddd6c6", "price": 2.5 },
+    { "id": "hides",    "name": "Шкури",       "category": "materials", "color": "#96683f", "price": 4 },
+    { "id": "tallow",   "name": "Лій",         "category": "materials", "color": "#e9dfc0", "price": 2.5, "spoilPerDay": 0.005 },
+    // They light the night shifts (population.json nightWork).
+    { "id": "candles",  "name": "Свічки",      "category": "household", "color": "#f0c96a", "price": 3 },
+    // Nobody makes salt here: it is bought.
+    { "id": "salt",     "name": "Сіль",        "category": "materials", "color": "#eef0f2", "price": 3 },
+    // The healer gathers them from spring to autumn and gives them to the sick (buildings.json healing).
+    { "id": "herbs",    "name": "Трави",       "category": "household", "color": "#7f9c4a", "price": 3, "spoilPerDay": 0.004 },
     { "id": "iron_ore", "name": "Залізна руда", "category": "materials", "color": "#8a5a4a", "price": 2 },
     { "id": "iron",     "name": "Залізо",      "category": "materials", "color": "#6d7780", "price": 6 },
     { "id": "tools",    "name": "Інструменти", "category": "household", "color": "#c9c9c9", "price": 12 },
@@ -28,6 +51,10 @@
     { "id": "armor",    "name": "Обладунки",   "category": "household", "color": "#6f7a86", "price": 16 },
     { "id": "spears",   "name": "Списи",       "category": "household", "color": "#a07850", "price": 3 },
     { "id": "horses",   "name": "Коні",        "category": "household", "color": "#8b5a2b", "price": 20 },
+    // bulky: only buildings that name it in "stores" take it (hay, stage С5).
+    { "id": "hay",      "name": "Сіно",        "category": "household", "color": "#b9a24a", "bulky": true },
+    // Made of what monsters leave (military.json "crafts"): nobody makes or sells it otherwise.
+    { "id": "curio",    "name": "Дивовижа",    "category": "household", "color": "#b9d6c4", "price": 60 },
     { "id": "coins",    "name": "Монети",      "category": "money",     "color": "#e0c040" }
   ]
 }

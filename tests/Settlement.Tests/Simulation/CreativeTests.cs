@@ -34,7 +34,7 @@ public class CreativeTests
         Assert.True(sim.World.Creative.Enabled);
         Assert.False(sim.World.ThreatsEnabled);
         Run(sim, 1.1);
-        foreach (var r in sim.World.Defs.Resources)
+        foreach (var r in sim.World.Defs.Resources.Where(r => !r.Bulky)) // hay wants a barn of its own
             Assert.True(sim.World.StockTotal(r.Id) >= sim.World.Defs.Creative.KeepStock, r.Id);
 
         var ordinary = new GameSimulation(TestData.Defs, 777);
@@ -103,6 +103,17 @@ public class CreativeTests
         sim.Events.Subscribe<CommandRejected>(rejected.Add);
         sim.StepOnce();
         Assert.Single(rejected);
+    }
+
+    [Fact]
+    public void NewSettlersCanBeOfAnyRace()
+    {
+        var sim = Creative();
+        sim.Enqueue(new ChangePopulationCommand(3, "forestfolk"));
+        sim.Enqueue(new ChangePopulationCommand(2, "no_such_race"));
+        sim.StepOnce();
+        Assert.Equal(3, sim.World.Settlers.Count(s => s.RaceId == "forestfolk"));
+        Assert.DoesNotContain(sim.World.Settlers, s => s.RaceId == "no_such_race");
     }
 
     [Fact]

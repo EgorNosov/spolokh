@@ -1,0 +1,89 @@
+{
+  // Skill in a trade (stage С3, П4). It grows only from doing the work: a day here is a whole game day
+  // (300 s) of work at the tools. Walking, carrying, meals and sleep do not count, and only a small part of a day is left:
+  // a journeyman takes about 2-3 years of life (15 days on the calendar), a settlement's first master a year of the seasons.
+  "journeymanDays": 0.9,
+  "masterDays": 2.4,
+  "journeymanSpeed": 1.08,
+  "masterSpeed": 1.2,
+  "besideMaster": 2,           // how much faster one learns working in the same building as a master of the trade
+  "withoutMaster": 0.5,        // a journeyman learns so much slower while the settlement has no living master of the trade
+  // Children learn from a master before they work themselves.
+  "apprenticeAge": 10, "pupilsPerMaster": 2,
+  "lessonTime": 20, "lessonPauseDays": 0.45, "lessonWorth": 0.5,
+  // A family is called after the trade of its first master. When most of its grown-ups have lived by another
+  // trade for so many days, and no master of the old one is left among them, the name changes.
+  "renameAfterDays": 6,
+  // A trade kept in the family: once masters of so many generations in a row have borne its name, they know a secret of the
+  // trade. Its masters make so much more of the same goods, or work so much faster where nothing is made by a recipe.
+  "secretGenerations": 3, "secretBonus": 0.1,
+  // Chance that a newcomer is a journeyman of some trade already.
+  "skilledNewcomers": 0.12,
+  // "light": work for skilled hands rather than strength; the old are given it first.
+  // "master": what a man and a woman of the trade are called. "names": family, man, woman; a family takes the first free one.
+  "skills": [
+    { "id": "farming", "buildings": [ "farm", "haybarn" ], "master": [ "хлібороб", "хліборобка" ],
+      "names": [ [ "Польові", "Польовий", "Польова" ], [ "Орачі", "Орач", "Орач" ], [ "Гречки", "Гречка", "Гречка" ], [ "Житні", "Житній", "Житня" ], [ "Колоски", "Колосок", "Колосок" ], [ "Лани", "Лан", "Лан" ], [ "Просяні", "Просяний", "Просяна" ], [ "Снопи", "Сніп", "Сніп" ] ] },
+    { "id": "woodcutting", "buildings": [ "woodcutter", "woodshed" ], "master": [ "лісоруб", "лісорубка" ],
+      "names": [ [ "Рубани", "Рубан", "Рубан" ], [ "Сокири", "Сокира", "Сокира" ], [ "Дубенки", "Дубенко", "Дубенко" ], [ "Ясені", "Ясен", "Ясен" ], [ "Соснові", "Сосновий", "Соснова" ], [ "Грабенки", "Грабенко", "Грабенко" ] ] },
+    { "id": "mining", "buildings": [ "quarry", "mine" ], "master": [ "каменяр", "каменярка" ],
+      "names": [ [ "Каменярі", "Каменяр", "Каменяр" ], [ "Скельні", "Скельний", "Скельна" ], [ "Кремені", "Кремінь", "Кремінь" ], [ "Скали", "Скала", "Скала" ], [ "Рудні", "Рудний", "Рудна" ] ] },
+    { "id": "smithing", "buildings": [ "smithy", "smelter", "weaponsmith", "armorer" ], "master": [ "коваль", "ковалька" ],
+      "names": [ [ "Ковалі", "Коваль", "Коваль" ], [ "Ковальчуки", "Ковальчук", "Ковальчук" ], [ "Коваленки", "Коваленко", "Коваленко" ], [ "Залізняки", "Залізняк", "Залізняк" ], [ "Горнові", "Горновий", "Горнова" ], [ "Молоти", "Молот", "Молот" ] ] },
+    { "id": "milling", "light": true, "buildings": [ "mill" ], "master": [ "мельник", "мельничиха" ],
+      "names": [ [ "Мельники", "Мельник", "Мельник" ], [ "Мірошники", "Мірошник", "Мірошник" ], [ "Мельничуки", "Мельничук", "Мельничук" ], [ "Жорнові", "Жорновий", "Жорнова" ], [ "Мірошниченки", "Мірошниченко", "Мірошниченко" ] ] },
+    { "id": "baking", "light": true, "buildings": [ "bakery" ], "master": [ "пекар", "пекарка" ],
+      "names": [ [ "Пекарі", "Пекар", "Пекар" ], [ "Калачі", "Калач", "Калач" ], [ "Хлібники", "Хлібник", "Хлібник" ], [ "Короваї", "Коровай", "Коровай" ], [ "Паляниці", "Паляниця", "Паляниця" ] ] },
+    { "id": "tailoring", "light": true, "buildings": [ "tailor" ], "master": [ "кравець", "кравчиня" ],
+      "names": [ [ "Кравці", "Кравець", "Кравець" ], [ "Ткачі", "Ткач", "Ткач" ], [ "Кравчуки", "Кравчук", "Кравчук" ], [ "Ткаченки", "Ткаченко", "Ткаченко" ], [ "Голки", "Голка", "Голка" ] ] },
+    { "id": "gathering", "light": true, "buildings": [ "gatherer", "drying_shed" ], "master": [ "збирач", "збирачка" ],
+      "names": [ [ "Бортники", "Бортник", "Бортник" ], [ "Калини", "Калина", "Калина" ], [ "Терни", "Терен", "Терен" ], [ "Ягідні", "Ягідний", "Ягідна" ], [ "Ожини", "Ожина", "Ожина" ] ] },
+    { "id": "hunting", "buildings": [ "hunter" ], "master": [ "мисливець", "мисливиця" ],
+      "names": [ [ "Мисливці", "Мисливець", "Мисливиця" ], [ "Лови", "Лов", "Лов" ], [ "Борсуки", "Борсук", "Борсук" ], [ "Тетеруки", "Тетерук", "Тетерук" ], [ "Зайченки", "Зайченко", "Зайченко" ], [ "Ведмеді", "Ведмідь", "Ведмідь" ] ] },
+    { "id": "fishing", "light": true, "buildings": [ "fisher", "smokehouse" ], "master": [ "рибалка", "рибалка" ],
+      "names": [ [ "Рибалки", "Рибалка", "Рибалка" ], [ "Щуки", "Щука", "Щука" ], [ "Лини", "Лин", "Лин" ], [ "Карасі", "Карась", "Карась" ], [ "Неводи", "Невід", "Невід" ], [ "Човнові", "Човновий", "Човнова" ] ] },
+    { "id": "herding", "light": true, "buildings": [ "pen", "dairy", "cart_shed", "chandler" ], "master": [ "пастух", "пастушка" ],
+      "names": [ [ "Пастушенки", "Пастушенко", "Пастушенко" ], [ "Чередниченки", "Чередниченко", "Чередниченко" ], [ "Вівчарі", "Вівчар", "Вівчар" ], [ "Скотарі", "Скотар", "Скотар" ], [ "Череди", "Череда", "Череда" ] ] },
+    { "id": "bowmaking", "light": true, "buildings": [ "bowyer", "spearmaker" ], "master": [ "лучний майстер", "лучна майстриня" ],
+      "names": [ [ "Лучники", "Лучник", "Лучник" ], [ "Тятиви", "Тятива", "Тятива" ], [ "Стрільники", "Стрільник", "Стрільник" ], [ "Стріли", "Стріла", "Стріла" ], [ "Тисові", "Тисовий", "Тисова" ] ] },
+    { "id": "horses", "buildings": [ "stable", "kennel" ], "master": [ "конюх", "конюшка" ],
+      "names": [ [ "Конюхи", "Конюх", "Конюх" ], [ "Табунники", "Табунник", "Табунник" ], [ "Гриви", "Грива", "Грива" ], [ "Стременні", "Стременний", "Стременна" ], [ "Підкови", "Підкова", "Підкова" ] ] },
+    { "id": "healing", "light": true, "buildings": [ "healer" ], "master": [ "знахар", "знахарка" ],
+      "names": [ [ "Знахарі", "Знахар", "Знахар" ], [ "Травники", "Травник", "Травник" ], [ "Полинці", "Полинець", "Полинець" ], [ "Звіробої", "Звіробій", "Звіробій" ], [ "Лікарчуки", "Лікарчук", "Лікарчук" ] ] },
+    { "id": "letters", "light": true, "buildings": [ "school" ], "master": [ "книжник", "книжниця" ],
+      "names": [ [ "Дяки", "Дяк", "Дяк" ], [ "Писарі", "Писар", "Писар" ], [ "Дяченки", "Дяченко", "Дяченко" ], [ "Писаренки", "Писаренко", "Писаренко" ], [ "Грамотні", "Грамотний", "Грамотна" ] ] },
+    { "id": "building", "construction": true, "master": [ "тесля", "теслярка" ],
+      "names": [ [ "Теслі", "Тесля", "Тесля" ], [ "Будники", "Будник", "Будник" ], [ "Тесленки", "Тесленко", "Тесленко" ], [ "Зруби", "Зруб", "Зруб" ], [ "Стельмахи", "Стельмах", "Стельмах" ], [ "Плотники", "Плотник", "Плотник" ] ] }
+  ],
+  // Names for deeds. A family without a name gets one after what one of its people has done so many times; a great deed
+  // also replaces a name after a trade. Such a name lasts as long as the one who did it or its children live; then the
+  // trade most of the family lives by may give a new one. "enemies": counted for whoever strikes the last blow.
+  "deeds": [
+    { "id": "peace", "for": "за укладений мир", "times": 1, "great": true,
+      "names": [ [ "Миротворці", "Миротворець", "Миротворка" ], [ "Мирні", "Мирний", "Мирна" ], [ "Згоди", "Згода", "Згода" ] ] },
+    { "id": "storm", "for": "за взяте місто", "times": 1, "great": true,
+      "names": [ [ "Звитяжні", "Звитяжний", "Звитяжна" ], [ "Переможці", "Переможець", "Переможниця" ], [ "Булави", "Булава", "Булава" ] ] },
+    { "id": "duel", "for": "за перемогу над отаманом у поєдинку", "times": 1, "great": true,
+      "names": [ [ "Поєдинники", "Поєдинник", "Поєдинниця" ], [ "Відважні", "Відважний", "Відважна" ], [ "Шаблі", "Шабля", "Шабля" ] ] },
+    { "id": "troll", "for": "за вбитого троля", "times": 1, "great": true, "enemies": [ "troll" ],
+      "names": [ [ "Тролебої", "Тролебій", "Тролебій" ], [ "Велети", "Велет", "Велет" ], [ "Безстрашні", "Безстрашний", "Безстрашна" ] ] },
+    { "id": "monster", "for": "за вбите чудовисько", "times": 1, "great": true, "enemies": [ "upyr", "bog" ],
+      "names": [ [ "Нічники", "Нічник", "Нічниця" ], [ "Осикові", "Осиковий", "Осикова" ], [ "Невсипущі", "Невсипущий", "Невсипуща" ] ] },
+    { "id": "wolves", "for": "за двох убитих вовків", "times": 2, "enemies": [ "wolf", "worg" ],
+      "names": [ [ "Вовкобої", "Вовкобій", "Вовкобій" ], [ "Вовчуки", "Вовчук", "Вовчук" ], [ "Сіроманці", "Сіроманець", "Сіроманець" ] ] },
+    { "id": "fight", "for": "за трьох здоланих нападників", "times": 3, "enemies": [ "bandit", "warrior" ],
+      "names": [ [ "Рубаки", "Рубака", "Рубака" ], [ "Щити", "Щит", "Щит" ], [ "Сміливі", "Сміливий", "Смілива" ] ] },
+    { "id": "thief", "for": "за спійманого злодія", "times": 1, "enemies": [ "thief" ],
+      "names": [ [ "Ловчі", "Ловчий", "Ловча" ], [ "Сторожуки", "Сторожук", "Сторожук" ], [ "Пильні", "Пильний", "Пильна" ] ] },
+    { "id": "fire", "for": "за дві згашені пожежі", "times": 2,
+      "names": [ [ "Вогнеборці", "Вогнеборець", "Вогнеборка" ], [ "Жари", "Жар", "Жар" ], [ "Іскри", "Іскра", "Іскра" ] ] },
+    { "id": "rescue", "for": "за двох винесених поранених", "times": 2,
+      "names": [ [ "Рятівні", "Рятівний", "Рятівна" ], [ "Підмоги", "Підмога", "Підмога" ], [ "Надійні", "Надійний", "Надійна" ] ] },
+    { "id": "orphan", "for": "за взяту до себе сироту", "times": 1,
+      "names": [ [ "Добрі", "Добрий", "Добра" ], [ "Щирі", "Щирий", "Щира" ], [ "Ласкаві", "Ласкавий", "Ласкава" ] ] },
+    { "id": "scar", "for": "бо тяжка рана не зламала", "times": 1,
+      "names": [ [ "Незламні", "Незламний", "Незламна" ], [ "Рубці", "Рубець", "Рубець" ], [ "Живучі", "Живучий", "Живуча" ] ] },
+    { "id": "burnt", "for": "бо хата згоріла, а рід вистояв", "times": 1,
+      "names": [ [ "Погорільці", "Погорілець", "Погорілиця" ], [ "Попелюхи", "Попелюх", "Попелюха" ], [ "Головні", "Головня", "Головня" ] ] }
+  ]
+}

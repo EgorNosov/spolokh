@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Напасті й військо — вікі «Сполох»</title>
+<meta name="description" content="Гра попереджає про ворога, щойно його помітять. Далі все залежить від того, що ви збудували раніше.">
+<meta name="theme-color" content="#2b1c12">
+<link rel="icon" href="../img/icon.png">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="wiki.css">
+<script src="wiki.js" defer></script>
+</head>
+<body>
+<!-- Made by tools/Settlement.Pictures from data/defs: change the texts there, not here. -->
+<a class="skip" href="#content">До змісту</a>
+<div class="wiki">
+  <header>
+    <a class="home" href="../index.html">Сполох</a>
+    <nav aria-label="Сторінки вікі">
+      <a href="index.html">Вікі</a>
+      <a href="first-year.html">Перший рік</a>
+      <a href="food.html">Їжа й поля</a>
+      <a href="herd.html">Худоба</a>
+      <a href="people.html">Люди</a>
+      <a href="generations.html">Покоління</a>
+      <a href="buildings.html">Будівлі</a>
+      <a href="goods.html">Товари й ремесла</a>
+      <a href="weather.html">Пори року й погода</a>
+      <a href="threats.html" aria-current="page">Напасті й військо</a>
+      <a href="neighbours.html">Сусіди</a>
+    </nav>
+  </header>
+  <main class="sheet" id="content">
+<h1>Напасті й військо</h1>
+<p class="lead">Гра попереджає про ворога, щойно його помітять. Далі все залежить від того, що ви збудували раніше.</p>
+<h2 id="enemies">Хто приходить</h2>
+<article class="entry" id="bandit">
+<div class="pic"><img src="../img/people/enemy_bandit.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Бандит</h3>
+<p>Йде до складу, набиває мішок і тікає. Перший у ватазі — отаман, його видно за плащем. Поранений бандит кидається навтьоки.</p><dl><dt>Коли</dt><dd>з 14-го дня; у селі від 10 людей; буває й уночі; весна, літо, осінь</dd><dt>Скільки</dt><dd>3 і ще по одному на кожні 8 людей</dd><dt>Кому служить</dt><dd><a href="neighbours.html#kaptur">Братство Чорного Каптура</a></dd><dt>Здоров'я</dt><dd>70</dd><dt>Удар</dt><dd>9</dd><dt>Захист</dt><dd>2</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>як у людини</dd><dt>Забирає</dt><dd>до 15 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="warrior">
+<div class="pic"><img src="../img/people/enemy_warrior.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Воїн</h3>
+<p>Приходить, коли ви воюєте з кимось із сусідів або не заплатили орді. Сильніший за бандита й більше виносить.</p><dl><dt>Кому служить</dt><dd><a href="neighbours.html#chornogor">Баронство Чорногор</a>, <a href="neighbours.html#lisovyky">Лісові общини</a>, <a href="neighbours.html#brama">Клан Залізної Брами</a></dd><dt>Здоров'я</dt><dd>90</dd><dt>Удар</dt><dd>11</dd><dt>Захист</dt><dd>3</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>як у людини</dd><dt>Забирає</dt><dd>до 20 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="knight">
+<div class="pic"><img src="../img/people/enemy_knight.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Лицар</h3>
+<p>Служить Чорногору. У панцирі, б'є сильно й довго тримається, зате таких приходить менше. Стріли його майже не беруть: потрібні мечі або важка піхота.</p><dl><dt>Кому служить</dt><dd><a href="neighbours.html#chornogor">Баронство Чорногор</a></dd><dt>Здоров'я</dt><dd>120</dd><dt>Удар</dt><dd>14</dd><dt>Захист</dt><dd>6</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>−10 %</dd><dt>Забирає</dt><dd>до 15 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="ironclad">
+<div class="pic"><img src="../img/people/enemy_ironclad.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Панцирник</h3>
+<p>Гном Залізної Брами в кованих обладунках. Найтвердіший із сусідських бійців, але повільний: поки дійде, устигнете зібрати загін.</p><dl><dt>Кому служить</dt><dd><a href="neighbours.html#brama">Клан Залізної Брами</a></dd><dt>Здоров'я</dt><dd>100</dd><dt>Удар</dt><dd>11</dd><dt>Захист</dt><dd>8</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>−20 %</dd><dt>Забирає</dt><dd>до 25 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="bowman">
+<div class="pic"><img src="../img/people/enemy_bowman.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Стрілець</h3>
+<p>Б'є здалеку, навіть через частокіл. Зблизька слабкий, тож не стійте під стрілами, а йдіть на нього.</p><dl><dt>Кому служить</dt><dd><a href="neighbours.html#lypova">Вільне місто Ліпова</a>, <a href="neighbours.html#lisovyky">Лісові общини</a></dd><dt>Здоров'я</dt><dd>55</dd><dt>Удар</dt><dd>10</dd><dt>Захист</dt><dd>1</dd><dt>Дальність</dt><dd>14 м</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>+5 %</dd><dt>Забирає</dt><dd>до 12 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="guard">
+<div class="pic"><img src="../img/people/enemy_guard.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Вартовий</h3>
+<p>Міська варта Ліпової та монастиря: спис, щит і вишкіл. На чуже йде неохоче, своє місто боронить міцно.</p><dl><dt>Кому служить</dt><dd><a href="neighbours.html#lypova">Вільне місто Ліпова</a>, <a href="neighbours.html#monastyr">Монастир Святого Джерела</a></dd><dt>Здоров'я</dt><dd>95</dd><dt>Удар</dt><dd>10</dd><dt>Захист</dt><dd>5</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>−5 %</dd><dt>Забирає</dt><dd>до 15 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="torcher">
+<div class="pic"><img src="../img/people/enemy_torcher.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Палій</h3>
+<p>Іде не до складу, а до найближчої хати, підпалює її й лише потім грабує. Його видно за смолоскипом: спиніть його першим. Приходить із людьми Чорного Каптура й у великих ватагах бандитів.</p><dl><dt>Кому служить</dt><dd><a href="neighbours.html#kaptur">Братство Чорного Каптура</a></dd><dt>Здоров'я</dt><dd>60</dd><dt>Удар</dt><dd>8</dd><dt>Захист</dt><dd>1</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>+10 %</dd><dt>Забирає</dt><dd>до 10 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="wolfrider">
+<div class="pic"><img src="../img/people/enemy_wolfrider.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Вовчий вершник</h3>
+<p>Орк Степової орди верхи на лютововку. Удвічі швидший за бандита, тож пішки від нього не втечеш і не наздоженеш. Списник б'є його вдвічі сильніше, а ось мисливець на велетнів тут слабкий.</p><dl><dt>Кому служить</dt><dd><a href="neighbours.html#orda">Степова орда</a></dd><dt>Здоров'я</dt><dd>100</dd><dt>Удар</dt><dd>13</dd><dt>Захист</dt><dd>3</dd><dt>Хто це</dt><dd>вершник</dd><dt>Добрі проти нього</dt><dd>списник</dd><dt>Швидкість</dt><dd>+70 %</dd><dt>Забирає</dt><dd>до 15 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="unhorsed">
+<div class="pic"><img src="../img/people/enemy_unhorsed.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Збитий вершник</h3>
+<p>Вершник, якого збили з лютововка: вовк загинув, а він устав і б'ється далі пішки. Поранений і вже не швидкий, тож добити його легше.</p><dl><dt>Здоров'я</dt><dd>90</dd><dt>Удар</dt><dd>11</dd><dt>Захист</dt><dd>3</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>як у людини</dd><dt>Забирає</dt><dd>до 15 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="worg">
+<div class="pic"><img src="../img/people/enemy_worg.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Лютововк</h3>
+<p>Велетенський вовк без вершника: або його господар упав у бою, або він голодний вирвався з орчої псарні. Женеться за худобою й за тими, хто сам. Списник і ловець чудовиськ б'ють його найкраще.</p><dl><dt>Здоров'я</dt><dd>80</dd><dt>Удар</dt><dd>12</dd><dt>Захист</dt><dd>1</dd><dt>Хто це</dt><dd>звір</dd><dt>Добрі проти нього</dt><dd>ловець чудовиськ, списник</dd><dt>Швидкість</dt><dd>+60 %</dd></dl>
+</div>
+</article>
+<article class="entry" id="ravager">
+<div class="pic"><img src="../img/people/enemy_ravager.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Рубака</h3>
+<p>Піший орк із дворучною сокирою. Щита й панцира не має, зате б'є важко й майже не тікає. Стріли зупиняють його краще за мечі.</p><dl><dt>Кому служить</dt><dd><a href="neighbours.html#orda">Степова орда</a></dd><dt>Здоров'я</dt><dd>95</dd><dt>Удар</dt><dd>14</dd><dt>Захист</dt><dd>1</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>+10 %</dd><dt>Забирає</dt><dd>до 15 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="wolf">
+<div class="pic"><img src="../img/people/enemy_wolf.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Вовк</h3>
+<p>Полює на людей, що ходять поодинці. Уполювавши когось, іде геть. Гурту боїться.</p><dl><dt>Коли</dt><dd>з 10-го дня; буває й уночі; осінь, зима</dd><dt>Скільки</dt><dd>3 і ще по одному на кожні 15 людей</dd><dt>Здоров'я</dt><dd>40</dd><dt>Удар</dt><dd>7</dd><dt>Захист</dt><dd>0</dd><dt>Хто це</dt><dd>звір</dd><dt>Добрі проти нього</dt><dd>ловець чудовиськ, списник</dd><dt>Швидкість</dt><dd>+40 %</dd></dl>
+</div>
+</article>
+<article class="entry" id="thief">
+<div class="pic"><img src="../img/people/enemy_thief.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Злодій</h3>
+<p>Приходить уночі й нікого не чіпає. Солдат без наказу помітить його здалеку, а суцільний мур узагалі не пустить до складу.</p><dl><dt>Здоров'я</dt><dd>20</dd><dt>Удар</dt><dd>1</dd><dt>Захист</dt><dd>0</dd><dt>Хто це</dt><dd>людина</dd><dt>Добрі проти нього</dt><dd>щитоносець</dd><dt>Швидкість</dt><dd>−30 %</dd><dt>Забирає</dt><dd>до 10 одиниць</dd></dl>
+</div>
+</article>
+<article class="entry" id="troll">
+<div class="pic"><img src="../img/people/enemy_troll.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Троль</h3>
+<p>Трощить будівлі. Самотужки з ним не впорається ніхто; вежа з лучниками й загін разом — так. Довго не лишається.</p><dl><dt>Коли</dt><dd>з 30-го дня; у селі від 20 людей; буває й уночі</dd><dt>Скільки</dt><dd>1</dd><dt>Здоров'я</dt><dd>400</dd><dt>Удар</dt><dd>25</dd><dt>Захист</dt><dd>6</dd><dt>Хто це</dt><dd>чудовисько</dd><dt>Добрі проти нього</dt><dd>ловець чудовиськ, списник</dd><dt>Швидкість</dt><dd>−30 %</dd></dl>
+</div>
+</article>
+<article class="entry" id="upyr">
+<div class="pic"><img src="../img/people/enemy_upyr.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Упир</h3>
+<p>Дорослий мрець, якого довго не ховали. Уночі йде до своєї хати, потім до сусідів і п'є силу зі сплячих. На світанку падає й знову лежить тілом: поховайте, і більше не встане.</p><dl><dt>Здоров'я</dt><dd>130</dd><dt>Удар</dt><dd>13</dd><dt>Захист</dt><dd>2</dd><dt>Хто це</dt><dd>чудовисько</dd><dt>Добрі проти нього</dt><dd>ловець чудовиськ, списник</dd><dt>Швидкість</dt><dd>−15 %</dd></dl>
+</div>
+</article>
+<article class="entry" id="bog">
+<div class="pic"><img src="../img/people/enemy_bog.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Болотяник</h3>
+<p>Лежить у болоті біля села, хапає самотніх і тягне до себе. Двоє дорослих або солдат відіб'ють людину, а гурту він не чіпає.</p><dl><dt>Коли</dt><dd>з 16-го дня; у селі від 12 людей; весна, літо, осінь</dd><dt>Скільки</dt><dd>1</dd><dt>Здоров'я</dt><dd>260</dd><dt>Удар</dt><dd>16</dd><dt>Захист</dt><dd>4</dd><dt>Хто це</dt><dd>чудовисько</dd><dt>Добрі проти нього</dt><dd>ловець чудовиськ, списник</dd><dt>Швидкість</dt><dd>+15 %</dd></dl>
+</div>
+</article>
+
+
+<h2 id="events">Інші біди й радощі</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Події"><table><thead><tr><th scope="col"></th><th scope="col">Коли</th></tr></thead><tbody>
+<tr><th scope="row">Переселенці</th><td>з 6-го дня</td></tr>
+<tr><th scope="row">Блискавка</th><td>з 4-го дня; буває й уночі; погода: гроза</td></tr>
+<tr><th scope="row">Градобій</th><td>з 4-го дня; весна, літо; погода: гроза, буря, дощ</td></tr>
+</tbody></table></div>
+
+<p>Після кожної події є щонайменше 2 дні спокою. Напади сусідів і крадіжки йдуть своїм ладом.</p>
+
+<h2 id="defence">Як не втратити людей</h2>
+<ul>
+<li><a href="buildings.html#belfry">Дзвіниця</a> посеред села. Поки люди помітять ворога самі, він уже за 25 м від них.</li>
+<li><a href="people.html#watch">Нічна сторожа</a> в дзвіниці. Без неї вночі ворога, злодія чи пожежу помічають пізно.</li>
+<li><a href="buildings.html#watchtower">Сторожова вежа</a> біля складу, бо туди йдуть грабіжники. Порожня лише заспокоює хати, стріляють солдати на ній.</li>
+<li>Списи на складі. «До зброї!» перетворює здорових мешканців на ополчення, «Відбій» повертає їх до роботи.</li>
+<li>Мур із воротами навколо складу зупиняє злодія. Але незамкнене коло не зупинить нікого.</li>
+<li>Зі зграєю вовків упораються 3 людини гуртом. Не відправляйте одного збирача на край лісу.</li>
+</ul>
+
+
+<h2 id="soldiers">Ваші солдати</h2>
+<article class="entry" id="militia">
+<div class="pic"><img src="../img/people/unit_militia.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Ополченець</h3>
+<p>Найдешевший солдат: приходить у тому, що має.</p><dl><dt>Озброєння</dt><dd>не треба</dd><dt>Звідки</dt><dd><a href="buildings.html#barracks">Казарма</a></dd><dt>Здоров'я</dt><dd>60</dd><dt>Удар</dt><dd>6</dd><dt>Захист</dt><dd>1</dd></dl>
+</div>
+</article>
+<article class="entry" id="infantry">
+<div class="pic"><img src="../img/people/unit_infantry.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Піхотинець</h3>
+<p>Основа загону. Тримає удар і б'є сильніше за бандита.</p><dl><dt>Озброєння</dt><dd><span class="goods"><span class="good"><img src="../img/goods/weapons.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#weapons">Зброя</a> 1</span></span></dd><dt>Звідки</dt><dd><a href="buildings.html#barracks">Казарма</a></dd><dt>Здоров'я</dt><dd>100</dd><dt>Удар</dt><dd>12</dd><dt>Захист</dt><dd>4</dd><dt>Плата</dt><dd>2 за сезон</dd></dl>
+</div>
+</article>
+<article class="entry" id="archer">
+<div class="pic"><img src="../img/people/unit_archer.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Лучник</h3>
+<p>Стріляє здалеку. Найкраще йому на вежі або за спинами піхоти.</p><dl><dt>Озброєння</dt><dd><span class="goods"><span class="good"><img src="../img/goods/bows.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#bows">Луки</a> 1</span></span></dd><dt>Звідки</dt><dd><a href="buildings.html#barracks">Казарма</a></dd><dt>Здоров'я</dt><dd>70</dd><dt>Удар</dt><dd>9</dd><dt>Захист</dt><dd>1</dd><dt>Дальність</dt><dd>22 м</dd><dt>Плата</dt><dd>2 за сезон</dd></dl>
+</div>
+</article>
+<article class="entry" id="spearman">
+<div class="pic"><img src="../img/people/unit_spearman.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Списник</h3>
+<p>Дешевий: спис коштує копійки, і заліза на нього не треба. Довгим держаком тримає на відстані велетня, звіра й вершника. Проти людей слабший за піхотинця.</p><dl><dt>Озброєння</dt><dd><span class="goods"><span class="good"><img src="../img/goods/spears.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#spears">Списи</a> 1</span></span></dd><dt>Звідки</dt><dd><a href="buildings.html#barracks">Казарма</a></dd><dt>Здоров'я</dt><dd>90</dd><dt>Удар</dt><dd>10</dd><dt>Захист</dt><dd>3</dd><dt>Сильніший проти</dt><dd>вершників ×2, звірів ×1,4, чудовиськ ×1,7</dd><dt>Плата</dt><dd>1 за сезон</dd></dl>
+</div>
+</article>
+<article class="entry" id="shieldbearer">
+<div class="pic"><img src="../img/people/unit_shieldbearer.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Щитоносець</h3>
+<p>Стає попереду. Його великий щит ловить стріли, що летять у нього й у тих, хто поруч, а в рубанині з людьми він кращий за інших. Троля щитом не спиниш.</p><dl><dt>Озброєння</dt><dd><span class="goods"><span class="good"><img src="../img/goods/weapons.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#weapons">Зброя</a> 1</span> <span class="good"><img src="../img/goods/wood.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#wood">Дерево</a> 2</span></span></dd><dt>Звідки</dt><dd><a href="buildings.html#barracks">Казарма</a></dd><dt>Здоров'я</dt><dd>115</dd><dt>Удар</dt><dd>10</dd><dt>Захист</dt><dd>6</dd><dt>Швидкість</dt><dd>−10 %</dd><dt>Сильніший проти</dt><dd>людей ×1,2</dd><dt>Слабший проти</dt><dd>чудовиськ ×0,8</dd><dt>Щит</dt><dd>знімає 60 % шкоди від стріл на 4 м довкола</dd><dt>Плата</dt><dd>3 за сезон</dd></dl>
+</div>
+</article>
+<article class="entry" id="heavy_infantry">
+<div class="pic"><img src="../img/people/unit_heavy_infantry.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Важкий піхотинець</h3>
+<p>Повільний, зате вистоїть там, де інші ляжуть.</p><dl><dt>Озброєння</dt><dd><span class="goods"><span class="good"><img src="../img/goods/weapons.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#weapons">Зброя</a> 1</span> <span class="good"><img src="../img/goods/armor.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#armor">Обладунки</a> 1</span></span></dd><dt>Звідки</dt><dd><a href="buildings.html#barracks">Казарма</a></dd><dt>Технологія</dt><dd><a href="buildings.html#techs">Ремісничі цехи</a></dd><dt>Здоров'я</dt><dd>140</dd><dt>Удар</dt><dd>14</dd><dt>Захист</dt><dd>8</dd><dt>Швидкість</dt><dd>−20 %</dd><dt>Слабший проти</dt><dd>вершників ×0,8, звірів ×0,8, чудовиськ ×0,8</dd><dt>Плата</dt><dd>4 за сезон</dd></dl>
+</div>
+</article>
+<article class="entry" id="slayer">
+<div class="pic"><img src="../img/people/unit_slayer.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Ловець чудовиськ</h3>
+<p>Мисливець на велетнів. Один зробить тролеві більше шкоди, ніж двоє важких піхотинців, і майже нічого не боїться. Дорогий, а проти людей слабкий: ставте в загін одного-двох.</p><dl><dt>Озброєння</dt><dd><span class="goods"><span class="good"><img src="../img/goods/weapons.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#weapons">Зброя</a> 1</span> <span class="good"><img src="../img/goods/spears.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#spears">Списи</a> 1</span> <span class="good"><img src="../img/goods/armor.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#armor">Обладунки</a> 1</span></span></dd><dt>Звідки</dt><dd><a href="buildings.html#barracks">Казарма</a></dd><dt>Технологія</dt><dd><a href="buildings.html#techs">Ремісничі цехи</a></dd><dt>Здоров'я</dt><dd>120</dd><dt>Удар</dt><dd>14</dd><dt>Захист</dt><dd>5</dd><dt>Швидкість</dt><dd>+5 %</dd><dt>Сильніший проти</dt><dd>звірів ×2, чудовиськ ×2,2</dd><dt>Слабший проти</dt><dd>людей ×0,65, вершників ×0,65</dd><dt>Плата</dt><dd>6 за сезон</dd></dl>
+</div>
+</article>
+<article class="entry" id="levy">
+<div class="pic"><img src="../img/people/unit_levy.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Селянин зі списом</h3>
+<p>Звичайний мешканець зі списом. Поки він на чатах, його робота стоїть.</p><dl><dt>Озброєння</dt><dd><span class="goods"><span class="good"><img src="../img/goods/spears.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#spears">Списи</a> 1</span></span></dd><dt>Звідки</dt><dd>наказ «До зброї!»</dd><dt>Здоров'я</dt><dd>50</dd><dt>Удар</dt><dd>7</dd><dt>Захист</dt><dd>1</dd></dl>
+</div>
+</article>
+<article class="entry" id="cavalry">
+<div class="pic"><img src="../img/people/unit_cavalry.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Вершник</h3>
+<p>Найшвидший у війську: наздожене грабіжника з мішком. Коня гра поки не малює.</p><dl><dt>Озброєння</dt><dd><span class="goods"><span class="good"><img src="../img/goods/weapons.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#weapons">Зброя</a> 1</span> <span class="good"><img src="../img/goods/horses.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#horses">Коні</a> 1</span></span></dd><dt>Звідки</dt><dd><a href="buildings.html#barracks">Казарма</a></dd><dt>Здоров'я</dt><dd>120</dd><dt>Удар</dt><dd>13</dd><dt>Захист</dt><dd>3</dd><dt>Швидкість</dt><dd>+80 %</dd><dt>Плата</dt><dd>4 за сезон</dd></dl>
+</div>
+</article>
+<article class="entry" id="worgrider">
+<div class="pic"><img src="../img/people/unit_worgrider.png" alt="" loading="lazy" class="folk-pic"></div>
+<div>
+<h3>Вершник на лютововку</h3>
+<p>Є лише в орків. Солдат сідає на лютововка з псарні: верхи він найшвидший за всіх і б'є сильніше. Без вовка йде пішки, як усі. Коли вершник гине в сідлі, вовк може вціліти.</p><dl><dt>Озброєння</dt><dd><span class="goods"><span class="good"><img src="../img/goods/weapons.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#weapons">Зброя</a> 1</span></span></dd><dt>Звідки</dt><dd><a href="buildings.html#barracks">Казарма</a></dd><dt>Здоров'я</dt><dd>115</dd><dt>Удар</dt><dd>12</dd><dt>Захист</dt><dd>4</dd><dt>Швидкість</dt><dd>+70 %</dd><dt>Плата</dt><dd>2 за сезон</dd></dl>
+</div>
+</article>
+
+<p>Після стрільби стріли ще день стирчать у дерев'яних стінах. Діти їх витягають, і з 8 наконечників виходить одне залізо.</p>
+<p>Перемагає той, хто знає, проти кого йде. На троля беріть списників або ловця чудовиськ, проти воїнів сусідів — піхоту зі щитоносцем, а коли в них є стрільці, без щитоносця не виходьте. Хто добрий проти ворога, написано в його картці.</p>
+<p>Шкода від удару — це удар нападника мінус захист того, кого б'ють. Тому бандитові важко пробити важкого піхотинця, а тролеві ні. Під деревами удар слабший на 25 %. Звичайний мешканець має 40 здоров'я й відбивається з силою 3.</p>
+
+<h2 id="morale">Бойовий дух</h2>
+<p>У кожного бійця є дух. Його забирають рани, смерть і втеча тих, хто поруч (до 16 м), та сильніший ворог. Коли падає командир, решті вдвічі страшніше. Голодний, невиспаний чи поранений виходить у бій із меншим духом.</p>
+<p>Коли духу менше ніж 20 %, солдат тікає до казарми, ховається там і наказів не слухає. Він повернеться, коли заспокоїться (від 45 %) і ворога поруч не буде. Грабіжники за втікачами не женуться, тож програний бій забирає не всіх. А звірі женуться.</p>
+<p>Що допомагає триматися: командир поруч (найдосвідченіший у загоні), мури чи вежа ближче ніж за 6 м, дзвін, перемоги в минулих боях. У вежі не страшно зовсім. Важка піхота боїться найменше, ополчення з жителів — найбільше.</p>
+<p>Бандити й воїни фракцій теж тікають поодинці. Найшвидше їх лякає смерть отамана. Троль і вовки духу не втрачають: вони відступають за своїми звичками.</p>
+<p>Дух загону видно в панелі «Військо». Якщо там написано «от-от побіжать», відступіть самі, поки солдати ще слухають наказів.</p>
+
+<h2 id="gear">Спорядження</h2>
+<p>Зброя й обладунки псуються від кожного удару. Поки річ має понад 60 % стану, вона служить як нова. Далі солдат б'є слабше, а захищений гірше. Стан видно в картці солдата й у панелі «Військо».</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Ремонт"><table><thead><tr><th scope="col">Річ</th><th scope="col">Де лагодять</th><th scope="col">Матеріал</th><th scope="col">На скільки речей</th></tr></thead><tbody>
+<tr><th scope="row">Зброя</th><td><a href="buildings.html#weaponsmith">Зброярня</a></td><td><span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 1</span></span></td><td>3</td></tr>
+<tr><th scope="row">Обладунки</th><td><a href="buildings.html#armorer">Обладунковий цех</a></td><td><span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 1</span></span></td><td>2</td></tr>
+<tr><th scope="row">Луки</th><td><a href="buildings.html#bowyer">Лучна майстерня</a></td><td><span class="goods"><span class="good"><img src="../img/goods/wood.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#wood">Дерево</a> 1</span></span></td><td>2</td></tr>
+<tr><th scope="row">Списи</th><td><a href="buildings.html#spearmaker">Майстерня списів</a></td><td><span class="goods"><span class="good"><img src="../img/goods/wood.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#wood">Дерево</a> 1</span></span></td><td>4</td></tr>
+</tbody></table></div>
+
+<p>Майстер спершу лагодить старе, а потім робить нове. Речі солдата він бере, лише коли той удома й не на посту. Якщо розпустити солдата, його зношена зброя чекатиме на майстра, а не стане новою.</p>
+<p>Після бою зброя полеглих і частина ворожої лежить на полі. Коли небезпека мине, вільні люди принесуть її додому. За 4 дні незібране заіржавіє.</p>
+
+<h2 id="leader">Командир загону</h2>
+<p>Загін веде найдосвідченіший, а в панелі «Військо» можна поставити іншого. Командира впізнати легко: на шоломі в нього червоний гребінь. Поруч із ним решта боїться менше, а його смерть лякає всіх. Посеред бою командира не змінюють.</p>
+<p>Там же можна замовити обладунок командира: робить <a href="buildings.html#armorer">Обладунковий цех</a> за <span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 4</span> <span class="good"><img src="../img/goods/clothes.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#clothes">Одяг</a> 1</span></span>. Він додає 3 захисту, удар стає сильнішим на 10 %. Зброя командира теж робиться на замовлення: <a href="buildings.html#weaponsmith">Зброярня</a>, <span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 3</span> <span class="good"><img src="../img/goods/wood.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#wood">Дерево</a> 1</span></span>, удар сильніший на 15 %. Зміниться командир — речі перейдуть до нового. Коли командир гине, вони лишаються на полі, і їх ще треба забрати.</p>
+
+<h2 id="warlord">Полководець</h2>
+<p>Коли у вас від 3 загонів і хтось із солдатів вистояв у 5 боях, військо просить полководця. У панелі «Військо» з'являються кандидати, кожен зі своєю вдачею. Кого виберете, той лишиться ним до кінця, а в селі буде невелике свято.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Вдача полководця"><table><thead><tr><th scope="col">Вдача</th><th scope="col">Що дає тим, хто ближче ніж за 20 м</th></tr></thead><tbody>
+<tr><th scope="row">Стійкий</th><td>шкода −5%, страх −40%</td></tr>
+<tr><th scope="row">Нападник</th><td>удар +15%</td></tr>
+<tr><th scope="row">Обачний</th><td>шкода −15%</td></tr>
+</tbody></table></div>
+
+<p>У поході, куди він пішов, це дістається всьому війську. Сам він на 25 % міцніший і б'є на 20 % сильніше. Йому роблять власні речі: обладунок полководця (<span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 7</span> <span class="good"><img src="../img/goods/clothes.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#clothes">Одяг</a> 2</span></span>) і меч полководця (<span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 5</span> <span class="good"><img src="../img/goods/wood.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#wood">Дерево</a> 1</span></span>). Упізнати його легко: синій плащ і білий гребінь на шоломі.</p>
+<p>Бережіть його. Якщо полководець загине або потрапить у полон, злякається все військо, а нового не буде 12 днів. Із ворогом так само: військо від 10 воїнів може вести полководець фракції, і його смерть лякає всіх, кого він привів.</p>
+
+<h2 id="wall">Стіна щитів</h2>
+<p>Щитоносець: якщо поруч стоять 3 таких бійців і в них стріляють, вони змикають щити. Разом вони знімають 90 % шкоди від стріл, але йдуть повільніше: 60 % звичайної швидкості.</p>
+
+<h2 id="march">Збір перед походом</h2>
+<p>Військо збирається біля казарми, стає в ряди й виходить разом. Перед дорогою солдати їдять і висипляються, тому вночі військо не вирушає. На останніх чекають недовго, а якщо половина війська не змогла вийти, похід скасовується. Туди ж приходять рідні попрощатися, і дехто дає солдатові оберіг. З оберегом він боїться менше. Якщо солдат загине, оберіг повернеться рідним, і горювати їм буде трохи легше.</p>
+<p>Коли всі в строю, командир каже слово, і військо йде на штурм сміливішим. Якщо на когось не дочекалися, слова не буде. Потім сурмить ріг, і всі рушають.</p>
+
+<h2 id="banner">Прапор загону</h2>
+<p>Прапор роблять у панелі «Військо» (<span class="goods"><span class="good"><img src="../img/goods/wood.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#wood">Дерево</a> 1</span> <span class="good"><img src="../img/goods/clothes.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#clothes">Одяг</a> 1</span></span>). Хто його бачить, б'є сильніше на 10 % і менше боїться. Коли прапороносець гине, прапор підхоплює той, хто поруч. Якщо підхопити нікому, прапор втрачено, і весь загін занепадає духом.</p>
+
+<h2 id="duel">Поєдинок із отаманом</h2>
+<p>Отаман ватаги, у якій від 3 людей, інколи кличе вашого командира на поєдинок. Відповісти треба за 60 секунд. Гра підкаже, хто на око сильніший, але напевно цього не знає ніхто.</p>
+<p>Поки двоє б'ються, решта стоїть. Б'ються не до смерті: програє той, у кого лишилося менше ніж 30 % здоров'я. Програв отаман — він тікає або здається в полон, а ватага дуже лякається. Буває (40 %), що без отамана вона одразу повертає додому, без бою. Програв ваш — злякається загін. Відмова теж трохи знижує дух.</p>
+
+<h2 id="captives">Полонені</h2>
+<p>Бандит чи воїн, який тікає, може здатися, якщо поруч ваш солдат, а сам він поранений або оточений. Звірі, троль і злодії не здаються. Полоненого треба відвести в <a href="buildings.html#stockade">Острог</a>: там 5 місць. Без острогу його можна лише відпустити, а якщо довго чекати, він піде сам.</p>
+<p>Полонений їсть, як усі. Вартовий носить йому їжу й пильнує двері. Щоночі хтось може втекти: утричі легше без вартового, удвічі легше голодному й тому, хто тяжко працює. Нічна сторожа теж допомагає. Втікача спіймає солдат, що стоїть ближче ніж за 8 м.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Що зробити з полоненим"><table><thead><tr><th scope="col">Рішення</th><th scope="col">Що дає</th><th scope="col">Ціна</th></tr></thead><tbody>
+<tr><th scope="row">Викуп</th><td>20 монет, за отамана 60</td><td>Гінець ходить кілька днів, а бідна фракція не заплатить</td></tr>
+<tr><th scope="row">Обмін</th><td>Ваші полонені вертаються додому; отаман іде за 3</td><td>Віддаєте їхніх</td></tr>
+<tr><th scope="row">Відпустити</th><td>Добра слава, фракція прихильніша</td><td>Він знову воюватиме за своїх</td></tr>
+<tr><th scope="row">Важка робота</th><td>Близько 4 каменю на день</td><td>Погана слава, утекти легше, лишитися вже не попросить</td></tr>
+<tr><th scope="row">Прийняти до села</th><td>Новий мешканець: дехто проситься через 8 днів</td><td>Не для отаманів і не для тих, хто голодував або тяжко працював</td></tr>
+</tbody></table></div>
+
+<p>Якщо полонений помре з голоду, про це довго говоритимуть усі сусіди.</p>
+<p>Після невдалого штурму частина ваших людей теж потрапляє в полон. Їх можна викупити або обміняти у вікні «Дипломатія», на сторінці «Посольство», а після миру вони повернуться самі. Мир відпускає додому і їхніх полонених, тож викуп беріть раніше. Там же повертають крадену худобу: у мирі за монети, а будь-коли за полоненого. Якщо взяти місто штурмом, худоба вертається задарма.</p>
+
+<h2 id="trophies">Ворожі прапори</h2>
+<p>Військо фракції, у якому від 4 людей, несе прапор. Убийте або полоніть отамана, і прапор ваш. Він висить біля казарми, і кожен зменшує страх солдатів на 5 %, але рахуються щонайбільше 3. У мирі прапор можна повернути фракції: ставлення зросте на 10, зате ваші солдати втратять трофей.</p>
+
+<h2 id="heads">Голови чудовиськ</h2>
+<p>Якщо чудовисько здолали, а серед тих, хто бився, живий ловець чудовиськ, він принесе додому трофей: голова троля, ікла упиря, болотяний вогник. Трофей висить на казармі, і настрій у селі кращий на 3 %. Рахуються щонайбільше 2.</p>
+
+<h2 id="crafts">Вироби з трофеїв</h2>
+<p>Трофей можна не вішати на стіну, а віддати майстрові (вікно «Військо»). Обидва разом не вийде: що пішло в роботу, те вже не висить. Поки річ не готова, замовлення можна скасувати.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Вироби"><table><thead><tr><th scope="col"></th><th scope="col">З чого</th><th scope="col">Де роблять</th><th scope="col">Що дає</th></tr></thead><tbody>
+<tr><th scope="row">Кубок із троля</th><td>голова троля, <span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 1</span></span></td><td><a href="buildings.html#weaponsmith">Зброярня</a></td><td>Дві дивовижі: дорога річ на продаж або в дарунок</td></tr>
+<tr><th scope="row">Тролячий панцир</th><td>голова троля, <span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 3</span> <span class="good"><img src="../img/goods/clothes.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#clothes">Одяг</a> 1</span></span></td><td><a href="buildings.html#armorer">Обладунковий цех</a></td><td>Обладунок для найдосвідченішого солдата</td></tr>
+<tr><th scope="row">Ікластий клинок</th><td>ікла упиря, <span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 3</span> <span class="good"><img src="../img/goods/wood.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#wood">Дерево</a> 1</span></span></td><td><a href="buildings.html#weaponsmith">Зброярня</a></td><td>Зброя проти чудовиськ і звірів</td></tr>
+<tr><th scope="row">Оберіг з ікол</th><td>ікла упиря, <span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 1</span></span></td><td><a href="buildings.html#armorer">Обладунковий цех</a></td><td>Непоховані мерці встають рідше</td></tr>
+<tr><th scope="row">Болотяний ліхтар</th><td>болотяний вогник, <span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 2</span></span></td><td><a href="buildings.html#smithy">Кузня</a></td><td>Нічна сторожа бачить далі</td></tr>
+<tr><th scope="row">Камінь-вогник</th><td>болотяний вогник, <span class="goods"><span class="good"><img src="../img/goods/iron.png" alt="" width="24" height="24" loading="lazy"><a href="goods.html#iron">Залізо</a> 1</span></span></td><td><a href="buildings.html#armorer">Обладунковий цех</a></td><td>Дві дивовижі: дорога річ на продаж або в дарунок</td></tr>
+</tbody></table></div>
+
+
+<h2 id="omens">Прикмети</h2>
+<ul>
+<li>Вороння над тілом і виття псів: мрець лежить уже 0,8 дня. З 1,2 дня без могили він може встати вночі. Діти не встають ніколи. Хворих і слабких упир не чіпає, а після нього 3 дні спокою.</li>
+<li>Упиря відганяє смолоскип нічної сторожі, спиняє мур, а якщо сторожа вчасно розбудить село, він нікого не зачепить.</li>
+<li>Вогники над болотом: за день там оселиться болотяник. Не посилайте туди людей поодинці, і він піде сам.</li>
+</ul>
+
+
+<h2 id="pay">Плата і здобич</h2>
+<p>У перший день кожного сезону солдатам платять: піхотинець 2, лучник 2, списник 1, щитоносець 3, важкий піхотинець 4, ловець чудовиськ 6, вершник 4, вершник на лютововку 2 (монет). Ополченці й селяни зі списами служать задарма.</p>
+<p>Без монет дух солдата нижчий на 10 % за кожен неоплачений сезон, щонайбільше на 30 %. Борг віддають самі, щойно з'являться монети. Хто не бачив плати понад 3 сезони, складе зброю.</p>
+<p>З походу військо приносить монети. У панелі «Військо» вирішують, чи ділити їх. Якщо ділити, 25 % дістається тим, хто ходив. Борг їм забуто, і 8 днів вони веселіші й менше бояться.</p>
+
+<h2 id="weariness">Втома від війни</h2>
+<p>Коли гине багато своїх, село втомлюється від війни. Настрій падає в усіх (найбільше на 15 %), а солдати виходять у бій із меншим духом. Одна смерть у малому селі важить більше, ніж у великому. Довгі походи й полонені теж утомлюють.</p>
+<p>Втома минає з часом. Мир і перемога знімають частину одразу. <a href="buildings.html#memorial_stone">Камінь пам'яті</a> пришвидшує це в 1,5 раза: на ньому імена всіх полеглих, навіть тих, хто не повернувся з походу. У день пам'яті село збирається біля нього або на цвинтарі.</p>
+
+<h2 id="veterans">Ветерани й іменна зброя</h2>
+<p>Солдат, який пережив 4 бої, стає ветераном і б'є на 10 % сильніше. Кого навчають, поки в селі живе ветеран, той від початку менше боїться. Ветеран учить і тоді, коли сам уже не служить.</p>
+<p>За великий подвиг (перемога в поєдинку, взяте місто, вбитий троль) зброя дістає ім'я. Вона б'є на 10 % сильніше й зношується вдвічі повільніше. Після смерті власника її бере найстарший син чи донька, і з батьківською зброєю в руках не так страшно. Якщо власник потрапить у полон, зброя пропаде. Здалеку така зброя золотава, а зблизька видно позолоту й блиск на вістрі.</p>
+
+<h2 id="storm">Похід і штурм</h2>
+<p>На штурм ідуть із тим духом, який є. Страх минає в дорозі, а от борг перед солдатами, втома від війни, голод і рани лишаються. Загін зовсім без духу був би слабший на 50 %. Кожен штурм сточує зброю й обладунки, тяжкий більше, легкий менше. Після одного сила ще та сама, а після двох чи трьох без майстерні військо помітно слабше. Вікно походу показує дух і спорядження загону.</p>
+<p>Сила бійця на штурмі залежить від того, хто боронить місто. Проти стрільців зі стін рятують щитоносці: один великий щит прикриває ще 2 людей. Ваші лучники б'ють здалеку й отримують менше. Списники добрі проти вершників. Найміцніший обладунок під камінням зі стін помагає лише на 60 %, а 25 % кожного удару проходить крізь будь-яку броню. Вікно походу підкаже, хто найкращий проти цієї фракції.</p>
+<p>Місто тримають стіни, залога й самі мешканці, тому без переваги штурмувати не варто: перемога впритул коштує багатьох життів. Столицю боронить усе військо фракції, і часто його веде полководець. День облоги ослаблює захист на 10 %, але військо довше їсть у дорозі.</p>
+<p>Коли військо вирушає, рідні виходять до дороги, а солдати зупиняються попрощатися. Перед поверненням вони знову там і чекають. Не дочекається той, чий рідний поліг. Не посилайте загін, поки біля дороги ворог: солдати підходять по одному й вступають у бій розтягнутими, а важкопоранені лишаються вдома.</p>
+  </main>
+</div>
+</body>
+</html>

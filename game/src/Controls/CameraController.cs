@@ -1,31 +1,140 @@
+using System;
 using Godot;
+using Settlement.Core.Geometry;
+using Settlement.Game.Bridge;
 
 namespace Settlement.Game.Controls;
 
 /// <summary>
-/// Top-down camera: WASD/arrows to pan, middle mouse drag, wheel zoom towards the cursor.
+/// Isometric map camera: WASD/arrows to pan, middle mouse drag, wheel zoom towards the cursor.
 /// Camera motion is presentation only, so it uses real frame time (unaffected by game pause).
 /// </summary>
 public partial class CameraController : Camera2D
 {
     [Export] public float PanSpeed = 900f;      // screen pixels per second
     [Export] public float MinZoom = 0.2f;
-    [Export] public float MaxZoom = 4f;
+    [Export] public float MaxZoom = 14f;        // a person fills most of the screen's height
     [Export] public float ZoomStep = 1.15f;
 
-    private Vector2 _mapSize;
+    /// <summary>Off while a menu is open: there the keys are typed, not steered with.</summary>
+    public bool KeysEnabled { get; set; } = true;
 
-    public void SetMapBounds(Vector2 sizePixels) => _mapSize = sizePixels;
+    private double _mapWidth;
+    private double _mapHeight;
+
+    /// <summary>Map size in world metres: the ground under the screen centre stays on the map (a diamond on screen).</summary>
+    public void SetMapBounds(double worldWidth, double worldHeight)
+    {
+        _mapWidth = worldWidth;
+        _mapHeight = worldHeight;
+    }
+
+    /// <summary>How near the camera comes to one it goes after, at least.</summary>
+    private const float ChaseZoom = 5f;
+    private Func<Vector2?>? _chase;
+    private float? _chaseZoom;
+    /// <summary>Pixels of the screen: once it has caught up it never falls farther behind, however fast the game runs.</summary>
+    private const float ChaseSlack = 40f;
+    private bool _caught;
+
+    /// <summary>Goes after somebody (stage С6).</summary>
+    public bool Chasing => _chase is not null;
+
+    /// <summary>
+    /// Comes nearer and goes after a moving place until the player moves the camera, or it is
+    /// gone (null). The wheel still changes how near it is.
+    /// </summary>
+    public void Chase(Func<Vector2?>? place)
+    {
+        _glide = null;
+        _chase = place;
+        _caught = false;
+        _chaseZoom = place is not null && Zoom.X < ChaseZoom ? ChaseZoom : null;
+    }
+
+    private void GoAfter(float dt)
+    {
+        if (_chase!() is not { } at) { _chase = null; return; }
+        if (_chaseZoom is { } goal)
+        {
+            Zoom = Vector2.One * Mathf.Lerp(Zoom.X, goal, 1 - Mathf.Exp(-4f * dt));
+            if (goal - Zoom.X < 0.02f) _chaseZoom = null;
+        }
+        Position = Position.Lerp(at, 1 - Mathf.Exp(-6f * dt));
+        var slack = ChaseSlack / Zoom.X;
+        if (_caught) Position = at + (Position - at).LimitLength(slack);
+        else _caught = Position.DistanceTo(at) <= slack;
+        ClampPosition();
+    }
+
+    private Vector2? _glide;
+
+    /// <summary>Moves to a place softly; any camera key, drag or zoom of the player stops it.</summary>
+    public void GlideTo(Vector2 pixels) => (_glide, _chase) = (pixels, null);
+    public bool Gliding => _glide is not null;
+
+    // The show leads the camera: it follows softly, speeding up and slowing down.
+    private (Vector2 At, float Zoom, float Smooth)? _led;
+    private Vector2 _speed;
+    private float _zoomSpeed;
+
+    public bool Led => _led is not null;
+
+    /// <summary>
+    /// Goes softly after a place and a zoom, call after call (the place may move); a far one is
+    /// reached from higher up. Null lets the camera go.
+    /// </summary>
+    public void Lead((Vector2 At, float Zoom, float Smooth)? target)
+    {
+        if (_led is null || target is null) (_speed, _zoomSpeed) = (Vector2.Zero, 0);
+        _led = target;
+        (_glide, _chase) = (null, null);
+    }
+
+    private void FollowLead(Vector2 at, float zoom, float smooth, float dt)
+    {
+        var far = Position.DistanceTo(at);
+        var high = Mathf.Min(zoom, Mathf.Max(0.5f, GetViewportRect().Size.X / Mathf.Max(1, far)));
+        Position = new Vector2(Damp(Position.X, at.X, ref _speed.X, smooth, dt), Damp(Position.Y, at.Y, ref _speed.Y, smooth, dt));
+        var z = Mathf.Exp(Damp(Mathf.Log(Zoom.X), Mathf.Log(high), ref _zoomSpeed, smooth, dt));
+        Zoom = Vector2.One * Mathf.Clamp(z, MinZoom, MaxZoom);
+        ClampPosition();
+    }
+
+    /// <summary>A critically damped spring, exact for any step.</summary>
+    private static float Damp(float x, float goal, ref float speed, float smooth, float dt)
+    {
+        var w = 2 / smooth;
+        var fade = Mathf.Exp(-w * dt);
+        var off = x - goal;
+        var push = (speed + w * off) * dt;
+        speed = (speed - w * push) * fade;
+        return goal + (off + push) * fade;
+    }
 
     public void CenterOn(Vector2 pixels)
     {
+        (_glide, _chase) = (null, null);
         Position = pixels;
         ClampPosition();
     }
 
     public override void _Process(double delta)
     {
-        var dir = Input.GetVector(InputActions.CameraLeft, InputActions.CameraRight, InputActions.CameraUp, InputActions.CameraDown);
+        if (_led is { } led)
+        {
+            FollowLead(led.At, led.Zoom, led.Smooth, (float)delta);
+            return;
+        }
+        var dir = KeysEnabled ? Input.GetVector(InputActions.CameraLeft, InputActions.CameraRight, InputActions.CameraUp, InputActions.CameraDown) : Vector2.Zero;
+        if (dir != Vector2.Zero) (_glide, _chase) = (null, null);
+        if (_chase is not null) GoAfter((float)delta);
+        if (_glide is { } target)
+        {
+            Position = Position.Lerp(target, 1 - Mathf.Exp(-5f * (float)delta));
+            if (Position.DistanceTo(target) * Zoom.X < 2) _glide = null;
+            ClampPosition();
+        }
         if (dir == Vector2.Zero) return;
         Position += dir * PanSpeed * (float)delta / Zoom.X;
         ClampPosition();
@@ -44,6 +153,7 @@ public partial class CameraController : Camera2D
                 GetViewport().SetInputAsHandled();
                 break;
             case InputEventMouseMotion motion when (motion.ButtonMask & MouseButtonMask.Middle) != 0:
+                (_glide, _chase) = (null, null);
                 Position -= motion.Relative / Zoom.X;
                 ClampPosition();
                 GetViewport().SetInputAsHandled();
@@ -54,6 +164,7 @@ public partial class CameraController : Camera2D
     /// <summary>Zooms keeping the world point under <paramref name="screenPos"/> fixed.</summary>
     public void ZoomAt(Vector2 screenPos, float factor)
     {
+        (_glide, _chaseZoom) = (null, null);
         var half = GetViewportRect().Size / 2;
         var before = Position + (screenPos - half) / Zoom.X;
         var z = Mathf.Clamp(Zoom.X * factor, MinZoom, MaxZoom);
@@ -64,7 +175,8 @@ public partial class CameraController : Camera2D
 
     private void ClampPosition()
     {
-        if (_mapSize == Vector2.Zero) return;
-        Position = new Vector2(Mathf.Clamp(Position.X, 0, _mapSize.X), Mathf.Clamp(Position.Y, 0, _mapSize.Y));
+        if (_mapWidth <= 0) return;
+        var p = Units.Iso.ClampToMap(new Vec2(Position.X, Position.Y), _mapWidth, _mapHeight);
+        Position = Units.ToGodot(p);
     }
 }
