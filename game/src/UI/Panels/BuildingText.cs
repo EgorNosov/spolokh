@@ -71,6 +71,7 @@ public static class BuildingText
 
             if (state.Arrows > 0) head.AppendLine($"У стінах стирчать стріли: {state.Arrows}. Їх повитягають діти");
             if (state.Buckets > 0) head.AppendLine($"Повних відер напоготові: {state.Buckets}");
+            if (LawText.House(w, id) is { Length: > 0 } hidden) head.AppendLine(hidden);
             if (def.WaterSource) head.AppendLine(WaterText.Of(w, id));
             if (def.Bath is not null) head.AppendLine(WaterText.Bath(w, b, tick));
 

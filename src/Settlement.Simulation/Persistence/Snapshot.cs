@@ -84,6 +84,7 @@ public static partial class Snapshot
             Fish = new WildlifeData { Columns = w.Fish.Columns, Stock = [.. w.Fish.Stock], Room = [.. w.Fish.Room], Day = w.Fish.Day },
             Livestock = CaptureLivestock(w.Livestock),
             Worgs = new WorgsData { All = [.. w.Worgs.All.Values.Select(x => x with { Path = x.Path?.ToList() })], NextId = w.Worgs.NextId, Day = w.Worgs.Day, GiftYear = w.Worgs.GiftYear, SongDay = w.Worgs.SongDay, HeldDay = w.Worgs.HeldDay },
+            Law = w.Law.Copy(),
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
             Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End, Laid = w.GetRoadWork(r.Id)?.Laid, Use = w.RoadUse(r.Id) is < 1 and var use ? use : null }).ToList(),
             Trails = new TrailData { Day = w.Trails.Day, Cells = [.. w.Trails.Cells.Keys], Wear = [.. w.Trails.Cells.Values.Select(t => t.Wear)], Stages = [.. w.Trails.Cells.Values.Select(t => t.Stage)] },
@@ -435,6 +436,9 @@ public static partial class Snapshot
         (w.Fish.Columns, w.Fish.Stock, w.Fish.Room, w.Fish.Day) = (d.Fish.Columns, [.. d.Fish.Stock], [.. d.Fish.Room], d.Fish.Day);
         RestoreLivestock(w, d.Livestock);
         foreach (var x in d.Worgs.All) w.Worgs.All[x.Id] = x;
+        if (d.Law.Larder < 0 || d.Law.Want.Values.Any(x => x is not (>= 0 and < 1e6)) || d.Law.Cases.Any(x => x.Amount < 1 || !w.Defs.TryGetResource(x.Resource, out _))
+            || d.Law.Hoards.Values.Any(h => h.Any(x => x.Value < 1 || !w.Defs.TryGetResource(x.Key, out _)))) throw new InvalidDataException("Thefts out of range.");
+        w.Law = d.Law.Copy();
         (w.Worgs.NextId, w.Worgs.Day, w.Worgs.GiftYear, w.Worgs.SongDay, w.Worgs.HeldDay) = (d.Worgs.NextId, d.Worgs.Day, d.Worgs.GiftYear, d.Worgs.SongDay, d.Worgs.HeldDay);
         (w.Night, w.NightEvent, w.NightEventAt) = (d.Night, d.NightEvent, d.NightEventAt);
         w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;

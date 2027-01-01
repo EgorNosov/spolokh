@@ -148,6 +148,7 @@ public static class Advisor
         if (w.Diplomacy.Factions.FirstOrDefault(f => f.Stance == Settlement.Simulation.Diplomacy.Stance.War) is { } enemy && w.Settlers.Where(s => s.IsSoldier).ToList() is { Count: >= 3 } ours
             && CampaignRules.BestAt(w, enemy.Id).Take(2).ToList() is { Count: 2 } best && ours.All(s => best.All(u => u.Id != s.Soldier!.Unit)))
             yield return new("match", $"Ви воюєте: {DiplomacyRules.Name(w, enemy.Id)}. Найкращі проти них: {string.Join(" і ", best.Select(u => u.Name.ToLowerInvariant()))}.", $"Їхні міста боронять {TroopRules.Kinds(w, enemy.Id)}. У війську таких бійців ще немає.");
+        if (Hungry(w) is { } hungry) yield return hungry;
         if (w.IsWeary && Count("memorial_stone") == 0)
             yield return new("weary", "Село втомилося від війни. Поставте камінь пам'яті.", "Настрій падає, коли гине багато людей. Час і мир лікують, а біля каменя це минає швидше.", "memorial_stone");
         if (w.WarlordBids.Count > 0) yield return new("warlord", "Військо просить полководця. Виберіть його в панелі «Військо».", "Хто б'ється поруч із ним, той б'ється краще. Вибір — до кінця його життя.");
@@ -159,6 +160,17 @@ public static class Advisor
         if (food.Missing <= 0 && FamilyRules.FreeBeds(w) <= 0 && w.Day > 3)
             yield return new("grow", "Їжі досить, а вільних ліжок немає. Поставте ще хату.", "Новачки приходять, лише коли є де спати.", "house");
         if (people >= 12 && Count("tavern") == 0) yield return new("tavern", "Людям ніде відпочити. Поставте таверну.", "Веселі люди працюють швидше.", "tavern");
+    }
+
+    /// <summary>People have hungered so long that they begin to steal, or soon will (С8).</summary>
+    private static Advice? Hungry(GameWorld w)
+    {
+        if (w.Law.Larder > 0) return null;
+        var rules = LawRules.Settings(w).Theft;
+        const string why = "Хто довго голодує, той зрештою краде. У складі можна відкласти їжу для тих, хто вже не може чекати.";
+        if (w.Law.Cases.Any(x => x.Told && !x.Stopped && w.Day - x.Day <= 3)) return new("theft", "Зі складу крадуть їжу. Заведіть комору для бідних: вибирається в панелі складу.", why);
+        return LawRules.IsActive(w) && LawRules.FoodDays(w) < rules.ScarceDays && w.Settlers.Where(s => LawRules.Drive(w, s) >= rules.Want / 2).MaxBy(s => LawRules.Drive(w, s)) is { } s
+            ? new("want", $"Люди натерпілися голоду, найбільше {s.Name}. Голодні можуть почати красти.", why) : null;
     }
 
     /// <summary>Somebody lies unburied so long that they may rise by night (Д5).</summary>

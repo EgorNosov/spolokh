@@ -207,6 +207,7 @@ public sealed partial class DefDatabase
             Tutorial = Read<TutorialSettings>(directory, TutorialFile),
             Livestock = Read<LivestockSettings>(directory, LivestockFile),
             Worgs = Read<WorgSettings>(directory, WorgsFile),
+            Law = Read<LawSettings>(directory, LawFile),
         });
     }
 
@@ -444,6 +445,7 @@ public sealed partial class DefDatabase
 
         ValidateLivestock(s, resourceIds, errors);
         ValidateWorgs(s, resourceIds, errors);
+        ValidateLaw(s.Law, errors);
         if (s.Tutorial.Steps.Count > 0)
         {
             if (s.Difficulty.Levels.All(l => l.Id != s.Tutorial.Difficulty)) errors.Add($"tutorial: unknown difficulty '{s.Tutorial.Difficulty}'");

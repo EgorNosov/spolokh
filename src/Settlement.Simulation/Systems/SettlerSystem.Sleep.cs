@@ -55,7 +55,7 @@ public sealed partial class SettlerSystem
         s.Timer -= c.Dt;
         if (s.Timer > 1e-9) return false;
         var w = c.World;
-        if (SleepRules.IsUp(w, s, c.Tick * c.Dt) || CalledAtNight(w, s) || WoundRules.NeedsHealer(s) && (s.Wound is { Treated: false } || !s.Cared) || IsParched(w, s)
+        if (SleepRules.IsUp(w, s, c.Tick * c.Dt) || LawRules.IsThief(w, s) || CalledAtNight(w, s) || WoundRules.NeedsHealer(s) && (s.Wound is { Treated: false } || !s.Cared) || IsParched(w, s)
             || step.Activity == SettlerActivity.Sleeping && !SleepRules.HasBed(w, s)) return Advance(s);
         s.Timer = step.Duration;
         return false;

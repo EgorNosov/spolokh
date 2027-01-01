@@ -20,6 +20,8 @@ public sealed record LogEntry(long Day, string EventId, string Text)
     public const string Battle = "battle";
     /// <summary>A thief of the brotherhood on the map.</summary>
     public const string Theft = "theft";
+    /// <summary>Food taken from the stores by one of our own (С8).</summary>
+    public const string FoodTheft = "foodTheft";
     /// <summary>A fire noticed by night.</summary>
     public const string NightFire = "nightFire";
     /// <summary>A workshop set alight by its night shift.</summary>

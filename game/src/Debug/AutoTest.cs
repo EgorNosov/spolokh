@@ -77,6 +77,7 @@ public partial class AutoTest : Node
             else if (OS.GetCmdlineUserArgs().Contains("--monsters")) await CheckMonsters();
             else if (OS.GetCmdlineUserArgs().Contains("--horde")) await CheckHorde();
             else if (OS.GetCmdlineUserArgs().Contains("--orcs")) await CheckOrcs();
+            else if (OS.GetCmdlineUserArgs().Contains("--law")) await CheckLaw();
             else
             {
                 await CheckScrolling();
@@ -97,6 +98,7 @@ public partial class AutoTest : Node
                 await CheckMonsters();
                 await CheckHorde();
                 await CheckOrcs();
+                await CheckLaw();
                 Check("the panels were looked over in the pictures", _panelLooks > 30, $"{_panelLooks}");
             }
         }
@@ -4136,7 +4138,7 @@ public partial class AutoTest : Node
         {
             await StepUntil(() => bride.DueAt is null, 400);
             child = world.Settlers.LastOrDefault(s => s.Mother == bride.Id.Value && !elder.Contains(s.Id));
-            if (child is null && world.GetSettler(bride.Id) is not null) bride.DueAt = 0; // a hard birth; once more
+            if (child is null && world.GetSettler(bride.Id) is not null) (bride.DueAt, bride.ExpectsFrom) = (0, groom.Id.Value); // a hard birth; once more
         }
         await Frames(15);
         if (child is null) { Fail("a child is born", "none"); return; }

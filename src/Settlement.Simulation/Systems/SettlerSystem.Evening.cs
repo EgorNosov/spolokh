@@ -55,6 +55,7 @@ public sealed partial class SettlerSystem
 
     private static bool PlanMealAtHome(GameWorld w, Settler s, NeedDef need, Vec2 door)
     {
+        if (LawRules.LeavesToThePoor(w, s)) return false;
         var missing = 1 - s.Needs[w.Defs.NeedIndex(need.Id)];
         var reach = EveningRules.Settings(w).Reach;
         foreach (var (b, storage) in w.StoragesByDistance(s.Position))

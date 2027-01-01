@@ -101,6 +101,7 @@ public sealed class WorldData
     /// <summary>Cows, sheep, grass and the wandering herder (v35); empty in older games.</summary>
     public LivestockData Livestock { get; set; } = new();
     public WorgsData Worgs { get; set; } = new();
+    public Law.LawState Law { get; set; } = new();
 
     public List<BuildingData> Buildings { get; set; } = [];
     public List<RoadData> Roads { get; set; } = [];

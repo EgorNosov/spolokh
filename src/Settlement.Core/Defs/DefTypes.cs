@@ -828,6 +828,7 @@ public sealed record DefSet
     public TutorialSettings Tutorial { get; init; } = new();
     public LivestockSettings Livestock { get; init; } = new();
     public WorgSettings Worgs { get; init; } = new();
+    public LawSettings Law { get; init; } = new();
     public SoilSettings Soil { get; init; } = new();
     public StoringSettings Storing { get; init; } = new();
     public List<TechDef> Techs { get; init; } = [];

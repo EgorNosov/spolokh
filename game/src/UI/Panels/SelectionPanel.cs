@@ -26,6 +26,8 @@ public sealed partial class SelectionPanel : HudPanel
     private FitScroll _words = null!;
     private Control _labour = null!;
     private GridContainer _keep = null!;
+    private GridContainer _larder = null!;
+    private Label _larderValue = null!;
     private readonly Dictionary<string, Label> _keepValues = new();
     private Label _priority = null!, _workers = null!, _limit = null!;
     private HBoxContainer _ruinButtons = null!;
@@ -94,6 +96,10 @@ public sealed partial class SelectionPanel : HudPanel
         _keep = new GridContainer { Columns = 4, Name = "Keep", Visible = false };
         _keep.AddThemeConstantOverride("h_separation", 6);
         info.AddChild(_keep);
+        _larder = new GridContainer { Columns = 4, Name = "Larder", Visible = false };
+        _larder.AddThemeConstantOverride("h_separation", 6);
+        info.AddChild(_larder);
+        _larderValue = Stepper(_larder, "Комора для бідних", "larder:down", "larder:up", d => (_, _) => new SetLarderCommand(World.Law.Larder + d * Defs.Law.Larder.Step));
         AddButton(info, "cull_sick", "Забивати хворих", () => Labour((id, s) => new SetCullSickCommand(id, !s.CullSick)),
             "Пастух одразу заб'є хворих на мор, щоб не заразились інші. М'ясо хворої не їдять, лишається тільки шкура").ToggleMode = true;
         AddButton(info, "bell", "Повісити дзвіночок", () => { if (Tools.Selected is { } pen) { Sim.Enqueue(new HangBellCommand(pen)); RequestRefresh(); } });
@@ -358,7 +364,7 @@ public sealed partial class SelectionPanel : HudPanel
     {
         Show(info);
         ShowButtons(move: false, demolish: false, labour: false);
-        _keep.Visible = Buttons["bell"].Visible = Buttons["train_ox"].Visible = Buttons["cull_sick"].Visible = false;
+        _larder.Visible = _keep.Visible = Buttons["bell"].Visible = Buttons["train_ox"].Visible = Buttons["cull_sick"].Visible = false;
         Buttons["upgrade"].Visible = false;
         Buttons["crop_next"].Visible = false;
         Buttons["field_rest"].Visible = false;
@@ -412,6 +418,9 @@ public sealed partial class SelectionPanel : HudPanel
         Buttons["wolf_hunt"].Visible = state.Site is null && WorgRules.MayHunt(w, def);
         Buttons["wolf_hunt"].SetPressedNoSignal(state.WolfHunt);
         Buttons["wolf_hunt"].TooltipText = WorgText.HuntHint(w);
+        _larder.Visible = state.Site is null && state.Storage is not null && defs.Law.FromDay > 0;
+        _larderValue.Text = LawText.Larder(w);
+        Buttons["larder:down"].TooltipText = Buttons["larder:up"].TooltipText = LawText.LarderHint(w);
         var upgrade = w.CheckUpgrade(id);
         Buttons["upgrade"].Visible = upgrade is UpgradeError.None or UpgradeError.Locked;
         Buttons["upgrade"].Disabled = upgrade != UpgradeError.None;

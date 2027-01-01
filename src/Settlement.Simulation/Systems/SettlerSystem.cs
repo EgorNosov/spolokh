@@ -87,6 +87,7 @@ public sealed partial class SettlerSystem : ISimulationSystem
             s.StepStarted = true;
             return;
         }
+        if (PlanTheft(c.World, s)) return;
         if (s.HasCargo)
         {
             if (PlanUnload(c, s)) return;
@@ -228,6 +229,12 @@ public sealed partial class SettlerSystem : ISimulationSystem
     private static bool PlanConsume(SimContext c, Settler s, NeedDef need)
     {
         var w = c.World;
+        if (need.Id == w.Defs.NeedSettings.FoodNeed)
+        {
+            var denied = LawRules.LeavesToThePoor(w, s);
+            if (LawRules.EatsHoard(w, s, denied) && PlanHoard(w, s, need)) return true;
+            if (denied) return false;
+        }
         Vec2? homeAccess = null;
         if (need.AtHome)
         {
@@ -1328,6 +1335,9 @@ public sealed partial class SettlerSystem : ISimulationSystem
             StepKind.Sow => ExecuteSow(c, s, step),
             StepKind.Reap => ExecuteReap(c, s, step),
             StepKind.Research => AtBuilding(c, s, step) && ExecuteResearch(c, s, step),
+            StepKind.Steal => AtBuilding(c, s, step) && ExecuteSteal(c, s, step),
+            StepKind.HideFood => AtBuilding(c, s, step) && ExecuteHideFood(c, s, step),
+            StepKind.EatHidden => AtBuilding(c, s, step) && ExecuteEatHidden(c, s, step),
             StepKind.Hide => AtBuilding(c, s, step) && ExecuteHide(c, s, step),
             StepKind.FetchWater => AtBuilding(c, s, step) && ExecuteFetchWater(c, s, step),
             StepKind.FillBucket => AtBuilding(c, s, step) && ExecuteFillBucket(c, s, step),

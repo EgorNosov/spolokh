@@ -246,6 +246,18 @@ public sealed record SetWolfHuntCommand(BuildingId Id, bool On) : IGameCommand
     }
 }
 
+/// <summary>So much of the common food is left for those who cannot wait (С8); 0 = there is no larder for the poor.</summary>
+public sealed record SetLarderCommand(int Amount) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var rules = LawRules.Settings(c.World);
+        if (rules.FromDay <= 0) { c.Reject(this, PlacementError.NotAvailable); return; }
+        c.World.Law.Larder = Math.Clamp(Amount, 0, rules.Larder.Most);
+        foreach (var (b, _) in c.World.Storages()) { c.Events.Publish(new BuildingSettingsChanged(b.Id)); break; }
+    }
+}
+
 /// <summary>Stops or resumes work in a building (its workers are released while paused).</summary>
 public sealed record SetBuildingPausedCommand(BuildingId Id, bool Paused) : IGameCommand
 {

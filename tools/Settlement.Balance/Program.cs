@@ -43,9 +43,18 @@ void NightShifts(GameSimulation sim)
     if (w.EventLog.Count > 0) read[sim] = w.EventLog[^1].Serial;
 }
 
+// --thefts: nights on which food was carried off, how many of the thieves are known, and the most hunger anybody remembers, by game (С8).
+var thefts = new ConcurrentDictionary<(string Style, ulong Seed), (int Cases, int Known, double Want)>();
+void Count(GameSimulation sim, PlayStyle style, ulong seed)
+{
+    var law = sim.World.Law;
+    var want = law.Want.Values.DefaultIfEmpty(0).Max();
+    thefts[(style.Name, seed)] = (law.Cases.Count, law.Cases.Count(LawRules.IsKnown), Math.Max(want, thefts.GetValueOrDefault((style.Name, seed)).Want));
+}
+
 var results = new ConcurrentBag<BalanceResult>();
 Parallel.ForEach(Partitioner.Create(games, EnumerablePartitionerOptions.NoBuffering), new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
-    g => results.Add(BalanceRun.Play(defs, g.Seed, g.Style, days, threats: !options.ContainsKey("peaceful"), eachDay: night ? NightShifts : null, difficulty: options.GetValueOrDefault("difficulty"), race: options.GetValueOrDefault("race"))));
+    g => results.Add(BalanceRun.Play(defs, g.Seed, g.Style, days, threats: !options.ContainsKey("peaceful"), eachDay: night ? NightShifts : options.ContainsKey("thefts") ? sim => Count(sim, g.Style, g.Seed) : null, difficulty: options.GetValueOrDefault("difficulty"), race: options.GetValueOrDefault("race"))));
 
 var marks = new[] { 24, 36, 48, 62, 96, 144, 192 }.Where(d => d <= days).ToList();
 Console.WriteLine($"{"style",-9} {"n",3}  {"gone",4} {"<8",3} {">=8",4} {">=20",4}  {"most",4} {"deaths",6} {"starved",7} {"hungry d.",9} {"after 3 d.",10} {"food work",9}  median people on day {string.Join("/", marks)}  births  children  died old  journeymen/masters/families on day {string.Join("/", marks.Where(d => d >= 48))}");
@@ -98,6 +107,8 @@ foreach (var style in styles.Where(s => s.Herd || s.Yard))
     if (options.ContainsKey("losses")) foreach (var x in r) Console.WriteLine($"  seed {x.Seed}: " + string.Join("\n    ", x.Herd.Notes));
 }
 
+foreach (var (game, x) in thefts.OrderBy(x => x.Key.Style, StringComparer.Ordinal).ThenBy(x => x.Key.Seed))
+    Console.WriteLine($"  {game.Style} {game.Seed}: thefts {x.Cases}, thief known {x.Known}, most hunger {x.Want:0.0} days");
 if (night) Console.WriteLine($"night shifts: {nights} workshop-nights, {fires} fires");
 
 if (options.TryGetValue("csv", out var file))

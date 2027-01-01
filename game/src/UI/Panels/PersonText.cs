@@ -34,6 +34,7 @@ public static class PersonText
         if (WaterText.Of(w, s, now) is { Length: > 0 } water) head.AppendLine(water);
         if (WarText.Of(w, s) is { Length: > 0 } war) head.AppendLine(war);
         if (WoundText.Of(w, s) is { Length: > 0 } wound) head.AppendLine(wound);
+        if (LawText.Of(w, s) is { Length: > 0 } law) head.AppendLine(law);
 
         var sections = new List<InfoSection>
         {

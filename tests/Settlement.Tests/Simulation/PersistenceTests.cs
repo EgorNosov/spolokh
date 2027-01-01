@@ -30,7 +30,7 @@ public class PersistenceTests
         return sim;
     }
 
-    private static Vec2 FreeSpot(GameSimulation sim, string def, Vec2 near)
+    internal static Vec2 FreeSpot(GameSimulation sim, string def, Vec2 near)
     {
         for (var r = 0; r < 60; r += 2)
         for (var a = 0; a < 16; a++)

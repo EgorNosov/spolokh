@@ -183,6 +183,7 @@ public sealed class GameWorld
     public LivestockState Livestock { get; } = new();
     /// <summary>Great wolves of an orc settlement (Д7).</summary>
     public Worgs.WorgState Worgs { get; } = new();
+    public Law.LawState Law { get; internal set; } = new();
     /// <summary>Families that have a name, by the settler their line begins with.</summary>
     public SortedDictionary<int, Clan> Clans { get; } = [];
     /// <summary>Living masters by trade, as they were last seen.</summary>

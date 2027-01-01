@@ -39,7 +39,7 @@ site/                       сайт гри (звичайні HTML/CSS/JS; сп�
 ```
 dotnet build MedievalSettlement.sln          # збирає й game/
 dotnet test  MedievalSettlement.sln          # unit-тести Core і Simulation
-dotnet run -c Release --project tools/Settlement.Balance -- --seeds=1-40 --styles=careful,slow   # баланс їжі (стиль raider воює, unwell не лікує, healthy робить усе для здоров'я, --sickness показує хвороби, --losses кожну смерть; --battles показує штурми; --race=orc грає за орків; --units таблиця «хто проти кого» без гри; ще --days --start --soil --peaceful --night --csv --defs)
+dotnet run -c Release --project tools/Settlement.Balance -- --seeds=1-40 --styles=careful,slow   # баланс їжі (стиль raider воює, unwell не лікує, healthy робить усе для здоров'я, --sickness показує хвороби, --thefts крадіжки з голоду, --losses кожну смерть; --battles показує штурми; --race=orc грає за орків; --units таблиця «хто проти кого» без гри; ще --days --start --soil --peaceful --night --csv --defs)
 GODOT=<шлях> tools/release/build.sh [windows|linux]   # зібрана гра й установник у dist/ (потрібні шаблони експорту й NSIS)
 dotnet run --project tools/Settlement.Pictures -- site site   # оновити сайт і вікі з data/defs (-- wiki site: лише сторінки вікі)
 dotnet run --project tools/Settlement.Pictures -- check      # чого бракує новому бійцеві чи ворогові (docs/NEW_FIGHTERS.md)
@@ -66,6 +66,7 @@ godot --path game -- --autotest --warlord                     # лише пол�
 godot --path game -- --autotest --monsters                    # лише чудовиська: трофеї й вироби, болотяник, упир, порада й могила полководця (~1–2 хв)
 godot --path game -- --autotest --horde                       # лише орда орків: вершники на лютововках, виття, бій, загиблі, збитий вершник, здобич біля сідла, сліди, загін (~1 хв)
 godot --path game -- --autotest --orcs                        # лише поселення орків: псарня, вовки, вершники, нічна сторожа, цуценя, сусіди (~1 хв)
+godot --path game -- --autotest --law                         # лише лад у громаді: нічна крадіжка, свідок, схована їжа, комора для бідних (~1 хв)
 godot --path game -- --showcase --seed=777 --shots=<папка>  # знімки біомів, переходів, доріг, будівель, людей
                                                             # (--only=buildings, people або interiors — лише їх)
 godot --path game --write-movie film.avi --fixed-fps 30 -- --film --scenes=title,build   # сцени відео (STATUS, «Як зняти відео»)
