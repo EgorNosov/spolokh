@@ -45,6 +45,11 @@ public static class WarlordRules
         Settings(w) is { Enabled: true, Enemy.From: > 0 } rules && warriors >= rules.Enemy.From && TroopRules.Of(w, faction).Leader is { Warlord.Length: > 0 }
             ? rules.Tempers[(int)(CaptiveRules.Roll(w, (int)w.Day, 0x3A710UL + (ulong)warriors) * rules.Tempers.Count)].Id : null;
 
+    /// <summary>The temper of the one who holds the capital of these people with so many warriors: the same all year long (Д8).</summary>
+    internal static TemperDef? AtHome(GameWorld w, string faction, int warriors) =>
+        Settings(w) is { Enabled: true, Enemy.From: > 0 } rules && warriors >= Math.Max(1, rules.HomeFrom) && TroopRules.Of(w, faction).Leader is { Warlord.Length: > 0 }
+            ? rules.Tempers[(int)(CaptiveRules.Roll(w, faction.Sum(c => c), 0x3A711UL + (ulong)(w.Day / w.Defs.Calendar.DaysPerYear)) * rules.Tempers.Count)] : null;
+
     // ----- Counsel -----
 
     /// <summary>What a warlord says of a march: against such odds never, better wait, or go.</summary>

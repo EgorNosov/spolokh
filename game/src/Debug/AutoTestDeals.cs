@@ -337,6 +337,7 @@ public partial class AutoTest
             }, day * 5);
         }
         if (barracks is null || !world.IsComplete(barracks.Id)) { Fail("a barracks for the campaign", Activities(world)); return; }
+        foreach (var s in world.Settlers) (s.Disease, s.Wound) = (null, null); // whoever is ill is not taken into the army
         Fill("weapons", 6);
         for (var i = 0; i < 4; i++) sim.Enqueue(new TrainSoldierCommand(barracks.Id, "infantry"));
         await Step();
@@ -345,10 +346,11 @@ public partial class AutoTest
         world.ThreatsEnabled = true;
         var brigands = world.Diplomacy.Factions.First(f => DiplomacyRules.Def(world, f).Brigands);
         (brigands.TruceUntil, brigands.TheftDay) = (-1, Math.Max(1, world.Day));
-        var came = await StepUntil(() => world.Enemies.Any(e => e.DefId == d.Deals.Thief), day * 2);
+        var came = await StepTill(() => world.Enemies.Any(e => e.DefId == d.Deals.Thief), day * 2);
         await Frames(3);
         var thief = world.Enemies.FirstOrDefault(e => e.DefId == d.Deals.Thief);
-        Check("a thief steals up by night and is drawn as a person", came && thief is not null && _main.WorldView.GetEnemyView(thief.Id)?.Person is not null);
+        Check("a thief steals up by night and is drawn as a person", came && thief is not null && _main.WorldView.GetEnemyView(thief.Id)?.Person is not null,
+            $"theft on day {brigands.TheftDay}, prowls {DealRules.Prowls(world, brigands)}, soldiers {world.Settlers.Count(s => s.IsSoldier)}: {string.Join(" / ", world.EventLog.TakeLast(12).Select(e => $"{e.Day}: {e.Text}"))}");
         if (thief is not null)
         {
             await StepUntil(() => thief.Position.DistanceTo(_s) < 45 || world.GetEnemy(thief.Id) is null, day);
@@ -365,6 +367,8 @@ public partial class AutoTest
         var (friend, other) = (world.Diplomacy.Get("brama")!, world.Diplomacy.Get("lypova")!);
         foreach (var a in new[] { friend, other }) (a.TradeAgreement, a.Alliance, a.Attitude, a.AtWarWith) = (true, true, 80, null);
         (foe.AtWarWith, friend.Relations[foe.Id], other.Relations[foe.Id]) = (null, -50, 30);
+        foreach (var s in world.Settlers) (s.Disease, s.Wound, s.Health) = (null, null, 1); // an epidemic is not what is tested
+        foe.Strength = Math.Min(foe.Strength, 20); // three soldiers and an ally win for certain: luck decides nothing here
         Fill("bread", 90);
         if (!hud.Diplomacy.IsVisibleInTree()) await ClickButton("diplomacy");
         await Frames(5);
@@ -390,6 +394,7 @@ public partial class AutoTest
         await Frames(5);
         Check("a town may be spared", hud.Buttons["dip:spare"].ButtonPressed && hud.Diplomacy.CampaignText.Contains("добра слава"), hud.Diplomacy.CampaignText);
         await ClickButton("dip:taxes");
+        Check("the window says who is good against these", hud.Diplomacy.CampaignText.Contains("Найкращі проти них:"), hud.Diplomacy.CampaignText);
         await ClickButton("dip:march");
         await Step();
         var march = world.Diplomacy.Embassies.FirstOrDefault(e => e.Campaign);

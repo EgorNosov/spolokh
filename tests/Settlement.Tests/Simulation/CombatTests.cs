@@ -42,9 +42,11 @@ public class CombatTests
     [Fact]
     public void DamageIsAttackMinusArmourTimesCover()
     {
-        Assert.Equal(8, Combat.Damage(12, 4, 1, 1));
-        Assert.Equal(1, Combat.Damage(3, 9, 1, 1));       // never below the minimum
-        Assert.Equal(6, Combat.Damage(12, 4, 0.75, 1));   // forest cover
+        var rules = new Settlement.Core.Defs.MilitarySettings { MinDamage = 1, MinShare = 0.25 };
+        Assert.Equal(8, Combat.Damage(12, 4, 1, rules));
+        Assert.Equal(1, Combat.Damage(3, 9, 1, rules));       // never below the minimum
+        Assert.Equal(6, Combat.Damage(12, 4, 0.75, rules));   // forest cover
+        Assert.Equal(3.5, Combat.Damage(14, 12, 1, rules)); // a quarter gets through any plate
     }
 
     [Fact]

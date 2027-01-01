@@ -233,6 +233,19 @@ public sealed record SetNightShiftCommand(BuildingId Id, bool On) : IGameCommand
     }
 }
 
+/// <summary>Hunters of a lodge take a free great wolf along, or go alone again (Д8).</summary>
+public sealed record SetWolfHuntCommand(BuildingId Id, bool On) : IGameCommand
+{
+    public void Execute(CommandContext c)
+    {
+        var w = c.World;
+        if (w.GetBuilding(Id) is not { } b || w.GetState(Id) is not { } state) { c.Reject(this, PlacementError.NotFound); return; }
+        if (!WorgRules.MayHunt(w, w.Defs.Building(b.DefId))) { c.Reject(this, PlacementError.NotAvailable); return; }
+        state.WolfHunt = On;
+        c.Events.Publish(new BuildingSettingsChanged(Id));
+    }
+}
+
 /// <summary>Stops or resumes work in a building (its workers are released while paused).</summary>
 public sealed record SetBuildingPausedCommand(BuildingId Id, bool Paused) : IGameCommand
 {

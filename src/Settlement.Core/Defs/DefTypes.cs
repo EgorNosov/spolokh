@@ -1832,6 +1832,8 @@ public sealed record WarlordSettings
     public List<TemperDef> Tempers { get; init; } = [];
     /// <summary>The enemy's: with so many plain warriors or more, in place of the leader of a band (diplomacy.json, "bandLeader").</summary>
     public BandLeaderSettings Enemy { get; init; } = new() { From = 0 };
+    /// <summary>A capital held by so many warriors has the warlord of its people in it (Д8).</summary>
+    public int HomeFrom { get; init; } = 1;
     public IEnumerable<LeaderPiece> Pieces => new[] { Armour, Weapon }.Where(p => p.Enabled);
 }
 
@@ -1907,6 +1909,8 @@ public sealed record MilitarySettings
     public double GuardRadius { get; init; }
     /// <summary>Every hit does at least this much damage.</summary>
     public double MinDamage { get; init; } = 1;
+    /// <summary>This share of a blow gets through any armour.</summary>
+    public double MinShare { get; init; }
     /// <summary>Hit points of a settler who is not a soldier.</summary>
     public double CivilianHp { get; init; }
     /// <summary>A civilian who is hit strikes back with this attack (with whatever is at hand).</summary>

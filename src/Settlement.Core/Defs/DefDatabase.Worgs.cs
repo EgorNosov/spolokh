@@ -30,6 +30,7 @@ public sealed partial class DefDatabase
         Need(x.Eats > 0 && x.CubEats >= 0 && x.Kept >= 0 && x.GrownDays > 0 && x.TameDays > 0 && x.BreedDays > 0 && x.LitterMin >= 1 && x.LitterMax >= x.LitterMin && x.BreedFood >= 0, "growing or breeding out of range");
         Need(x.Whines >= 1 && x.Kills > x.Whines && x.Bites > x.Kills && x.Leaves > x.Bites && x.BiteHarm >= 0, "hunger must go from whines to kills, bites and leaves");
         Need(x.Hears >= x.HearsDay && x.HearsDay >= 0 && x.Post > 0 && x.Power >= 1 && x.FallsWithRider is >= 0 and <= 1 && x.HealPerDay >= 0, "the guard or the rider: a value out of range");
+        Need(x.Bond is { Days: >= 1, Mourns: >= 0, Growls: >= 0 } && x.Hunt is { Yield: >= 1, Near: >= 0 } && x.Song.Sleep >= 1, "bond, hunt or song: a value out of range");
         Need(x.Faction.Length == 0 || s.Diplomacy.Factions.Any(f => f.Id == x.Faction) && x.CubPrice >= 0, $"unknown faction '{x.Faction}'");
         Need(x.MaleNames.Count > 0 && x.FemaleNames.Count > 0, "names are missing");
     }

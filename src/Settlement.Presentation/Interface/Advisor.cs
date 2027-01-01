@@ -144,6 +144,10 @@ public static class Advisor
         if (WarRules.Debt(w) == 0 && w.Diplomacy.Factions.Any(f => f.Stance == Settlement.Simulation.Diplomacy.Stance.War)
             && w.Settlers.Where(s => s.IsSoldier).ToList() is { Count: > 0 } army && CampaignRules.Heart(w, army) < 0.8)
             yield return new("spirit", $"Війська мають мало духу: {string.Join(", ", FactionWords.WhyLow(w, army))}. Не ведіть їх у похід.", "Без духу військо слабше на штурмі й швидше тікає. Дайте йому відпочити й поїсти.");
+        // Nobody in the army is of the two kinds that are best against those we are at war with (Д8).
+        if (w.Diplomacy.Factions.FirstOrDefault(f => f.Stance == Settlement.Simulation.Diplomacy.Stance.War) is { } enemy && w.Settlers.Where(s => s.IsSoldier).ToList() is { Count: >= 3 } ours
+            && CampaignRules.BestAt(w, enemy.Id).Take(2).ToList() is { Count: 2 } best && ours.All(s => best.All(u => u.Id != s.Soldier!.Unit)))
+            yield return new("match", $"Ви воюєте: {DiplomacyRules.Name(w, enemy.Id)}. Найкращі проти них: {string.Join(" і ", best.Select(u => u.Name.ToLowerInvariant()))}.", $"Їхні міста боронять {TroopRules.Kinds(w, enemy.Id)}. У війську таких бійців ще немає.");
         if (w.IsWeary && Count("memorial_stone") == 0)
             yield return new("weary", "Село втомилося від війни. Поставте камінь пам'яті.", "Настрій падає, коли гине багато людей. Час і мир лікують, а біля каменя це минає швидше.", "memorial_stone");
         if (w.WarlordBids.Count > 0) yield return new("warlord", "Військо просить полководця. Виберіть його в панелі «Військо».", "Хто б'ється поруч із ним, той б'ється краще. Вибір — до кінця його життя.");

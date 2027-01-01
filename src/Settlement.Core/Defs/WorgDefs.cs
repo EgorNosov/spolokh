@@ -30,12 +30,35 @@ public sealed record WorgSettings
     public double Power { get; init; } = 1;
     public double FallsWithRider { get; init; }
     public double HealPerDay { get; init; }
+    public WorgBondDef Bond { get; init; } = new();
+    public WorgHuntDef Hunt { get; init; } = new();
+    public WorgSongDef Song { get; init; } = new();
     public string Faction { get; init; } = "";
     public double CubFrom { get; init; }
     public int CubPrice { get; init; }
     public double GiftFrom { get; init; }
     public List<string> MaleNames { get; init; } = [];
     public List<string> FemaleNames { get; init; } = [];
+}
+
+/// <summary>It mourns a rider it carried for <see cref="Days"/>.</summary>
+public sealed record WorgBondDef
+{
+    public int Days { get; init; } = 1;
+    /// <summary>For so many days; 0 = it does not.</summary>
+    public double Mourns { get; init; }
+    public double Growls { get; init; }
+}
+
+public sealed record WorgHuntDef
+{
+    public double Yield { get; init; } = 1;
+    public double Near { get; init; }
+}
+
+public sealed record WorgSongDef
+{
+    public double Sleep { get; init; } = 1;
 }
 
 public sealed record WorgStartDef

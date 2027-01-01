@@ -262,6 +262,7 @@ public sealed class BuildingData
     public string? DugBy { get; set; }
     public bool Replant { get; set; }
     public bool NightShift { get; set; }
+    public bool WolfHunt { get; set; }
     public long LightUntil { get; set; }
     public bool Candlelight { get; set; }
     public double Scraps { get; set; }
@@ -681,6 +682,9 @@ public sealed class WorgsData
     public int NextId { get; set; } = 1;
     public long Day { get; set; } = -1;
     public long GiftYear { get; set; } = -1;
+    // Format 59.
+    public long SongDay { get; set; } = -1;
+    public long HeldDay { get; set; } = -1;
 }
 
 public sealed class LivestockData

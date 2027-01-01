@@ -109,6 +109,8 @@ public sealed class BuildingState
     public bool Paused { get; set; }
     /// <summary>A second set of workers comes for the night (С4).</summary>
     public bool NightShift { get; set; }
+    /// <summary>A hunter of this lodge takes a great wolf along (Д8).</summary>
+    public bool WolfHunt { get; set; }
     /// <summary>Workers stop when the settlement holds this much of the product. Null = no limit.</summary>
     public int? StockLimit { get; set; }
     /// <summary>A farm sows food crops by what the settlement needs, not by <see cref="StockLimit"/>, until the player sets one.</summary>

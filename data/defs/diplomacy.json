@@ -84,11 +84,14 @@
 
   // The player's campaigns on towns of a faction at war with them: reckoned, not played.
   "campaign": {
-    "maxSiegeDays": 4, "siegeWeakens": 0.12, "stormDays": 0.25, // each day before the walls breaks this share of the defence
-    "townWalls": 1.2, "capitalWalls": 1.5, "luck": 0.15,
-    "townMilitia": 0.3,                              // strength of the armed townsfolk per inhabitant, beside the garrison
+    "maxSiegeDays": 4, "siegeWeakens": 0.1, "stormDays": 0.25, // each day before the walls breaks this share of the defence
+    "townWalls": 1.6, "capitalWalls": 2, "luck": 0.2,
+    "townMilitia": 0.45,                             // strength of the armed townsfolk per inhabitant, beside the garrison
     "townWatch": 1.0, "archers": 0.3, "watchDays": 48,               // a plundered town defends itself so much better (+100%) for a year
     "wonLoss": 0.5, "lostLoss": 0.8, "wound": 0.4, "captured": 0.5,   // attackers hit: half fall, half are wounded; fewer the better the odds
+    // A soldier at a storm is weighed against those who hold the town ("troops"): armourCounts = the share of the armour that helps under stones and tar from the walls;
+    // shootersSafe: the defenders reach our archers so much less; onTheWalls: who fights hand to hand reaches theirs on the walls so much less; shieldCovers: so many others go behind one big shield ("shield" in military.json).
+    "armourCounts": 0.6, "shootersSafe": 0.4, "onTheWalls": 0.5, "shieldCovers": 2,
     "defendersLost": 0.7, "defendersHurt": 0.3,
     "plunderShare": 0.6, "plunderGoods": 0.5, "carry": 25, "townLoss": 0.3,
     "tributePerPerson": 0.6, "tributeDays": 48,      // coins at the beginning of every season, while the player has soldiers

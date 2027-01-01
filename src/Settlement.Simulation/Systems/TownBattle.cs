@@ -25,7 +25,7 @@ internal static class TownBattle
             e.Allies.Remove(a);
             w.Log(LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, a.Faction)}: обіцяні воїни не прийшли.", bad: true);
         }
-        var own = CampaignRules.Worth(w, people);
+        var own = CampaignRules.Worth(w, people, f.Id);
         var allied = e.Allies.Sum(a => a.Men) * d.StrengthPerWarrior;
         var defence = CampaignRules.Defence(w, f, town, e.SiegeDays);
         var ratio = (own + allied) * (1 + (rng.NextDouble() * 2 - 1) * s.Luck) / Math.Max(1, defence);

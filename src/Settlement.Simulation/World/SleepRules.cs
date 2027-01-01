@@ -78,6 +78,7 @@ public static class SleepRules
         var quality = s.Soldier is { OnDuty: true } ? rules.Post : HasBed(w, s) ? 1 : rules.Rough;
         if (IsCold(w, s)) quality *= rules.Cold;
         if (HasNightmares(w, s, now)) quality *= rules.Nightmare;
+        if (WorgRules.Sings(w)) quality *= WorgRules.Settings(w).Song.Sleep; // nobody gets past them
         return quality;
     }
 

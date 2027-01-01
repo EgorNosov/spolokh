@@ -77,6 +77,13 @@ public sealed class CaravanSystem : ISimulationSystem
         var journey = w.Diplomacy.Journeys.FirstOrDefault(j => j.Kind == PartyKind.Caravan && j.ArrivesDay <= w.Day);
         var faction = journey?.Faction;
         if (journey is null && !WhoComes(w)) return;
+        if (WorgRules.KeepsOut(w, faction))
+        {
+            if (w.Worgs.HeldDay == w.Day) return;
+            w.Worgs.HeldDay = w.Day;
+            w.Log(WorgRules.Event, $"{DiplomacyRules.Name(w, faction!)}: каравани чекають ранку за околицею, бо в селі виють лютововки.");
+            return;
+        }
         if (journey is not null) w.Diplomacy.Journeys.Remove(journey);
         var post = w.Buildings
             .Where(b => w.Defs.Building(b.DefId).TradePost && w.IsComplete(b.Id))

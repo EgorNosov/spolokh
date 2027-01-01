@@ -33,8 +33,10 @@ public sealed class WorgSystem : ISimulationSystem
             w.Worgs.Day = w.Day;
             Morning(c);
         }
+        Sing(c);
         foreach (var x in w.Worgs.All.Values.ToList())
         {
+            if (x.HuntedDay >= 0 && x.HuntedDay < w.Day && !w.Night) x.HuntedDay = -1; // it has slept
             x.PreviousPosition = x.Position;
             x.Cooldown = Math.Max(0, x.Cooldown - c.Dt);
             Live(c, x);
@@ -55,6 +57,7 @@ public sealed class WorgSystem : ISimulationSystem
         foreach (var x in w.Worgs.All.Values.ToList())
         {
             if (x.Kennel is not { } home || !w.IsComplete(home)) x.Kennel = WorgRules.PlaceFor(w, x.Position)?.Id;
+            if (x.Rider is not null) x.Bond++;
             if (x.Out || x.Leaving) continue;
             Feed(c, x);
             if (x.Leaving) continue;
@@ -160,7 +163,9 @@ public sealed class WorgSystem : ISimulationSystem
         if (!w.Worgs.All.ContainsKey(x.Id)) return;
         if (x.Leaving) { Leave(c, x); return; }
         if (x.Hunts && Hunt(c, x)) return;
+        if (x.Mourned is not null && Mourn(c, x)) return;
         if (Defend(c, x)) return;
+        if (x.Hunter is not null && Follow(c, x)) return;
         Rest(c, x);
     }
 
@@ -178,9 +183,18 @@ public sealed class WorgSystem : ISimulationSystem
             }
             // Slain or taken: in the saddle, or far from home, the wolf shares his fate.
             var lost = x.Out || x.Mounted && BirthRoll.Unit(w.Seed, x.Id * 7919 + x.Rider.Value, 0xDE_AD_0007UL) < WorgRules.Settings(w).FallsWithRider;
+            var (rider, bond) = (x.Rider.Value, x.Bond);
             WorgRules.Unseat(w, x);
             x.Out = false;
-            if (!lost) return false;
+            if (!lost)
+            {
+                if (WorgRules.Settings(w).Bond is { Mourns: > 0 } fond && bond >= fond.Days && WorgRules.Resting(w, rider) is not null)
+                {
+                    (x.Mourned, x.MournsUntil, x.Path, x.Timer) = (rider, w.Day + fond.Mourns, null, 0);
+                    Tell(w, x, $"{x.Name}: лютововк не відходить від загиблого вершника й нікого не слухає.", false, major: true);
+                }
+                return false;
+            }
             Tell(w, x, $"{x.Name}: лютововк загинув разом із вершником.", true);
             c.Events.Publish(new WorgDied(x.Id));
             WorgRules.Remove(w, x);
@@ -194,6 +208,51 @@ public sealed class WorgSystem : ISimulationSystem
         x.Position = s.Position;
         x.Path = null;
         x.Activity = s.Position != s.PreviousPosition ? WorgActivity.Running : s.Activity == SettlerActivity.Fighting ? WorgActivity.Fighting : WorgActivity.Lying;
+        return true;
+    }
+
+    /// <summary>All fed, they sing once in the evening: the oldest begins.</summary>
+    private static void Sing(SimContext c)
+    {
+        var w = c.World;
+        if (!w.Night || w.Worgs.SongDay == w.Day || !WorgRules.Sings(w)) return;
+        // One night has two dates: what was sung before midnight is not sung again after it.
+        var again = w.Worgs.SongDay == w.Day - 1 && w.DayPosition(c.Tick * c.Dt) < 0.5;
+        w.Worgs.SongDay = w.Day;
+        if (again) return;
+        foreach (var x in WorgRules.All(w).Where(x => x is { Out: false, Leaving: false, Mounted: false } && WorgRules.IsGrown(w, x)).Take(2)) c.Events.Publish(new WorgHeard(x.Id, x.Position, false));
+    }
+
+    /// <summary>Lies where its rider lies, howls by night and growls at whoever comes near; false = it has come back to itself.</summary>
+    private static bool Mourn(SimContext c, Worg x)
+    {
+        var w = c.World;
+        if (w.Day >= x.MournsUntil || WorgRules.Resting(w, x.Mourned!.Value) is not { } lies)
+        {
+            (x.Mourned, x.Path, x.Timer) = (null, null, 0);
+            Tell(w, x, $"{x.Name}: лютововк повернувся до псарні. Він знову слухається.", false);
+            return false;
+        }
+        if (x.Position.DistanceTo(lies) > 2.2 && w.Nav.RegionOf(lies) == w.Nav.RegionOf(x.Position)) { Go(c, x, lies, 0.8); return true; }
+        (x.Path, x.Activity) = (null, WorgActivity.Lying);
+        if ((x.Timer -= c.Dt) > 0) return true;
+        var near = w.Settlers.Any(s => !s.Sheltered && s.Position.DistanceTo(x.Position) <= WorgRules.Settings(w).Bond.Growls);
+        if (near || w.Night) c.Events.Publish(new WorgHeard(x.Id, x.Position, near));
+        x.Timer = near ? 12 : 40;
+        return true;
+    }
+
+    /// <summary>Beside the hunter, a little to one side; false = he hunts no more today.</summary>
+    private static bool Follow(SimContext c, Worg x)
+    {
+        var w = c.World;
+        if (w.GetSettler(new SettlerId(x.Hunter!.Value)) is not { } s || !WorgRules.Obeys(w, x) || !WorgRules.IsHunting(w, s))
+        {
+            (x.Hunter, x.Path) = (null, null);
+            return false;
+        }
+        if (x.Position.DistanceTo(s.Position) > 2.5) Go(c, x, s.Position, 1);
+        else (x.Path, x.Activity) = (null, WorgActivity.Lying);
         return true;
     }
 
@@ -244,7 +303,7 @@ public sealed class WorgSystem : ISimulationSystem
             x.Activity = WorgActivity.Fighting;
             if (x.Cooldown > 0) return true;
             x.Cooldown = def.Cooldown;
-            prey.Health -= Combat.Damage(def.Attack, 0, 1, w.Defs.Military.MinDamage) / (HerdRules.Def(w, prey).Hp * HerdRules.Size(w, prey, w.Day));
+            prey.Health -= Combat.Damage(def.Attack, 0, 1, w.Defs.Military) / (HerdRules.Def(w, prey).Hp * HerdRules.Size(w, prey, w.Day));
             if (prey.Health > 0) return true;
             HerdGoods.Lose(w, prey, leavesHide: false);
             c.Events.Publish(new AnimalLost(prey, AnimalLost.Worg));
@@ -257,7 +316,7 @@ public sealed class WorgSystem : ISimulationSystem
         if (x.Cooldown > 0) return true;
         x.Cooldown = def.Cooldown;
         x.Hunts = false; // one bite a day: its own people drive it off
-        if (w.HurtSettler(victim, Combat.Damage(def.Attack * rules.BiteHarm, w.DefenseOf(victim), 1, w.Defs.Military.MinDamage), def.Id)) c.Events.Publish(new SettlerWounded(victim.Id, def.Id));
+        if (w.HurtSettler(victim, Combat.Damage(def.Attack * rules.BiteHarm, w.DefenseOf(victim), 1, w.Defs.Military), def.Id)) c.Events.Publish(new SettlerWounded(victim.Id, def.Id));
         Tell(w, x, $"{x.Name}: голодний лютововк покусав мешканця: {victim.Name}!", true);
         return true;
     }
@@ -281,7 +340,7 @@ public sealed class WorgSystem : ISimulationSystem
         if ((x.Struck -= c.Dt) <= 0)
         {
             x.Struck = enemy.Cooldown;
-            x.Health -= Combat.Damage(w.EnemyAttack(foe), def.Defense, w.CoverAt(x.Position), w.Defs.Military.MinDamage) / def.Hp;
+            x.Health -= Combat.Damage(w.EnemyAttack(foe), def.Defense, w.CoverAt(x.Position), w.Defs.Military) / def.Hp;
             if (x.Health <= 0)
             {
                 Tell(w, x, $"{x.Name}: лютововк загинув, боронячи село. Ворог: {enemy.Name}.", true);
@@ -293,7 +352,7 @@ public sealed class WorgSystem : ISimulationSystem
         if (x.Cooldown > 0) return true;
         x.Cooldown = def.Cooldown;
         c.Events.Publish(new WorgHeard(x.Id, x.Position, true));
-        if (w.HurtEnemy(foe, Combat.Damage(def.Attack, w.EnemyDefense(foe), w.CoverAt(foe.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, foe);
+        if (w.HurtEnemy(foe, Combat.Damage(def.Attack, w.EnemyDefense(foe), w.CoverAt(foe.Position), w.Defs.Military))) EnemyDeaths.Kill(c, foe);
         return true;
     }
 

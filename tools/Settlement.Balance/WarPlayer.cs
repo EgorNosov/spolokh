@@ -45,13 +45,25 @@ public sealed class WarPlayer(GameSimulation sim, PlayStyle style)
 
     public bool WantsBarracks => _w.Day >= FirstDay && _w.SettlerCount >= FewestPeople && _w.Buildings.All(b => b.DefId != "barracks");
 
+    /// <summary>The best soldier there are arms for; of every four one with a big shield.</summary>
+    private string Next(string barracks)
+    {
+        var units = _w.Defs.Building(barracks).Barracks!.Units.Select(_w.Defs.Unit)
+            .Where(u => u.Equipment.All(e => _w.StockTotal(e.Key) >= e.Value) && _w.Research.IsDone(u.RequiresTech) && (!u.Mount || WorgRules.Free(_w) is not null)).ToList();
+        var ours = _w.Settlers.Concat(_w.Away).Where(s => s.IsSoldier).ToList();
+        if (units.FirstOrDefault(u => u.Shield is not null) is { } shield && ours.Count(s => _w.Defs.Unit(s.Soldier!.Unit).Shield is not null) < (ours.Count + 1) / 4) return shield.Id;
+        return units.OrderByDescending(u => CampaignRules.Match(_w, u, null)).First().Id;
+    }
+
     public void Plan(bool hungry)
     {
         var soldiers = _w.Settlers.Concat(_w.Away).Count(s => s.IsSoldier);
         var people = _w.SettlerCount + _w.AwayCount;
         if (!hungry && people >= FewestPeople && soldiers < Math.Min(MostMen, (int)(people * style.UnderArms))
             && _w.Buildings.FirstOrDefault(b => b.DefId == "barracks" && _w.IsComplete(b.Id)) is { } barracks)
-            sim.Enqueue(new TrainSoldierCommand(barracks.Id, _w.StockTotal("weapons") > 0 ? "infantry" : "militia"));
+            sim.Enqueue(new TrainSoldierCommand(barracks.Id, Next(barracks.DefId)));
+        // "Військо просить полководця": the most seasoned of those it puts forward.
+        if (_w.WarlordBids.Count > 0) sim.Enqueue(new ChooseWarlordCommand(_w.WarlordBids[0].Settler));
 
         if (DuelRules.Now(_w) is { Duel.Phase: DuelPhase.Offered } call && _w.GetSettler(new(call.Duel.Champion)) is { } called && _w.GetEnemy(call.Duel.Chief) is { } chief)
             sim.Enqueue(new AnswerDuelCommand(call.Raid.Id, DuelRules.Odds(_w, called, chief) >= 1.15));
@@ -62,13 +74,13 @@ public sealed class WarPlayer(GameSimulation sim, PlayStyle style)
         foreach (var o in d.Offers.Where(o => o.Kind == OfferKind.Peace).ToList()) sim.Enqueue(new AnswerOfferCommand(o.Id, true));
         var men = _w.Settlers.Where(s => CampaignRules.MayMarch(_w, s)).ToList();
         if (men.Count < FewestMen) return;
-        var ours = CampaignRules.Worth(_w, men);
+        var ours = d.Factions.ToDictionary(f => f.Id, f => CampaignRules.Worth(_w, men, f.Id));
         var most = _w.Defs.Diplomacy.Campaign.MaxSiegeDays;
         // The richest town it can take, counted by the days on the way.
         var goal = (from f in d.Factions
                     from t in f.Towns
                     from siege in Enumerable.Range(0, most + 1)
-                    where ours >= CampaignRules.KnownDefence(_w, f, t, siege).High * Dares
+                    where ours[f.Id] >= CampaignRules.KnownDefence(_w, f, t, siege).High * Dares
                     let worth = FactionLore.Report(_w, f).Wealth.Low * (t.Capital ? 1 : CampaignRules.Share(f, t)) + (t.Capital ? 100 : 20)
                     orderby worth / CampaignRules.DaysAway(_w, t, siege) descending, f.Id, t.Name, siege
                     select (Faction: f, Town: t, Siege: siege)).FirstOrDefault();

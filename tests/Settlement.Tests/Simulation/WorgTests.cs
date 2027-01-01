@@ -173,6 +173,97 @@ public class WorgTests
         _ = other;
     }
 
+    private static BuildingId Place(GameWorld w, string def, double from)
+    {
+        for (var i = 0; i < 600; i++)
+        {
+            var p = w.Map.StartPosition + new Vec2(Math.Cos(i * 0.7), Math.Sin(i * 0.7)) * (from + i * 0.1);
+            if (w.CheckBuildingPlacement(def, p, 0) == PlacementError.None) return w.AddBuilding(def, p, 0, complete: true).Id;
+        }
+        throw new InvalidOperationException("no room for " + def);
+    }
+
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(2, false)]
+    public void ItMournsARiderItCarriedForLongThenComesBack(int bond, bool mourns)
+    {
+        var sim = Orcs(defs: TestData.With(s => s with { Worgs = s.Worgs with { FallsWithRider = 0 } }));
+        var w = sim.World;
+        var barracks = Place(w, "barracks", 14);
+        w.AddToStorages("weapons", 5, w.Map.StartPosition);
+        sim.Enqueue(new TrainSoldierCommand(barracks, "worgrider"));
+        sim.StepOnce();
+        var rider = w.Settlers.Single(s => s.IsSoldier);
+        var wolf = WorgRules.Of(w, rider)!;
+        wolf.Bond = bond;
+        w.HurtSettler(rider, 1e6, "bandit");
+        for (var i = 0; i < 30; i++) sim.StepOnce();
+        Assert.Null(w.GetSettler(rider.Id));
+        Assert.Equal(mourns, wolf.Mourned == rider.Id.Value);
+        Assert.Equal(!mourns, WorgRules.Obeys(w, wolf));
+        Assert.Equal(0, wolf.Bond);
+        if (!mourns) return;
+        for (var i = 0; i < 1200 && WorgRules.Resting(w, rider.Id.Value) is { } at && wolf.Position.DistanceTo(at) > 3; i++) sim.StepOnce();
+        Assert.True(wolf.Position.DistanceTo(WorgRules.Resting(w, rider.Id.Value)!.Value) <= 3);
+        var again = SaveFile.Load(w.Defs, SaveFile.Write(sim, "t"));
+        Assert.Equal(wolf.Mourned, again.World.Worgs.All[wolf.Id].Mourned);
+        w.AddToStorages("smoked", 40, w.Map.StartPosition);
+        Days(sim, D.Worgs.Bond.Mourns + 0.1);
+        Assert.Null(wolf.Mourned);
+    }
+
+    [Fact]
+    public void AHunterTakesOneAlongBringsMoreAndItSleepsThroughTheNight()
+    {
+        int Hunted(bool along)
+        {
+            var sim = Orcs();
+            var w = sim.World;
+            w.AddToStorages("smoked", 60, w.Map.StartPosition);
+            var lodge = Place(w, "hunter", 20);
+            sim.Enqueue(new SetWolfHuntCommand(lodge, along));
+            var slept = false;
+            for (var day = 0; day < 4; day++)
+            {
+                Days(sim, 0.5);
+                foreach (var x in WorgRules.All(w).Where(x => x.HuntedDay >= 0))
+                {
+                    slept = true;
+                    w.Night = true;
+                    Assert.False(WorgRules.Obeys(w, x));
+                    w.Night = false;
+                }
+                Days(sim, 0.5);
+            }
+            Assert.Equal(along, slept);
+            return w.Stats.TotalProduced("meat");
+        }
+        var (alone, with) = (Hunted(false), Hunted(true));
+        Assert.True(alone > 0 && with > alone * 1.15, $"{alone} {with}");
+        var people = new GameSimulation(D, 777, race: "human").World;
+        Assert.False(WorgRules.MayHunt(people, D.Building("hunter")));
+    }
+
+    [Fact]
+    public void FedTheySingAndStrangersWaitForTheMorning()
+    {
+        var sim = Orcs();
+        var w = sim.World;
+        w.Night = true;
+        Assert.True(WorgRules.Sings(w));
+        Assert.True(WorgRules.KeepsOut(w, "lypova"));
+        Assert.False(WorgRules.KeepsOut(w, "orda"));
+        Assert.False(WorgRules.KeepsOut(w, null));
+        var s = w.Settlers.First();
+        var calm = SleepRules.Quality(w, s, 0);
+        WorgRules.All(w).First().Hungry = 1;
+        Assert.False(WorgRules.Sings(w));
+        Assert.Equal(calm, SleepRules.Quality(w, s, 0) * D.Worgs.Song.Sleep, 9);
+        w.Night = false;
+        Assert.False(WorgRules.Sings(w));
+    }
+
     [Fact]
     public void PeopleTrainNoRiders()
     {

@@ -15,6 +15,13 @@
   "hearsDay": 12,
   "power": 1.3, "fallsWithRider": 0.5,      // a mounted rider strikes so much harder; when he is slain in the saddle, the wolf dies with this chance
   "healPerDay": 0.25,
+  // It grows fond of a rider it carried for "days"; when he falls and it does not, it lies by his body or grave for "mourns" days,
+  // howls by night, growls at whoever comes within "growls" metres and obeys nobody.
+  "bond": { "days": 8, "mourns": 3, "growls": 4 },
+  // A hunter takes a free one along if the player allows it (the lodge): "yield" times as much game a trip when it is within "near" metres. It sleeps through the night after.
+  "hunt": { "yield": 1.5, "near": 12 },
+  // All of them fed, they sing by night: people sleep so much better, and merchants who are no friends wait for the morning outside.
+  "song": { "sleep": 1.1 },
   // A cub of the horde: bought by an embassy, or given once a year to a friend who has fewer than two wolves left.
   "faction": "orda", "cubFrom": 5, "cubPrice": 35, "giftFrom": 30,
   "maleNames": [ "Сірий", "Гризь", "Морок", "Іклан", "Буран", "Чорнозуб", "Вихор", "Рик" ],

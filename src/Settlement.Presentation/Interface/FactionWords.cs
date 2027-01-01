@@ -306,11 +306,13 @@ public static class FactionWords
     }
 
     /// <summary>Who will stand on the walls, and what that means for the storm (Д2).</summary>
-    public static string Defenders(GameWorld w, Faction f)
+    public static string Defenders(GameWorld w, Faction f, Town? town = null)
     {
         var better = TroopRules.FromTheWalls(w, f.Id) - 1;
         return $"Боронять місто: {TroopRules.Kinds(w, f.Id)}{(TroopRules.Of(w, f.Id).Leader is { } leader ? $"; веде {leader.Name.ToLowerInvariant()}" : "")}."
-            + (better > 0.005 ? $" Стріляють зі стін: захист +{better * 100:0}%." : "");
+            + (better > 0.005 ? $" Стріляють зі стін: захист +{better * 100:0}%. Від стріл рятують щитоносці." : "")
+            + (town is { Capital: true } && CampaignRules.Warlord(w, f.Id, FactionLore.Report(w, f).Strength.Low) is not null ? $" Столицю тримає {TroopRules.Title(w, f.Id, true)!.ToLowerInvariant()}: захист сильніший." : "")
+            + $" Найкращі проти них: {string.Join(", ", CampaignRules.BestAt(w, f.Id).Take(3).Select(u => u.Name.ToLowerInvariant()))}.";
     }
 
     /// <summary>Who is on the road, where to and for how long; how many warriors only as far as the player may know.</summary>

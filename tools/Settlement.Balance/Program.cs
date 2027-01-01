@@ -11,7 +11,7 @@ using Settlement.Simulation.World;
 //   dotnet run -c Release --project tools/Settlement.Balance -- [--styles=careful,slow] [--seeds=1-40]
 //     (herder, cowherd, yarder keep animals: --days=192 shows four years of it)
 //     (healthy does all against sickness, unwell nothing: --sickness tells the difference)
-//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--race=orc] [--csv=<file>] [--battles] [--losses] [--sickness] [--defs=<folder>]
+//     [--days=62] [--start=1] [--soil=1] [--peaceful] [--night] [--difficulty=hard] [--race=orc] [--units: who is good against whom, no games] [--csv=<file>] [--battles] [--losses] [--sickness] [--defs=<folder>]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 var options = args.Select(a => a.TrimStart('-').Split('=', 2)).ToDictionary(a => a[0], a => a.Length > 1 ? a[1] : "true");
 string Option(string name, string otherwise) => options.GetValueOrDefault(name, otherwise);
@@ -20,6 +20,7 @@ var dir = Option("defs", Path.Combine("data", "defs"));
 var defs = DefDatabase.LoadFromDirectory(dir);
 if (Option("start", "1") is var start && start != "1") defs = BalanceRun.WithStart(defs, double.Parse(start));
 if (Option("soil", "1") is var soil && soil != "1") defs = BalanceRun.WithSoil(defs, double.Parse(soil));
+if (options.ContainsKey("units")) { UnitTable.Print(defs); return; }
 var days = int.Parse(Option("days", "62"));
 var range = Option("seeds", "1-20").Split('-').Select(int.Parse).ToArray();
 var styles = Option("styles", "careful,slow,careless,fast").Split(',').Select(n => PlayStyle.All.First(s => s.Name == n)).ToList();

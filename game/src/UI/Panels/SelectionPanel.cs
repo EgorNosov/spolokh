@@ -120,6 +120,8 @@ public sealed partial class SelectionPanel : HudPanel
         var shift = AddButton(actionRow, "night_shift", "Нічна зміна", () => Labour((id, s) => new SetNightShiftCommand(id, !s.NightShift)));
         shift.ToggleMode = true;
         shift.Visible = false;
+        var wolf = AddButton(actionRow, "wolf_hunt", "Брати вовка", () => Labour((id, s) => new SetWolfHuntCommand(id, !s.WolfHunt)));
+        wolf.ToggleMode = true;
         AddButton(actionRow, "crop_next", "Інша культура", NextCrop);
         var rest = AddButton(actionRow, "field_rest", "Під пар", () =>
         {
@@ -362,7 +364,7 @@ public sealed partial class SelectionPanel : HudPanel
         Buttons["field_rest"].Visible = false;
         Buttons["limit_auto"].Visible = false;
         Buttons["replant"].Visible = false;
-        Buttons["night_shift"].Visible = false;
+        Buttons["night_shift"].Visible = Buttons["wolf_hunt"].Visible = false;
         _trainButtons.Visible = Buttons["show_captives"].Visible = false;
         _soldierButtons.Visible = soldier;
     }
@@ -407,6 +409,9 @@ public sealed partial class SelectionPanel : HudPanel
         Buttons["night_shift"].Visible = state.Site is null && NightWorkRules.Allows(w, def);
         Buttons["night_shift"].SetPressedNoSignal(state.NightShift);
         Buttons["night_shift"].TooltipText = NightWorkText.Hint(defs);
+        Buttons["wolf_hunt"].Visible = state.Site is null && WorgRules.MayHunt(w, def);
+        Buttons["wolf_hunt"].SetPressedNoSignal(state.WolfHunt);
+        Buttons["wolf_hunt"].TooltipText = WorgText.HuntHint(w);
         var upgrade = w.CheckUpgrade(id);
         Buttons["upgrade"].Visible = upgrade is UpgradeError.None or UpgradeError.Locked;
         Buttons["upgrade"].Disabled = upgrade != UpgradeError.None;

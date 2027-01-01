@@ -33,6 +33,7 @@ public sealed partial class SettlerSystem
             (best, most) = ((x, y), share);
         }
         if (best is not { } target) return false;
+        if (w.GetState(lodge)!.WolfHunt && WorgRules.With(w, s) is null && WorgRules.Free(w) is { } wolf) wolf.Hunter = s.Id.Value;
         w.Map.Deposits.Reserve(target.X, target.Y);
         s.Reservations.Add(new Reservation(ReservationKind.Deposit) { CellX = target.X, CellY = target.Y });
         s.Plan.Add(Move(w.Map.CellCenter(target.X, target.Y), SettlerActivity.GoingToWork));
@@ -50,7 +51,14 @@ public sealed partial class SettlerSystem
         if (!s.StepStarted) { s.Timer = step.Duration; s.StepStarted = true; }
         s.Timer -= WorkProgress(c, s, step.Building);
         if (s.Timer > 1e-9) return false;
-        var taken = WildlifeRules.Take(w, WildlifeRules.SquareOf(w, step.CellX, step.CellY), step.Amount);
+        var most = step.Amount;
+        // A great wolf beside the hunter drives the game to him.
+        if (WorgRules.With(w, s) is { } wolf && wolf.Position.DistanceTo(s.Position) <= WorgRules.Settings(w).Hunt.Near)
+        {
+            most = Math.Max(most, Math.Min((int)Math.Round(most * WorgRules.Settings(w).Hunt.Yield), w.CarryCapacityOf(step.Building!.Value)));
+            wolf.HuntedDay = w.Day;
+        }
+        var taken = WildlifeRules.Take(w, WildlifeRules.SquareOf(w, step.CellX, step.CellY), most);
         Consume(w, s, ReservationKind.Deposit, null, null, x: step.CellX, y: step.CellY);
         if (taken > 0)
         {

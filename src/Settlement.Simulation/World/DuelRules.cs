@@ -42,7 +42,7 @@ public static class DuelRules
     /// <summary>How the fight is likely to go: how many times longer ours would stand than the leader does (above 1 = ours is likely to win).</summary>
     public static double Odds(GameWorld w, Settler s, Enemy chief)
     {
-        var (def, unit, least, min) = (w.Defs.Enemy(chief.DefId), w.Defs.Unit(s.Soldier!.Unit), Settings(w).YieldsBelow, w.Defs.Military.MinDamage);
+        var (def, unit, least, min) = (w.Defs.Enemy(chief.DefId), w.Defs.Unit(s.Soldier!.Unit), Settings(w).YieldsBelow, w.Defs.Military);
         double Blows(double hp, double blow) => Math.Ceiling(Math.Max(0, hp) / blow);
         var (wounds, max) = (w.Defs.Threats.Wounds, w.MaxHpOf(s));
         var hit = Combat.Damage(w.EnemyAttack(chief) * Settings(w).ChiefAttack, w.DefenseOf(s), 1, min);

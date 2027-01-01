@@ -109,7 +109,7 @@ public sealed class PartySystem : ISimulationSystem
             m.Cooldown = kind.Cooldown;
             if (TroopRules.Shoots(w, kind)) ArrowRules.Shoot(w, c.Events, p.Position, foe.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
             var target = foe.Members[^1];
-            target.Hp -= Combat.Damage(TroopRules.Attack(w, p, m), TroopRules.Defense(w, foe, target), 1, w.Defs.Military.MinDamage);
+            target.Hp -= Combat.Damage(TroopRules.Attack(w, p, m), TroopRules.Defense(w, foe, target), 1, w.Defs.Military);
             if (target.Hp > 0) continue;
             foe.Members.RemoveAt(foe.Members.Count - 1);
             foe.Lost++;
@@ -154,7 +154,7 @@ public sealed class PartySystem : ISimulationSystem
             if (m.Cooldown > 0 || target.Hp <= 0 || away > w.InSight(kind.Range) + 0.5) continue;
             m.Cooldown = kind.Cooldown;
             if (TroopRules.Shoots(w, kind)) ArrowRules.Shoot(w, c.Events, p.Position, target.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
-            w.HurtEnemy(target, Combat.Damage(TroopRules.Attack(w, p, m), w.EnemyDefense(target), w.CoverAt(target.Position), w.Defs.Military.MinDamage));
+            w.HurtEnemy(target, Combat.Damage(TroopRules.Attack(w, p, m), w.EnemyDefense(target), w.CoverAt(target.Position), w.Defs.Military));
         }
         if (target.Hp <= 0) EnemyDeaths.Kill(c, target);
         else if (away > w.InSight(unit.Range) + 0.5) MoveTo(c, p, target.Position);
@@ -166,7 +166,7 @@ public sealed class PartySystem : ISimulationSystem
             e.Cooldown = w.Defs.Enemy(e.DefId).Cooldown;
             if (TroopRules.Shoots(w, w.Defs.Enemy(e.DefId))) ArrowRules.Shoot(w, c.Events, e.Position, p.Position, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
             var victim = p.Members[^1];
-            victim.Hp -= Combat.Damage(w.EnemyAttack(e), TroopRules.Defense(w, p, victim), 1, w.Defs.Military.MinDamage);
+            victim.Hp -= Combat.Damage(w.EnemyAttack(e), TroopRules.Defense(w, p, victim), 1, w.Defs.Military);
             if (victim.Hp > 0) continue;
             p.Members.RemoveAt(p.Members.Count - 1);
             p.Lost++;

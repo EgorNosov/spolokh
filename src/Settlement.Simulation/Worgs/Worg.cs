@@ -32,6 +32,15 @@ public sealed record Worg
     /// <summary>The soldier it carries (settler id), and whether he is in the saddle now.</summary>
     public int? Rider { get; set; }
     public bool Mounted { get; set; }
+    /// <summary>Mornings with the same rider.</summary>
+    public int Bond { get; set; }
+    /// <summary>The fallen rider it mourns (settler id), and the day it comes back to itself.</summary>
+    public int? Mourned { get; set; }
+    public double MournsUntil { get; set; }
+    /// <summary>The hunter it goes with (settler id).</summary>
+    public int? Hunter { get; set; }
+    /// <summary>The day it last brought down game: it sleeps through the night after; -1 = it has slept.</summary>
+    public long HuntedDay { get; set; } = -1;
     /// <summary>Beyond the map with its rider.</summary>
     public bool Out { get; set; }
     /// <summary>So hungry that it goes for cattle, or for people, today.</summary>
@@ -56,6 +65,9 @@ public sealed class WorgState
     public long Day { get; set; } = -1;
     /// <summary>The year the horde last gave cubs; -1 = never.</summary>
     public long GiftYear { get; set; } = -1;
+    /// <summary>The evening they last sang, and the day merchants last waited for the morning because of it.</summary>
+    public long SongDay { get; set; } = -1;
+    public long HeldDay { get; set; } = -1;
 }
 
 /// <summary>It was killed, alone or with its rider.</summary>

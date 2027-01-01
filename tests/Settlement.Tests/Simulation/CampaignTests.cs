@@ -7,6 +7,7 @@ using Settlement.Simulation.Engine;
 using Settlement.Simulation.Persistence;
 using Settlement.Simulation.Population;
 using Settlement.Simulation.World;
+using Settlement.Presentation.Interface;
 
 namespace Settlement.Tests.Simulation;
 
@@ -42,6 +43,13 @@ public class CampaignTests
         foreach (var s in w.Settlers.Take(soldiers).ToList()) w.Enlist(s, unit, w.SquadFor(barracks));
         if (war) DiplomacyRules.DeclareWar(w, w.Diplomacy.Get(Foe)!, byPlayer: true);
         return f;
+    }
+
+    private static void Retrain(GameWorld w, Settler s, string unit)
+    {
+        var barracks = w.Buildings.First(b => b.DefId == "barracks").Id;
+        w.Discharge(s);
+        w.Enlist(s, unit, w.SquadFor(barracks));
     }
 
     private static double Day(GameWorld w) => w.Defs.Calendar.SecondsPerDay;
@@ -162,9 +170,10 @@ public class CampaignTests
         var f = Village();
         var w = f.World;
         var foe = F(f, Foe);
-        Assert.True(CampaignRules.Defence(w, foe, Small(foe), 3) < CampaignRules.Defence(w, foe, Small(foe), 0) * 0.7);
+        Assert.True(CampaignRules.Defence(w, foe, Small(foe), 3) < CampaignRules.Defence(w, foe, Small(foe), 0) * 0.75);
         var c = w.Defs.Diplomacy.Campaign;
-        Assert.Equal((foe.Strength + foe.Capital.Population * c.TownMilitia) * c.CapitalWalls, CampaignRules.Defence(w, foe, foe.Capital, 0), 9);
+        var led = CampaignRules.Warlord(w, Foe, foe.Strength)?.Factor ?? 1;
+        Assert.Equal((foe.Strength + foe.Capital.Population * c.TownMilitia) * c.CapitalWalls * led, CampaignRules.Defence(w, foe, foe.Capital, 0), 9);
         var e = March(f, Small(foe), siege: 2);
         f.RunUntil(() => e.Phase == EmbassyPhase.Staying, Day(w) * 8);
         Assert.Equal(2 + w.Defs.Diplomacy.Campaign.StormDays, e.End - e.Start, 9);
@@ -174,6 +183,61 @@ public class CampaignTests
         UntilHome(f);
         Assert.Empty(w.Diplomacy.Battles);
         Assert.Equal(6, w.Settlers.Count(s => s.IsSoldier));
+    }
+
+    [Fact]
+    public void AgainstEveryFactionAnotherSoldierIsGood()
+    {
+        var w = Village(soldiers: 0).World;
+        double Good(string unit, string faction) => CampaignRules.Match(w, w.Defs.Unit(unit), faction) / CampaignRules.Match(w, w.Defs.Unit("infantry"), faction);
+        Assert.True(Good("spearman", "orda") > 1);      // riders
+        Assert.True(Good("spearman", "chornogor") < 1); // men in plate
+        Assert.True(Good("shieldbearer", "lisovyky") > Good("heavy_infantry", "lisovyky")); // archers
+        Assert.True(Good("heavy_infantry", "chornogor") > Good("shieldbearer", "chornogor"));
+        Assert.All(w.Diplomacy.Factions, f => Assert.True(Good("militia", f.Id) < 1));
+    }
+
+    [Fact]
+    public void AShieldCoversTheOthersFromTheArrowsOnTheWalls()
+    {
+        var f = Village(soldiers: 4);
+        var w = f.World;
+        var men = w.Settlers.Where(s => s.IsSoldier).ToList();
+        var (alone, plain) = (CampaignRules.Worth(w, men[0], "lisovyky"), CampaignRules.Worth(w, men.Take(3), "lisovyky"));
+        Assert.Equal(alone * 3, plain, 6);
+        Retrain(w, men[3], "shieldbearer");
+        var bearer = CampaignRules.Worth(w, men[3], "lisovyky", w.Defs.Unit("shieldbearer").Shield!.Arrows);
+        Assert.True(CampaignRules.Worth(w, [men[0], men[3]], "lisovyky") > alone + bearer);
+        // Against those who do not shoot it is only the bearer that counts.
+        Assert.Equal(CampaignRules.Worth(w, men[0], "chornogor") + CampaignRules.Worth(w, men[3], "chornogor"), CampaignRules.Worth(w, [men[0], men[3]], "chornogor"), 6);
+    }
+
+    [Fact]
+    public void AWarlordHoldsTheCapitalAndOnlyTheCapital()
+    {
+        var w = Village(soldiers: 0).World;
+        var foe = w.Diplomacy.Get(Foe)!;
+        var (temper, factor) = CampaignRules.Warlord(w, Foe, 60)!.Value;
+        Assert.InRange(factor, 1.02, 1.4);
+        Assert.Equal(temper, CampaignRules.Warlord(w, Foe, 60)!.Value.Temper); // the same one whenever it is asked
+        Assert.Null(CampaignRules.Warlord(w, Foe, 5)); // too few to have one
+        var c = w.Defs.Diplomacy.Campaign;
+        var small = Small(foe);
+        Assert.Equal(foe.Strength * CampaignRules.Garrison(foe, small) * c.TownWalls + small.Population * c.TownMilitia * c.TownWalls, CampaignRules.Defence(w, foe, small, 0), 6);
+        Assert.Contains("Столицю тримає", FactionWords.Defenders(w, foe, foe.Capital));
+        Assert.DoesNotContain("Столицю тримає", FactionWords.Defenders(w, foe, small));
+    }
+
+    [Fact]
+    public void TheAdviserNamesTheSoldiersForThisWar()
+    {
+        var f = Village(soldiers: 3, unit: "militia");
+        var w = f.World;
+        var said = Assert.Single(Advisor.All(w), a => a.Id == "match");
+        var best = CampaignRules.BestAt(w, Foe)[0];
+        Assert.Contains(best.Name.ToLowerInvariant(), said.Text);
+        Retrain(w, w.Settlers.First(s => s.IsSoldier), best.Id);
+        Assert.DoesNotContain(Advisor.All(w), a => a.Id == "match");
     }
 
     [Fact]
@@ -237,10 +301,11 @@ public class CampaignTests
     [Fact]
     public void WithItsCapitalAFactionIsNoMore()
     {
-        var f = Village(soldiers: 9);
+        var f = Village(soldiers: 9, unit: "heavy_infantry");
         var w = f.World;
         var foe = F(f, Foe);
         foe.Strength = 15;
+        foe.Capital.Population = 20;
         var (lypova, orda) = (F(f, "lypova"), F(f, "orda"));
         lypova.AtWarWith = Foe;
         w.Diplomacy.Journeys.Add(new Journey { Faction = Foe, Kind = PartyKind.Army, Count = 2, StartDay = 0, ArrivesDay = 90, ToPlayer = true });

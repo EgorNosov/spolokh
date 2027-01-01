@@ -10,6 +10,7 @@ using Settlement.Game.View;
 using Settlement.Simulation.Buildings;
 using Settlement.Simulation.Commands;
 using Settlement.Simulation.Military;
+using Settlement.Simulation.Population;
 using Settlement.Simulation.World;
 
 namespace Settlement.Game.Debug;
@@ -135,6 +136,43 @@ public partial class AutoTest
         Send(new ClearEnemiesCommand());
         Send(new SetTimeOfDayCommand(DayPhase.Day));
         await Step(3);
+
+        // ---- To the hunt, and mourning ----
+        await PlaceNear("hunter", kennel.Position);
+        Send(new FinishAllConstructionCommand());
+        await Step(3);
+        var lodge = world.Buildings.First(b => b.DefId == "hunter");
+        await SelectBuilding(world, lodge);
+        await Frames(5);
+        await ClickButton("wolf_hunt");
+        await Step(3);
+        Check("the lodge takes a wolf along", world.GetState(lodge.Id)!.WolfHunt && hud.Buttons["wolf_hunt"].TooltipText.Contains("50%"), hud.Buttons["wolf_hunt"].TooltipText);
+        await CancelTool();
+        Send(new SetStockLimitCommand(lodge.Id, null));
+        guard.Rider = null;
+        await StepUntil(() => WorgRules.All(world).Any(x => x.Hunter is { } h && world.GetSettler(new(h)) is { Activity: SettlerActivity.Hunting } g && x.Position.DistanceTo(g.Position) < 3), 1500, 5);
+        var hound = WorgRules.All(world).FirstOrDefault(x => x.Hunter is not null) ?? guard;
+        cam.Zoom = new Vector2(8, 8);
+        cam.CenterOn(Units.ToScreen(hound.Position));
+        await Frames(60);
+        Check("a wolf goes with the hunter", hound.Hunter is not null, $"{string.Join(", ", WorgRules.All(world).Select(x => $"{x.Activity} {x.Rider} {WorgRules.Obeys(world, x)}"))}; {world.GetState(lodge.Id)!.Status}, {world.GetState(lodge.Id)!.Workers.Count} hunters");
+        await Shot("110_hunt");
+        Send(new SetWolfHuntCommand(lodge.Id, false));
+        if (world.Settlers.FirstOrDefault(s => s.Soldier?.Unit == "worgrider" && WorgRules.Of(world, s) is not null) is { } fallen)
+        {
+            var friend = WorgRules.Of(world, fallen)!;
+            friend.Bond = 20;
+            (fallen.Health, fallen.HarmCause) = (0, "bandit");
+            await StepUntil(() => friend.Mourned is not null && WorgRules.Resting(world, fallen.Id.Value) is { } lies && friend.Position.DistanceTo(lies) < 3, 900, 5);
+            _main.Tools.SelectWorg(friend.Id);
+            await Frames(5);
+            Check("a wolf lies by its fallen rider", friend.Mourned == fallen.Id.Value && hud.InfoText.Contains("сумує"), hud.InfoText.ReplaceLineEndings(" / "));
+            cam.CenterOn(Units.ToScreen(friend.Position));
+            await Frames(60);
+            await Shot("110_mourns");
+            await CancelTool();
+        }
+        else Check("a wolf lies by its fallen rider", false, "no rider with a wolf is left");
 
         // ---- A cub, asleep and small ----
         Send(new AddWorgCommand());

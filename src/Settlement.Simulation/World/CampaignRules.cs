@@ -26,16 +26,53 @@ public static class CampaignRules
     /// <summary>With less health nobody marches.</summary>
     public const double FitFrom = 0.5;
 
-    /// <summary>What a soldier is worth: how long they last against a faction's warrior and how fast they beat one, as a share of an even fight.</summary>
-    public static double Worth(GameWorld w, Settler s)
+    /// <summary>
+    /// What a soldier is worth at a storm, in the factions' points: how long they last against those who hold the town and how fast they beat them, as a share of
+    /// an even fight with each kind (Д8). Without a faction the plain warrior is the measure. cover: the share of arrows a shield takes.
+    /// </summary>
+    public static double Worth(GameWorld w, Settler s, string? faction = null, double cover = 0)
     {
-        var foe = PartyRules.Unit(w);
-        var min = w.Defs.Military.MinDamage;
-        var defense = w.DefenseOf(s);
-        double Hit(double attack, double armour) => Math.Max(min, attack - armour);
-        var ours = w.MaxHpOf(s) * s.Health / Hit(foe.Attack, defense) * Hit(w.AttackAlone(s) * (s.Soldier is { } q ? FighterRules.Against(w.Defs.Unit(q.Unit), foe.Kind) : 1), foe.Defense);
-        var even = foe.Hp / Hit(foe.Attack, foe.Defense) * Hit(foe.Attack, foe.Defense);
-        return Math.Sqrt(ours / even) * w.Defs.Diplomacy.StrengthPerWarrior * (1 - Settings(w).Heartless * (1 - Heart(w, s)));
+        var unit = s.Soldier is { } q ? w.Defs.Unit(q.Unit) : null;
+        // In the saddle or not at this moment: who has a wolf storms on it.
+        var saddle = unit is { Mount: true } ? (WorgRules.Of(w, s) is null ? 1 : w.Defs.Worgs.Power) / (s.Soldier!.Mounted ? w.Defs.Worgs.Power : 1) : 1;
+        return Match(w, unit, w.MaxHpOf(s) * s.Health, w.AttackAlone(s) * saddle, w.DefenseOf(s), faction, cover) * w.Defs.Diplomacy.StrengthPerWarrior * (1 - Settings(w).Heartless * (1 - Heart(w, s)));
+    }
+
+    /// <summary>Such a soldier, sound and with new arms, against those who hold a town of this faction; 1 = as good as a plain warrior.</summary>
+    public static double Match(GameWorld w, UnitDef unit, string? faction) =>
+        Match(w, unit, unit.Hp, unit.Attack * (unit.Mount ? w.Defs.Worgs.Power : 1), unit.Defense, faction, unit.Shield?.Arrows ?? 0);
+
+    private static double Match(GameWorld w, UnitDef? unit, double hp, double attack, double defense, string? faction, double cover)
+    {
+        var troops = TroopRules.Of(w, faction).Kinds;
+        if (troops.Count == 0) return One(PartyRules.Unit(w));
+        return troops.Sum(k => k.Share * One(w.Defs.Enemy(k.Unit))) / troops.Sum(k => k.Share);
+
+        double One(EnemyDef foe)
+        {
+            var rules = w.Defs.Military;
+            var harm = Military.Combat.Damage(foe.Attack, defense * Settings(w).ArmourCounts, 1, rules) / foe.Cooldown;
+            var archer = unit is not null && unit.Range > rules.MeleeRange;
+            if (TroopRules.Shoots(w, foe)) harm *= 1 - cover;
+            else if (archer) harm *= Settings(w).ShootersSafe;
+            var blow = Military.Combat.Damage(attack * (unit is null ? 1 : FighterRules.Against(unit, foe.Kind)), foe.Defense, 1, rules) / (unit?.Cooldown ?? foe.Cooldown);
+            if (TroopRules.Shoots(w, foe) && !archer) blow *= Settings(w).OnTheWalls;
+            return Math.Sqrt(hp * blow / (foe.Hp * harm)) * foe.Worth;
+        }
+    }
+
+    /// <summary>Those of the soldiers one may train who are worth most against those who hold this faction's towns, the best first.</summary>
+    public static IReadOnlyList<UnitDef> BestAt(GameWorld w, string faction) =>
+        [.. w.Defs.Units.Where(u => u.Id != w.Defs.Military.LevyUnit && w.Research.IsDone(u.RequiresTech) && (!u.Mount || WorgRules.Keeps(w))).OrderByDescending(u => Match(w, u, faction))];
+
+    /// <summary>The share of arrows stopped before this one: a bearer by the own shield, or the closed wall of them; the others as far as there are shields for them.</summary>
+    private static double Cover(GameWorld w, IReadOnlyCollection<Settler> army, Settler s)
+    {
+        static ShieldDef? Of(GameWorld w, Settler x) => x.Soldier is { } q ? w.Defs.Unit(q.Unit).Shield : null;
+        var bearers = army.Count(x => Of(w, x) is not null);
+        if (bearers == 0) return 0;
+        if (Of(w, s) is { } own) return own.Wall is { } wall && bearers >= wall.From ? Math.Max(own.Arrows, wall.Arrows) : own.Arrows;
+        return army.Max(x => Of(w, x)?.Arrows ?? 0) * Math.Min(1, bearers * Settings(w).ShieldCovers / (army.Count - bearers));
     }
 
     /// <summary>The spirit one goes to a storm with: fright passes on the way, but debts, weariness of war, hunger and wounds go along.</summary>
@@ -51,10 +88,10 @@ public static class CampaignRules
         w.Warlord is { } x && s.Embassy is { } id && w.Diplomacy.Embassies.FirstOrDefault(e => e.Id == id)?.People.Contains(x.Settler) == true ? WarlordRules.Temper(w, x.Temper).Holds : 1;
 
     /// <summary>An army together: with the warlord among them it is worth more.</summary>
-    public static double Worth(GameWorld w, IEnumerable<Settler> people)
+    public static double Worth(GameWorld w, IEnumerable<Settler> people, string? faction = null)
     {
         var army = people as IReadOnlyCollection<Settler> ?? [.. people];
-        return army.Sum(s => Worth(w, s)) * Led(w, army);
+        return army.Sum(s => Worth(w, s, faction, Cover(w, army, s))) * Led(w, army);
     }
 
     /// <summary>How many times stronger an army is with our warlord: by the temper, as a soldier who strikes harder or is hurt less.</summary>
@@ -76,7 +113,16 @@ public static class CampaignRules
 
     /// <summary>The garrison and the townsfolk under arms, behind the walls.</summary>
     private static double Defence(GameWorld w, string faction, Town t, double garrison, double people, int siegeDays) =>
-        (garrison + people * Settings(w).TownMilitia) * Walls(w, t, siegeDays) * (KeepsWatch(w, t) ? 1 + Settings(w).TownWatch : 1) * TroopRules.FromTheWalls(w, faction);
+        (garrison + people * Settings(w).TownMilitia) * Walls(w, t, siegeDays) * (KeepsWatch(w, t) ? 1 + Settings(w).TownWatch : 1) * TroopRules.FromTheWalls(w, faction) * (t.Capital ? Warlord(w, faction, garrison)?.Factor ?? 1 : 1);
+
+    /// <summary>The warlord who holds the capital with a garrison this strong, and how much stronger it is with him; null = these people have none, or too few warriors.</summary>
+    public static (TemperDef Temper, double Factor)? Warlord(GameWorld w, string faction, double garrison)
+    {
+        var warriors = (int)(garrison / w.Defs.Diplomacy.StrengthPerWarrior);
+        if (WarlordRules.AtHome(w, faction, warriors) is not { } temper) return null;
+        var he = WarlordRules.Settings(w).Enemy;
+        return (temper, Math.Sqrt(temper.Strike / temper.Harm) * (1 + (Math.Sqrt(he.Hp * he.Attack) - 1) / warriors));
+    }
 
     public static double Defence(GameWorld w, Faction f, Town t, int siegeDays) => Defence(w, f.Id, t, f.Strength * Garrison(f, t), t.Population, siegeDays);
 

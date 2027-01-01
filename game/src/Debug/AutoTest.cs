@@ -4088,8 +4088,17 @@ public partial class AutoTest : Node
         await CancelTool();
         await StepUntil(() => world.EnemyCount == 0, 6000);
         bool Fit(Settler s) => !s.IsSoldier && s.Embassy is null && s.Wound is null && s.Disease is null && FamilyRules.MayMarry(world, s);
-        var bride = world.Settlers.LastOrDefault(s => s.Sex == Sex.Female && Fit(s));
-        var groom = world.Settlers.LastOrDefault(s => s.Sex == Sex.Male && Fit(s) && (bride is null || !FamilyRules.AreKin(s, bride)));
+        // After a long game everybody may be ill, a soldier or married: what is left of the village is not what is tested.
+        foreach (var s in world.Settlers) (s.Disease, s.Wound) = (null, null);
+        Settler? bride = null, groom = null;
+        for (var tries = 0; tries < 4; tries++)
+        {
+            bride = world.Settlers.LastOrDefault(s => s.Sex == Sex.Female && Fit(s));
+            groom = world.Settlers.LastOrDefault(s => s.Sex == Sex.Male && Fit(s) && (bride is null || !FamilyRules.AreKin(s, bride)));
+            if (bride is not null && groom is not null) break;
+            _main.Sim.Enqueue(new ChangePopulationCommand(4));
+            await Step();
+        }
         if (bride is null || groom is null) { Fail("families: a couple", $"{world.SettlerCount} people"); return; }
         (bride.Betrothed, groom.Betrothed, bride.Grief, groom.Grief) = (groom.Id.Value, bride.Id.Value, 0, 0);
         bride.WeddingDay = groom.WeddingDay = world.Day + 1;

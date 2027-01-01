@@ -299,7 +299,7 @@ public sealed partial class EnemySystem : ISimulationSystem
         if (victim.IsSoldier) w.Raids.FirstOrDefault(r => r.Id == e.Raid)?.Fighters.Add(victim.Id.Value);
         var attack = w.EnemyAttack(e) * DuelRules.Attack(w, e);
         var defense = w.DefenseOf(victim);
-        var damage = Combat.Damage(attack, defense, w.CoverAt(victim.Position), w.Defs.Military.MinDamage) * FighterRules.PastShields(w, e, def, victim) * (WarlordRules.Over(w, victim)?.Harm ?? 1);
+        var damage = Combat.Damage(attack, defense, w.CoverAt(victim.Position), w.Defs.Military) * FighterRules.PastShields(w, e, def, victim) * (WarlordRules.Over(w, victim)?.Harm ?? 1);
         if (DuelRules.FoeOf(w, e) is not null) damage = DuelRules.Spare(damage, victim.Health * w.MaxHpOf(victim));
         if (w.HurtSettler(victim, damage, def.Id))
             c.Events.Publish(new SettlerWounded(victim.Id, def.Id));
@@ -312,7 +312,7 @@ public sealed partial class EnemySystem : ISimulationSystem
         // A civilian strikes back with whatever is at hand (soldiers fight in the military system).
         if (victim.Soldier is null && w.Defs.Military.CivilianAttack > 0 && victim.Position.DistanceTo(e.Position) <= w.Defs.Military.MeleeRange)
         {
-            if (w.HurtEnemy(e, Combat.Damage(w.AttackOf(victim), w.EnemyDefense(e), w.CoverAt(e.Position), w.Defs.Military.MinDamage))) EnemyDeaths.Kill(c, e, victim);
+            if (w.HurtEnemy(e, Combat.Damage(w.AttackOf(victim), w.EnemyDefense(e), w.CoverAt(e.Position), w.Defs.Military))) EnemyDeaths.Kill(c, e, victim);
         }
     }
 
@@ -325,7 +325,7 @@ public sealed partial class EnemySystem : ISimulationSystem
         Noise(w, e);
         var kind = HerdRules.Def(w, prey);
         var size = HerdRules.Size(w, prey, c.Tick * c.Dt / w.Defs.Calendar.SecondsPerDay);
-        prey.Health -= Combat.Damage(w.EnemyAttack(e), 0, 1, w.Defs.Military.MinDamage) / (kind.Hp * size);
+        prey.Health -= Combat.Damage(w.EnemyAttack(e), 0, 1, w.Defs.Military) / (kind.Hp * size);
         if (prey.Health > 0) return;
         HerdGoods.Lose(w, prey, leavesHide: false);
         c.Events.Publish(new Livestock.AnimalLost(prey, Livestock.AnimalLost.Beasts));
@@ -348,7 +348,7 @@ public sealed partial class EnemySystem : ISimulationSystem
         var w = c.World;
         e.Cooldown = def.Cooldown;
         Noise(w, e);
-        var damage = Combat.Damage(w.EnemyAttack(e) * def.BuildingDamage, 0, 1, w.Defs.Military.MinDamage);
+        var damage = Combat.Damage(w.EnemyAttack(e) * def.BuildingDamage, 0, 1, w.Defs.Military);
         if (!w.DamageBuilding(b.Id, damage)) return;
         var ruin = w.WreckBuilding(b.Id, def.Id);
         c.Events.Publish(new BuildingDestroyed(b.Id, b.DefId, def.Id));

@@ -983,7 +983,7 @@ public sealed partial class DefDatabase
             if (!Attitude(x)) errors.Add($"diplomacy: attitude threshold {x} is outside -100..100");
         if (d.TradeAgreementFrom > d.AllianceFrom) errors.Add("diplomacy: tradeAgreementFrom must not exceed allianceFrom");
         if (s.Threats.Enemies.All(e => e.Id != d.WarEnemy)) errors.Add($"diplomacy: unknown warEnemy '{d.WarEnemy}'");
-        if (d.BandLeader.From < 1 || d.BandLeader.Hp < 1 || d.BandLeader.Attack < 1 || d.BandLeader.Armour < 0 || d.Campaign.Archers < 0) errors.Add("diplomacy: bandLeader or campaign.archers out of range");
+        if (d.BandLeader.From < 1 || d.BandLeader.Hp < 1 || d.BandLeader.Attack < 1 || d.BandLeader.Armour < 0 || d.Campaign.Archers < 0 || d.Campaign.ArmourCounts is < 0 or > 1 || d.Campaign.ShootersSafe is <= 0 or > 1 || d.Campaign.OnTheWalls is <= 0 or > 1 || d.Campaign.ShieldCovers < 0) errors.Add("diplomacy: bandLeader or campaign.archers out of range");
         foreach (var (res, n) in d.AidGoods)
             if (!resourceIds.Contains(res) || n <= 0) errors.Add($"diplomacy: aid goods '{res}' must be a known resource with a positive amount");
 
@@ -1104,6 +1104,7 @@ public sealed partial class DefDatabase
         if (m.SquadSize <= 0) errors.Add("military: squadSize must be positive");
         if (m.LevyUnit.Length > 0 && !m.Units.Any(u => u.Id == m.LevyUnit)) errors.Add($"military: unknown levyUnit '{m.LevyUnit}'");
         if (m.AggroRadius <= 0 || m.GuardRadius <= 0) errors.Add("military: aggroRadius and guardRadius must be positive");
+        if (m.MinShare is < 0 or >= 1) errors.Add("military: minShare must be a share");
         if (m.MinDamage <= 0) errors.Add("military: minDamage must be positive");
         if (m.CivilianHp <= 0) errors.Add("military: civilianHp must be positive");
         if (m.CivilianAttack < 0) errors.Add("military: civilianAttack must not be negative");

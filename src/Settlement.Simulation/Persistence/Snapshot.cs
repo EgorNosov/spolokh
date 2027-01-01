@@ -83,7 +83,7 @@ public static partial class Snapshot
             Wildlife = new WildlifeData { Columns = w.Wildlife.Columns, Stock = [.. w.Wildlife.Stock], Room = [.. w.Wildlife.Room], Day = w.Wildlife.Day },
             Fish = new WildlifeData { Columns = w.Fish.Columns, Stock = [.. w.Fish.Stock], Room = [.. w.Fish.Room], Day = w.Fish.Day },
             Livestock = CaptureLivestock(w.Livestock),
-            Worgs = new WorgsData { All = [.. w.Worgs.All.Values.Select(x => x with { Path = x.Path?.ToList() })], NextId = w.Worgs.NextId, Day = w.Worgs.Day, GiftYear = w.Worgs.GiftYear },
+            Worgs = new WorgsData { All = [.. w.Worgs.All.Values.Select(x => x with { Path = x.Path?.ToList() })], NextId = w.Worgs.NextId, Day = w.Worgs.Day, GiftYear = w.Worgs.GiftYear, SongDay = w.Worgs.SongDay, HeldDay = w.Worgs.HeldDay },
             Buildings = w.Buildings.Select(b => CaptureBuilding(b, w.GetState(b.Id)!)).ToList(),
             Roads = w.Roads.Select(r => new RoadData { Id = r.Id.Value, Def = r.DefId, Start = r.Start, End = r.End, Laid = w.GetRoadWork(r.Id)?.Laid, Use = w.RoadUse(r.Id) is < 1 and var use ? use : null }).ToList(),
             Trails = new TrailData { Day = w.Trails.Day, Cells = [.. w.Trails.Cells.Keys], Wear = [.. w.Trails.Cells.Values.Select(t => t.Wear)], Stages = [.. w.Trails.Cells.Values.Select(t => t.Stage)] },
@@ -263,7 +263,7 @@ public static partial class Snapshot
         Arrows = s.Arrows, ArrowsUntil = s.ArrowsUntil, Buckets = s.Buckets, BucketsUntil = s.BucketsUntil,
         Silt = s.Silt, Foul = s.Foul, DugBy = s.DugBy,
         Keep = s.Keep.Count > 0 ? new(s.Keep) : null,
-        Replant = s.Replant, NightShift = s.NightShift, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps, CullSick = s.CullSick, HearsCock = s.HearsCock, LeaderBell = s.LeaderBell, SprungDay = s.SprungDay, Caught = s.Caught,
+        Replant = s.Replant, NightShift = s.NightShift, WolfHunt = s.WolfHunt, LightUntil = s.LightUntil, Candlelight = s.Candlelight, Scraps = s.Scraps, CullSick = s.CullSick, HearsCock = s.HearsCock, LeaderBell = s.LeaderBell, SprungDay = s.SprungDay, Caught = s.Caught,
         RepairPriority = s.RepairPriority,
     };
 
@@ -435,7 +435,7 @@ public static partial class Snapshot
         (w.Fish.Columns, w.Fish.Stock, w.Fish.Room, w.Fish.Day) = (d.Fish.Columns, [.. d.Fish.Stock], [.. d.Fish.Room], d.Fish.Day);
         RestoreLivestock(w, d.Livestock);
         foreach (var x in d.Worgs.All) w.Worgs.All[x.Id] = x;
-        (w.Worgs.NextId, w.Worgs.Day, w.Worgs.GiftYear) = (d.Worgs.NextId, d.Worgs.Day, d.Worgs.GiftYear);
+        (w.Worgs.NextId, w.Worgs.Day, w.Worgs.GiftYear, w.Worgs.SongDay, w.Worgs.HeldDay) = (d.Worgs.NextId, d.Worgs.Day, d.Worgs.GiftYear, d.Worgs.SongDay, d.Worgs.HeldDay);
         (w.Night, w.NightEvent, w.NightEventAt) = (d.Night, d.NightEvent, d.NightEventAt);
         w.Wedding = d.Wedding is { } wed ? wed with { Couples = [.. wed.Couples] } : null;
         w.Famine = d.Famine;
@@ -494,7 +494,7 @@ public static partial class Snapshot
                 Paused = b.Paused,
                 StockLimit = b.StockLimit,
                 AutoLimit = b.AutoLimit,
-                Replant = b.Replant, NightShift = b.NightShift, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil, Candlelight = b.Candlelight, Scraps = b.Scraps is >= 0 and < 1e6 ? b.Scraps : throw new InvalidDataException("Scraps out of range."), CullSick = b.CullSick, HearsCock = b.HearsCock, LeaderBell = b.LeaderBell, SprungDay = b.SprungDay, Caught = Math.Max(0, b.Caught),
+                Replant = b.Replant, NightShift = b.NightShift, WolfHunt = b.WolfHunt, LightUntil = b.LightUntil < 0 ? throw new InvalidDataException("Light time out of range.") : b.LightUntil, Candlelight = b.Candlelight, Scraps = b.Scraps is >= 0 and < 1e6 ? b.Scraps : throw new InvalidDataException("Scraps out of range."), CullSick = b.CullSick, HearsCock = b.HearsCock, LeaderBell = b.LeaderBell, SprungDay = b.SprungDay, Caught = Math.Max(0, b.Caught),
                 RepairPriority = Enum.IsDefined(b.RepairPriority) ? b.RepairPriority : throw new InvalidDataException("Repair priority out of range."),
             };
             // A healer's hut from before there were herbs gets its shelf.

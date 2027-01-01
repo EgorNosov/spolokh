@@ -19,7 +19,7 @@ public static class WorgText
 
     private static string Tamed(GameWorld w, Worg x) => x.Tame >= 1 ? "приручений" : $"приручення {x.Tame * 100:0}%";
 
-    private static string Doing(GameWorld w, Worg x) => x.Leaving ? "тікає до лісу" : x.Mounted ? "під вершником" : x.Activity switch
+    private static string Doing(GameWorld w, Worg x) => x.Leaving ? "тікає до лісу" : x.Mourned is not null ? "сумує за вершником" : x.Hunter is { } id && w.GetSettler(new SettlerId(id)) is { } hunter ? $"полює: {hunter.Name}" : x.Mounted ? "під вершником" : x.Activity switch
     {
         WorgActivity.Fighting => "б'ється",
         WorgActivity.Running => "біжить",
@@ -35,7 +35,9 @@ public static class WorgText
         text.AppendLine($"Вік: {(int)(w.Day - x.Born)} дн. · {Doing(w, x)}");
         text.AppendLine($"{char.ToUpperInvariant(Hunger(w, x)[0])}{Hunger(w, x)[1..]} · {Tamed(w, x)}");
         if (x.Rider is { } id && w.GetSettler(new SettlerId(id)) is { } rider) text.AppendLine($"Вершник: {rider.Name}");
-        else if (WorgRules.Obeys(w, x)) text.AppendLine("Без вершника. Уночі стереже село");
+        else if (x.Mourned is not null) text.AppendLine($"Нікого не слухає ще ≈{Math.Max(1, (int)Math.Ceiling(x.MournsUntil - w.Day))} дн.");
+        else if (WorgRules.Obeys(w, x)) text.AppendLine(x.HuntedDay >= 0 ? "Набігався на полюванні: цієї ночі не стерегтиме" : "Без вершника. Уночі стереже село");
+        if (x.Rider is not null && x.Bond >= rules.Bond.Days) text.AppendLine("Прив'язався до свого вершника");
         if (!WorgRules.IsGrown(w, x)) text.AppendLine($"Виросте за {Math.Max(1, (int)Math.Ceiling(rules.GrownDays - (w.Day - x.Born)))} дн.");
         if (x.Tame < 1) text.AppendLine(x.Kennel is { } k && WorgRules.HasKeeper(w, k) ? "Його приручає псар" : "Приручати нікому: у псарні немає псаря");
         if (x.Due is { } due) text.AppendLine($"Чекає цуценят, ще ≈{Math.Max(1, (int)Math.Ceiling(due - w.Day))} дн.");
@@ -56,6 +58,10 @@ public static class WorgText
         if (here.Count > 0 && WorgRules.Room(w) == 0) text.AppendLine("Для цуценят місця немає");
         return text.ToString().TrimEnd();
     }
+
+    /// <summary>The hint of the button at a hunter's lodge.</summary>
+    public static string HuntHint(GameWorld w) =>
+        $"Мисливець бере вільного лютововка: здобичі за раз на {(WorgRules.Settings(w).Hunt.Yield - 1) * 100:0}% більше.\nАле вночі після полювання вовк спить і села не стереже";
 
     /// <summary>On the card of a rider.</summary>
     public static string Rider(GameWorld w, Settler s) =>

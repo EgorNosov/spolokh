@@ -23,7 +23,7 @@ public sealed record SendCampaignCommand(string Faction, string Town, IReadOnlyL
         // Every ally looks at the others who come: one alone may be afraid, two together are not.
         var asked = Allies.Distinct().Order(StringComparer.Ordinal).Select(w.Diplomacy.Get).OfType<Faction>().Where(a => a != f).ToList();
         double Side(Faction a) => CampaignRules.MenOf(w, a) * w.Defs.Diplomacy.StrengthPerWarrior;
-        var (own, wall) = (CampaignRules.Worth(w, people), CampaignRules.Defence(w, f, town, SiegeDays));
+        var (own, wall) = (CampaignRules.Worth(w, people, f.Id), CampaignRules.Defence(w, f, town, SiegeDays));
         var willing = asked.Where(a => CampaignRules.Refuses(w, a, f, double.MaxValue / 4, wall) == AllyRefusal.None).ToList();
         var forces = willing.Where(a => CampaignRules.Refuses(w, a, f, own + willing.Where(o => o != a).Sum(Side), wall) == AllyRefusal.None).ToList();
         foreach (var a in asked.Except(forces)) w.Log(LogEntry.Diplomacy, $"{DiplomacyRules.Name(w, a.Id)} відмовляється йти у похід.", bad: true);

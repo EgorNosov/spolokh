@@ -46,7 +46,7 @@ public class FighterTests
     }
 
     private static double Blow(GameWorld w, Settler s, string foe) =>
-        Combat.Damage(FighterRules.Attack(w, s, w.Defs.Enemy(foe)), w.Defs.Enemy(foe).Defense, 1, w.Defs.Military.MinDamage) / w.Defs.Unit(s.Soldier!.Unit).Cooldown;
+        Combat.Damage(FighterRules.Attack(w, s, w.Defs.Enemy(foe)), w.Defs.Enemy(foe).Defense, 1, w.Defs.Military) / w.Defs.Unit(s.Soldier!.Unit).Cooldown;
 
     [Fact]
     public void EachIsGoodAgainstItsOwn()

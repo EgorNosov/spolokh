@@ -26,10 +26,13 @@ public static class WorgRules
     public static double Size(GameWorld w, Worg x) => 0.45 + 0.55 * Math.Clamp((w.Day - x.Born) / Settings(w).GrownDays, 0, 1);
 
     /// <summary>Grown, tamed, fed well enough to obey and not badly hurt.</summary>
-    public static bool Obeys(GameWorld w, Worg x) => x is { Tame: >= 1, Leaving: false, Out: false, Health: > 0.3 } && x.Hungry < Settings(w).Kills && IsGrown(w, x);
+    public static bool Obeys(GameWorld w, Worg x) => x is { Tame: >= 1, Leaving: false, Out: false, Health: > 0.3, Mourned: null } && !SleepsOff(w, x) && x.Hungry < Settings(w).Kills && IsGrown(w, x);
+
+    /// <summary>Hunted today: it sleeps this night and hears nobody.</summary>
+    public static bool SleepsOff(GameWorld w, Worg x) => x.HuntedDay >= 0 && w.Night;
 
     /// <summary>One that may be given a rider.</summary>
-    public static Worg? Free(GameWorld w) => All(w).Where(x => x.Rider is null && Obeys(w, x)).OrderByDescending(x => x.Health).ThenBy(x => x.Id).FirstOrDefault();
+    public static Worg? Free(GameWorld w) => All(w).Where(x => x is { Rider: null, Hunter: null } && Obeys(w, x)).OrderByDescending(x => x.Health).ThenBy(x => x.Id).FirstOrDefault();
 
     /// <summary>Whether this person may ride.</summary>
     public static bool Rides(GameWorld w, Settler s) => s.RaceId == Settings(w).Race;
@@ -81,6 +84,37 @@ public static class WorgRules
         return All(w).Where(x => !x.Mounted && Obeys(w, x) && x.Position.DistanceTo(at) <= hears).OrderBy(x => x.Position.DistanceTo(at)).ThenBy(x => x.Id).FirstOrDefault();
     }
 
+    // ----- Hunting -----
+
+    /// <summary>Whether wolves can go along from this lodge at all.</summary>
+    public static bool MayHunt(GameWorld w, BuildingDef lodge) => Keeps(w) && Settings(w).Hunt.Yield > 1 && lodge.Harvest is { Hunting: true };
+
+    public static Worg? With(GameWorld w, Settler hunter) => w.Worgs.All.Count == 0 ? null : All(w).FirstOrDefault(x => x.Hunter == hunter.Id.Value);
+
+    /// <summary>The hunter still has something to hunt, or to carry home.</summary>
+    internal static bool IsHunting(GameWorld w, Settler s) =>
+        s is { Health: > 0, Soldier: null } && s.Workplace is { } job && w.GetState(job) is { WolfHunt: true } && w.GetBuilding(job) is { } b && w.Defs.Building(b.DefId).Harvest is { } game
+        && (s.Plan.Skip(s.StepIndex).Any(p => p.Kind == StepKind.Hunt) || s.CargoResource == game.Resource);
+
+    // ----- Mourning, singing -----
+
+    /// <summary>Where the one it mourns lies: the grave, or the body; null = nowhere to be found.</summary>
+    public static Vec2? Resting(GameWorld w, int settler)
+    {
+        if (w.Bodies.FirstOrDefault(b => b.Id.Value == settler) is { } body) return body.Position;
+        foreach (var yard in w.Buildings)
+            if (w.GetState(yard.Id)?.Graves is { Count: > 0 } graves && graves.FindIndex(g => g.Id == settler) is >= 0 and var i)
+                return BurialRules.GraveSpot(w.Defs.Building(yard.DefId), yard.Footprint, i);
+        return null;
+    }
+
+    /// <summary>By night, when none of them is hungry and one at least is at home, they sing.</summary>
+    public static bool Sings(GameWorld w) =>
+        w.Worgs.All.Count > 0 && w.Night && All(w).All(x => x.Hungry == 0) && All(w).Any(x => x is { Out: false, Leaving: false } && IsGrown(w, x));
+
+    /// <summary>Merchants of this faction do not dare to come in before the morning.</summary>
+    internal static bool KeepsOut(GameWorld w, string? faction) => faction is not null && Sings(w) && w.Diplomacy.Get(faction) is { } f && !DiplomacyRules.IsKindred(w, f);
+
     // ----- Changes -----
 
     internal static Worg Add(GameWorld w, Sex sex, double born, double tame, Vec2 at, BuildingId? kennel)
@@ -102,7 +136,7 @@ public static class WorgRules
     internal static void Unseat(GameWorld w, Worg x)
     {
         if (x.Rider is { } id && w.GetSettler(new SettlerId(id)) is { Soldier: { } q }) q.Mounted = false;
-        (x.Rider, x.Mounted) = (null, false);
+        (x.Rider, x.Mounted, x.Bond) = (null, false, 0);
     }
 
     internal static void Remove(GameWorld w, Worg x)

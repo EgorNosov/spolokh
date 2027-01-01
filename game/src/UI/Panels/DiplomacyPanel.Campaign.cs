@@ -117,7 +117,7 @@ public sealed partial class DiplomacyPanel
     /// <summary>What an ally would answer, with these soldiers and the other allies already chosen.</summary>
     private AllyRefusal Answer(Faction a, Faction f, Town t)
     {
-        var others = CampaignRules.Worth(World, Fighters().Take(_soldiers)) + Allies().Where(o => o != a && _asked.Contains(o.Id)).Sum(Side);
+        var others = CampaignRules.Worth(World, Fighters().Take(_soldiers), f.Id) + Allies().Where(o => o != a && _asked.Contains(o.Id)).Sum(Side);
         return CampaignRules.Refuses(World, a, f, others, CampaignRules.Defence(World, f, t, _siegeDays));
     }
 
@@ -181,13 +181,13 @@ public sealed partial class DiplomacyPanel
             button.SetPressedNoSignal(why == AllyRefusal.None && _asked.Contains(allies[i].Id));
         }
 
-        var ours = CampaignRules.Worth(w, people) + Called(f, town).Sum(Side);
+        var ours = CampaignRules.Worth(w, people, f.Id) + Called(f, town).Sum(Side);
         var theirs = CampaignRules.KnownDefence(w, f, town, _siegeDays);
         var food = EmbassyRules.Provisions(w, people, CampaignRules.DaysAway(w, town, _siegeDays));
         _warPlan.Text = $"Ваші сили {ours:0} проти захисту {FactionWords.Number(theirs)}: {FactionWords.Odds(ours, theirs, s.Luck)}.\n"
             + (people.Count > 0 && WarlordText.Counsel(w, ours, theirs.High) is { Length: > 0 } word ? word + "\n" : "")
             + (people.Count > 0 ? FactionWords.Readiness(w, people) + "\n" : "")
-            + FactionWords.Defenders(w, f) + "\n"
+            + FactionWords.Defenders(w, f, town) + "\n"
             + (CampaignRules.KeepsWatch(w, town) ? $"Місто насторожі після грабунку: захист +{s.TownWatch * 100:0}% до дня {town.WatchUntil + 1}.\n" : "")
             + (town.Capital ? "Тут боронитиметься все військо. " + (aim == CampaignAim.Spare ? "Пощадите столицю — фракція лишиться й укладе мир.\n" : "Якщо столиця впаде, фракція зникне.\n")
                 : FameRules.Surrenders(w, f, town, aim, ours, theirs.High) ? $"Вас бояться: місто радше здасться без бою. Данина: {CampaignRules.TownTribute(w, town)} монет щосезону, {s.TributeDays} дн.\n"

@@ -139,9 +139,9 @@ public sealed record WaterReady(BuildingId Well) : IDomainEvent;
 /// <summary>Damage rules shared by soldiers, towers and enemies.</summary>
 public static class Combat
 {
-    /// <summary>Damage of one hit: attack minus armour (at least <paramref name="minDamage"/>), times the target's cover.</summary>
-    public static double Damage(double attack, double defense, double cover, double minDamage) =>
-        Math.Max(minDamage, attack - defense) * cover;
+    /// <summary>Damage of one hit: attack minus armour (but a share of it always gets through: even plate has gaps), times the target's cover.</summary>
+    public static double Damage(double attack, double defense, double cover, MilitarySettings rules) =>
+        Math.Max(Math.Max(rules.MinDamage, attack * rules.MinShare), attack - defense) * cover;
 }
 
 public sealed record SoldierTrained(SettlerId Settler, string Unit, int Squad) : IDomainEvent;

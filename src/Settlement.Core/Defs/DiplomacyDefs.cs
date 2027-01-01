@@ -393,6 +393,12 @@ public sealed record CampaignSettings
     public double TownWatch { get; init; } = 1;
     /// <summary>How much stronger a town would stand if all its warriors shot from the walls.</summary>
     public double Archers { get; init; }
+    /// <summary>At a storm (Д8): the share of armour that helps, how much less the defenders reach those who shoot, and how many others one big shield covers.</summary>
+    public double ArmourCounts { get; init; } = 1;
+    public double ShootersSafe { get; init; } = 1;
+    /// <summary>Whoever fights hand to hand strikes the archers on the walls so much less.</summary>
+    public double OnTheWalls { get; init; } = 1;
+    public double ShieldCovers { get; init; }
     public int WatchDays { get; init; } = 48;
     /// <summary>Luck: the attackers' strength is multiplied by 1 ± this.</summary>
     public double Luck { get; init; } = 0.15;

@@ -39,7 +39,7 @@ site/                       сайт гри (звичайні HTML/CSS/JS; сп�
 ```
 dotnet build MedievalSettlement.sln          # збирає й game/
 dotnet test  MedievalSettlement.sln          # unit-тести Core і Simulation
-dotnet run -c Release --project tools/Settlement.Balance -- --seeds=1-40 --styles=careful,slow   # баланс їжі (стиль raider воює, unwell не лікує, healthy робить усе для здоров'я, --sickness показує хвороби, --losses кожну смерть; --battles показує штурми; --race=orc грає за орків; ще --days --start --soil --peaceful --night --csv --defs)
+dotnet run -c Release --project tools/Settlement.Balance -- --seeds=1-40 --styles=careful,slow   # баланс їжі (стиль raider воює, unwell не лікує, healthy робить усе для здоров'я, --sickness показує хвороби, --losses кожну смерть; --battles показує штурми; --race=orc грає за орків; --units таблиця «хто проти кого» без гри; ще --days --start --soil --peaceful --night --csv --defs)
 GODOT=<шлях> tools/release/build.sh [windows|linux]   # зібрана гра й установник у dist/ (потрібні шаблони експорту й NSIS)
 dotnet run --project tools/Settlement.Pictures -- site site   # оновити сайт і вікі з data/defs (-- wiki site: лише сторінки вікі)
 dotnet run --project tools/Settlement.Pictures -- check      # чого бракує новому бійцеві чи ворогові (docs/NEW_FIGHTERS.md)
